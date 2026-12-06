@@ -14,6 +14,7 @@ import { DYNASTY } from '../src/dynasty/data.js';
 import { playEra, eraDigest } from '../src/dynasty/sim.js';
 import { BOTS } from '../src/dynasty/bots.js';
 import { sampleEra } from '../src/dynasty/sample.js';
+import { portraitFile } from '../src/view/portrait.js';
 import { applyTune } from '../src/tune.js';
 import { CAPS, loadNotes, saveNotes, notesToText } from '../src/feedback-store.js';
 
@@ -91,6 +92,23 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
   if (!drift) summaries.push(`[design] DESIGN.md matches src/theme.css (${vars.length} values); no colors outside theme.css`);
 }
 
+// Portraits: every starting character has their own, and everyone born or recruited in an era gets one of their sex.
+{
+  const C = DYNASTY.content;
+  const startFiles = DYNASTY.start.map((e) => C.PORTRAITS.start[e.name]);
+  const before = failures.length;
+  for (const e of DYNASTY.start) if (!C.PORTRAITS.start[e.name]) failures.push(`[portraits] ${e.name} has no portrait`);
+  if (new Set(startFiles).size !== startFiles.length) failures.push('[portraits] two starting characters share a portrait');
+  let people = 0;
+  for (const seed of [1, 2, 3]) for (const p of playEra(DYNASTY, seed, BOTS.sensible).people) {
+    const f = portraitFile(C, p);
+    people++;
+    if (!f || !existsSync(join('public', 'portraits', `${f}.webp`))) failures.push(`[portraits] ${p.name} (seed ${seed}) has no portrait file (${f})`);
+    else if (C.PORTRAITS.bank[f].sex !== p.sex) failures.push(`[portraits] ${p.name} (seed ${seed}) got a portrait of the other sex`);
+  }
+  if (failures.length === before) summaries.push(`[portraits] 16 starting characters have their own portrait; all ${people} people across 3 eras get an existing portrait of their sex`);
+}
+
 let server;
 let base = URL_ARG;
 if (!base) {
@@ -150,7 +168,10 @@ async function checkSample(page, name, data) {
   if (layout.overflow || layout.left < 0 || layout.right > layout.width) failures.push(`[${name}] card spills off the screen (${JSON.stringify(layout)})`);
   if (layout.small) failures.push(`[${name}] ${layout.small} buttons are shorter than 40px`);
   if (!layout.fonts) failures.push(`[${name}] the bundled fonts (Cinzel, EB Garamond) did not load`);
-  if (await page.$eval('.hair', (h) => h.getAttribute('fill')) !== data.content.DOMAINS[node.pending.reveal.gift[0]].hairColor) failures.push(`[${name}] portrait hair is not the gift's color`);
+  await page.waitForFunction(() => document.querySelector('.portrait-img')?.complete, null, { timeout: 10000 }).catch(() => {});
+  const pic = await page.$eval('.portrait-frame', (f) => ({ frame: f.dataset.frame, loaded: f.querySelector('img').complete && f.querySelector('img').naturalWidth > 0, src: f.querySelector('img').getAttribute('src') }));
+  if (pic.frame !== node.pending.reveal.gift.map((g) => data.content.DOMAINS[g].hairColor).join(' ')) failures.push(`[${name}] portrait frame is not the gift's color (${pic.frame})`);
+  if (!pic.loaded) failures.push(`[${name}] portrait image did not load (${pic.src})`);
 }
 
 async function walk(page, name, click) {

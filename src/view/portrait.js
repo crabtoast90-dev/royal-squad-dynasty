@@ -1,6 +1,25 @@
-// PLACEHOLDER portraits (Lane C replaces them with the portrait bank): a head-and-shoulders
-// silhouette whose hair takes the gift's color and whose tunic takes the house color.
-// A child whose gift has not woken yet has plain brown hair; a dual-domain person has a streak.
+// Portraits. Each character gets one picture from Brian's bank (content PORTRAITS): the
+// starting roster by name, anyone born or recruited by a fixed pick from their id. The bank's
+// hair does not show the gift yet, so the frame does: plain until the gift is known, then the
+// gift's color (two colors for a dual-domain person). The silhouette below is the fallback.
+const BASE = import.meta.env?.BASE_URL ?? '/';
+
+export function portraitFile(C, p) {
+  const P = C.PORTRAITS;
+  if (P.start[p.name]) return P.start[p.name]; // starting names are not in the NAMES pools, so no newcomer shares one
+  // Born or recruited: never a portrait whose hair already matches a gift (it would give the gift away).
+  const pool = Object.keys(P.bank).filter((k) => P.bank[k].sex === p.sex && !P.bank[k].hair);
+  let h = 0;
+  for (const ch of String(p.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return pool[h % pool.length];
+}
+
+export function portraitImg(C, p, giftColors) {
+  const frame = giftColors.length > 1 ? `linear-gradient(135deg, ${giftColors[0]} 50%, ${giftColors[1]} 50%)` : giftColors[0] ?? 'var(--color-line)';
+  return `<div class="portrait-frame" data-frame="${giftColors.join(' ') || 'none'}" style="background:${frame}"><img class="portrait-img" src="${BASE}portraits/${portraitFile(C, p)}.webp" alt="Portrait of ${String(p.name).replace(/[&<>"]/g, "")}" width="280" height="409"></div>`;
+}
+
+// Fallback silhouette: hair in the gift's color, tunic in the house color.
 const NO_GIFT_HAIR = '#6b4a2e';
 
 export function portraitSvg({ child, hair = NO_GIFT_HAIR, streak = null, house = '#555', sex = 'f' }) {

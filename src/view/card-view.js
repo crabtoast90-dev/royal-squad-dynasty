@@ -1,6 +1,6 @@
 // Draws one card from the sim's pending card. Shows only what the sim decided; picking an
 // option calls onPick(index). Lane A extends this with every card type and the reveal beats.
-import { portraitSvg, shieldSvg } from './portrait.js';
+import { portraitImg, shieldSvg } from './portrait.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -10,8 +10,7 @@ export function renderCard(root, { data, s, card, onPick }) {
   const house = p ? C.HOUSES[p.house] : null;
   const giftShown = p && (p.revealed.gift || card.type === 'giftwakes');
   const gifts = p ? p.genes.expressed : [];
-  const hair = giftShown ? C.DOMAINS[gifts[0]].hairColor : undefined;
-  const streak = giftShown && gifts[1] ? C.DOMAINS[gifts[1]].hairColor : null;
+  const giftColors = giftShown ? gifts.map((g) => C.DOMAINS[g].hairColor) : [];
   const parents = p ? p.parents.map((id) => s.people.find((x) => x.id === id)).filter(Boolean) : [];
 
   let reveal = '';
@@ -30,7 +29,7 @@ export function renderCard(root, { data, s, card, onPick }) {
   <article class="card" data-type="${card.type}">
     <header class="banner"><h2>${esc(card.title)}</h2></header>
     ${p ? `<section class="subject">
-      <figure class="portrait">${portraitSvg({ child: p.age < 16, hair, streak, house: house?.color, sex: p.sex })}<figcaption>Placeholder portrait</figcaption></figure>
+      <figure class="portrait">${portraitImg(C, p, giftColors)}<figcaption>Stand-in portrait</figcaption></figure>
       <div class="who">
         <div class="name">${esc(p.name)}</div>
         <div class="meta">Age ${p.age} · ${shieldSvg(house?.color ?? '#555')} ${esc(house?.name ?? '')}</div>

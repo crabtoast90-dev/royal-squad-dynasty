@@ -225,3 +225,24 @@ export const NAMES = {
 
 // Rough grades shown for stat and gift-strength genes (1 = lowest, 5 = highest).
 export const GRADES = ['', 'Poor', 'Fair', 'Good', 'Strong', 'Exceptional'];
+
+// Portraits from Brian's Homecoming bank (refs/portraits, tagged in refs/portraits/TAGS.md),
+// one per character for now; hair does not show the gift yet, so the portrait frame does
+// (Brian, 2026-12-06: "use them as they are for now"). The view reads this; the sim does not.
+// `hair` names the gift a portrait's hair already matches. The two party-hat portraits are left out *(my call)*.
+export const PORTRAITS = {
+  bank: {
+    '10_00017': { sex: 'm' }, '11_00020': { sex: 'f' }, '12_00013': { sex: 'm' }, '13_00062': { sex: 'f', hair: 'fire' },
+    '14_00015': { sex: 'f' }, '15_00015': { sex: 'f', hair: 'frost' }, '2_01710': { sex: 'm' }, '2_01711': { sex: 'm' },
+    '2_01712': { sex: 'm' }, '2_01713': { sex: 'f' }, '2_01714': { sex: 'f' }, '2_01715': { sex: 'm' },
+    '2_01716': { sex: 'm' }, '2_01717': { sex: 'm' }, '2_01718': { sex: 'm' }, '3_00247': { sex: 'm' },
+    '3_00248': { sex: 'f' }, '4_00033': { sex: 'm', hair: 'fire' }, '6_00025': { sex: 'f' },
+  },
+  // The starting roster, by name. Red and white hair go to Fire and Frost fighters whose gift is already known *(my call)*.
+  start: {
+    Agnes: '13_00062', Tamsin: '15_00015', Maud: '14_00015', Elinor: '2_01714', Wren: '11_00020',
+    Isolde: '3_00248', Agatha: '6_00025', Maren: '2_01713',
+    Garrick: '4_00033', Ulric: '10_00017', Osric: '12_00013', Roderick: '2_01712', Corwin: '2_01710',
+    Edmund: '2_01715', Hal: '3_00247', Osmund: '2_01716',
+  },
+};

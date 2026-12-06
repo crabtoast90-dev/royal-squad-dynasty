@@ -21,6 +21,7 @@ One dated line per decision. Lines marked *(my call)* are technical or design-ga
 - 2026-12-06: Tuning set B ("Fewer children") adopted for now: childhood bond 0.3 a year, 15% hidden off-gifts in starting families, dual-domain 4%, further children 10% a year at least 5 years apart, growing close at bond 4, boss health 900.
 - 2026-12-06: Look feedback on the sample card (1.9): "Looks like a website, no portrait." Next look pass must make it feel like a game, and real portraits matter.
 - 2026-12-06: Portraits: the Homecoming ComfyUI output folder (Brian's PC: C:\ComfyUI\ComfyUI_windows_portable\ComfyUI\output) is cleared for use here. One portrait per character for now (no separate child and adult). Files are not tagged by hair color, age or sex: Claude tags them by looking.
+- 2026-12-06: Portrait bank (21 images, tagged in refs/portraits/TAGS.md) has red hair 3 times, white once, no blue or gold. Brian: "use them as they are for now". The gift shows as the portrait's frame color instead of the hair (plain until the gift is known, two colors for a dual).
 - 2026-12-06: Battle rewards being equipment or resources is intentional: milestones are the character-specific growth, equipment can be a battle reward. Equipment stays out of this prototype; Spoils stay placeholders.
 
 ## Card scheduler (major item): three ways considered
@@ -52,6 +53,7 @@ How the sim decides which cards a year holds.
 - 2026-12-06: Battle placeholder: rounds; each fighter alternates discipline ability and gift ability (Light heals), class actives every third round; each class's unique effect is a rough number in content.js; enemies grow 3% a year; boss + 4 escorts in year 20; later eras start 15% stronger (80-year report only). *(my call)*
 - 2026-12-06: Cards per year counts cards before the lineup; after-battle cards (Downed, Spoils) are reported separately. Children target passes when 90% of years have 3-6. *(my call)*
 - 2026-12-06: Sample screen and look proposal (DESIGN.md): parchment cards, crimson banner, Cinzel and EB Garamond fonts bundled (no outside requests). *(my call)*
+- 2026-12-06: Portrait picks: Agnes (Fire) and Garrick (Fire) get the red-haired portraits, Tamsin (Frost) the white-haired one; the rest of the starting roster by sex and a rough look for age. Anyone born or recruited gets a fixed pick from their id among portraits of their sex whose hair matches no gift (so a child's hair never gives the gift away early); they can share a face with someone else. The two party-hat portraits are left out. Caption reads "Stand-in portrait". *(my call)*
 - 2026-12-06: Dropped three.js and the kit's 3D models: this prototype has no 3D. The feedback screenshot draws a plain text picture of the card instead of a canvas render. *(my call)*
 
 ## Ambiguities and contradictions in the pitch (for Brian)

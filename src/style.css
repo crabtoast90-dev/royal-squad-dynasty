@@ -26,6 +26,8 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
 .banner h2 { margin: 0; font: 700 var(--size-heading) var(--font-title); letter-spacing: 1.5px; color: var(--color-accent); text-shadow: 0 1px 0 var(--color-shadow); }
 .subject { display: flex; gap: var(--space-3); align-items: center; }
 .portrait { margin: 0; flex: 0 0 112px; text-align: center; }
+.portrait-frame { width: 112px; padding: 4px; border-radius: 56px 56px var(--radius) var(--radius); box-shadow: 0 0 0 var(--line-width-strong) var(--color-line); }
+.portrait-img { display: block; width: 100%; height: auto; border-radius: 52px 52px calc(var(--radius) - 2px) calc(var(--radius) - 2px); }
 .portrait-svg { width: 112px; height: 134px; display: block; background: radial-gradient(circle at 50% 40%, var(--color-parchment), var(--color-parchment-edge)); border: var(--line-width-strong) solid var(--color-line); border-radius: 56px 56px var(--radius) var(--radius); }
 .portrait figcaption { font-size: 11px; color: var(--color-ink-soft); font-style: italic; margin-top: 2px; }
 .who { flex: 1; min-width: 0; }

@@ -103,7 +103,7 @@ function getFeedbackState() {
   const counts = ['fighter', 'child', 'elder'].map((r) => era.people.filter((x) => x.role === r).length);
   return {
     gameTime: `year ${era.year} of ${era.years}`,
-    summary: `screen ${screen}; card ${c?.title ?? '-'}${p ? ` (${p.name}, ${p.age})` : ''}${picked ? `, picked ${picked}` : ''}; roster ${counts[0]} fighters, ${counts[1]} children, ${counts[2]} elders`.slice(0, 160),
+    summary: `screen ${screen}${screen === 'look' ? ` ${lookDir}` : ''}; card ${c?.title ?? '-'}${p ? ` (${p.name}, ${p.age})` : ''}${picked ? `, picked ${picked}` : ''}; roster ${counts[0]} fighters, ${counts[1]} children, ${counts[2]} elders`.slice(0, 160),
   };
 }
 // ?test hides the feedback button and the N key; ?test&feedbacktest turns them on for the check.

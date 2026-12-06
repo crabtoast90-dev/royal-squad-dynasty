@@ -92,7 +92,7 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
       const block = css.match(/\/\* LOOK PALETTES: start \*\/([\s\S]*?)\/\* LOOK PALETTES: end \*\//);
       if (!block) failures.push('[design] src/look-mockups.css has no LOOK PALETTES block');
       else {
-        const stray = block[1].split('\n').filter((l) => /#[0-9a-fA-F]{3,8}\b/.test(l) && !/^\s*--look-[a-z0-9-]+:/.test(l));
+        const stray = block[1].split('\n').filter((l) => /#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla)\(/.test(l) && !/^\s*--look-[a-z0-9-]+:/.test(l));
         if (stray.length) failures.push(`[design] src/look-mockups.css palette block has colors outside --look-* variables: ${stray.join(' | ')}`);
         css = css.replace(block[0], '');
       }

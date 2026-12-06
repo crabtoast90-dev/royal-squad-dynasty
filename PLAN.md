@@ -39,4 +39,4 @@ Each item can be pasted alone into a fresh session. Every session reads `CLAUDE.
 - [ ] **E2. Release check.** Last. Live-site check, README and CREDITS complete, LOG.md up to date, final `npm run sim`.
 
 ## Next session starts here
-Setup is done and live; tuning set B is in. Look scored 1.9 ("looks like a website, no portrait"), so start with C0 (look mockups with a real portrait) and B1 (the battle) in parallel; A1 (the year loop) builds on C0's chosen look. C2 is done: real portraits, gift shown by frame color.
+Setup, tuning set B and real portraits (C2) are done and live. Look scored 1.9 ("looks like a website, no portrait"); the portrait half is now fixed. Start with C0 (two or three look mockups of "The gift wakes" card, now with a real portrait) and B1 (the battle) in parallel as separate lanes; A1 (the year loop) waits for C0's chosen look. The gift currently shows as the portrait's frame color, because the bank has no blue or gold hair; the card's "Gold hair" wording is Brian's to revisit.

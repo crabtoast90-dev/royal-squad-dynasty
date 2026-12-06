@@ -39,7 +39,7 @@ line('## Headline');
 line();
 const fails = cur.m.results.filter((r) => !r.pass);
 line(`- **The current numbers pass ${cur.m.passed} of ${cur.m.total} targets.**${fails.length ? ` They fail: ${fails.map((f) => `${f.label.split(':')[0].replace(/^(.)/, (c) => c.toLowerCase())} (${f.value})`).join('; ')}.` : ''}`);
-line(`- **${passing.length} of ${runs.length - 1} candidate tuning sets pass all ${cur.m.total}**: ${passing.map((r) => r.name).join(', ') || 'none'}. They are listed below for you to pick from; the game keeps the current numbers until you do.`);
+line(`- **${passing.length} of ${runs.length - 1} candidate tuning sets pass all ${cur.m.total}**: ${passing.map((r) => r.name).join(', ') || 'none'}. They are listed below as alternatives (Brian picked B on 2026-12-06; it is now the current numbers).`);
 line(`- Picks matter: with the current numbers the sensible bot beats the year-20 boss ${cur.m.results.find((r) => r.key === 'bossSensible').value} of the time, the random bot ${cur.m.results.find((r) => r.key === 'bossRandom').value}.`);
 line(`- The ordinary yearly battles are too easy in this placeholder battle: the sensible bot wins ${cur.m.extra.yearlyWinSensible.toFixed(0)}% of years 1-19 and the random bot ${cur.m.extra.yearlyWinRandom.toFixed(0)}%. Only the boss tests the squad. Lane B (the battle) owns this.`);
 line(`- Same seed, same picks, same era: ${same ? 'yes' : 'NO, the sim is not deterministic'}.`);

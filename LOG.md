@@ -4,3 +4,4 @@ The user never edits this file. Claude writes one row per session (fresh fun and
 
 date | session | start time | end time | Claude min | you min | total min | shipped/killed | usage cap hit | fun 1-5 | look 1-5 | notes
 --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---
+2026-12-06 | 0 setup | 13:53 UTC | 14:45 UTC | - | - | - | shipped: kit scaffold and deploy, dynasty sim with all prototype content, BALANCE.md (12 of 12 with set B), sample card screen, PLAN/DECISIONS/DESIGN, kit lessons | no | - | 1.9 | Annoy: "no". Look: "Looks like a website, no portrait." No fun score (nothing playable yet). Calls: every card one of three except the class card; house dominance 75%; off-house target report only; drafted general traits; childhood bonds; tuning set B.

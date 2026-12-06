@@ -26,7 +26,7 @@ export const DYNASTY = {
     gradeWeights: [0, 1, 3, 4, 3, 1], // chance of grade 1..5 for starting and recruited people
     inheritNoise: [-1, 0, 0, 1], // child grade = parents' average (rounded) + one of these
     giftStrengthMult: [0, 0.7, 0.85, 1.0, 1.15, 1.3], // gift strength grade 1..5 -> gift ability multiplier
-    hiddenOtherChance: 0.4, // starting / recruited people: chance their hidden gift gene differs from the shown one
+    hiddenOtherChance: 0.15, // starting / recruited people: chance their hidden gift gene differs from the shown one
     dualChance: 0.04, // when a child's two gift genes differ: chance both express (dual-domain)
     houseDominance: 0.75, // "house blood runs strong": when a child carries its house's founding gift and another, chance the house's shows (Brian, 2026-12-06)
     innateTraitChance: 0.35, // starting / recruited people: chance of one innate trait
@@ -64,7 +64,7 @@ export const DYNASTY = {
   pairing: {
     minAge: 18, // *(my call)* "a child at about 18"
     bondPerBattle: 1, // fielding two fighters together adds this to their bond
-    childBondPerYear: 0.4, // children close in age grow up together: bond added each year... *(my call)*
+    childBondPerYear: 0.3, // children close in age grow up together: bond added each year... *(my call)*
     childBondFromAge: 8, // ...from this age...
     childBondAgeGap: 4, // ...between children at most this many years apart
     bondThreshold: 4, // "reach a bond threshold"
@@ -78,8 +78,8 @@ export const DYNASTY = {
     marryMin: 0.1,
     marryMax: 0.95,
     separatedApartYears: 3, // "will not deploy together for a few years"
-    anotherChildChance: 0.3, // per year, for a married pair whose youngest is at least anotherChildGap
-    anotherChildGap: 3,
+    anotherChildChance: 0.1, // per year, for a married pair whose youngest is at least anotherChildGap
+    anotherChildGap: 5,
     maxMotherAge: 42, // *(my call)* no births to mothers older than this
     bondBonusPerPoint: 0.01, // passive bond bonus: +1% damage per bond point with fielded allies...
     bondBonusCap: 0.08, // ...up to this

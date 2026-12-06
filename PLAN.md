@@ -9,7 +9,7 @@ Each item can be pasted alone into a fresh session. Every session reads `CLAUDE.
 - [x] **0. Setup.** Kit starter copied and checked untouched; the sim with all prototype content as data; `npm run sim` and the first BALANCE.md (11 of 13 targets; three candidate sets pass all 13); DESIGN.md and one sample card screen; Pages deploy.
 
 ## Decision waiting on Brian
-- [ ] **D1. Pick a tuning set.** Brian picks A, B, C or none in BALANCE.md (each turns on "house dominance", a rule fill-in that needs his OK). The session copies the set's numbers into `src/dynasty/data.js`, reruns `npm run sim`, quotes the headline, logs the call in `DECISIONS.md`. SHARED: `src/dynasty/data.js`.
+- [x] **D1. Pick a tuning set.** Brian picked B (Fewer children), now the current numbers. Brian picks A, B, C or none in BALANCE.md (each turns on "house dominance", a rule fill-in that needs his OK). The session copies the set's numbers into `src/dynasty/data.js`, reruns `npm run sim`, quotes the headline, logs the call in `DECISIONS.md`. SHARED: `src/dynasty/data.js`.
   *Done when:* BALANCE.md shows the current numbers passing 13 of 13.
 
 - [ ] **D2. Third options for two-option and no-pick cards.** Waits on Brian: third options (his to write, or Claude drafts for his OK) for Growing close, A child is born, Wed or parted and Downed, so every card but the class card is one of three. Then add them to `src/dynasty/content.js` and the sim, rerun `npm run sim`. SHARED: `src/dynasty/content.js`, `src/dynasty/sim.js`.
@@ -26,7 +26,9 @@ Each item can be pasted alone into a fresh session. Every session reads `CLAUDE.
   *Done when:* BALANCE.md's battle section shows a yearly win rate Brian approves, every deed trait earned in at least 10% of eras, no class under 5% or over 25% of damage, and all 13 targets still pass.
 - [ ] **B2. Battle report screen.** After A1 and B1. The report card after each battle (kills, downs, deeds), feeding into Downed and Spoils. Files: `src/view/*`, `scripts/check.mjs` (SHARED).
 
-## Lane C: portraits
+## Lane C: portraits and the look
+- [ ] **C0. Look pass: make it feel like a game, not a website (Brian's 1.9: "Looks like a website, no portrait").** Before more UI is built on top. Bring Brian two or three one-screen mockups of the same "The gift wakes" card, each a different direction (for example: a full-bleed illustrated table with the card dealt onto it; a big framed portrait as the card's centre with text on banners; a stained-glass or tapestry treatment), using a real or generated portrait, not a silhouette. He scores them; the winner goes into `DESIGN.md` and `src/theme.css`. Files: `DESIGN.md`, `src/theme.css`, `src/style.css`, `src/view/*` (SHARED: `src/style.css`).
+  *Done when:* Brian gives the chosen direction a look score of 3 or more.
 - [ ] **C1. Placeholder silhouettes everywhere.** Already in the sample (hair tinted by gift, tunic by house, child vs adult). Make sure every card, the lineup and the next-up board use `src/view/portrait.js`, with a streak for dual-domain. Files: `src/view/portrait.js`.
   *Done when:* screenshots show child and adult silhouettes for all four gifts and a dual.
 - [ ] **C2. The Homecoming portrait bank.** Needs from Brian: (1) where the bank lives (a repo, a Drive folder, or a zip uploaded to the session) and its size; (2) the license or ownership note for using it here; (3) whether the files carry tags for hair color, age, sex (or a list), or Claude should tag them by looking; (4) whether there are child portraits at all; nobody has checked yet. If there are none: choose between generating children in ComfyUI with Homecoming's prompt (Brian runs it) or keeping silhouettes for children. Then: pick one child and one adult portrait per character, matched to the gift by hair color (and to the parents' looks for bred children), compress them, credit them in `CREDITS.md`. Files: `public/portraits/`, `src/view/portrait.js`, `src/dynasty/content.js` (SHARED).
@@ -37,4 +39,4 @@ Each item can be pasted alone into a fresh session. Every session reads `CLAUDE.
 - [ ] **E2. Release check.** Last. Live-site check, README and CREDITS complete, LOG.md up to date, final `npm run sim`.
 
 ## Next session starts here
-Setup is done and live. First: Brian's look score on the sample card and his pick of tuning set (D1). Then start A1 (the year loop) and B1 (the battle) in parallel; C2 waits on the portrait bank details above.
+Setup is done and live; tuning set B is in. Look scored 1.9 ("looks like a website, no portrait"), so start with C0 (look mockups with a real portrait) and B1 (the battle) in parallel; A1 (the year loop) builds on C0's chosen look. C2 waits on the portrait bank details above.

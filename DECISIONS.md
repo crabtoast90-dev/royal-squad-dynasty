@@ -18,6 +18,8 @@ One dated line per decision. Lines marked *(my call)* are technical or design-ga
 - 2026-12-06: Seasoned cards' general traits: the pitch's innate traits were AI drafts; Claude drafts a set of earned (not innate) general traits the same way: Steadfast, Keen eye, Battle-hardened, Swift, Gift-touched, Tactician, Inspiring (content.js). Innate traits are no longer offered on adult cards.
 - 2026-12-06: Bonds can build in childhood, so children can be well bonded when they turn 18 and pair quickly. Cycle timing is fine for now.
 - 2026-12-06: Coming-of-age rhythm missing by a little in era 1: OK.
+- 2026-12-06: Tuning set B ("Fewer children") adopted for now: childhood bond 0.3 a year, 15% hidden off-gifts in starting families, dual-domain 4%, further children 10% a year at least 5 years apart, growing close at bond 4, boss health 900.
+- 2026-12-06: Look feedback on the sample card (1.9): "Looks like a website, no portrait." Next look pass must make it feel like a game, and real portraits matter.
 - 2026-12-06: Battle rewards being equipment or resources is intentional: milestones are the character-specific growth, equipment can be a battle reward. Equipment stays out of this prototype; Spoils stay placeholders.
 
 ## Card scheduler (major item): three ways considered

@@ -34,7 +34,7 @@ export function newEra(data, seed = 1, opts = {}) {
     } else genes = randomGenes(data, s, e.gift);
     const p = newPerson(data, s, { name: e.name, sex: e.sex, age: e.age, house: e.house, genes, role: e.role, parents: parents.map((x) => x.id) });
     keyToId[e.key] = p.id;
-    if (e.discipline) p.discipline = e.discipline;
+    if (e.discipline) { p.discipline = e.discipline; p.startClass = true; } // class (and cards) filled in by backfill, not picked in play
     backfill(data, s, p);
   }
   for (const e of data.start) if (e.partner) {
@@ -70,6 +70,7 @@ function newMetrics() {
     cardsPerYear: [], afterCardsPerYear: [], comingOfAge: [], fightersPerYear: [], childrenPerYear: [],
     stepDowns: [], growingClose: [], eligiblePairYears: [], allDomainsYears: [], births: [],
     coaGen: [], pairAges: [], picks: {}, wins: [], downs: [], squadPower: [], boss: null, deaths: [], hardStops: 0, deferred: 0,
+    classes: {}, classesInPlay: {}, deedsEarned: {}, // battle report (Lane B): per class damage share and actives (all fighters; fighters whose class was picked in play); deed traits earned this era
   };
 }
 
@@ -502,12 +503,16 @@ function fight(data, s, ids) {
   const after = [];
   for (const r of rep.fighters) {
     const p = byId(s, r.id);
+    if (rep.fighters.length > 1) for (const book of p.startClass ? [s.metrics.classes] : [s.metrics.classes, s.metrics.classesInPlay]) {
+      const c = (book[r.cls] ??= { fights: 0, share: 0, actives: 0, kills: 0 });
+      c.fights++; c.share += r.share; c.actives += r.actives; c.kills += r.kills;
+    }
     const d = p.deeds;
     d.battles++; d.kills += r.kills; d.saves += r.saves; d.avenged += r.avenged;
     if (r.untouched) d.untouched++;
     if (r.lastStanding) d.lastStanding++;
     if (r.bossKill) d.bossKills++;
-    const earn = (t, ok) => { if (ok && !p.traits.includes(t) && !p.pendingDeeds.includes(t)) p.pendingDeeds.push(t); };
+    const earn = (t, ok) => { if (ok && !p.traits.includes(t) && !p.pendingDeeds.includes(t)) { p.pendingDeeds.push(t); s.metrics.deedsEarned[t] = (s.metrics.deedsEarned[t] ?? 0) + 1; } };
     earn('giantslayer', r.bossKill);
     earn('veteran', d.battles >= 10);
     earn('untouched', d.untouched >= 3);
@@ -517,6 +522,7 @@ function fight(data, s, ids) {
     if (r.downed) {
       p.downs++; d.downs++;
       if (!p.traits.includes('scarred')) p.traits.push('scarred');
+      s.metrics.deedsEarned.scarred = (s.metrics.deedsEarned.scarred ?? 0) + 1;
       p.sitOutYear = s.year + 1;
       after.push({ type: 'downed', who: p.id });
     }

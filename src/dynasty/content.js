@@ -63,43 +63,62 @@ export const DISCIPLINES = {
 };
 
 // The 24 named classes (domain x discipline). mine = marked with an asterisk in the pitch.
-// battle = placeholder numbers for the auto-battle only:
-//   dmg (+x damage), crit (+x crit chance), aoe (extra targets on the discipline hit),
-//   shield (shield per round), heal (heal self/adjacent per round), dodge, freeze (chance a
-//   hit Freezes), counter (damage back when hit), every (an active used every N rounds, with mult).
+// battle = how the auto-battle (Lane B, a PLACEHOLDER) reads the unique effect. Numbers the
+// pitch's text gives are used as written; where the text gives none, the block says
+// `placeholder` and borrows the shape of a similar written effect (3 +40% Gift, like Dawnbow
+// and Crusader). Every number scales with the fighter's unique-effect bonus (Natural fit,
+// Signature). Keys battle.js understands:
+//   active: { name, every (rounds), base, scale, targets, ... }  an active used every N rounds
+//     (use: 'disc' strikes with the discipline ability instead of base/scale)
+//   physCrit (+crit on discipline hits), refundOnKill (act again after a kill, once a turn),
+//   onHit { base, scale, jump, shield } (bonus on each discipline hit), slowOnHit, freezeOnHit,
+//   endTurn { base, scale, targets } (damage to adjacent foes), whenHit { base, scale },
+//   freezeWhenHit, slowAttackers, shatterSplash, dodge, counterOnDodge, extraShot (a second
+//   arrow at this share of the damage), heal { base, scale, when: 'firstAttack'|'arrow'|'endTurn', adjacent }.
+// "Adjacent" foes are the ones next to the target in the foe line; adjacent allies are the
+// fighters next to this one in the lineup.
+const FX = { base: 3, scale: { gift: 0.4 }, placeholder: true }; // the borrowed shape for effects the pitch gives no number
 export const CLASSES = {
   fire: {
-    warrior: { name: 'Berserker', mine: true, text: 'Physical attacks gain 30% crit chance. On kill, refund the AP cost of the killing attack.', battle: { crit: 0.3, dmg: 0.05 } },
-    duelist: { name: 'Flamedancer', mine: true, text: 'Active, Burning Cross: attacks all enemies in a T shape with a flaming blade.', battle: { every: 3, mult: 1.0, aoe: 3 } },
-    archer: { name: 'Emberhawk', mine: true, text: 'Active, Flame Shot: fires an arrow that is a guaranteed crit and explodes around the target.', battle: { every: 3, mult: 1.5, aoe: 2 } },
-    battlemage: { name: 'Immolator', mine: true, text: 'At end of turn, deals fire damage to each adjacent enemy.', battle: { pulse: 0.4, aoe: 2 } },
-    spellblade: { name: 'Flameblade', mine: true, text: 'Attacks deal bonus Fire damage on hit.', battle: { dmg: 0.2 } },
-    mage: { name: 'Pyromancer', mine: true, text: 'Active, Flamestrike: deals 10 (+100% Gift) to all enemies in a 5x5 area.', battle: { every: 3, mult: 1.2, aoe: 4 } },
+    warrior: { name: 'Berserker', mine: true, text: 'Physical attacks gain 30% crit chance. On kill, refund the AP cost of the killing attack.', battle: { physCrit: 0.3, refundOnKill: true } },
+    duelist: { name: 'Flamedancer', mine: true, text: 'Active, Burning Cross: attacks all enemies in a T shape with a flaming blade.', battle: { active: { name: 'Burning Cross', every: 3, use: 'disc', targets: 4 } } },
+    archer: { name: 'Emberhawk', mine: true, text: 'Active, Flame Shot: fires an arrow that is a guaranteed crit and explodes around the target.', battle: { active: { name: 'Flame Shot', every: 3, use: 'disc', crit: true, splash: 0.5, splashTargets: 2 } } },
+    battlemage: { name: 'Immolator', mine: true, text: 'At end of turn, deals fire damage to each adjacent enemy.', battle: { endTurn: { ...FX, targets: 2 } } },
+    spellblade: { name: 'Flameblade', mine: true, text: 'Attacks deal bonus Fire damage on hit.', battle: { onHit: { ...FX } } },
+    mage: { name: 'Pyromancer', mine: true, text: 'Active, Flamestrike: deals 10 (+100% Gift) to all enemies in a 5x5 area.', battle: { active: { name: 'Flamestrike', every: 3, base: 10, scale: { gift: 1.0 }, targets: 5 } } },
   },
   frost: {
-    warrior: { name: 'Warden', mine: true, text: 'Attacking and being attacked each have a chance to Freeze the enemy.', battle: { freeze: 0.2, counterFreeze: 0.2 } },
-    duelist: { name: 'Frostfang', text: 'Each hit Slows. Hitting a Slowed enemy Freezes it.', battle: { freeze: 0.35 } },
-    archer: { name: 'Shatterbow', text: 'Active, Shatter Shot: deals 10 (+120% Finesse) to a target. Against a Frozen enemy it deals triple damage and hits adjacent enemies.', battle: { every: 3, mult: 1.6, aoe: 1 } },
-    battlemage: { name: 'Avalanche', text: 'Enemies that attack you in melee are Slowed. Your Shatter hits also damage every enemy adjacent to you.', battle: { counterFreeze: 0.3, aoe: 1 } },
-    spellblade: { name: 'Frostblade', text: 'Attacks deal bonus Frost damage on hit and Slow the target.', battle: { dmg: 0.12, freeze: 0.15 } },
-    mage: { name: 'Cryomancer', text: 'Active, Blizzard: deals 6 (+70% Gift) to all enemies in a 5x5 area and Slows them. Slowed enemies are Frozen instead.', battle: { every: 3, mult: 0.8, aoe: 4, freeze: 0.3 } },
+    warrior: { name: 'Warden', mine: true, text: 'Attacking and being attacked each have a chance to Freeze the enemy.', battle: { freezeOnHit: 0.25, freezeWhenHit: 0.25 } },
+    duelist: { name: 'Frostfang', text: 'Each hit Slows. Hitting a Slowed enemy Freezes it.', battle: { slowOnHit: true } },
+    archer: { name: 'Shatterbow', text: 'Active, Shatter Shot: deals 10 (+120% Finesse) to a target. Against a Frozen enemy it deals triple damage and hits adjacent enemies.', battle: { active: { name: 'Shatter Shot', every: 3, base: 10, scale: { finesse: 1.2 }, targets: 1, vsFrozen: 3, frozenTargets: 3 } } },
+    battlemage: { name: 'Avalanche', text: 'Enemies that attack you in melee are Slowed. Your Shatter hits also damage every enemy adjacent to you.', battle: { slowAttackers: true, shatterSplash: 2 } },
+    spellblade: { name: 'Frostblade', text: 'Attacks deal bonus Frost damage on hit and Slow the target.', battle: { onHit: { ...FX }, slowOnHit: true } },
+    mage: { name: 'Cryomancer', text: 'Active, Blizzard: deals 6 (+70% Gift) to all enemies in a 5x5 area and Slows them. Slowed enemies are Frozen instead.', battle: { active: { name: 'Blizzard', every: 3, base: 6, scale: { gift: 0.7 }, targets: 5, slows: true } } },
   },
   storm: {
-    warrior: { name: 'Raider', mine: true, text: 'Active, Stormcharge: charge through all enemies in a line, dealing 10 (+70% Might) (+70% Gift) physical damage.', battle: { every: 3, mult: 1.1, aoe: 2 } },
-    duelist: { name: 'Tempest', text: 'Gain 30% dodge. After dodging, strike the attacker for free.', battle: { dodge: 0.3, counter: 0.5 } },
-    archer: { name: 'Galeshot', text: 'Every shot fires a second arrow at 50% damage.', battle: { dmg: 0.5 } },
-    battlemage: { name: 'Thunderlord', text: 'When attacked, lightning strikes the attacker for 5 (+60% Gift).', battle: { counter: 0.6 } },
-    spellblade: { name: 'Stormblade', text: 'Attacks deal bonus Storm damage on hit that jumps to one nearby enemy.', battle: { dmg: 0.12, aoe: 1 } },
-    mage: { name: 'Stormcaller', text: 'Active, Thunderstorm: 4 lightning strikes hit random enemies in range for 6 (+60% Gift) each.', battle: { every: 3, mult: 0.7, aoe: 3 } },
+    warrior: { name: 'Raider', mine: true, text: 'Active, Stormcharge: charge through all enemies in a line, dealing 10 (+70% Might) (+70% Gift) physical damage.', battle: { active: { name: 'Stormcharge', every: 3, base: 10, scale: { might: 0.7, gift: 0.7 }, targets: 3, physical: true } } },
+    duelist: { name: 'Tempest', text: 'Gain 30% dodge. After dodging, strike the attacker for free.', battle: { dodge: 0.3, counterOnDodge: true } },
+    archer: { name: 'Galeshot', text: 'Every shot fires a second arrow at 50% damage.', battle: { extraShot: 0.5 } },
+    battlemage: { name: 'Thunderlord', text: 'When attacked, lightning strikes the attacker for 5 (+60% Gift).', battle: { whenHit: { base: 5, scale: { gift: 0.6 } } } },
+    spellblade: { name: 'Stormblade', text: 'Attacks deal bonus Storm damage on hit that jumps to one nearby enemy.', battle: { onHit: { ...FX, jump: 1 } } },
+    mage: { name: 'Stormcaller', text: 'Active, Thunderstorm: 4 lightning strikes hit random enemies in range for 6 (+60% Gift) each.', battle: { active: { name: 'Thunderstorm', every: 3, base: 6, scale: { gift: 0.6 }, strikes: 4 } } },
   },
   light: {
-    warrior: { name: 'Paladin', mine: true, text: 'Active, Divine Shield: become immune to damage for a turn.', battle: { every: 3, immune: true } },
-    duelist: { name: 'Templar', text: 'Your first attack each turn also heals you and adjacent allies for 4 (+50% Gift).', battle: { heal: 0.5 } },
-    archer: { name: 'Dawnbow', text: 'Each arrow that hits heals the most wounded ally for 3 (+40% Gift).', battle: { heal: 0.4 } },
-    battlemage: { name: 'Crusader', text: 'At end of turn, heals you and each adjacent ally for 3 (+40% Gift).', battle: { heal: 0.4 } },
-    spellblade: { name: 'Dawnblade', text: 'Attacks deal bonus Light damage on hit and grant you the same amount as Shield.', battle: { dmg: 0.1, shield: 0.3 } },
-    mage: { name: 'Cleric', text: 'Active, Sanctuary: heals all allies in a 5x5 area for 6 (+80% Gift).', battle: { every: 3, groupHeal: 0.8 } },
+    warrior: { name: 'Paladin', mine: true, text: 'Active, Divine Shield: become immune to damage for a turn.', battle: { active: { name: 'Divine Shield', every: 3, immune: true } } },
+    duelist: { name: 'Templar', text: 'Your first attack each turn also heals you and adjacent allies for 4 (+50% Gift).', battle: { heal: { base: 4, scale: { gift: 0.5 }, when: 'firstAttack', self: true, adjacent: true } } },
+    archer: { name: 'Dawnbow', text: 'Each arrow that hits heals the most wounded ally for 3 (+40% Gift).', battle: { heal: { base: 3, scale: { gift: 0.4 }, when: 'arrow' } } },
+    battlemage: { name: 'Crusader', text: 'At end of turn, heals you and each adjacent ally for 3 (+40% Gift).', battle: { heal: { base: 3, scale: { gift: 0.4 }, when: 'endTurn', self: true, adjacent: true } } },
+    spellblade: { name: 'Dawnblade', text: 'Attacks deal bonus Light damage on hit and grant you the same amount as Shield.', battle: { onHit: { ...FX, shield: true } } },
+    mage: { name: 'Cleric', text: 'Active, Sanctuary: heals all allies in a 5x5 area for 6 (+80% Gift).', battle: { active: { name: 'Sanctuary', every: 3, heal: { base: 6, scale: { gift: 0.8 } } } } },
   },
+};
+
+// Foes in the placeholder battle have no names or setting yet: the report calls them by
+// their place in the line ("the third foe") *(my call)*.
+export const FOES = {
+  foe: 'foe',
+  boss: 'the boss',
+  ordinals: ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'],
 };
 
 // Traits. gained: how it is gained (pitch text). inherited: can pass to children.

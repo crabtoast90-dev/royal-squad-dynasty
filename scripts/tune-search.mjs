@@ -19,8 +19,10 @@ const KNOBS = {
   'pairing.anotherChildChance': [0.1, 0.4, 0.05],
   'pairing.anotherChildGap': [3, 5, 1],
   'pairing.bondThreshold': [3, 5, 1],
-  'battle.boss.hp': [800, 1000, 50],
-  'battle.enemies.growth': [0.03, 0.035, 0.005],
+  'battle.boss.hp': [900, 1100, 50],
+  'battle.boss.atk': [36, 44, 2],
+  'battle.enemies.hp': [130, 150, 10],
+  'battle.enemies.atk': [20, 24, 1],
 };
 const roll = ([lo, hi, step]) => +(lo + Math.floor(rand(r) * ((hi - lo) / step + 1)) * step).toFixed(3);
 

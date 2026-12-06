@@ -5,8 +5,9 @@
 //   npm run sim -- --tune=path:value try numbers by name on top of the current ones
 import { writeFileSync } from 'node:fs';
 import { DYNASTY } from '../src/dynasty/data.js';
-import { runMany, measure, pickSpread, generations } from '../src/dynasty/measure.js';
-import { playEra, eraDigest } from '../src/dynasty/sim.js';
+import { runMany, measure, pickSpread, generations, deedTraitPct, classShares } from '../src/dynasty/measure.js';
+import { playEra, eraDigest, newEra, choose } from '../src/dynasty/sim.js';
+import { battleWords } from '../src/dynasty/battle.js';
 import { BOTS } from '../src/dynasty/bots.js';
 import { applyTune } from '../src/tune.js';
 
@@ -39,9 +40,9 @@ line('## Headline');
 line();
 const fails = cur.m.results.filter((r) => !r.pass);
 line(`- **The current numbers pass ${cur.m.passed} of ${cur.m.total} targets.**${fails.length ? ` They fail: ${fails.map((f) => `${f.label.split(':')[0].replace(/^(.)/, (c) => c.toLowerCase())} (${f.value})`).join('; ')}.` : ''}`);
-line(`- **${passing.length} of ${runs.length - 1} candidate tuning sets pass all ${cur.m.total}**: ${passing.map((r) => r.name).join(', ') || 'none'}. They are listed below as alternatives (Brian picked B on 2026-12-06; it is now the current numbers).`);
+line(`- **${passing.length} of ${runs.length - 1} candidate tuning sets pass all ${cur.m.total}**: ${passing.map((r) => r.name).join(', ') || 'none'}. They are listed below as alternatives (Brian picked B on 2026-12-06; it is now the current numbers). Their old battle numbers were dropped with the B1 battle rework.`);
 line(`- Picks matter: with the current numbers the sensible bot beats the year-20 boss ${cur.m.results.find((r) => r.key === 'bossSensible').value} of the time, the random bot ${cur.m.results.find((r) => r.key === 'bossRandom').value}.`);
-line(`- The ordinary yearly battles are too easy in this placeholder battle: the sensible bot wins ${cur.m.extra.yearlyWinSensible.toFixed(0)}% of years 1-19 and the random bot ${cur.m.extra.yearlyWinRandom.toFixed(0)}%. Only the boss tests the squad. Lane B (the battle) owns this.`);
+line(`- Yearly battles can be lost: the sensible bot wins ${cur.m.extra.yearlyWinSensible.toFixed(0)}% of years 1-19, the random bot ${cur.m.extra.yearlyWinRandom.toFixed(0)}% (proposed for Brian: sensible ${BASE.targets.yearlyWin.sensibleMin}-${BASE.targets.yearlyWin.sensibleMax}%, random under ${BASE.targets.yearlyWin.randomMax}%). See "The battle" below.`);
 line(`- Same seed, same picks, same era: ${same ? 'yes' : 'NO, the sim is not deterministic'}.`);
 line();
 
@@ -50,8 +51,8 @@ line();
 line(`| Target | ${runs.map((r) => r.name).join(' | ')} |`);
 line(`|---|${runs.map(() => '---').join('|')}|`);
 for (let i = 0; i < cur.m.results.length; i++) {
-  const lab = (x) => (x.reportOnly ? `report only (${x.met ? 'inside' : 'outside'} 15-35%)` : x.pass ? 'PASS' : '**FAIL**');
-  line(`| ${cur.m.results[i].label}${cur.m.results[i].reportOnly ? ' *(report only, Brian 2026-12-06)*' : ''} | ${runs.map((r) => `${lab(r.m.results[i])}: ${r.m.results[i].value}`).join(' | ')} |`);
+  const lab = (x) => (x.reportOnly ? `report only (${x.met ? 'inside' : 'outside'} the range)` : x.pass ? 'PASS' : '**FAIL**');
+  line(`| ${cur.m.results[i].label}${cur.m.results[i].reportOnly ? ` *(report only, ${cur.m.results[i].reportOnly})*` : ''} | ${runs.map((r) => `${lab(r.m.results[i])}: ${r.m.results[i].value}`).join(' | ')} |`);
 }
 line(`| **Targets passed** | ${runs.map((r) => `**${r.m.passed} of ${r.m.total}**`).join(' | ')} |`);
 line();
@@ -65,9 +66,9 @@ line();
 line('Each set changes only numbers already in `src/dynasty/data.js`. All keep your calls: house dominance 75%, children bonding as they grow up, off-house births report only.');
 line();
 const say = {
-  'A. More children': 'Married couples have further children more often (30% a year, at least 5 years apart). Children who grow up together build bond 0.4 a year. Growing close at bond 4. Enemies grow 3.5% a year; boss health 800.',
-  'B. Fewer children': 'Further children are rare (10% a year, 5 years apart), so most births come from new pairings. Childhood bond 0.3 a year. Fewer dual-domain children (4%). Boss health 900.',
-  'C. Old blood resurfaces': 'One in five starting people hides a different gift, so off-house children turn up even in same-house pairings. Further children 15% a year, 3 years apart. Childhood bond 0.3 a year. Enemies grow 3.5% a year; boss health 800.',
+  'A. More children': 'Married couples have further children more often (30% a year, at least 5 years apart). Children who grow up together build bond 0.4 a year. Growing close at bond 4.',
+  'B. Fewer children': 'Further children are rare (10% a year, 5 years apart), so most births come from new pairings. Childhood bond 0.3 a year. Fewer dual-domain children (4%).',
+  'C. Old blood resurfaces': 'One in five starting people hides a different gift, so off-house children turn up even in same-house pairings. Further children 15% a year, 3 years apart. Childhood bond 0.3 a year.',
 };
 for (const r of runs.slice(1)) {
   line(`- **${r.name}** (${r.m.passed} of ${r.m.total}). ${say[r.name] ?? ''}`);
@@ -78,8 +79,6 @@ line();
 line('## Other numbers worth watching (current numbers)');
 line();
 const s = cur.sensible;
-line(`- Deaths (third time downed) per era: sensible ${cur.m.extra.deathsSensible.toFixed(2)}, random ${cur.m.extra.deathsRandom.toFixed(2)}.`);
-line(`- Fighters downed per battle (sensible): ${avg(s.flatMap((m) => m.downs.slice(0, -1))).toFixed(2)} in years 1-19, ${avg(s.map((m) => m.downs.at(-1))).toFixed(2)} in the boss fight.`);
 line(`- Births per era: ${cur.m.extra.birthsPerEra.toFixed(1)}. Recruits arrive only when the roster is short.`);
 line(`- "Growing close" cards where the younger partner is 20 or under (children who grew up together and paired soon after 18): ${cur.m.extra.pairedYoungPct.toFixed(0)}%.`);
 line(`- Adult milestone cards that waited a year because the year was full: ${avg(s.map((m) => m.deferred)).toFixed(2)} per era.`);
@@ -87,6 +86,63 @@ line(`- Squad strength (sensible / random, a rough sum the bots use): year 1 ${a
 const cardYears = Array.from({ length: BASE.era.years }, (_, y) => avg(s.map((m) => m.cardsPerYear[y])).toFixed(1));
 line(`- Cards before the lineup, by year: ${cardYears.join(', ')}.`);
 line();
+
+// B1: the battle (placeholder auto-battle), current numbers.
+{
+  const r = cur.random;
+  const D = BASE.battle;
+  line('## The battle (placeholder auto-battle, current numbers)');
+  line();
+  line(`Abstract rounds, no grid (see DECISIONS.md, "The auto-battle"). Each year: ${D.enemies.count} foes whose health and attack grow ${(D.enemies.growth * 100).toFixed(0)}% a year and roll up to ±${(D.enemies.threatSpread * 100).toFixed(0)}% each year; a battle not won in ${D.rounds} rounds is lost. Year 20: the boss and ${D.boss.adds} escorts. A lost battle gives no Spoils card; Downed cards still come.`);
+  line();
+  const byYear = (ms) => Array.from({ length: BASE.era.years }, (_, y) => Math.round(100 * avg(ms.map((m) => (m.wins[y] ? 1 : 0)))));
+  line('Win rate by year (year 20 is the boss):');
+  line();
+  line(`| Bot | ${Array.from({ length: BASE.era.years }, (_, y) => y + 1).join(' | ')} |`);
+  line(`|---|${Array.from({ length: BASE.era.years }, () => '---').join('|')}|`);
+  line(`| Sensible | ${byYear(s).map((v) => `${v}%`).join(' | ')} |`);
+  line(`| Random | ${byYear(r).map((v) => `${v}%`).join(' | ')} |`);
+  line();
+  const downs = (ms, boss) => avg(ms.flatMap((m) => (boss ? [m.downs.at(-1)] : m.downs.slice(0, -1))));
+  line(`- Fighters downed per battle: sensible ${downs(s).toFixed(2)} in years 1-19 and ${downs(s, true).toFixed(2)} in the boss fight; random ${downs(r).toFixed(2)} and ${downs(r, true).toFixed(2)}.`);
+  line(`- Deaths (third time downed) per era: sensible ${cur.m.extra.deathsSensible.toFixed(2)}, random ${cur.m.extra.deathsRandom.toFixed(2)}.`);
+  const dS = deedTraitPct(BASE, s);
+  const dR = deedTraitPct(BASE, r);
+  const tn = (k) => BASE.content.TRAITS[k].name;
+  line(`- Deed traits: % of eras in which someone earned it (sensible / random): ${Object.keys(dS).sort((a, b) => dS[a] - dS[b]).map((k) => `${tn(k)} ${dS[k].toFixed(0)}% / ${dR[k].toFixed(0)}%`).join(', ')}.`);
+  line();
+  const play = classShares(BASE, [...s, ...r], 'classesInPlay');
+  const all = new Map(classShares(BASE, [...s, ...r], 'classes').map((c) => [c.name, c]));
+  line('Damage share by class: the average share of its squad\'s damage a fighter of that class deals in a battle (an even split of five is 20%), both bots pooled. "Picked in play" counts fighters whose class was chosen during the era (the target); "all" adds the starting fighters, whose classes and earlier cards are filled in by the setup. Active: how often the class active fires per battle (it is ready every third round). Dual-domain fighters are left out of the table.');
+  line();
+  line('| Class | Share, picked in play | Share, all | Battles (in play) | Active per battle | Kills per battle |');
+  line('|---|---|---|---|---|---|');
+  for (const c of play.filter((x) => !x.dual)) line(`| ${c.name} | ${c.share.toFixed(1)}% | ${all.get(c.name)?.share.toFixed(1) ?? '-'}% | ${c.fights} | ${c.actives ? c.actives.toFixed(2) : '-'} | ${c.kills.toFixed(2)} |`);
+  line();
+  const startOnly = [...all.values()].filter((c) => !c.dual && all.get(c.name).share > BASE.targets.classDamageShare.max);
+  if (startOnly.length) line(`Over ${BASE.targets.classDamageShare.max}% when starting fighters count: ${startOnly.map((c) => `${c.name} ${c.share.toFixed(0)}%`).join(', ')}. That comes from the setup's backfilled cards (Garrick, the starting Berserker, begins with about +35 Might from a training card at every Seasoned age), not from the class.`);
+  line();
+  // One sample report in plain words: seed 1, sensible bot, the first battle with a down.
+  const st = newEra(BASE, 1);
+  const reps = [];
+  let last = null;
+  while (!st.over) {
+    choose(BASE, st, BOTS.sensible(BASE, st));
+    if (st.lastBattle && st.lastBattle !== last) reps.push((last = st.lastBattle));
+  }
+  const sample = reps.find((x) => x.events.some((e) => e.avenges)) ?? reps.find((x) => x.events.some((e) => e.type === 'down')) ?? reps[0];
+  const lost = reps.find((x) => !x.win && !x.boss);
+  line(`Sample battle report (seed 1, sensible bot, the first battle with a down and an avenging kill), as the sim gives it to the cards:`);
+  line();
+  for (const w of battleWords(BASE, sample)) line(`> ${w}  `);
+  line();
+  if (lost) {
+    line('A lost battle from the same era:');
+    line();
+    for (const w of battleWords(BASE, lost)) line(`> ${w}  `);
+    line();
+  }
+}
 
 // Report only: picks that look automatic.
 line('## Report only: picks that look automatic (sensible bot, current numbers)');

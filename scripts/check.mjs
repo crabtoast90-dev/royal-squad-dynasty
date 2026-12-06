@@ -11,7 +11,8 @@ import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DYNASTY } from '../src/dynasty/data.js';
-import { playEra, eraDigest } from '../src/dynasty/sim.js';
+import { playEra, eraDigest, newEra, choose } from '../src/dynasty/sim.js';
+import { battleWords } from '../src/dynasty/battle.js';
 import { BOTS } from '../src/dynasty/bots.js';
 import { sampleEra } from '../src/dynasty/sample.js';
 import { portraitFile } from '../src/view/portrait.js';
@@ -43,6 +44,31 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
   const [x, y] = [playEra(DYNASTY, seed, BOTS[bot]), playEra(DYNASTY, seed, BOTS[bot])];
   if (eraDigest(x) !== eraDigest(y)) failures.push(`[node] seed ${seed} ${bot}: two runs differ`);
   else summaries.push(`[node] seed ${seed} ${bot} era twice: identical (${eraDigest(x)}, boss ${x.metrics.boss ? 'won' : 'lost'})`);
+}
+
+// The battle (Node, B1): the same seed gives the same battle reports, event for event, and a report reads in words.
+{
+  const reports = (seed) => {
+    const s = newEra(DYNASTY, seed);
+    const out = [];
+    let last = null;
+    while (!s.over) {
+      choose(DYNASTY, s, BOTS.sensible(DYNASTY, s));
+      if (s.lastBattle && s.lastBattle !== last) out.push((last = s.lastBattle));
+    }
+    return out;
+  };
+  const [a, b] = [reports(SEED), reports(SEED)];
+  const before = failures.length;
+  if (JSON.stringify(a) !== JSON.stringify(b)) failures.push('[battle] seed 1: two runs gave different battle reports');
+  if (a.length !== DYNASTY.era.years) failures.push(`[battle] seed 1: ${a.length} battle reports for ${DYNASTY.era.years} years`);
+  const rep = a.find((r) => r.events.some((e) => e.type === 'down')) ?? a[0];
+  const words = battleWords(DYNASTY, rep);
+  const names = rep.fighters.map((f) => f.name);
+  if (!words.length || words.some((w) => /undefined|NaN|\[object|\bp\d+\b|\be\d+\b/.test(w))) failures.push(`[battle] report has raw ids or blanks: ${words.join(' / ')}`);
+  if (!/^(Won|Lost)/m.test(words.join('\n'))) failures.push('[battle] report does not say won or lost');
+  if (rep.events.some((e) => e.type === 'down') && !words.some((w) => names.some((n) => w.includes(`${n} was downed by the`)))) failures.push('[battle] a down is not reported in words');
+  if (failures.length === before) summaries.push(`[battle] seed 1: 20 battle reports identical on two runs (${a.filter((r) => r.win).length} won); year ${rep.year} reads: ${words.join(' ')}`);
 }
 
 // Feedback storage (Node): screenshots capped oldest first, a full or broken storage never throws.

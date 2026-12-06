@@ -18,8 +18,10 @@ export function measure(data, sensible, random) {
   const years = data.era.years;
   const all = (f) => sensible.flatMap(f);
   const res = [];
-  const REPORT_ONLY = { offHouse: T.offHouseBirths.reportOnly };
-  const add = (key, label, pass, value, detail) => res.push({ key, label, pass: REPORT_ONLY[key] ? true : pass, reportOnly: !!REPORT_ONLY[key], met: pass, value, detail });
+  const REPORT_ONLY = { offHouse: 'Brian 2026-12-06', yearlyWin: 'proposed, waiting on Brian' };
+  if (!T.offHouseBirths.reportOnly) delete REPORT_ONLY.offHouse;
+  if (!T.yearlyWin.reportOnly) delete REPORT_ONLY.yearlyWin;
+  const add = (key, label, pass, value, detail) => res.push({ key, label, pass: REPORT_ONLY[key] ? true : pass, reportOnly: REPORT_ONLY[key] ?? false, met: pass, value, detail });
 
   const cards = all((m) => m.cardsPerYear);
   const cardAvg = avg(cards);
@@ -89,6 +91,25 @@ export function measure(data, sensible, random) {
     bossS >= T.bossWinSensible.min && bossS <= T.bossWinSensible.max, `${bossS.toFixed(0)}%`);
   add('bossRandom', `Picks matter: the random bot beats it under ${T.bossWinRandom.max}% of the time`, bossR < T.bossWinRandom.max, `${bossR.toFixed(0)}%`);
 
+  // B1: the battle. Deed traits earned per era; class damage share; yearly win rate (proposal).
+  const dt = deedTraitPct(data, sensible);
+  const lowDeed = Object.entries(dt).sort((a, b) => a[1] - b[1]);
+  add('deedTraits', `Every deed trait (and Scarred) is earned by someone in at least ${T.deedTraitsPctEras}% of eras`, lowDeed.every(([, v]) => v >= T.deedTraitsPctEras),
+    `rarest: ${lowDeed.slice(0, 2).map(([k, v]) => `${data.content.TRAITS[k].name} ${v.toFixed(0)}%`).join(', ')}`,
+    `*(B1)* Share of eras in which at least one fighter earned it: ${lowDeed.map(([k, v]) => `${data.content.TRAITS[k].name} ${v.toFixed(0)}%`).join(', ')}.`);
+  const cs = classShares(data, [...sensible, ...random], 'classesInPlay');
+  const judged = cs.filter((c) => !c.dual && c.fights >= T.classDamageShare.minFights);
+  const lo = judged.at(-1);
+  const hi = judged[0];
+  add('classShare', `Every class does ${T.classDamageShare.min}% to ${T.classDamageShare.max}% of its squad's damage on average`,
+    judged.length === 24 && judged.every((c) => c.share >= T.classDamageShare.min && c.share <= T.classDamageShare.max),
+    `${lo.name} ${lo.share.toFixed(0)}% to ${hi.name} ${hi.share.toFixed(0)}% (${judged.length} of 24 classes with ${T.classDamageShare.minFights}+ fights)`,
+    `*(B1, my call)* Both bots, fighters whose class was picked during the era (starting fighters' classes and cards are filled in by the setup, so they are left out; see the battle section). An even split is 20%.`);
+  const ys = (ms) => pct(ms.flatMap((m) => m.wins.slice(0, -1)).filter(Boolean).length, ms.flatMap((m) => m.wins.slice(0, -1)).length);
+  const W = T.yearlyWin;
+  add('yearlyWin', `Yearly battles (years 1-19): the sensible bot wins ${W.sensibleMin}% to ${W.sensibleMax}%, the random bot under ${W.randomMax}%`,
+    ys(sensible) >= W.sensibleMin && ys(sensible) <= W.sensibleMax && ys(random) < W.randomMax, `sensible ${ys(sensible).toFixed(0)}%, random ${ys(random).toFixed(0)}%`);
+
   const yearly = (ms) => pct(ms.flatMap((m) => m.wins.slice(0, -1)).filter(Boolean).length, ms.flatMap((m) => m.wins.slice(0, -1)).length);
   const extra = {
     yearlyWinSensible: yearly(sensible), yearlyWinRandom: yearly(random),
@@ -118,4 +139,21 @@ export function generations(longRuns) {
     maxBorn: Math.max(0, ...m.births.map((b) => b.generation)),
     births: m.births.length,
   }));
+}
+
+// B1, report: % of eras in which someone earned each deed trait (and Scarred).
+export function deedTraitPct(data, ms) {
+  const keys = [...Object.entries(data.content.TRAITS).filter(([, t]) => t.deed).map(([k]) => k), 'scarred'];
+  return Object.fromEntries(keys.map((k) => [k, pct(ms.filter((m) => m.deedsEarned?.[k]).length, ms.length)]));
+}
+
+// B1, report: each class's average share of its squad's damage, its active uses and kills per battle, highest share first.
+export function classShares(data, ms, book = 'classes') {
+  const t = {};
+  for (const m of ms) for (const [k, c] of Object.entries(m[book] ?? {})) {
+    const x = (t[k] ??= { fights: 0, share: 0, actives: 0, kills: 0 });
+    x.fights += c.fights; x.share += c.share; x.actives += c.actives; x.kills += c.kills;
+  }
+  return Object.entries(t).map(([name, x]) => ({ name, dual: name.includes(' / '), fights: x.fights, share: (100 * x.share) / x.fights, actives: x.actives / x.fights, kills: x.kills / x.fights }))
+    .sort((a, b) => b.share - a.share);
 }

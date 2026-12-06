@@ -98,17 +98,28 @@ export const DYNASTY = {
     maxPerYear: 7, // events wait a year rather than push a year past this many cards
   },
 
-  // PLACEHOLDER auto-battle (Lane B). Enemies grow each year; the year-20 boss is a big foe plus escorts.
+  // PLACEHOLDER auto-battle (Lane B, see DECISIONS.md "The auto-battle"). Abstract rounds: each
+  // fighter takes a turn, then each foe attacks one fighter. Enemies grow each year; the year-20
+  // boss is a big foe plus escorts. Every number here is *(my call)* unless it quotes the pitch.
   battle: {
-    hpBase: 40, hpPerVigor: 4,
+    hpBase: 40, hpPerVigor: 4, // a fighter's health: hpBase + hpPerVigor x Vigor (times the age factor)
     baseCrit: 0.05, critMult: 1.5,
-    rounds: 12, // a battle not won in this many rounds is lost
-    hitSpread: 0.2,
+    fallBack: 1, // 1: the squad falls back (lost) once more fighters are down than standing, unless the foes left are no more than the fighters left; 0: fight to the last
+    rounds: 10, // a battle not won in this many rounds is lost: the foes still hold the field
+    hitSpread: 0.2, // every hit rolls +-20%
     tankWeight: 2, // Warriors and Battlemages draw this many times the attacks
-    frailWeight: 0.6, // Mages draw fewer attacks (they stand at range)
-    enemies: { count: 6, hp: 70, atk: 14, growth: 0.03, countEvery: 100 }, // stats grow 3% a year; +1 enemy every countEvery years
-    boss: { hp: 900, atk: 30, adds: 4 },
-    giantslayer: 0.25, untouchedDodge: 0.15, savior: 0.25, avenger: 0.2,
+    rangedWeight: 0.8, // Archers draw a little fewer (they stand back)
+    frailWeight: 0.6, // Mages draw fewer still (frail, at range)
+    maxDodge: 0.5, // dodge never goes above this
+    shatterMult: 2, // "Shatter: a hit on a Frozen enemy deals double damage and ends the freeze"
+    healBelow: 0.7, // a Light fighter casts Holy Light when an ally is under 70% health, else attacks
+    shieldCap: 0.5, // Shield from overhealing tops out at half the fighter's health
+    areaReach: 0.6, // no grid, so an area effect reaches only part of the foes it lists beyond the first: 1 + round((listed - 1) x areaReach) (Fireball's 3x3 of 3: 2 foes; a 5x5 of 5: 3)
+    adjacentAllies: 2,
+    refundsPerBattle: 1, // Berserker: "on kill, refund the AP cost" lets it strike again, at most this many times a battle (Second wind, a Mastery perk, is once) // "adjacent allies": the two fighters next to this one in the lineup
+    enemies: { count: 6, hp: 140, atk: 22, growth: 0.01, countEvery: 100, threatSpread: 0.35 }, // stats grow growth a year; +1 enemy every countEvery years; each year's foes roll up to +-threatSpread on health and attack
+    boss: { hp: 1000, atk: 40, attacks: 1, adds: 4 }, // the year-20 boss and its escorts (escorts are ordinary foes); no threat roll
+    giantslayer: 0.25, untouchedDodge: 0.15, savior: 0.25, avenger: 0.2, // the traits' own numbers (pitch)
     saveBelow: 0.25, // a heal on an ally under 25% health counts as keeping them from being downed
   },
 
@@ -127,17 +138,21 @@ export const DYNASTY = {
     dualBirths: { min: 2, max: 5 },
     bossWinSensible: { min: 50, max: 70 },
     bossWinRandom: { max: 25 },
+    deedTraitsPctEras: 10, // B1: every deed trait (and Scarred) earned by someone in at least this % of eras (sensible bot)
+    classDamageShare: { min: 5, max: 25, minFights: 100 }, // B1: each class's average share of its squad's damage, both bots, fighters whose class was picked in play
+    yearlyWin: { sensibleMin: 80, sensibleMax: 90, randomMax: 75, reportOnly: true }, // PROPOSED, waiting on Brian: win rate in years 1-19
   },
 
   simEras: 1000, // npm run sim plays this many seeded eras per bot
   longRuns: 200, // report-only 80-year campaigns
 
   // Candidate tuning sets that pass every target (found with npm run tune-search, checked by
-  // npm run sim on 1000 eras). Brian picks one; until then the numbers above stay as they are.
+  // npm run sim on 1000 eras). Brian picked B (now the numbers above). Their old battle numbers
+  // (boss health, enemy growth) were dropped when the battle was reworked (B1) *(my call)*.
   candidates: {
-    'A. More children': 'pairing.childBondPerYear:0.4,genes.hiddenOtherChance:0.15,genes.dualChance:0.05,pairing.anotherChildChance:0.3,pairing.anotherChildGap:5,pairing.bondThreshold:4,battle.boss.hp:800,battle.enemies.growth:0.035',
-    'B. Fewer children': 'pairing.childBondPerYear:0.3,genes.hiddenOtherChance:0.15,genes.dualChance:0.04,pairing.anotherChildChance:0.1,pairing.anotherChildGap:5,pairing.bondThreshold:4,battle.boss.hp:900',
-    'C. Old blood resurfaces': 'pairing.childBondPerYear:0.3,genes.hiddenOtherChance:0.2,genes.dualChance:0.04,pairing.anotherChildChance:0.15,pairing.anotherChildGap:3,pairing.bondThreshold:4,battle.boss.hp:800,battle.enemies.growth:0.035',
+    'A. More children': 'pairing.childBondPerYear:0.4,genes.hiddenOtherChance:0.15,genes.dualChance:0.05,pairing.anotherChildChance:0.3,pairing.anotherChildGap:5,pairing.bondThreshold:4',
+    'B. Fewer children': 'pairing.childBondPerYear:0.3,genes.hiddenOtherChance:0.15,genes.dualChance:0.04,pairing.anotherChildChance:0.1,pairing.anotherChildGap:5,pairing.bondThreshold:4',
+    'C. Old blood resurfaces': 'pairing.childBondPerYear:0.3,genes.hiddenOtherChance:0.2,genes.dualChance:0.04,pairing.anotherChildChance:0.15,pairing.anotherChildGap:3,pairing.bondThreshold:4',
   },
 
   longRunYears: 80, // report-only: bred cycles over a full campaign

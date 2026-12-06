@@ -57,6 +57,7 @@ export function combatant(data, p, s, squad = []) {
     refundOnKill: !!has('refundOnKill'),
     onHit: fx.filter((x) => x.onHit).map((x) => x.onHit),
     slowOnHit: !!has('slowOnHit'),
+    slowFreezes: !!has('slowFreezes'),
     freezeOnHit: Math.min(1, (has('freezeOnHit') ?? 0) * u),
     freezeWhenHit: Math.min(1, (has('freezeWhenHit') ?? 0) * u),
     slowAttackers: !!has('slowAttackers'),
@@ -156,12 +157,13 @@ export function resolveBattle(data, s, squadPeople, year, supplies = {}) {
   const target = () => liveFoes().sort((a, b) => a.hp - b.hp || a.at - b.at)[0]; // finish the weakest first
   const neighbours = (t) => liveTeam().filter((o) => o !== t).sort((a, b) => Math.abs(a.at - t.at) - Math.abs(b.at - t.at)).slice(0, B.adjacentAllies);
 
-  function slow(e) { if (e.slowed) { e.frozen = true; e.slowed = false; } else e.slowed = true; }
+  // Slow. freezes: "a Slowed target is Frozen instead" (only effects whose text says so).
+  function slow(e, freezes) { if (e.slowed && freezes) { e.frozen = true; e.slowed = false; } else e.slowed = true; }
 
   // One hit from t on e. opts: physical, crit (guaranteed), vsFrozen (Shatter multiplier), disc (a discipline hit), noFx.
   function hit(t, e, amount, opts = {}) {
     if (e.hp <= 0) return false;
-    physicalHit = !!opts.physical;
+    const phys = !!opts.physical; // passed to killed(), so nested jump and splash hits cannot change it
     let dmg = amount * t.dmgMult;
     if (e.kind === 'boss' && t.giantslayer) dmg *= 1 + B.giantslayer;
     if (t.avenger && team.some((o) => bonded(t, o) && (!o.up || o.hp < o.maxHp))) dmg *= 1 + B.avenger;
@@ -176,20 +178,19 @@ export function resolveBattle(data, s, squadPeople, year, supplies = {}) {
     if (opts.disc && !opts.noFx) {
       for (const o of t.onHit) {
         const bonus = Math.round(val(o, t.st, t.u) * t.dmgMult);
-        if (e.hp > 0) { t.dealt += Math.min(bonus, e.hp); e.hp -= bonus; if (e.hp <= 0) killed(t, e); }
+        if (e.hp > 0) { t.dealt += Math.min(bonus, e.hp); e.hp -= bonus; if (e.hp <= 0) killed(t, e, phys); }
         if (o.jump) for (const x of around(e, 1 + o.jump).filter((x) => x !== e)) hit(t, x, val(o, t.st, t.u), { noFx: true });
         if (o.shield) t.shield += bonus * t.healMult;
       }
-      if (t.slowOnHit && e.hp > 0 && !shattered) slow(e);
+      if (t.slowOnHit && e.hp > 0 && !shattered) slow(e, t.slowFreezes);
       if (t.freezeOnHit && e.hp > 0 && rand(s) < t.freezeOnHit) e.frozen = true;
       if (t.archer) for (const h of t.heals) if (h.when === 'arrow') heal(t, mostHurt(), val(h, t.st, t.u));
     }
     if (shattered && t.shatterSplash && !opts.noFx) for (const x of around(e, reach(1 + t.shatterSplash)).filter((x) => x !== e)) hit(t, x, amount, { noFx: true });
-    if (e.hp <= 0 && !e.dead) killed(t, e);
+    if (e.hp <= 0 && !e.dead) killed(t, e, phys);
     return e.hp <= 0;
   }
-  let physicalHit = false;
-  function killed(t, e) {
+  function killed(t, e, physical) {
     if (e.dead) return;
     e.dead = true;
     t.kills++;
@@ -198,10 +199,11 @@ export function resolveBattle(data, s, squadPeople, year, supplies = {}) {
     t.avenged.push(...avenges);
     events.push({ round, type: 'kill', by: t.id, foe: e.id, ...(avenges.length ? { avenges } : {}) });
     t.killedThisTurn = true;
-    if (physicalHit) t.physKillThisTurn = true;
+    if (physical) t.physKillThisTurn = true;
   }
   const mostHurt = () => liveTeam().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-  function heal(t, who, amount) {
+  // overShield: excess healing becomes Shield (Holy Light's text); other heals stop at full health.
+  function heal(t, who, amount, overShield = false) {
     if (!who) return;
     if (who.hp / who.maxHp < B.saveBelow && who !== t) {
       t.saves++;
@@ -210,8 +212,8 @@ export function resolveBattle(data, s, squadPeople, year, supplies = {}) {
     const v = amount * t.healMult;
     const room = who.maxHp - who.hp;
     who.hp += Math.min(room, v);
-    who.shield = Math.min(who.maxHp * B.shieldCap, who.shield + Math.max(0, v - room)); // excess healing becomes Shield
-    t.healed += v;
+    if (overShield) who.shield = Math.min(who.maxHp * B.shieldCap, who.shield + Math.max(0, v - room));
+    t.healed += overShield ? v : Math.min(room, v);
   }
   function discAttack(t) {
     let first = true;
@@ -238,7 +240,7 @@ export function resolveBattle(data, s, squadPeople, year, supplies = {}) {
     const hitList = around(e, n);
     for (const x of hitList) {
       hit(t, x, amount, { physical: a.physical || a.use === 'disc', crit: a.crit, vsFrozen: a.vsFrozen });
-      if (a.slows && x.hp > 0) slow(x);
+      if (a.slows && x.hp > 0) slow(x, a.slowFreezes);
     }
     if (a.splash) for (const x of around(e, reach(1 + a.splashTargets)).filter((x) => x !== e)) hit(t, x, amount * a.splash, {});
   }
@@ -253,13 +255,13 @@ export function resolveBattle(data, s, squadPeople, year, supplies = {}) {
     if (ready) useActive(t, t.activeList[(round / every - 1) % t.activeList.length]);
     else if (round % 2 === 0 && gift.kind === 'heal') {
       const who = mostHurt();
-      if (who && who.hp / who.maxHp < B.healBelow) heal(t, who, gift.value);
+      if (who && who.hp / who.maxHp < B.healBelow) heal(t, who, gift.value, true);
       else discAttack(t);
     } else if (round % 2 === 0) {
       const e = target();
       for (const x of around(e, reach(gift.targets))) {
         hit(t, x, gift.value, {});
-        if (gift.slows && x.hp > 0) slow(x);
+        if (gift.slows && x.hp > 0) slow(x, gift.slowFreezes);
       }
     } else discAttack(t);
     if (t.physKillThisTurn && t.refundOnKill && (t.refunds ?? 0) < B.refundsPerBattle && liveFoes().length) { t.refunds = (t.refunds ?? 0) + 1; discAttack(t); } // Berserker: a physical kill refunds the attack: strike again
@@ -294,7 +296,7 @@ export function resolveBattle(data, s, squadPeople, year, supplies = {}) {
       dmg -= absorbed;
       t.hp -= dmg;
       t.taken += dmg;
-      if (t.slowAttackers) slow(e);
+      if (t.slowAttackers) slow(e, false);
       if (t.freezeWhenHit && rand(s) < t.freezeWhenHit) e.frozen = true;
       for (const w of t.whenHit) hit(t, e, val(w, t.st, t.u), {});
       if (t.hp <= 0) {
@@ -338,7 +340,7 @@ export function resolveBattle(data, s, squadPeople, year, supplies = {}) {
     fighters: team.map((t) => ({
       id: t.id, name: t.name, cls: t.cls, kills: t.kills, dealt: t.dealt, share: t.dealt / total, healed: Math.round(t.healed), taken: t.taken,
       downed: !t.up, saves: t.saves, actives: t.actives, activeName: t.activeList[0]?.name ?? null,
-      bossKill: t.bossKill, avenged: t.avenged.length, untouched: win && t.taken === 0, lastStanding: lastOne === t,
+      bossKill: t.bossKill, avenged: t.avenged.length, untouched: t.taken === 0, lastStanding: lastOne === t,
     })),
     events,
   };

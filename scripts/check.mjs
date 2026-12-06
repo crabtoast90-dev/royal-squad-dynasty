@@ -62,13 +62,14 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
   const before = failures.length;
   if (JSON.stringify(a) !== JSON.stringify(b)) failures.push('[battle] seed 1: two runs gave different battle reports');
   if (a.length !== DYNASTY.era.years) failures.push(`[battle] seed 1: ${a.length} battle reports for ${DYNASTY.era.years} years`);
-  const rep = a.find((r) => r.events.some((e) => e.type === 'down')) ?? a[0];
-  const words = battleWords(DYNASTY, rep);
-  const names = rep.fighters.map((f) => f.name);
-  if (!words.length || words.some((w) => /undefined|NaN|\[object|\bp\d+\b|\be\d+\b/.test(w))) failures.push(`[battle] report has raw ids or blanks: ${words.join(' / ')}`);
-  if (!/^(Won|Lost)/m.test(words.join('\n'))) failures.push('[battle] report does not say won or lost');
-  if (rep.events.some((e) => e.type === 'down') && !words.some((w) => names.some((n) => w.includes(`${n} was downed by the`)))) failures.push('[battle] a down is not reported in words');
-  if (failures.length === before) summaries.push(`[battle] seed 1: 20 battle reports identical on two runs (${a.filter((r) => r.win).length} won); year ${rep.year} reads: ${words.join(' ')}`);
+  const rep = a.find((r) => r.events.some((e) => e.type === 'down'));
+  if (!rep) failures.push('[battle] seed 1: no battle in the era had a down, so the report words could not be checked');
+  const words = rep ? battleWords(DYNASTY, rep) : [];
+  const names = rep?.fighters.map((f) => f.name) ?? [];
+  if (rep && (!words.length || words.some((w) => /undefined|NaN|\[object|\bp\d+\b|\be\d+\b/.test(w)))) failures.push(`[battle] report has raw ids or blanks: ${words.join(' / ')}`);
+  if (rep && !/^(Won|Lost)/m.test(words.join('\n'))) failures.push('[battle] report does not say won or lost');
+  if (rep && !words.some((w) => names.some((n) => w.includes(`${n} was downed by the`)))) failures.push('[battle] a down is not reported in words');
+  if (failures.length === before) summaries.push(`[battle] seed 1: 20 battle reports identical on two runs (${a.filter((r) => r.win).length} won); year ${rep?.year} reads: ${words.join(' ')}`);
 }
 
 // Feedback storage (Node): screenshots capped oldest first, a full or broken storage never throws.

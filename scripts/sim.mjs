@@ -42,7 +42,7 @@ const fails = cur.m.results.filter((r) => !r.pass);
 line(`- **The current numbers pass ${cur.m.passed} of ${cur.m.total} targets.**${fails.length ? ` They fail: ${fails.map((f) => `${f.label.split(':')[0].replace(/^(.)/, (c) => c.toLowerCase())} (${f.value})`).join('; ')}.` : ''}`);
 line(`- **${passing.length} of ${runs.length - 1} candidate tuning sets pass all ${cur.m.total}**: ${passing.map((r) => r.name).join(', ') || 'none'}. They are listed below as alternatives (Brian picked B on 2026-12-06; it is now the current numbers). Their old battle numbers were dropped with the B1 battle rework.`);
 line(`- Picks matter: with the current numbers the sensible bot beats the year-20 boss ${cur.m.results.find((r) => r.key === 'bossSensible').value} of the time, the random bot ${cur.m.results.find((r) => r.key === 'bossRandom').value}.`);
-line(`- Yearly battles can be lost: the sensible bot wins ${cur.m.extra.yearlyWinSensible.toFixed(0)}% of years 1-19, the random bot ${cur.m.extra.yearlyWinRandom.toFixed(0)}% (proposed for Brian: sensible ${BASE.targets.yearlyWin.sensibleMin}-${BASE.targets.yearlyWin.sensibleMax}%, random under ${BASE.targets.yearlyWin.randomMax}%). See "The battle" below.`);
+line(`- Yearly battles can be lost: the sensible bot wins ${cur.m.extra.yearlyWinSensible.toFixed(0)}% of years 1-19, the random bot ${cur.m.extra.yearlyWinRandom.toFixed(0)}% (target, Brian 2026-12-06: sensible ${BASE.targets.yearlyWin.sensibleMin}-${BASE.targets.yearlyWin.sensibleMax}%, random under ${BASE.targets.yearlyWin.randomMax}%). See "The battle" below.`);
 line(`- Same seed, same picks, same era: ${same ? 'yes' : 'NO, the sim is not deterministic'}.`);
 line();
 

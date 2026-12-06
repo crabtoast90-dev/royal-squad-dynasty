@@ -19,7 +19,7 @@ export const DOMAINS = {
   frost: {
     name: 'Frost', hair: 'White hair', hairColor: '#e8eef4',
     identity: 'Slows, stuns and durability; shattering stunned enemies for big damage',
-    ability: { name: 'Ice Lance', text: 'Deals 8 (+80% Gift) to a target and Slows it. A Slowed target is Frozen instead.', base: 8, scale: { gift: 0.8 }, kind: 'damage', targets: 1, slows: true },
+    ability: { name: 'Ice Lance', text: 'Deals 8 (+80% Gift) to a target and Slows it. A Slowed target is Frozen instead.', base: 8, scale: { gift: 0.8 }, kind: 'damage', targets: 1, slows: true, slowFreezes: true },
   },
   storm: {
     name: 'Storm', hair: 'Blue hair', hairColor: '#3b78d8',
@@ -70,8 +70,9 @@ export const DISCIPLINES = {
 // Signature). Keys battle.js understands:
 //   active: { name, every (rounds), base, scale, targets, ... }  an active used every N rounds
 //     (use: 'disc' strikes with the discipline ability instead of base/scale)
-//   physCrit (+crit on discipline hits), refundOnKill (act again after a kill, once a turn),
-//   onHit { base, scale, jump, shield } (bonus on each discipline hit), slowOnHit, freezeOnHit,
+//   physCrit (+crit on discipline hits), refundOnKill (strike again after a physical kill, at most battle.refundsPerBattle times a battle),
+//   onHit { base, scale, jump, shield } (bonus on each discipline hit), slowOnHit, slowFreezes ("a Slowed
+//   target is Frozen instead": only where the text says so), freezeOnHit,
 //   endTurn { base, scale, targets } (damage to adjacent foes), whenHit { base, scale },
 //   freezeWhenHit, slowAttackers, shatterSplash, dodge, counterOnDodge, extraShot (a second
 //   arrow at this share of the damage), heal { base, scale, when: 'firstAttack'|'arrow'|'endTurn', adjacent }.
@@ -89,11 +90,11 @@ export const CLASSES = {
   },
   frost: {
     warrior: { name: 'Warden', mine: true, text: 'Attacking and being attacked each have a chance to Freeze the enemy.', battle: { freezeOnHit: 0.25, freezeWhenHit: 0.25 } },
-    duelist: { name: 'Frostfang', text: 'Each hit Slows. Hitting a Slowed enemy Freezes it.', battle: { slowOnHit: true } },
+    duelist: { name: 'Frostfang', text: 'Each hit Slows. Hitting a Slowed enemy Freezes it.', battle: { slowOnHit: true, slowFreezes: true } },
     archer: { name: 'Shatterbow', text: 'Active, Shatter Shot: deals 10 (+120% Finesse) to a target. Against a Frozen enemy it deals triple damage and hits adjacent enemies.', battle: { active: { name: 'Shatter Shot', every: 3, base: 10, scale: { finesse: 1.2 }, targets: 1, vsFrozen: 3, frozenTargets: 3 } } },
     battlemage: { name: 'Avalanche', text: 'Enemies that attack you in melee are Slowed. Your Shatter hits also damage every enemy adjacent to you.', battle: { slowAttackers: true, shatterSplash: 2 } },
     spellblade: { name: 'Frostblade', text: 'Attacks deal bonus Frost damage on hit and Slow the target.', battle: { onHit: { ...FX }, slowOnHit: true } },
-    mage: { name: 'Cryomancer', text: 'Active, Blizzard: deals 6 (+70% Gift) to all enemies in a 5x5 area and Slows them. Slowed enemies are Frozen instead.', battle: { active: { name: 'Blizzard', every: 3, base: 6, scale: { gift: 0.7 }, targets: 5, slows: true } } },
+    mage: { name: 'Cryomancer', text: 'Active, Blizzard: deals 6 (+70% Gift) to all enemies in a 5x5 area and Slows them. Slowed enemies are Frozen instead.', battle: { active: { name: 'Blizzard', every: 3, base: 6, scale: { gift: 0.7 }, targets: 5, slows: true, slowFreezes: true } } },
   },
   storm: {
     warrior: { name: 'Raider', mine: true, text: 'Active, Stormcharge: charge through all enemies in a line, dealing 10 (+70% Might) (+70% Gift) physical damage.', battle: { active: { name: 'Stormcharge', every: 3, base: 10, scale: { might: 0.7, gift: 0.7 }, targets: 3, physical: true } } },

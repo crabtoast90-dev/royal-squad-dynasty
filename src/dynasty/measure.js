@@ -18,7 +18,7 @@ export function measure(data, sensible, random) {
   const years = data.era.years;
   const all = (f) => sensible.flatMap(f);
   const res = [];
-  const REPORT_ONLY = { offHouse: 'Brian 2026-12-06', yearlyWin: 'proposed, waiting on Brian' };
+  const REPORT_ONLY = { offHouse: 'Brian 2026-12-06', yearlyWin: 'report only' };
   if (!T.offHouseBirths.reportOnly) delete REPORT_ONLY.offHouse;
   if (!T.yearlyWin.reportOnly) delete REPORT_ONLY.yearlyWin;
   const add = (key, label, pass, value, detail) => res.push({ key, label, pass: REPORT_ONLY[key] ? true : pass, reportOnly: REPORT_ONLY[key] ?? false, met: pass, value, detail });

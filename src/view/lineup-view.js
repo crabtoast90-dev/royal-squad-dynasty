@@ -2,30 +2,29 @@
 // the reason shown; the bonds between the picked fighters are drawn as lines with their level.
 // Only reads the sim's pending lineup; the squad goes back in through onGo(ids).
 import { esc, person, chip } from './shared.js';
-import { power, className } from '../dynasty/sim.js';
-import { pairKey, bond } from '../dynasty/people.js';
+import { power, className, lineupNeed, lineupBlockers } from '../dynasty/sim.js';
+import { bond } from '../dynasty/people.js';
 
 export function renderLineup(root, { data, s, q, sel, onToggle, onGo }) {
   const C = data.content;
   const avail = new Set(q.available);
   const fighters = s.people.filter((x) => x.role === 'fighter');
   const ordered = [...fighters.filter((f) => avail.has(f.id)), ...fighters.filter((f) => !avail.has(f.id))];
-  const apartFrom = (id) => sel.filter((o) => o !== id && (s.noDeploy[pairKey(o, id)] ?? 0) >= s.year);
-  const need = needed(q);
+  const need = lineupNeed(q);
   const ready = sel.length >= need && sel.length <= q.size;
 
   const row = (f) => {
     const on = sel.includes(f.id);
     const out = !avail.has(f.id);
-    const blockers = out || on ? [] : apartFrom(f.id);
+    const blockers = out || on ? [] : lineupBlockers(s, sel, f.id);
     const full = !on && !out && sel.length >= q.size;
     const bonds = sel.filter((o) => o !== f.id).map((o) => [person(s, o), bond(s, f.id, o)]).sort((a, b) => b[1] - a[1]);
-    const why = out ? 'Sits out this year' : blockers.length ? blockers.map((o) => `Kept apart from ${person(s, o).name} until after year ${s.noDeploy[pairKey(o, f.id)]} (they parted)`).join('; ') : '';
+    const why = out ? 'Sits out this year' : blockers.length ? blockers.map((b) => `Kept apart from ${person(s, b.id).name} until after year ${b.until} (they parted)`).join('; ') : '';
     return `<li><button class="fighter${on ? ' on' : ''}${out ? ' out' : ''}${blockers.length ? ' blocked' : ''}${full ? ' full' : ''}" data-id="${f.id}" type="button" aria-pressed="${on}"${out ? ' disabled' : ''}>
       ${chip(C, f)}
       <span class="f-body">
         <span class="f-line"><b class="f-name">${esc(f.name)}</b> <span class="f-age">${f.age}</span> <span class="f-class">${esc(className(data, f) ?? '')}</span></span>
-        <span class="f-line f-soft">Strength ${Math.round(power(data, f, s))}${f.partner && f.married ? ` · married to ${esc(person(s, f.partner)?.name ?? '')}` : ''}${f.downs ? ` · downed ${f.downs}x` : ''}</span>
+        <span class="f-line f-soft">Strength ${f.revealed.all ? Math.round(power(data, f, s)) : '?'}${f.partner && f.married ? ` · married to ${esc(person(s, f.partner)?.name ?? '')}` : ''}${f.downs ? ` · downed ${f.downs}x` : ''}</span>
         ${why ? `<span class="f-why">${esc(why)}</span>` : bonds.length ? `<span class="f-line f-bonds">${bonds.map(([o, b]) => `<span class="f-bond">${esc(o.name)} ${fmt(b)}</span>`).join('')}</span>` : ''}
       </span>
       <span class="f-check" aria-hidden="true"></span>
@@ -57,9 +56,3 @@ export function renderLineup(root, { data, s, q, sel, onToggle, onGo }) {
 }
 
 const fmt = (b) => String(Math.round(b * 10) / 10);
-
-// How many the sim needs (a separated pair can cost a place): the same rule as choose().
-export function needed(q) {
-  const valid = new Set(q.available);
-  return Math.max(1, Math.min(q.size, q.available.length) - q.apart.filter(([a, b]) => valid.has(a) && valid.has(b)).length);
-}

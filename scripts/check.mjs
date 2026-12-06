@@ -11,7 +11,7 @@ import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DYNASTY } from '../src/dynasty/data.js';
-import { playEra, eraDigest, newEra, choose } from '../src/dynasty/sim.js';
+import { playEra, eraDigest, newEra, choose, lineupProblem, lineupBlockers } from '../src/dynasty/sim.js';
 import { battleWords } from '../src/dynasty/battle.js';
 import { BOTS } from '../src/dynasty/bots.js';
 import { sampleEra } from '../src/dynasty/sample.js';
@@ -300,6 +300,8 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
         await advance(page, 300);
         await shot(page, name, '3-gift-wakes-a-before');
         const frameBefore = await page.$eval('.card', (c) => ({ beat: c.dataset.beat, ignite: Number(getComputedStyle(c).getPropertyValue('--ignite')), options: getComputedStyle(c.querySelector('.options li')).opacity }));
+        const chipBefore = await page.evaluate((id) => document.querySelector(`#nextup .chip[data-id="${id}"] .portrait-frame`)?.dataset.frame ?? 'missing', st.card.subject);
+        if (chipBefore !== 'none') failures.push(`[${name}] The gift wakes: the next-up board gives the gift away before the reveal (the child's chip frame is "${chipBefore}")`);
         await advance(page, (B.anticipation - 0.3 + B.ignite * 0.65) * 1000);
         await shot(page, name, '3-gift-wakes-b-during');
         const frameDuring = await page.$eval('.card', (c) => ({ beat: c.dataset.beat, ignite: Number(getComputedStyle(c).getPropertyValue('--ignite')) }));
@@ -315,6 +317,19 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
         await layoutCheck(page, name, 'The gift wakes');
         continue;
       }
+      if (shots && st.card?.type === 'comingofage' && once('coa-beat')) {
+        // Coming of age: the same beat; the scroll's grades come in one after another while the frame ignites.
+        await settle(page);
+        await advance(page, 300);
+        const wait = await page.$eval('.card', (c) => ({ beat: c.dataset.beat, options: Number(getComputedStyle(c.querySelector('.options li')).opacity), scroll: Number(getComputedStyle(c.querySelector('.reveal')).opacity) }));
+        await advance(page, (B.anticipation - 0.3 + B.ignite * 0.5) * 1000);
+        await shot(page, name, '4-coming-of-age-during');
+        const mid = await page.$eval('.card', (c) => ({ beat: c.dataset.beat, ignite: Number(getComputedStyle(c).getPropertyValue('--ignite')), stats: [...c.querySelectorAll('.stats .stat')].map((e) => Number(getComputedStyle(e).opacity)), options: Number(getComputedStyle(c.querySelector('.options li')).opacity) }));
+        if (wait.beat !== 'wait' || wait.options !== 0 || wait.scroll !== 0) failures.push(`[${name}] Coming of age: no waiting beat before the reveal (${JSON.stringify(wait)})`);
+        else if (mid.beat !== 'ignite' || !(mid.ignite > 0.2 && mid.ignite < 0.8) || mid.options !== 0 || !(mid.stats[0] === 1 && mid.stats.at(-1) < 1)) failures.push(`[${name}] Coming of age: mid-reveal the grades are not coming in one by one with the classes still hidden (${JSON.stringify(mid)})`);
+        else summaries.push(`[${name}] Coming of age reveal: waits (scroll and classes hidden), then the grades come in one by one (${mid.stats.map((x) => x.toFixed(1)).join(' ')} at mid-shot), then the six classes deal in`);
+        continue;
+      }
       await advance(page, a.wait);
       continue;
     }
@@ -323,6 +338,7 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
       const want = BOTS.sensible(DYNASTY, ns);
       if (a.view === 'card' && JSON.stringify(st.card) !== JSON.stringify(nodeCard(ns.pending))) failures.push(`[${name}] year ${year}: the card on screen differs from Node's (browser ${JSON.stringify(st.card)}, Node ${JSON.stringify(nodeCard(ns.pending))})`);
       if (a.view === 'lineup' && JSON.stringify(st.lineup.available) !== JSON.stringify(ns.pending.available)) failures.push(`[${name}] year ${year}: the lineup offers different fighters than Node`);
+      if (a.view === 'lineup' && lineupProblem(ns, ns.pending, a.pick)) failures.push(`[${name}] year ${year}: the bot's lineup breaks the rules (${lineupProblem(ns, ns.pending, a.pick)})`);
       if (JSON.stringify(a.pick) !== JSON.stringify(want)) failures.push(`[${name}] year ${year}: the browser bot picked ${JSON.stringify(a.pick)}, Node's ${JSON.stringify(want)}`);
       choose(DYNASTY, ns, want);
       log.push(a.view === 'card' ? `${st.card.title}: ${st.card.options[a.pick]}` : `lineup of ${a.pick.length}`);
@@ -369,6 +385,23 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
         if (!rows.length) failures.push(`[${name}] the next-up board shows no children`);
         else summaries.push(`[${name}] next-up board (year ${year}): ${rows.join(' | ')}`);
         await layoutCheck(page, name, 'next-up board');
+        const broken = await page.evaluate(() => {
+          const out = [];
+          for (const cell of document.querySelectorAll('#nextup .nu-cell, #nextup .nu-head')) {
+            if (cell.scrollWidth > cell.clientWidth + 1) out.push(`${cell.textContent} (wider than its cell)`);
+            const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+              for (const m of n.textContent.matchAll(/\S+/g)) {
+                const r = document.createRange();
+                r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+                const lines = new Set([...r.getClientRects()].filter((x) => x.width).map((x) => Math.round(x.top)));
+                if (lines.size > 1) out.push(`"${m[0]}" broken across lines`);
+              }
+            }
+          }
+          return out;
+        });
+        if (broken.length) failures.push(`[${name}] next-up board text does not fit: ${broken.slice(0, 4).join('; ')}`);
         await click('#nextup-toggle');
       }
       await click(a.clicks.at(-1));
@@ -382,6 +415,7 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
     if (shots && type === 'spoils' && seen.has('spoils') && !seen.has('spoils-shot')) { seen.add('spoils-shot'); await page.waitForTimeout(300); await shot(page, name, '8-spoils-picked'); }
   }
   if (steps >= 400) failures.push(`[${name}] the bot did not finish years ${year} to ${untilYear - 1} in 400 steps`);
+  if (shots) for (const [k, what] of [['gift', 'The gift wakes reveal'], ['coa', 'Coming of age card'], ['coa-beat', 'Coming of age reveal'], ['report', 'battle report'], ['lineup', 'lineup'], ['spoils', 'Spoils card']]) if (!seen.has(k)) failures.push(`[${name}] the years played never showed the ${what}, so it was not checked (pick another seed)`);
   if (failures.length === before) summaries.push(`[${name}] played: ${log.join('; ')}`);
   return ns;
 }
@@ -404,7 +438,9 @@ async function apartPair(page, name, click) {
       await click(`.fighter[data-id="${pair[1]}"]`);
       const r = await pg.evaluate((id) => ({ picked: window.__game.state().lineup.picked, blocked: document.querySelector(`.fighter[data-id="${id}"]`).classList.contains('blocked'), why: document.querySelector(`.fighter[data-id="${id}"] .f-why`)?.textContent }), pair[1]);
       await shot(pg, name, 'kept-apart');
-      if (r.picked.includes(pair[1]) || !r.blocked || !/Kept apart/.test(r.why ?? '')) failures.push(`[${name}] a kept-apart pair was not blocked with its reason (${JSON.stringify(r)})`);
+      const until = lineupBlockers(ns, [pair[0]], pair[1])[0]?.until;
+      if (!until || lineupProblem(ns, ns.pending, pair) === null) failures.push(`[${name}] the sim's lineup rules do not block the kept-apart pair ${pair}`);
+      if (r.picked.includes(pair[1]) || !r.blocked || !(r.why ?? '').includes(`Kept apart from`) || !(r.why ?? '').includes(`year ${until}`)) failures.push(`[${name}] a kept-apart pair was not blocked with its reason (${JSON.stringify(r)})`);
       else summaries.push(`[${name}] kept-apart pair blocked in the lineup: "${r.why}"`);
       await layoutCheck(pg, name, 'lineup with a kept-apart pair');
       await click(`.fighter[data-id="${pair[0]}"]`); // clear again; the bot's clicks were worked out for an empty lineup

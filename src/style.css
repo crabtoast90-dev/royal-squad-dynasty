@@ -223,11 +223,11 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
 .nu-head { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); align-items: baseline; }
 .nu-head b { font-family: var(--font-title); color: var(--color-accent); }
 .nu-next { margin-left: auto; font-size: var(--size-small); font-style: italic; color: var(--color-text-soft); }
-.nu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px var(--space-2); margin-top: 2px; font-size: var(--size-text-small); }
+.nu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px var(--space-2); margin-top: 2px; font-size: var(--size-text-small); }
 .nu-cell b { display: block; font: 600 var(--size-tiny) var(--font-title); letter-spacing: 1px; text-transform: uppercase; color: var(--color-text-soft); }
 .nu-cell.unknown { color: var(--color-line); }
-.nu-cell.wide { grid-column: span 2; }
-.nu-cell { min-width: 0; overflow-wrap: anywhere; }
+.nu-cell.wide { grid-column: span 3; }
+.nu-cell { min-width: 0; }
 .nu-gift { border-bottom: var(--line-width-strong) solid var(--gift); }
 .nu-empty { text-align: center; font-style: italic; color: var(--color-text-soft); }
 .table { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }

@@ -92,10 +92,8 @@ export function choose(data, s, choice) {
   s.pending = null;
   if (q.type === 'lineup') {
     const ids = choice;
-    const valid = new Set(q.available);
-    const need = Math.min(q.size, q.available.length) - q.apart.filter(([a, b]) => valid.has(a) && valid.has(b)).length; // a separated pair can cost a place
-    if (!Array.isArray(ids) || ids.length > q.size || ids.length < Math.max(1, need) || ids.some((id) => !valid.has(id)) || new Set(ids).size !== ids.length) throw new Error(`bad lineup ${ids}`);
-    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (s.noDeploy[pairKey(ids[i], ids[j])] >= s.year) throw new Error('separated pair fielded together');
+    const problem = lineupProblem(s, q, ids);
+    if (problem) throw new Error(`bad lineup ${ids}: ${problem}`);
     fight(data, s, ids);
   } else {
     const i = choice;
@@ -476,6 +474,32 @@ function anotherChildReady(data, s, pr) {
 }
 
 // ---------- lineup and battle ----------
+
+// Lineup legality, one place for choose(), the view, the bots and the check.
+// How many fighters the lineup needs: the squad size, or fewer when a kept-apart pair costs a place.
+export function lineupNeed(q) {
+  const valid = new Set(q.available);
+  return Math.max(1, Math.min(q.size, q.available.length) - q.apart.filter(([a, b]) => valid.has(a) && valid.has(b)).length);
+}
+// The last year two fighters are kept apart (they parted), or 0 if they may fight together this year.
+export function apartUntil(s, a, b) {
+  const y = s.noDeploy[pairKey(a, b)] ?? 0;
+  return y >= s.year ? y : 0;
+}
+// Who among the picked keeps this fighter out, and until when: [{ id, until }].
+export function lineupBlockers(s, picked, id) {
+  return picked.filter((o) => o !== id && apartUntil(s, o, id)).map((o) => ({ id: o, until: apartUntil(s, o, id) }));
+}
+// Why a lineup is not allowed (a sentence), or null when it is.
+export function lineupProblem(s, q, ids) {
+  const valid = new Set(q.available);
+  if (!Array.isArray(ids) || new Set(ids).size !== ids.length) return 'not a list of different fighters';
+  if (ids.length > q.size) return `more than ${q.size} fighters`;
+  if (ids.length < lineupNeed(q)) return `fewer than ${lineupNeed(q)} fighters`;
+  if (ids.some((id) => !valid.has(id))) return 'someone who cannot fight this year';
+  if (ids.some((id, i) => lineupBlockers(s, ids.slice(0, i), id).length)) return 'a kept-apart pair fielded together';
+  return null;
+}
 
 function askLineup(data, s) {
   const M = s.metrics;

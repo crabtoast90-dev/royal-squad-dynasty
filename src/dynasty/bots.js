@@ -3,6 +3,7 @@
 import { rand, randInt, shuffle } from './rng.js';
 import { byId, fighters, children, pairKey, bond, stat, bestStat, gifts, related } from './people.js';
 import { power } from './battle.js';
+import { lineupBlockers } from './sim.js';
 
 // The random bot uses its own rng stream so its picks never shift the game's own rolls.
 export function randomBot(data, s) {
@@ -18,7 +19,7 @@ function validLineup(s, order, size) {
   for (const id of order) {
     if (out.length >= size) break;
     if (out.includes(id)) continue;
-    if (out.some((o) => s.noDeploy[pairKey(o, id)] >= s.year)) continue;
+    if (lineupBlockers(s, out, id).length) continue;
     out.push(id);
   }
   return out;

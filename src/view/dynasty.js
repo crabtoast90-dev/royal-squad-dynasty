@@ -4,10 +4,10 @@
 // of beats: the reveal on The gift wakes and Coming of age (wait, ignite, deal the options in) and
 // the chosen option's glow before the next screen. Every beat runs on the game clock (now()), so
 // ?test steps through it with __game.advance(ms); reduced motion skips the waits.
-import { choose } from '../dynasty/sim.js';
+import { choose, lineupNeed } from '../dynasty/sim.js';
 import { sensibleBot } from '../dynasty/bots.js';
 import { renderCard, BEAT_CARDS } from './card-view.js';
-import { renderLineup, needed } from './lineup-view.js';
+import { renderLineup } from './lineup-view.js';
 import { renderReport } from './report-view.js';
 import { renderBoard } from './board-view.js';
 
@@ -20,6 +20,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   let beat = null; // { kind: 'reveal' | 'chosen', start, ... }
   let boardOpen = false;
   let picked = null; // the last option picked (for the feedback note)
+  let shownAt = -1; // when the current screen appeared: input is ignored for a moment so a double tap cannot hit the next screen's button
   const botCache = new WeakMap(); // pending -> the sensible bot's pick (asked once per decision, as Node does)
 
   function start(era) {
@@ -34,6 +35,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   const view = () => (!s ? 'none' : report ? 'report' : s.over ? 'over' : s.pending?.type === 'lineup' ? 'lineup' : 'card');
 
   function show() {
+    shownAt = now();
     const v = view();
     root.dataset.view = v;
     yearEl.textContent = `Year ${report ? report.year : s.year} of ${s.years}`;
@@ -85,7 +87,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
 
   // ---- input: every pick enters the sim as data ----
   function onPick(i) {
-    if (beat || view() !== 'card') return;
+    if (beat || view() !== 'card' || !settled()) return;
     const o = s.pending.options[i];
     picked = o.label === 'Continue' || !o.label ? 'Continue' : o.label;
     root.querySelectorAll('.option').forEach((b) => { b.disabled = true; b.classList.toggle('chosen', Number(b.dataset.i) === i); });
@@ -97,11 +99,14 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     show();
   }
   function onToggle(id) {
+    if (!settled()) return;
     if (sel.includes(id)) sel = sel.filter((x) => x !== id);
     else if (sel.length < s.pending.size) sel = [...sel, id];
     renderLineup(root, { data, s, q: s.pending, sel, onToggle, onGo });
   }
+  const settled = () => now() - shownAt >= B.inputHold; // not a motion: kept under reduced motion too
   function onGo(ids) {
+    if (!settled()) return;
     const year = s.year;
     const before = Object.fromEntries(ids.map((id) => [id, [...s.people.find((p) => p.id === id).pendingDeeds, ...s.people.find((p) => p.id === id).traits]]));
     choose(data, s, ids);
@@ -116,6 +121,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     show();
   }
   function onContinue() {
+    if (!settled()) return;
     report = null;
     show();
   }
@@ -123,6 +129,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   // ---- for the check: the sensible bot's next step, as buttons to press ----
   function bot() {
     const v = view();
+    if (!settled()) return { wait: Math.ceil((B.inputHold - (now() - shownAt)) * 1000) + 20, view: v };
     if (beat) return { wait: Math.ceil(((beat.kind === 'reveal' ? revealLength() : B.chosenHold) - (now() - beat.start)) * 1000) + 20, view: v };
     if (v === 'report') return { view: v, clicks: ['#continue'] };
     if (v === 'over' || v === 'none') return { view: v, clicks: [] };
@@ -131,7 +138,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     const pick = botCache.get(q);
     if (v === 'lineup') {
       const clicks = [...sel.filter((id) => !pick.includes(id)), ...pick.filter((id) => !sel.includes(id))].map((id) => `.fighter[data-id="${id}"]`);
-      return { view: v, pick, need: needed(q), clicks: [...clicks, '#to-battle'] };
+      return { view: v, pick, need: lineupNeed(q), clicks: [...clicks, '#to-battle'] };
     }
     return { view: v, pick, clicks: [`.option[data-i="${pick}"]`] };
   }

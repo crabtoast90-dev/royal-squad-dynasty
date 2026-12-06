@@ -1,6 +1,6 @@
 # Balance report
 
-Written by `npm run sim` on 2026-12-06 21:52 UTC from 1000 seeded 20-year eras per bot (seeds 1-1000). Do not edit by hand.
+Written by `npm run sim` on 2026-12-06 21:59 UTC from 1000 seeded 20-year eras per bot (seeds 1-1000). Do not edit by hand.
 
 ## Headline
 
@@ -168,4 +168,4 @@ Children on the starting roster count as cycle 0 (steered, not bred). Cycle 1 is
 - Cycle 4: first born around year 73 (pitch: born 55, fights from 71).
 - Boss wins across the four eras (sensible): era 1 60%, era 2 28%, era 3 5%, era 4 0%. Later eras use a placeholder step-up (`era.eraStep`).
 
-Run time 53 s.
+Run time 47 s.

@@ -1,5 +1,5 @@
 {
-  "name": "new-game",
+  "name": "royal-squad-dynasty",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -9,11 +9,12 @@
     "preview": "vite preview",
     "check": "node scripts/check.mjs",
     "sim": "node scripts/sim.mjs",
-    "log-time": "node scripts/log-time.mjs",
-    "optimize-assets": "node scripts/optimize-assets.mjs"
+    "tune-search": "node scripts/tune-search.mjs",
+    "log-time": "node scripts/log-time.mjs"
   },
   "dependencies": {
-    "three": "0.186.1"
+    "@fontsource/cinzel": "5.3.1",
+    "@fontsource/eb-garamond": "5.3.1"
   },
   "devDependencies": {
     "playwright-core": "1.64.0",

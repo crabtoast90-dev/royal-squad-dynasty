@@ -1,105 +1,94 @@
 import { createFeedback } from './feedback.js'; // first, so it sees every console error from the start
-import * as THREE from 'three';
-import { createStage, frameCamera } from './view/stage.js';
-import { createFigures } from './view/units.js';
+import '@fontsource/cinzel/latin-700.css';
+import '@fontsource/cinzel/latin-600.css';
+import '@fontsource/eb-garamond/latin-400.css';
+import '@fontsource/eb-garamond/latin-400-italic.css';
+import '@fontsource/eb-garamond/latin-600.css';
+import '@fontsource/eb-garamond/latin-700.css';
 import { createClock, STEP } from './clock.js';
 import { createDebugOverlay } from './debug.js';
 import { applyTune } from './tune.js';
-import { EXAMPLE as EXAMPLE_DATA } from './example/data.js';
-import { createExampleView } from './view/example-view.js';
+import { DYNASTY as DATA } from './dynasty/data.js';
+import { eraDigest } from './dynasty/sim.js';
+import { sampleEra } from './dynasty/sample.js';
+import { renderCard } from './view/card-view.js';
+import { drawSnapshot } from './view/snapshot.js';
 
-// Start screen picks a mode; each mode is one stage. Rules live in the sims
-// (src/<mode>/sim.js); this file only shows what they hold.
+// Start screen picks a mode. Rules live in the sim (src/dynasty/); this file only shows what it holds.
 const params = new URLSearchParams(location.search);
 const TEST = params.has('test'); // ?test: the clock only moves when the check calls advance()
-const seed = Number(params.get('seed') ?? 1); // ?seed=N picks the fight
-const EXAMPLE = applyTune(EXAMPLE_DATA, params.get('tune')); // ?tune=foe.atk:60 tries numbers by name
-const MODES = ['example'];
+const seed = Number(params.get('seed') ?? 1); // ?seed=N picks the era
+const DYNASTY = applyTune(DATA, params.get('tune')); // ?tune=pairing.bondThreshold:5 tries numbers by name
+const MODES = ['sample'];
 const GAME_NAME = document.title;
 const $ = (id) => document.getElementById(id);
-
 const canvas = $('game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
-const figures = createFigures(scene);
-let loaded = false;
-figures.ready.then(() => {
-  loaded = true;
-  $('loading').hidden = true;
-  for (const b of document.querySelectorAll('.mode')) b.disabled = false;
-  const start = params.get('mode'); // ?mode=example skips the start screen
-  if (MODES.includes(start)) enter(start);
-}).catch((e) => console.error(`models failed to load: ${e.message}`));
 
 let screen = 'start';
-let stage = null;
-let view = null; // the mode on screen
+let era = null; // the sim state on screen
+let picked = null;
 
 function enter(mode) {
-  leave();
   screen = mode;
+  picked = null;
+  era = sampleEra(DYNASTY, seed);
   $('start').hidden = true;
+  $('table').hidden = false;
   $('back').hidden = false;
-  stage = createStage(scene, mode);
-  view = createExampleView({ data: EXAMPLE, seed, figures, stage, $, onRestart: () => enter(mode) });
-  resize();
+  $('picked').hidden = true;
+  $('year').textContent = `Year ${era.year} of ${era.years}`;
+  renderCard($('card-root'), { data: DYNASTY, s: era, card: era.pending, onPick });
+  window.scrollTo(0, 0);
+}
+
+function onPick(i) {
+  const o = era.pending.options[i];
+  picked = o.label;
+  for (const b of document.querySelectorAll('.option')) { b.disabled = true; b.classList.toggle('chosen', Number(b.dataset.i) === i); b.blur(); }
+  const box = $('picked');
+  box.hidden = false;
+  box.innerHTML = `Picked: <b></b>. The sample ends here; the full year comes in the next build. <br><button class="btn" id="again" type="button">Show it again</button>`;
+  box.querySelector('b').textContent = o.label;
+  $('again').onclick = () => enter(screen);
+  box.scrollIntoView({ block: 'nearest' });
 }
 
 function leave() {
-  view?.dispose();
-  view = null;
-  figures.clear();
-  stage?.dispose();
-  stage = null;
   screen = 'start';
+  era = null;
   $('start').hidden = false;
+  $('table').hidden = true;
   $('back').hidden = true;
-  scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim()); // from src/theme.css
 }
 
 for (const b of document.querySelectorAll('.mode')) b.addEventListener('click', () => enter(b.dataset.mode));
 $('back').addEventListener('click', leave);
 
-function resize() {
-  renderer.setSize(innerWidth, innerHeight, false);
-  if (stage) frameCamera(camera, stage, innerWidth / innerHeight);
-}
-addEventListener('resize', resize);
-resize();
-
 const clock = createClock({ manual: TEST });
-const debug = params.has('debug') ? createDebugOverlay($('fps'), renderer) : null; // ?debug: FPS
-
-function render() {
-  if (stage) renderer.render(scene, camera);
-  else renderer.clear();
-  debug?.frame();
-}
+const debug = params.has('debug') ? createDebugOverlay($('fps')) : null; // ?debug: FPS
 let paused = false; // the feedback window pauses everything that runs through step()
 function step(dt) {
   if (paused) return;
   clock.tick(dt);
-  view?.update(dt * 1000);
-  figures.update(dt);
 }
 
-// FEEDBACK NOTES: fill this in for your game (HOW-TO-START.md). The player's note carries
-// this: gameTime is the in-game time or turn, summary is one short line saying where the
-// game is (screen, scores, HP, wave...), enough that you can picture the moment.
+function summaryLines() {
+  if (!era?.pending) return [GAME_NAME, `screen ${screen}`];
+  const c = era.pending;
+  const p = era.people.find((x) => x.id === c.subject);
+  const roster = era.people.filter((x) => x.role === 'fighter').map((x) => `${x.name} ${x.age}`).join(', ');
+  return [`${GAME_NAME}: year ${era.year} of ${era.years}`, c.title, p ? `${p.name}, age ${p.age}, ${DYNASTY.content.HOUSES[p.house]?.name}` : '', `Options: ${c.options.map((o) => o.label).join(' / ')}`, picked ? `Picked: ${picked}` : '', `Fighters: ${roster}`];
+}
+
+// FEEDBACK NOTES: the year, the roster and the current card.
 function getFeedbackState() {
-  const v = view?.state();
+  if (!era) return { gameTime: '-', summary: `screen ${screen}` };
+  const c = era.pending;
+  const p = era.people.find((x) => x.id === c?.subject);
+  const counts = ['fighter', 'child', 'elder'].map((r) => era.people.filter((x) => x.role === r).length);
   return {
-    gameTime: `${clock.time.toFixed(1)} s`,
-    summary: v
-      ? `screen ${screen}; ${v.applied} events played; hero HP ${v.shown.hero}/${EXAMPLE.hero.hp}, foe HP ${v.shown.foe}/${EXAMPLE.foe.hp}${v.result ? `; result ${v.result}` : ''}`
-      : `screen ${screen}`,
+    gameTime: `year ${era.year} of ${era.years}`,
+    summary: `screen ${screen}; card ${c?.title ?? '-'}${p ? ` (${p.name}, ${p.age})` : ''}${picked ? `, picked ${picked}` : ''}; roster ${counts[0]} fighters, ${counts[1]} children, ${counts[2]} elders`.slice(0, 160),
   };
 }
 // ?test hides the feedback button and the N key; ?test&feedbacktest turns them on for the check.
@@ -110,7 +99,7 @@ const feedback = createFeedback({
   game: GAME_NAME,
   enabled: !TEST || params.has('feedbacktest'),
   getFeedbackState,
-  beforeCapture: () => render(), // a fresh frame, so the screenshot is never blank
+  beforeCapture: () => drawSnapshot(canvas, summaryLines().filter(Boolean)),
   pause: () => {
     const was = paused;
     paused = true;
@@ -118,43 +107,40 @@ const feedback = createFeedback({
   },
 });
 
-// Where each figure's feet and head land on screen (-1..1), for the check's framing test.
-function framing() {
-  return figures.all().map((f) => {
-    const [feet, head] = f.extent().map((p) => p.project(camera));
-    return { id: f.id, feet: [+feet.x.toFixed(2), +feet.y.toFixed(2)], head: [+head.x.toFixed(2), +head.y.toFixed(2)] };
-  });
-}
-
 function stateText() {
-  const lines = [`screen: ${screen}; models ${loaded ? 'loaded' : 'loading'}; seed ${seed}; test clock ${TEST ? `on (${clock.time.toFixed(2)} s)` : 'off'}${params.get('tune') ? `; tune ${params.get('tune')}` : ''}`];
-  if (view) {
-    const v = view.state();
-    lines.push(`example: ${v.applied} events played; hero HP ${v.shown.hero}/${EXAMPLE.hero.hp}, foe HP ${v.shown.foe}/${EXAMPLE.foe.hp}${v.result ? `; result ${v.result}` : ''}`);
-  }
-  for (const f of figures.list()) lines.push(`  figure ${f.id}: ${f.model}, ${f.animation}`);
+  const lines = [`screen: ${screen}; seed ${seed}; test clock ${TEST ? `on (${clock.time.toFixed(2)} s)` : 'off'}${params.get('tune') ? `; tune ${params.get('tune')}` : ''}`];
+  if (era) lines.push(...summaryLines().filter(Boolean));
   return lines.join('\n');
 }
 
 window.__game = {
-  state: () => ({ screen, loaded, seed, paused, time: clock.time, figures: figures.list(), framing: stage ? framing() : [], example: view?.state() ?? null }),
+  state: () => ({
+    screen, loaded: true, seed, paused, time: clock.time,
+    card: era?.pending ? { type: era.pending.type, title: era.pending.title, subject: era.pending.subject, options: era.pending.options.map((o) => o.label) } : null,
+    year: era?.year ?? null, picked, digest: era ? eraDigest(era) : null,
+  }),
   stateText,
   feedback,
   enter,
   leave,
-  // Test clock: advance simulated time in fixed steps, then draw one frame.
+  // Test clock: advance simulated time in fixed steps.
   advance(ms) {
     for (let t = 0; t < ms / 1000 - 1e-9; t += STEP) step(STEP);
-    render();
   },
 };
 
-if (TEST) render();
-else {
+$('loading').hidden = true;
+for (const b of document.querySelectorAll('.mode')) b.disabled = false;
+const start = params.get('mode'); // ?mode=sample skips the start screen
+if (MODES.includes(start)) enter(start);
+
+if (!TEST) {
   let last = performance.now();
-  renderer.setAnimationLoop((t) => {
+  const loop = (t) => {
     step(Math.min(0.1, (t - last) / 1000));
     last = t;
-    render();
-  });
+    debug?.frame();
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
 }

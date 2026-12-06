@@ -1,0 +1,216 @@
+// Royal Squad content: every domain, discipline, class, ability, trait and card in the
+// prototype, by name. Text comes from docs/Royal_Squad_Pitch.pdf word for word; entries the
+// pitch marks with an asterisk are Brian's and must not be reworded. Change content here,
+// never in the sim or the view. Numbers that tune the game live in data.js.
+//
+// `battle` blocks are PLACEHOLDERS for the auto-battle (Lane B owns them): rough stand-ins
+// for each effect so a fight can be resolved. They are not design.
+
+export const STATS = ['might', 'finesse', 'vigor', 'gift'];
+export const STAT_NAMES = { might: 'Might', finesse: 'Finesse', vigor: 'Vigor', gift: 'Gift' };
+
+// The four prototype domains (Stone and Shadow are out of this prototype).
+export const DOMAINS = {
+  fire: {
+    name: 'Fire', hair: 'Red hair', hairColor: '#c8432b',
+    identity: 'Explosive damage: crits that burst over an area',
+    ability: { name: 'Fireball', mine: true, text: 'Deals 7 (+80% Gift) to all enemies in a 3x3 area.', base: 7, scale: { gift: 0.8 }, kind: 'damage', targets: 3 },
+  },
+  frost: {
+    name: 'Frost', hair: 'White hair', hairColor: '#e8eef4',
+    identity: 'Slows, stuns and durability; shattering stunned enemies for big damage',
+    ability: { name: 'Ice Lance', text: 'Deals 8 (+80% Gift) to a target and Slows it. A Slowed target is Frozen instead.', base: 8, scale: { gift: 0.8 }, kind: 'damage', targets: 1, slows: true },
+  },
+  storm: {
+    name: 'Storm', hair: 'Blue hair', hairColor: '#3b78d8',
+    identity: 'Speed, lightning and dodging',
+    ability: { name: 'Chain Lightning', text: 'Deals 6 (+60% Gift) to a target, then jumps to up to 2 nearby enemies.', base: 6, scale: { gift: 0.6 }, kind: 'damage', targets: 3 },
+  },
+  light: {
+    name: 'Light', hair: 'Gold hair', hairColor: '#e2b13c',
+    identity: 'Shields, heals and area effects',
+    ability: { name: 'Holy Light', text: 'Heals an ally for 8 (+100% Gift). Excess healing becomes Shield.', base: 8, scale: { gift: 1.0 }, kind: 'heal', targets: 1 },
+  },
+};
+
+// The six disciplines. main = the class's main stat (used by Paragon, Parent's class and
+// Natural fit). The pitch does not name main stats: see DECISIONS.md.
+export const DISCIPLINES = {
+  warrior: {
+    name: 'Warrior', leansOn: 'Body', identity: 'Heavy melee: durable, with big hits', main: 'might', tanky: true,
+    ability: { name: 'Heavy Blade', mine: true, text: 'Deals 12 (+200% Might) damage to a target.', base: 12, scale: { might: 2.0 }, hits: 1 },
+  },
+  duelist: {
+    name: 'Duelist', leansOn: 'Body', identity: 'Light melee: fast, with multiple hits and counterattacks', main: 'finesse',
+    ability: { name: 'Flurry', text: 'Strikes a target twice for 5 (+90% Finesse) each.', base: 5, scale: { finesse: 0.9 }, hits: 2 },
+  },
+  archer: {
+    name: 'Archer', leansOn: 'Body', identity: 'Reliable single-target damage from range', main: 'finesse', ranged: true,
+    ability: { name: 'Aimed Shot', text: 'Deals 9 (+160% Finesse) to a target at long range.', base: 9, scale: { finesse: 1.6 }, hits: 1 },
+  },
+  battlemage: {
+    name: 'Battlemage', leansOn: 'Gift', identity: 'Tanky melee: the gift protects the Battlemage and strikes what is around it', main: 'vigor', tanky: true,
+    ability: { name: 'Warding Strike', text: 'Deals 8 (+80% Gift) to a target and grants you 6 (+80% Vigor) Shield.', base: 8, scale: { gift: 0.8 }, hits: 1, shield: { base: 6, scale: { vigor: 0.8 } } },
+  },
+  spellblade: {
+    name: 'Spellblade', leansOn: 'Gift', identity: 'Melee hits trigger the gift', main: 'might',
+    ability: { name: 'Spellstrike', text: 'Deals 8 (+90% Might) (+90% Gift) to a target.', base: 8, scale: { might: 0.9, gift: 0.9 }, hits: 1 },
+  },
+  mage: {
+    name: 'Mage', leansOn: 'Gift', identity: 'Casts the gift at range and over a wider area; frail', main: 'gift', ranged: true, frail: true,
+    ability: { name: 'Arcane Bolt', text: 'Deals 9 (+140% Gift) to a target at range.', base: 9, scale: { gift: 1.4 }, hits: 1 },
+  },
+};
+
+// The 24 named classes (domain x discipline). mine = marked with an asterisk in the pitch.
+// battle = placeholder numbers for the auto-battle only:
+//   dmg (+x damage), crit (+x crit chance), aoe (extra targets on the discipline hit),
+//   shield (shield per round), heal (heal self/adjacent per round), dodge, freeze (chance a
+//   hit Freezes), counter (damage back when hit), every (an active used every N rounds, with mult).
+export const CLASSES = {
+  fire: {
+    warrior: { name: 'Berserker', mine: true, text: 'Physical attacks gain 30% crit chance. On kill, refund the AP cost of the killing attack.', battle: { crit: 0.3, dmg: 0.05 } },
+    duelist: { name: 'Flamedancer', mine: true, text: 'Active, Burning Cross: attacks all enemies in a T shape with a flaming blade.', battle: { every: 3, mult: 1.0, aoe: 3 } },
+    archer: { name: 'Emberhawk', mine: true, text: 'Active, Flame Shot: fires an arrow that is a guaranteed crit and explodes around the target.', battle: { every: 3, mult: 1.5, aoe: 2 } },
+    battlemage: { name: 'Immolator', mine: true, text: 'At end of turn, deals fire damage to each adjacent enemy.', battle: { pulse: 0.4, aoe: 2 } },
+    spellblade: { name: 'Flameblade', mine: true, text: 'Attacks deal bonus Fire damage on hit.', battle: { dmg: 0.2 } },
+    mage: { name: 'Pyromancer', mine: true, text: 'Active, Flamestrike: deals 10 (+100% Gift) to all enemies in a 5x5 area.', battle: { every: 3, mult: 1.2, aoe: 4 } },
+  },
+  frost: {
+    warrior: { name: 'Warden', mine: true, text: 'Attacking and being attacked each have a chance to Freeze the enemy.', battle: { freeze: 0.2, counterFreeze: 0.2 } },
+    duelist: { name: 'Frostfang', text: 'Each hit Slows. Hitting a Slowed enemy Freezes it.', battle: { freeze: 0.35 } },
+    archer: { name: 'Shatterbow', text: 'Active, Shatter Shot: deals 10 (+120% Finesse) to a target. Against a Frozen enemy it deals triple damage and hits adjacent enemies.', battle: { every: 3, mult: 1.6, aoe: 1 } },
+    battlemage: { name: 'Avalanche', text: 'Enemies that attack you in melee are Slowed. Your Shatter hits also damage every enemy adjacent to you.', battle: { counterFreeze: 0.3, aoe: 1 } },
+    spellblade: { name: 'Frostblade', text: 'Attacks deal bonus Frost damage on hit and Slow the target.', battle: { dmg: 0.12, freeze: 0.15 } },
+    mage: { name: 'Cryomancer', text: 'Active, Blizzard: deals 6 (+70% Gift) to all enemies in a 5x5 area and Slows them. Slowed enemies are Frozen instead.', battle: { every: 3, mult: 0.8, aoe: 4, freeze: 0.3 } },
+  },
+  storm: {
+    warrior: { name: 'Raider', mine: true, text: 'Active, Stormcharge: charge through all enemies in a line, dealing 10 (+70% Might) (+70% Gift) physical damage.', battle: { every: 3, mult: 1.1, aoe: 2 } },
+    duelist: { name: 'Tempest', text: 'Gain 30% dodge. After dodging, strike the attacker for free.', battle: { dodge: 0.3, counter: 0.5 } },
+    archer: { name: 'Galeshot', text: 'Every shot fires a second arrow at 50% damage.', battle: { dmg: 0.5 } },
+    battlemage: { name: 'Thunderlord', text: 'When attacked, lightning strikes the attacker for 5 (+60% Gift).', battle: { counter: 0.6 } },
+    spellblade: { name: 'Stormblade', text: 'Attacks deal bonus Storm damage on hit that jumps to one nearby enemy.', battle: { dmg: 0.12, aoe: 1 } },
+    mage: { name: 'Stormcaller', text: 'Active, Thunderstorm: 4 lightning strikes hit random enemies in range for 6 (+60% Gift) each.', battle: { every: 3, mult: 0.7, aoe: 3 } },
+  },
+  light: {
+    warrior: { name: 'Paladin', mine: true, text: 'Active, Divine Shield: become immune to damage for a turn.', battle: { every: 3, immune: true } },
+    duelist: { name: 'Templar', text: 'Your first attack each turn also heals you and adjacent allies for 4 (+50% Gift).', battle: { heal: 0.5 } },
+    archer: { name: 'Dawnbow', text: 'Each arrow that hits heals the most wounded ally for 3 (+40% Gift).', battle: { heal: 0.4 } },
+    battlemage: { name: 'Crusader', text: 'At end of turn, heals you and each adjacent ally for 3 (+40% Gift).', battle: { heal: 0.4 } },
+    spellblade: { name: 'Dawnblade', text: 'Attacks deal bonus Light damage on hit and grant you the same amount as Shield.', battle: { dmg: 0.1, shield: 0.3 } },
+    mage: { name: 'Cleric', text: 'Active, Sanctuary: heals all allies in a 5x5 area for 6 (+80% Gift).', battle: { every: 3, groupHeal: 0.8 } },
+  },
+};
+
+// Traits. gained: how it is gained (pitch text). inherited: can pass to children.
+// growth: +1 to that stat at every milestone card (the pitch says "+X growth at every card").
+export const TRAITS = {
+  hardy: { name: 'Hardy', gained: 'Innate', text: '+Vigor growth at every card', inherited: true, innate: true, growth: 'vigor' },
+  prodigy: { name: 'Prodigy', gained: 'Innate', text: '+Gift growth at every card', inherited: true, innate: true, growth: 'gift' },
+  quick: { name: 'Quick', gained: 'Innate', text: '+Finesse growth at every card', inherited: true, innate: true, growth: 'finesse' },
+  strongboned: { name: 'Strong-boned', gained: 'Innate', text: '+Might growth at every card', inherited: true, innate: true, growth: 'might' },
+  devoted: { name: 'Devoted', gained: 'Innate', text: 'Much likelier to marry than separate', inherited: true, innate: true, temperament: true },
+  restless: { name: 'Restless', gained: 'Innate', text: 'Likelier to separate; +1 Finesse', inherited: true, innate: true, temperament: true, flat: { finesse: 1 } },
+  latebloomer: { name: 'Late bloomer', gained: 'Innate', text: 'Peak years run 30 to 45', inherited: true, innate: true },
+  giantslayer: { name: 'Giantslayer', gained: 'Landed the killing blow on a boss', text: '+25% damage to bosses', inherited: true, deed: true },
+  veteran: { name: 'Veteran', gained: 'Fought 10 battles', text: '+2 to all stats', inherited: false, deed: true, flat: { might: 2, finesse: 2, vigor: 2, gift: 2 } },
+  untouched: { name: 'Untouched', gained: 'Finished 3 battles without taking damage', text: '+15% dodge', inherited: true, deed: true },
+  savior: { name: 'Savior', gained: 'Kept an ally from being downed 3 times', text: 'Heals and shields are 25% stronger', inherited: true, deed: true },
+  avenger: { name: 'Avenger', gained: 'Killed an enemy that downed a bonded ally', text: '+20% damage while a bonded ally is wounded', inherited: false, deed: true },
+  laststanding: { name: 'Last standing', gained: 'Won a battle as the only fighter still up', text: 'Once per battle, survive a killing blow', inherited: false, deed: true },
+  scarred: { name: 'Scarred', gained: 'Was downed', text: '+2 Vigor, and one step closer to death', inherited: false, flat: { vigor: 2 } },
+};
+
+// Milestone cards (prototype card set). Age: when it fires. Reveal and pick are pitch text.
+export const MILESTONES = {
+  firststeps: { name: 'First steps', age: 4, reveal: 'Two of the four stats, as rough grades', pick: 'An upbringing' },
+  giftwakes: { name: 'The gift wakes', age: 8, reveal: 'The gift, and the hair color that comes with it', pick: 'A tutor' },
+  squire: { name: 'Squire year', age: 12, reveal: "The other two stats and the gift's strength", pick: 'A fighter to squire under' },
+  comingofage: { name: 'Coming of age', age: 16, reveal: 'Everything, including temperament', pick: 'A class' },
+  seasoned: { name: 'Seasoned', age: '20, 24, 28, 36 and on', reveal: 'Deeds since the last card', pick: 'A growth option' },
+  mastery: { name: 'Mastery', age: 32, reveal: 'Career so far', pick: 'A mastery perk' },
+};
+
+// Upbringings (age 4). Three are offered from this pool.
+export const UPBRINGINGS = {
+  yard: { name: 'Raised in the training yard', text: '+2 Might', add: { might: 2 } },
+  road: { name: 'Raised on the road', text: '+2 Finesse', add: { finesse: 2 } },
+  hearth: { name: 'Raised at the hearth', text: '+2 Vigor', add: { vigor: 2 } },
+  library: { name: 'Raised in the library', text: '+2 Gift', add: { gift: 2 } },
+  elders: { name: 'Raised among the elders', text: '+1 to two random stats', randomStats: 2, each: 1 },
+  wild: { name: 'Raised wild', text: '+1 to a random stat, and gains a random innate trait', randomStats: 1, each: 1, innateTrait: true },
+};
+
+// Tutors (age 8). Three are offered. The elder tutor appears whenever an elder with the
+// child's gift is mentoring.
+export const TUTORS = {
+  sword: { name: 'Sword tutor', text: '+3 Might', add: { might: 3 } },
+  hunt: { name: 'Hunt master', text: '+3 Finesse', add: { finesse: 3 } },
+  drill: { name: 'Drill sergeant', text: '+3 Vigor', add: { vigor: 3 } },
+  scholar: { name: 'Scholar of the gift', text: '+3 Gift', add: { gift: 3 } },
+  elder: { name: 'An elder of the same gift', text: "+4 Gift, and a chance to learn one of the elder's traits", add: { gift: 4 }, learnTrait: true, needsElder: true },
+};
+
+// Squire year (age 12): three active fighters are offered.
+export const SQUIRE = { text: "The child gains +2 to that fighter's main stat, starts a bond with them, and may pick up one of their traits." };
+
+// Coming of age (16): all six disciplines, with bonus tags.
+export const CLASS_TAGS = {
+  mentor: { name: "Mentor's class", text: 'Starts with the class ability one rank higher' },
+  parent: { name: "Parent's class", text: "+2 to that class's main stat" },
+  fit: { name: 'Natural fit', text: '+10% to the unique effect' },
+};
+
+// Seasoned (adult cards): one option from each of three pools where possible.
+export const SEASONED_POOLS = {
+  deed: { name: 'A deed trait', text: 'If one was earned since the last card' },
+  training: { name: 'Training', text: '+3 to one stat' },
+  rank: { name: 'Rank up', text: 'Rank up the gift ability or the discipline ability: +25% effect' },
+  general: { name: 'A general trait', text: 'A trait from the pool' },
+};
+
+// Mastery (32): a placeholder until second unique effects are written. Three are offered.
+export const MASTERIES = {
+  signature: { name: 'Signature', text: "The class's unique effect is 50% stronger" },
+  secondwind: { name: 'Second wind', text: 'Once per battle, act again after a kill' },
+  paragon: { name: 'Paragon', text: "+4 to the class's main stat" },
+  teacher: { name: 'Teacher', text: 'Children who squire under this fighter gain double' },
+};
+
+// Event cards: trigger and options as the pitch writes them.
+export const EVENTS = {
+  growingclose: { name: 'Growing close', trigger: 'Two eligible fighters reach a bond threshold', options: "Guide together or guide apart. Shows the odds of marriage and the child's gift odds." },
+  childborn: { name: 'A child is born', trigger: 'A pair was guided together', options: 'Pick which parent takes the year off. The child joins that parent\'s house.' },
+  wedorparted: { name: 'Wed or parted', trigger: 'The year after a birth', options: 'No pick. Shows the result of the roll.' },
+  anotherchild: { name: 'Another child', trigger: 'A married pair, every several years', options: 'Yes, with a choice of parent, or not now.' },
+  recruiting: { name: 'Recruiting drive', trigger: 'Periodic, and more often when the roster is short', options: 'Pick one of three outsiders, each with partly hidden genes.' },
+  stepsdown: { name: 'Who steps down', trigger: 'A 16-year-old comes of age and the roster is full', options: 'Pick one of three fighters to retire. They become a mentor if a slot is free.' },
+  downed: { name: 'Downed', trigger: 'A fighter fell in battle', options: 'No pick. They gain Scarred and sit out a year. The third time is death.' },
+  spoils: { name: 'Spoils', trigger: 'After a won battle', options: 'Pick one of three rewards. The form of rewards is still open.' },
+};
+
+// PLACEHOLDER: the pitch leaves the form of battle rewards open. These are one-battle
+// supplies so the Spoils card has something to pick; flagged as placeholders on screen.
+export const SPOILS = {
+  whetstones: { name: 'Whetstones', text: 'Placeholder: +10% damage in the next battle', next: { dmg: 0.1 } },
+  bandages: { name: 'Field dressings', text: 'Placeholder: every fighter starts the next battle with a small Shield', next: { shield: 10 } },
+  scouts: { name: "Scouts' report", text: 'Placeholder: enemies start the next battle with 10% less health', next: { foeHp: -0.1 } },
+  banners: { name: 'New banners', text: 'Placeholder: +1 bond between every pair fielded next battle', next: { bond: 1 } },
+};
+
+// The four starting houses. The pitch does not name them: names and colors are placeholders (see DECISIONS.md).
+export const HOUSES = {
+  ashford: { name: 'House Ashford', gift: 'fire', color: '#8e1f2b' },
+  winterholt: { name: 'House Winterholt', gift: 'frost', color: '#5b6f86' },
+  galewyn: { name: 'House Galewyn', gift: 'storm', color: '#1f3c6e' },
+  dawnmere: { name: 'House Dawnmere', gift: 'light', color: '#b07d1e' },
+};
+
+// Names for people born or recruited during play (placeholder pools).
+export const NAMES = {
+  m: ['Aldric', 'Bram', 'Cedric', 'Doran', 'Emeric', 'Fenwick', 'Gareth', 'Hugo', 'Ivo', 'Jory', 'Kael', 'Leoric', 'Merek', 'Perrin', 'Rowan', 'Silas', 'Tobin', 'Wystan', 'Alaric', 'Bastian', 'Lucan', 'Tristan', 'Wilmot', 'Anselm', 'Godric', 'Hamon', 'Odo', 'Piers', 'Randal', 'Theo'],
+  f: ['Adela', 'Beatrix', 'Catrin', 'Edith', 'Elspeth', 'Gwen', 'Ida', 'Joan', 'Linnea', 'Mirabel', 'Nesta', 'Odile', 'Petra', 'Rosalind', 'Sabine', 'Sybil', 'Thea', 'Yvaine', 'Alys', 'Cecily', 'Helena', 'Orla', 'Rhosyn', 'Ysolde', 'Avice', 'Emma', 'Hawise', 'Juliana', 'Matilda', 'Rohese'],
+};
+
+// Rough grades shown for stat and gift-strength genes (1 = lowest, 5 = highest).
+export const GRADES = ['', 'Poor', 'Fair', 'Good', 'Strong', 'Exceptional'];

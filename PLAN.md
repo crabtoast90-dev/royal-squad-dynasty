@@ -1,30 +1,37 @@
 # Plan
 
-Each item can be pasted alone into a fresh builder session. Every session reads `CLAUDE.md` first, follows the merge rule, adds steps to `npm run check` for what it builds, and reruns `npm run sim` if it touches a sim or a data file.
+Each item can be pasted alone into a fresh session. Every session reads `CLAUDE.md` and `docs/Royal_Squad_Pitch.pdf` first, follows the merge rule, adds steps to `npm run check` for what it builds, and reruns `npm run sim` if it touches anything in `src/dynasty/`. **Major** items start with a short options note in `DECISIONS.md`.
 
-**Lanes:** items in different lanes touch different files and can run at the same time. Inside a lane, items run in order unless they say otherwise. "After X" means wait until X is merged.
-**SHARED files:** `src/main.js`, `index.html`, `src/style.css`, `scripts/check.mjs` and `scripts/sim.mjs` are touched by most items. Items name them when they touch them; two items that share a file can still run in parallel, but the second to merge must rebase and rerun the check. In `scripts/sim.mjs` each lane only edits its own mode's section.
+**Lanes:** items in different lanes can run at the same time. "After X" means wait until X is merged.
+**SHARED files:** `src/main.js`, `index.html`, `src/style.css`, `scripts/check.mjs`, `scripts/sim.mjs`, `src/dynasty/sim.js`, `src/dynasty/data.js`, `src/dynasty/content.js`. An item that touches one names it; before merging, a reviewer agent that did not build the item reads its diff and screenshots.
 
 ## Setup
-- [ ] **0. Setup.** Starter copied from the game kit (see the kit's `starter/HOW-TO-START.md`), example mode replaced by this game's first mode standing on screen, `RESEARCH.md` if the game copies a source, this plan, Pages deploy, check passing on the live site.
+- [x] **0. Setup.** Kit starter copied and checked untouched; the sim with all prototype content as data; `npm run sim` and the first BALANCE.md (11 of 13 targets; three candidate sets pass all 13); DESIGN.md and one sample card screen; Pages deploy.
 
-## Lane A: {{the sim / rules}}
+## Decision waiting on Brian
+- [ ] **D1. Pick a tuning set.** Brian picks A, B, C or none in BALANCE.md (each turns on "house dominance", a rule fill-in that needs his OK). The session copies the set's numbers into `src/dynasty/data.js`, reruns `npm run sim`, quotes the headline, logs the call in `DECISIONS.md`. SHARED: `src/dynasty/data.js`.
+  *Done when:* BALANCE.md shows the current numbers passing 13 of 13.
 
-- [ ] **A1. {{Item}}.** {{What to build, in plain words.}} Files: {{files}}.
-  *Done when:* {{what the check or BALANCE.md shows}}.
+## Lane A: the year loop and card flow (feel slice: the two reveal cards)
+- [ ] **A1. One full year on rails (major).** After the look score on the sample screen. A `dynasty` mode: the game brings each card in turn (all card types from the sim, including no-pick cards as "Continue"), then the lineup pick (5 of the available, tap to toggle, kept-apart pairs blocked, bond lines shown), the battle report (kills, downs, deeds, PLACEHOLDER label), the Spoils card (PLACEHOLDER), then the next year. A "next up" board (a strip or drawer, not a menu) shows each child's row filling in as genes are revealed: two stat grades at 4, gift and hair at 8, other stats and gift strength at 12, everything at 16. Feel slice: "The gift wakes" and "Coming of age" get a beat of anticipation, the reveal (a short animation, the portrait's hair turning from plain brown to the gift's color), then the pick; the class card shows all six named classes with their unique effect and bonus tags. All animation runs on the test clock. Files: `src/view/*`, `src/main.js`, `index.html`, `src/style.css`, `scripts/check.mjs` (SHARED).
+  *Done when:* the check plays year 1 and year 2 through the real buttons on laptop and phone with the sensible bot's picks (`__game.bot()`), the browser era matches Node's digest, screenshots show the reveal before, during and after; a year takes 60-90 s by the sim's timing estimate; Brian gives a fun score.
+- [ ] **A2. The whole era.** After A1. Play all 20 years to the boss and an end-of-era summary (who fought, who was born, the boss result). Save and resume in the browser (localStorage) so a 20-30 minute playtest survives a closed tab. Files: as A1.
+  *Done when:* the check plays a full era at speed on laptop and phone, matching Node; resume restores the same card.
 
-## Lane B: {{on screen}}
+## Lane B: the auto-battle resolver
+- [ ] **B1. Believable battles that feed the cards (major).** Rework the PLACEHOLDER `src/dynasty/battle.js` so kills, downs and deeds read as believable: yearly battles that can be lost (today the sensible bot wins 100% of years 1-19), downs often enough that Scarred, Savior, Avenger and Last standing appear, each class's unique effect doing roughly what its text says, and a per-battle report the cards can quote ("Wren downed by the third raider; Tamsin avenged her"). Keep the bots' boss win targets passing. Files: `src/dynasty/battle.js`, `src/dynasty/data.js` (SHARED), `scripts/sim.mjs` (SHARED: add a battle section: win rate by year, downs per battle, deeds earned per era, damage share by class, how often each class active fires).
+  *Done when:* BALANCE.md's battle section shows a yearly win rate Brian approves, every deed trait earned in at least 10% of eras, no class under 5% or over 25% of damage, and all 13 targets still pass.
+- [ ] **B2. Battle report screen.** After A1 and B1. The report card after each battle (kills, downs, deeds), feeding into Downed and Spoils. Files: `src/view/*`, `scripts/check.mjs` (SHARED).
 
-- [ ] **B1. {{Item}}.** After A1. {{...}}
-  *Done when:* {{check screenshots on laptop and phone show ...}}.
-
-## Lane C: the look (ONE session owns all of it)
-
-- [ ] **C1. {{Look}}.** Lighting first. {{...}}
-  *Done when:* the check saves the look screenshots and you describe each in one line; the user gives a look score.
+## Lane C: portraits
+- [ ] **C1. Placeholder silhouettes everywhere.** Already in the sample (hair tinted by gift, tunic by house, child vs adult). Make sure every card, the lineup and the next-up board use `src/view/portrait.js`, with a streak for dual-domain. Files: `src/view/portrait.js`.
+  *Done when:* screenshots show child and adult silhouettes for all four gifts and a dual.
+- [ ] **C2. The Homecoming portrait bank.** Needs from Brian: (1) where the bank lives (a repo, a Drive folder, or a zip uploaded to the session) and its size; (2) the license or ownership note for using it here; (3) whether the files carry tags for hair color, age, sex (or a list), or Claude should tag them by looking; (4) whether there are child portraits at all; nobody has checked yet. If there are none: choose between generating children in ComfyUI with Homecoming's prompt (Brian runs it) or keeping silhouettes for children. Then: pick one child and one adult portrait per character, matched to the gift by hair color (and to the parents' looks for bred children), compress them, credit them in `CREDITS.md`. Files: `public/portraits/`, `src/view/portrait.js`, `src/dynasty/content.js` (SHARED).
+  *Done when:* every starting character and every generated child shows a real portrait whose hair matches the gift, on laptop and phone.
 
 ## Ship
+- [ ] **E1. Playtest fixes.** After Brian's 20-30 minute playtest. Each feedback note becomes a line here first, with his OK.
+- [ ] **E2. Release check.** Last. Live-site check, README and CREDITS complete, LOG.md up to date, final `npm run sim`.
 
-- [ ] **E1. Playtest fixes.** After the user's playtest. One session per batch of notes; each note becomes a line here first.
-- [ ] **E2. Release.** Last. Live-site check, README and CREDITS complete, LOG.md up to date, final `npm run sim`.
-  *Done when:* the live-site check passes and its screenshots are described in one line each.
+## Next session starts here
+Setup is done and live. First: Brian's look score on the sample card and his pick of tuning set (D1). Then start A1 (the year loop) and B1 (the battle) in parallel; C2 waits on the portrait bank details above.

@@ -1,6 +1,6 @@
 // npm run check: build, open the site headless on laptop and phone, walk through every
 // screen on the test clock, save screenshots, and fail on console errors, failed
-// requests, a frozen state, figures out of frame, or a browser sim that differs from
+// requests, buttons too small or cards spilling off a phone, or a browser sim that differs from
 // the same sim run in Node. Add steps here for every feature you build.
 //   npm run check                    build and check this checkout
 //   npm run check -- --url=<live>    check a deployed site instead
@@ -10,8 +10,10 @@ import { build, preview } from 'vite';
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EXAMPLE } from '../src/example/data.js';
-import { runFight, fightDigest } from '../src/example/sim.js';
+import { DYNASTY } from '../src/dynasty/data.js';
+import { playEra, eraDigest } from '../src/dynasty/sim.js';
+import { BOTS } from '../src/dynasty/bots.js';
+import { sampleEra } from '../src/dynasty/sample.js';
 import { applyTune } from '../src/tune.js';
 import { CAPS, loadNotes, saveNotes, notesToText } from '../src/feedback-store.js';
 
@@ -21,7 +23,7 @@ const OUT = join(RUNS, new Date().toISOString().replace(/[:.]/g, '-')); // one f
 const URL_ARG = process.argv.find((a) => a.startsWith('--url='))?.slice(6);
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 const SEED = 1;
-const LOSE_TUNE = 'foe.atk:90'; // a foe strong enough to win, to check the Defeat path
+const TUNE = 'genes.houseDominance:0.95,battle.boss.hp:1000'; // ?tune must reach the browser's sim the same way Node applies it
 
 function chromePath() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
@@ -35,11 +37,11 @@ const summaries = [];
 mkdirSync(OUT, { recursive: true });
 for (const old of readdirSync(RUNS).filter((f) => /^\d{4}-/.test(f)).sort().slice(0, -KEEP)) rmSync(join(RUNS, old), { recursive: true, force: true });
 
-// Node determinism: the same seed must give the same fight, event for event.
-for (const seed of [SEED, 2, 3]) {
-  const [x, y] = [runFight(EXAMPLE, seed), runFight(EXAMPLE, seed)];
-  if (JSON.stringify(x.events) !== JSON.stringify(y.events)) failures.push(`[node] seed ${seed}: two runs differ`);
-  else summaries.push(`[node] seed ${seed} fight twice: identical (${x.result}, ${x.actions} actions)`);
+// Node determinism: the same seed and the same bot give the same era, card for card.
+for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
+  const [x, y] = [playEra(DYNASTY, seed, BOTS[bot]), playEra(DYNASTY, seed, BOTS[bot])];
+  if (eraDigest(x) !== eraDigest(y)) failures.push(`[node] seed ${seed} ${bot}: two runs differ`);
+  else summaries.push(`[node] seed ${seed} ${bot} era twice: identical (${eraDigest(x)}, boss ${x.metrics.boss ? 'won' : 'lost'})`);
 }
 
 // Feedback storage (Node): screenshots capped oldest first, a full or broken storage never throws.
@@ -130,81 +132,61 @@ async function run(name, contextOptions, script, extra = '') {
   await context.close();
 }
 
-// Every figure's feet and head must be on screen (x within 80% so the body and weapon fit too).
-function checkFraming(name, s) {
-  for (const f of s.framing) {
-    const [fx, fy] = f.feet;
-    const [hx, hy] = f.head;
-    if (Math.abs(fx) > 0.8 || Math.abs(hx) > 0.8 || fy < -0.97 || hy > 0.9) failures.push(`[${name}] ${f.id} out of frame (feet ${f.feet}, head ${f.head})`);
-  }
-}
-
-// The test clock must move the figures' idle loops (a frozen state fails).
-async function checkAlive(page, name) {
-  const a = (await state(page)).figures.map((f) => f.clipTime);
-  await advance(page, 300);
-  const b = (await state(page)).figures.map((f) => f.clipTime);
-  if (!a.length || a.every((t, i) => t === b[i])) failures.push(`[${name}] figures frozen: animation clock did not move`);
-}
-
-// Play the seeded fight to the end on screen and compare it with the same fight in Node.
-async function playFight(page, name, click, data, want) {
-  const node = runFight(data, SEED);
-  let s = await state(page);
-  let still = 0;
-  let last = -1;
-  let shotMid = false;
-  for (let i = 0; i < 2000 && !s.example.result; i++) {
-    await advance(page, 250);
-    s = await state(page);
-    if (s.example.applied === last && ++still > 20) { failures.push(`[${name}] playback stuck at event ${last}`); break; }
-    if (s.example.applied !== last) still = 0;
-    last = s.example.applied;
-    if (!shotMid && s.example.applied >= 4) { shotMid = true; await shot(page, name, '2-mid-fight'); }
-  }
-  if (!s.example.result) return failures.push(`[${name}] fight did not finish on screen`);
-  await advance(page, 600);
-  await shot(page, name, '3-result');
-  if (!(await page.isVisible('#example-end'))) failures.push(`[${name}] result banner not shown`);
-  const nodeDigest = fightDigest(node.events);
-  if (s.example.result !== node.result || s.example.digest !== nodeDigest) failures.push(`[${name}] fight differs from Node (browser ${s.example.result} ${s.example.digest}, Node ${node.result} ${nodeDigest})`);
-  else summaries.push(`[${name}] fight played to the end on screen: ${s.example.result}, matches Node (${nodeDigest})`);
-  if (want && s.example.result !== want) failures.push(`[${name}] expected ${want}, got ${s.example.result}`);
-  summaries.push(`## ${name} result\n${await page.evaluate(() => window.__game.stateText())}`);
-  await click('#again');
-  await advance(page, 100);
-  s = await state(page);
-  if (s.example.applied !== 0 || s.example.result) failures.push(`[${name}] Play again did not restart the fight`);
+// The sample card on screen must be the one the same sim gives in Node.
+async function checkSample(page, name, data) {
+  const s = await state(page);
+  const node = sampleEra(data, SEED);
+  const want = { type: node.pending.type, title: node.pending.title, subject: node.pending.subject, options: node.pending.options.map((o) => o.label) };
+  if (s.screen !== 'sample' || !s.card) return failures.push(`[${name}] no card on screen (screen ${s.screen})`);
+  if (JSON.stringify(s.card) !== JSON.stringify(want) || s.digest !== eraDigest(node)) failures.push(`[${name}] card differs from Node (browser ${JSON.stringify(s.card)} ${s.digest}, Node ${JSON.stringify(want)} ${eraDigest(node)})`);
+  else summaries.push(`[${name}] sample card matches Node: ${want.title}, year ${node.year}, options ${want.options.join(' / ')} (${eraDigest(node)})`);
+  const shown = await page.$$eval('.option', (bs) => bs.map((b) => b.querySelector('.opt-label').textContent));
+  if (JSON.stringify(shown) !== JSON.stringify(want.options)) failures.push(`[${name}] option buttons show ${shown}, expected ${want.options}`);
+  const layout = await page.evaluate(() => {
+    const card = document.querySelector('.card').getBoundingClientRect();
+    const small = [...document.querySelectorAll('.option, #back')].filter((b) => b.getBoundingClientRect().height < 40).length;
+    return { overflow: document.documentElement.scrollWidth > innerWidth + 1, left: card.left, right: card.right, width: innerWidth, small, fonts: document.fonts.check('700 20px Cinzel') && document.fonts.check('400 17px "EB Garamond"') };
+  });
+  if (layout.overflow || layout.left < 0 || layout.right > layout.width) failures.push(`[${name}] card spills off the screen (${JSON.stringify(layout)})`);
+  if (layout.small) failures.push(`[${name}] ${layout.small} buttons are shorter than 40px`);
+  if (!layout.fonts) failures.push(`[${name}] the bundled fonts (Cinzel, EB Garamond) did not load`);
+  if (await page.$eval('.hair', (h) => h.getAttribute('fill')) !== data.content.DOMAINS[node.pending.reveal.gift[0]].hairColor) failures.push(`[${name}] portrait hair is not the gift's color`);
 }
 
 async function walk(page, name, click) {
   await advance(page, 100);
   let s = await state(page);
   if (s.screen !== 'start') failures.push(`[${name}] expected the start screen, got ${s.screen}`);
-  if (!(await page.isEnabled('.mode[data-mode="example"]'))) failures.push(`[${name}] mode button not enabled after loading`);
+  if (!(await page.isEnabled('.mode[data-mode="sample"]'))) failures.push(`[${name}] mode button not enabled after loading`);
+  await page.evaluate(() => document.fonts.ready);
   await shot(page, name, '0-start');
   await page.keyboard.press('n');
   await advance(page, 50);
   if ((await page.locator('#fb-button, #fb-window').count()) || (await state(page)).paused) failures.push(`[${name}] feedback is not off in ?test (button or N key reacted)`);
-  await click('.mode[data-mode="example"]');
+  await click('.mode[data-mode="sample"]');
   await advance(page, 200);
+  await page.evaluate(() => document.fonts.ready);
+  await checkSample(page, name, DYNASTY);
+  await shot(page, name, '1-sample-card');
+  await page.screenshot({ path: join(OUT, `${name}-1-sample-card-full.png`), fullPage: true });
+  summaries.push(`## ${name} sample\n${await page.evaluate(() => window.__game.stateText())}`);
+  const first = (await state(page)).card.options[0];
+  await click('.option[data-i="0"]');
   s = await state(page);
-  if (s.screen !== 'example' || s.figures.length !== 2) failures.push(`[${name}] example: screen ${s.screen}, ${s.figures.length} figures (expected 2)`);
-  checkFraming(name, s);
-  await checkAlive(page, name);
-  await shot(page, name, '1-example');
-  summaries.push(`## ${name} example\n${await page.evaluate(() => window.__game.stateText())}`);
-  await playFight(page, name, click, EXAMPLE);
+  if (s.picked !== first || !(await page.isVisible('#picked'))) failures.push(`[${name}] picking an option did not register (${s.picked})`);
+  await shot(page, name, '2-picked');
+  await click('#again');
+  if ((await state(page)).picked) failures.push(`[${name}] Show it again did not reset the card`);
   await click('#back');
   await advance(page, 100);
   if ((await state(page)).screen !== 'start') failures.push(`[${name}] back did not return to the start screen`);
 }
 
 // ?mode skips the start screen; ?tune changes numbers by name (Node applies the same string).
-async function tunedLoss(page, name, click) {
+async function tuned(page, name) {
   await advance(page, 100);
-  if ((await state(page)).screen !== 'example') failures.push(`[${name}] ?mode=example did not skip the start screen`);
-  await playFight(page, name, click, applyTune(EXAMPLE, LOSE_TUNE), 'lose');
+  if ((await state(page)).screen !== 'sample') failures.push(`[${name}] ?mode=sample did not skip the start screen`);
+  await checkSample(page, name, applyTune(DYNASTY, TUNE));
 }
 
 // ?debug shows the FPS overlay.
@@ -220,7 +202,7 @@ async function debugOverlay(page, name) {
 async function feedbackFlow(page, name, click, key) {
   await advance(page, 1000);
   await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'check sample error', filename: 'check.js', lineno: 1 })));
-  const snap = async () => { const s = await state(page); return JSON.stringify({ t: s.time, ex: s.example, f: s.figures }); };
+  const snap = async () => { const s = await state(page); return JSON.stringify({ t: s.time, card: s.card, picked: s.picked }); };
   const before = await snap();
   if (key) await page.keyboard.press('n'); else await click('#fb-button');
   if (!(await page.isVisible('#fb-window'))) return failures.push(`[${name}] feedback window did not open`);
@@ -241,13 +223,13 @@ async function feedbackFlow(page, name, click, key) {
   const raw = await page.evaluate(() => window.__game.feedback.notes().length && localStorage.getItem(window.__game.feedback.key));
   const n = notes[0];
   if (notes.length !== 1 || !raw || JSON.parse(raw).length !== 1) failures.push(`[${name}] note not stored on the device (${notes.length} notes)`);
-  else if (n.reason !== 'Too hard' || n.text !== 'Check note <b>bold</b> & more' || n.seed !== String(SEED) || n.mode !== 'example' || !n.commit || !n.gameTime || !/screen example/.test(n.summary) || !n.shot?.startsWith('data:image/jpeg') || !/^[a-z0-9]{6}$/.test(n.id) || !n.errors.some((e) => e.includes('check sample error'))) failures.push(`[${name}] stored note is missing context: ${JSON.stringify({ ...n, shot: n.shot?.slice(0, 22) })}`);
+  else if (n.reason !== 'Too hard' || n.text !== 'Check note <b>bold</b> & more' || n.seed !== String(SEED) || n.mode !== 'sample' || !n.commit || !n.gameTime || !/screen sample/.test(n.summary) || !n.shot?.startsWith('data:image/jpeg') || !/^[a-z0-9]{6}$/.test(n.id) || !n.errors.some((e) => e.includes('check sample error'))) failures.push(`[${name}] stored note is missing context: ${JSON.stringify({ ...n, shot: n.shot?.slice(0, 22) })}`);
   else summaries.push(`[${name}] feedback: window paused the game, note ${n.id} stored (reason, text, seed ${n.seed}, mode ${n.mode}, build ${n.commit}, ${n.shot.length} char screenshot, sample error captured); game resumed exactly`);
 
   if (key) await page.keyboard.press('n'); else await click('#fb-button');
   await click('#fb-copy');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  for (const want of [`id: ${n.id}`, 'reason: Too hard', 'Check note <b>bold</b> & more', 'seed: 1', 'mode: example', `build: ${n.commit}`, 'check sample error']) if (!copied.includes(want)) failures.push(`[${name}] copied text is missing "${want}"`);
+  for (const want of [`id: ${n.id}`, 'reason: Too hard', 'Check note <b>bold</b> & more', 'seed: 1', 'mode: sample', `build: ${n.commit}`, 'check sample error']) if (!copied.includes(want)) failures.push(`[${name}] copied text is missing "${want}"`);
   const [dl] = await Promise.all([page.waitForEvent('download'), click('#fb-download')]);
   const file = readFileSync(await dl.path(), 'utf8');
   if (!/feedback-\d{4}-\d\d-\d\d\.html$/.test(dl.suggestedFilename()) || !file.includes('data:image/jpeg') || !file.includes(n.id) || file.includes('<b>bold</b>')) failures.push(`[${name}] downloaded file is wrong (${dl.suggestedFilename()})`);
@@ -270,10 +252,10 @@ const DEVICES = {
 };
 for (const [name, [opts, input]] of Object.entries(DEVICES)) {
   await run(name, opts, (page) => walk(page, name, input(page)));
-  await run(`${name}-defeat`, opts, (page) => tunedLoss(page, `${name}-defeat`, input(page)), `&mode=example&tune=${LOSE_TUNE}`);
+  await run(`${name}-tune`, opts, (page) => tuned(page, `${name}-tune`), `&mode=sample&tune=${TUNE}`);
 }
-await run('laptop-feedback', { ...DEVICES.laptop[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'laptop-feedback', DEVICES.laptop[1](page), true), '&mode=example&feedbacktest');
-await run('phone-feedback', { ...DEVICES.phone[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'phone-feedback', DEVICES.phone[1](page), false), '&mode=example&feedbacktest');
+await run('laptop-feedback', { ...DEVICES.laptop[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'laptop-feedback', DEVICES.laptop[1](page), true), '&mode=sample&feedbacktest');
+await run('phone-feedback', { ...DEVICES.phone[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'phone-feedback', DEVICES.phone[1](page), false), '&mode=sample&feedbacktest');
 await run('laptop-debug', DEVICES.laptop[0], (page) => debugOverlay(page, 'laptop-debug'), '&debug');
 
 await browser.close();

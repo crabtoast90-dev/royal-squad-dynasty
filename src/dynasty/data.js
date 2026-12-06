@@ -1,0 +1,164 @@
+// Royal Squad dynasty prototype: every number the sim uses. All are placeholders for tuning
+// (the pitch says so). Ask for changes by name ("rules.bondThreshold to 4"); ?tune=path:value
+// tries one in the browser, and `npm run sim -- --tune=path:value` in the balance report.
+// Content (names, cards, classes, traits) lives in content.js.
+import * as CONTENT from './content.js';
+
+export const DYNASTY = {
+  content: { ...CONTENT },
+
+  era: { years: 20, bossEvery: 20, eraStep: 0.15 }, // one 20-year era; the year-20 battle is the boss. eraStep: how much stronger each later era starts (80-year report only)
+
+  roster: {
+    fighterCap: 8, // "The roster is capped at 8"
+    squadSize: 5, // "five fighters per battle"
+    elderSlots: 3, // "Two or three mentor slots": 3 *(my call)*
+    hardStop: 60, // "Sixty is the hard stop"
+    elderLeavesAt: 70, // *(my call)* elders leave the roster at this age, so mentor slots turn over
+    stepDownChoices: 3, // "Pick one of three fighters to retire": the three oldest *(my call)*
+    deathOnDown: 3, // "The third time is death"
+  },
+
+  // Genes. Each stat has a gene graded 1-5; an adult's base stat = statBase + grade x statPerGrade.
+  genes: {
+    statBase: 2,
+    statPerGrade: 2,
+    gradeWeights: [0, 1, 3, 4, 3, 1], // chance of grade 1..5 for starting and recruited people
+    inheritNoise: [-1, 0, 0, 1], // child grade = parents' average (rounded) + one of these
+    giftStrengthMult: [0, 0.7, 0.85, 1.0, 1.15, 1.3], // gift strength grade 1..5 -> gift ability multiplier
+    hiddenOtherChance: 0.4, // starting / recruited people: chance their hidden gift gene differs from the shown one
+    dualChance: 0.04, // when a child's two gift genes differ: chance both express (dual-domain)
+    houseDominance: 0.5, // when a child carries its house's founding gift and another, chance the house's shows. 0.5 = no preference *(my call: the pitch does not say which gene shows)*
+    innateTraitChance: 0.35, // starting / recruited people: chance of one innate trait
+    traitPassChance: 0.4, // each inheritable trait a parent holds passes with this chance
+    temperamentChance: 0.3, // chance of Devoted or Restless (half each) for starting / recruited people
+  },
+
+  // Growth per card, from content (upbringing, tutor...) plus these.
+  growth: {
+    traitGrowth: 1, // Hardy / Prodigy / Quick / Strong-boned: +1 to their stat at every milestone card
+    training: 3, // Seasoned "Training: +3 to one stat"
+    rankUp: 0.25, // "Rank up ... +25% effect"
+    squireStat: 2, // "+2 to that fighter's main stat"
+    squireBond: 1, // the bond a squire year starts
+    squireTraitChance: 0.3, // "may pick up one of their traits"
+    elderTraitChance: 0.5, // elder tutor: "a chance to learn one of the elder's traits"
+    parentClassStat: 2, // "Parent's class: +2 to that class's main stat"
+    fitUnique: 0.1, // "Natural fit: +10% to the unique effect"
+    mentorRank: 1, // "Mentor's class: starts with the class ability one rank higher"
+    signature: 0.5, // Mastery: unique effect 50% stronger
+    paragon: 4, // Mastery: +4 main stat
+    teacherMult: 2, // Mastery: squires gain double
+  },
+
+  // Aging. Peak 25-35, slow decline from 40 ("How steep the decline after 40 is" is open).
+  aging: {
+    youngFactor: 0.8, // battle strength at 16, rising to 1.0 at peakStart
+    peakStart: 25,
+    declineFrom: 40,
+    declinePerYear: 0.015, // lost per year past declineFrom
+    lateBloomer: { peakStart: 30, declineFrom: 45 },
+  },
+
+  // Pairing and children.
+  pairing: {
+    minAge: 18, // *(my call)* "a child at about 18"
+    bondPerBattle: 1, // fielding two fighters together adds this to their bond
+    bondThreshold: 4, // "reach a bond threshold"
+    shortChildren: 3, // "A safety net": fewer children than this on the roster...
+    shortBondThreshold: 3, // ...and the threshold drops to this
+    oneGrowingClosePerYear: true,
+    marryBase: 0.55, // chance to marry after the first child, before bond and temperament
+    marryPerBond: 0.03, // per bond point above the threshold
+    devoted: 0.3, // "Much likelier to marry than separate"
+    restless: -0.2, // "Likelier to separate"
+    marryMin: 0.1,
+    marryMax: 0.95,
+    separatedApartYears: 3, // "will not deploy together for a few years"
+    anotherChildChance: 0.3, // per year, for a married pair whose youngest is at least anotherChildGap
+    anotherChildGap: 3,
+    maxMotherAge: 42, // *(my call)* no births to mothers older than this
+    bondBonusPerPoint: 0.01, // passive bond bonus: +1% damage per bond point with fielded allies...
+    bondBonusCap: 0.08, // ...up to this
+    marriedTogether: 0.1, // "a bonus when the two fight together": +10% damage each
+  },
+
+  recruiting: {
+    shortChance: 0.6, // chance of a drive in a year the fighter roster is below the cap
+    veryShortChance: 1.0, // ...and when it is 2 or more below
+    candidates: 3,
+    ageMin: 18,
+    ageMax: 26,
+  },
+
+  cards: {
+    maxPerYear: 7, // events wait a year rather than push a year past this many cards
+  },
+
+  // PLACEHOLDER auto-battle (Lane B). Enemies grow each year; the year-20 boss is a big foe plus escorts.
+  battle: {
+    hpBase: 40, hpPerVigor: 4,
+    baseCrit: 0.05, critMult: 1.5,
+    rounds: 12, // a battle not won in this many rounds is lost
+    hitSpread: 0.2,
+    tankWeight: 2, // Warriors and Battlemages draw this many times the attacks
+    frailWeight: 0.6, // Mages draw fewer attacks (they stand at range)
+    enemies: { count: 6, hp: 70, atk: 14, growth: 0.03, countEvery: 100 }, // stats grow 3% a year; +1 enemy every countEvery years
+    boss: { hp: 900, atk: 30, adds: 4 },
+    giantslayer: 0.25, untouchedDodge: 0.15, savior: 0.25, avenger: 0.2,
+    saveBelow: 0.25, // a heal on an ally under 25% health counts as keeping them from being downed
+  },
+
+  // Targets Brian set. npm run sim says pass / fail for each in BALANCE.md.
+  targets: {
+    cardsPerYear: { min: 3, max: 5, hardMax: 7 },
+    comingOfAgeEvery: { min: 3, max: 5 },
+    rosterFull: { min: 7, pctYears: 90, never: 5 },
+    stepDownAge: { avg: 40, under35Pct: 10 },
+    growingCloseEvery: { min: 3, max: 6 },
+    eligiblePairPctYears: 80,
+    children: { min: 3, max: 6 },
+    earlyHook: { years: 5, pctRuns: 90 },
+    allDomainsPctYears: 80,
+    offHouseBirths: { min: 15, max: 35 },
+    dualBirths: { min: 2, max: 5 },
+    bossWinSensible: { min: 50, max: 70 },
+    bossWinRandom: { max: 25 },
+  },
+
+  simEras: 1000, // npm run sim plays this many seeded eras per bot
+  longRuns: 200, // report-only 80-year campaigns
+
+  // Candidate tuning sets that pass every target (found with npm run tune-search, checked by
+  // npm run sim on 1000 eras). Brian picks one; until then the numbers above stay as they are.
+  candidates: {
+    'A. Strong houses': 'genes.houseDominance:0.95,genes.hiddenOtherChance:0.2,genes.dualChance:0.05,pairing.anotherChildChance:0.2,pairing.anotherChildGap:5,pairing.bondThreshold:5,battle.boss.hp:1000',
+    'B. Middle road': 'genes.houseDominance:0.9,genes.hiddenOtherChance:0.1,genes.dualChance:0.05,pairing.anotherChildChance:0.1,pairing.anotherChildGap:4,pairing.bondThreshold:4,battle.boss.hp:950',
+    'C. Fewer surprises': 'genes.houseDominance:0.85,genes.hiddenOtherChance:0.05,genes.dualChance:0.04,pairing.anotherChildChance:0.1,pairing.anotherChildGap:3,pairing.bondThreshold:5,battle.boss.hp:950',
+  },
+  longRunYears: 80, // report-only: bred cycles over a full campaign
+
+  // The starting roster: 2 elders, 8 fighters (late teens into their 50s), 2 teenagers a year
+  // or two from their class, 4 children at different ages, across four houses. Names, sexes,
+  // couples and parents are *(my call)*; genes and stats roll from the seed.
+  start: [
+    { key: 'e1', name: 'Agnes', sex: 'f', age: 66, house: 'ashford', gift: 'fire', discipline: 'mage', role: 'elder' },
+    { key: 'e2', name: 'Ulric', sex: 'm', age: 63, house: 'dawnmere', gift: 'light', discipline: 'warrior', role: 'elder' },
+    { key: 'a1', name: 'Garrick', sex: 'm', age: 52, house: 'ashford', gift: 'fire', discipline: 'warrior', role: 'fighter' },
+    { key: 'a2', name: 'Osric', sex: 'm', age: 44, house: 'winterholt', gift: 'frost', discipline: 'battlemage', role: 'fighter', partner: 'a4' },
+    { key: 'a3', name: 'Maud', sex: 'f', age: 39, house: 'dawnmere', gift: 'light', discipline: 'mage', role: 'fighter', partner: 'a5' },
+    { key: 'a4', name: 'Elinor', sex: 'f', age: 37, house: 'galewyn', gift: 'storm', discipline: 'archer', role: 'fighter', partner: 'a2' },
+    { key: 'a5', name: 'Roderick', sex: 'm', age: 34, house: 'ashford', gift: 'fire', discipline: 'spellblade', role: 'fighter', partner: 'a3' },
+    { key: 'a6', name: 'Tamsin', sex: 'f', age: 27, house: 'winterholt', gift: 'frost', discipline: 'duelist', role: 'fighter' },
+    { key: 'a7', name: 'Corwin', sex: 'm', age: 23, house: 'galewyn', gift: 'storm', discipline: 'duelist', role: 'fighter' },
+    { key: 'a8', name: 'Wren', sex: 'f', age: 19, house: 'dawnmere', gift: 'light', discipline: 'warrior', role: 'fighter' },
+    { key: 't1', name: 'Edmund', sex: 'm', age: 15, house: 'ashford', parents: ['a1'], role: 'child' },
+    { key: 't2', name: 'Isolde', sex: 'f', age: 14, house: 'dawnmere', parents: ['a3', 'a5'], role: 'child' },
+    { key: 'k1', name: 'Hal', sex: 'm', age: 10, house: 'winterholt', parents: ['a2', 'a4'], role: 'child' },
+    { key: 'k2', name: 'Agatha', sex: 'f', age: 7, house: 'ashford', parents: ['a3', 'a5'], role: 'child' },
+    { key: 'k3', name: 'Maren', sex: 'f', age: 4, house: 'galewyn', parents: ['a2', 'a4'], role: 'child' },
+    { key: 'k4', name: 'Osmund', sex: 'm', age: 1, house: 'dawnmere', parents: ['a3', 'a5'], role: 'child' },
+  ],
+  startBond: 2, // bond already built between every pair of starting fighters *(my call)*
+  startMarriedBond: 6,
+};

@@ -1,0 +1,52 @@
+// Draws one card from the sim's pending card. Shows only what the sim decided; picking an
+// option calls onPick(index). Lane A extends this with every card type and the reveal beats.
+import { portraitSvg, shieldSvg } from './portrait.js';
+
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+export function renderCard(root, { data, s, card, onPick }) {
+  const C = data.content;
+  const p = card.subject ? s.people.find((x) => x.id === card.subject) : null;
+  const house = p ? C.HOUSES[p.house] : null;
+  const giftShown = p && (p.revealed.gift || card.type === 'giftwakes');
+  const gifts = p ? p.genes.expressed : [];
+  const hair = giftShown ? C.DOMAINS[gifts[0]].hairColor : undefined;
+  const streak = giftShown && gifts[1] ? C.DOMAINS[gifts[1]].hairColor : null;
+  const parents = p ? p.parents.map((id) => s.people.find((x) => x.id === id)).filter(Boolean) : [];
+
+  let reveal = '';
+  if (card.type === 'giftwakes') {
+    reveal = gifts.map((g) => {
+      const d = C.DOMAINS[g];
+      return `<div class="gift" style="--gift:${d.hairColor}">
+        <div class="gift-name"><i class="swatch"></i>${esc(d.name)}<span class="gift-hair">${esc(d.hair)}</span></div>
+        <div class="gift-ability"><b>${esc(d.ability.name)}</b> ${esc(d.ability.text)}</div>
+        <div class="gift-id">${esc(d.identity)}</div>
+      </div>`;
+    }).join('');
+  }
+
+  root.innerHTML = `
+  <article class="card" data-type="${card.type}">
+    <header class="banner"><h2>${esc(card.title)}</h2></header>
+    ${p ? `<section class="subject">
+      <figure class="portrait">${portraitSvg({ child: p.age < 16, hair, streak, house: house?.color, sex: p.sex })}<figcaption>Placeholder portrait</figcaption></figure>
+      <div class="who">
+        <div class="name">${esc(p.name)}</div>
+        <div class="meta">Age ${p.age} · ${shieldSvg(house?.color ?? '#555')} ${esc(house?.name ?? '')}</div>
+        ${parents.length ? `<div class="parents">Child of ${parents.map((x) => `${esc(x.name)} (${esc(C.DOMAINS[x.genes.expressed[0]].name)})`).join(' and ')}</div>` : ''}
+        <div class="reveal-label">${esc(C.MILESTONES[card.type]?.reveal ?? '')}</div>
+      </div>
+    </section>` : ''}
+    ${reveal ? `<section class="reveal">${reveal}</section>` : ''}
+    <div class="pick-label">${esc(C.MILESTONES[card.type]?.pick ?? 'Choose')}</div>
+    <ol class="options">
+      ${card.options.map((o, i) => `<li><button class="option" data-i="${i}" type="button">
+        <span class="opt-label">${esc(o.label)}</span>
+        <span class="opt-text">${esc(o.text)}</span>
+        ${(o.tags ?? []).map((t) => `<span class="tag">${esc(C.CLASS_TAGS[t]?.name ?? t)}</span>`).join('')}
+      </button></li>`).join('')}
+    </ol>
+  </article>`;
+  for (const b of root.querySelectorAll('.option')) b.addEventListener('click', () => onPick(Number(b.dataset.i)));
+}

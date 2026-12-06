@@ -3,25 +3,32 @@
    stylesheet uses var(--...) and contains no colors or sizes of its own. */
 :root {
   /* colors */
-  --color-bg: #111522;
-  --color-bg-glow: #2b3256;
-  --color-panel: #0a0c18c7;
-  --color-text: #f2ead8;
-  --color-accent: #f4d58d;
-  --color-line: #c79a4a;
-  --color-good: #4fbf63;
-  --color-bad: #e0584a;
-  --color-track: #2a1a1a;
-  --color-shadow: #4a2c10;
-  --color-on-accent: #1a1408;
-  --color-scrim: #05060ccc;
+  --color-bg: #17141f;
+  --color-bg-glow: #3a2c4a;
+  --color-panel: #1f1a26e6;
+  --color-text: #f1e6cf;
+  --color-accent: #e3b85a;
+  --color-line: #a8803c;
+  --color-good: #5fae6a;
+  --color-bad: #c4433a;
+  --color-track: #2b2230;
+  --color-shadow: #2a1608;
+  --color-on-accent: #1d140a;
+  --color-scrim: #0b0910cc;
+  --color-parchment: #ecdfc2;
+  --color-parchment-edge: #c9b48a;
+  --color-ink: #2b2118;
+  --color-ink-soft: #6b5843;
+  --color-heraldic: #8e1f2b;
+  --color-heraldic-2: #1f3c6e;
+  --color-skin: #e2b98f;
   /* fonts and sizes */
-  --font-ui: system-ui, sans-serif;
-  --font-title: Georgia, serif;
+  --font-ui: 'EB Garamond', Georgia, serif;
+  --font-title: 'Cinzel', Georgia, serif;
   --font-mono: ui-monospace, monospace;
-  --size-small: 12px;
-  --size-body: 15px;
-  --size-heading: 26px;
+  --size-small: 13px;
+  --size-body: 17px;
+  --size-heading: 24px;
   --size-result: 34px;
   --size-title: 44px;
   /* spacing, corners, lines */

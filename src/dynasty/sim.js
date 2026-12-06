@@ -1,0 +1,553 @@
+// Royal Squad dynasty sim: pure and deterministic (no DOM, no Math.random, no clock).
+// Same data + same seed + same choices = same era, card for card, in Node and the browser.
+//
+// The year runs on rails: cards (milestones due by age, then events whose triggers hold),
+// a lineup, an auto-battle, after-battle cards (Downed, Spoils), then everyone ages.
+// The game stops whenever the player must choose: s.pending says what is asked.
+//   const s = newEra(data, seed);           // s.pending is the first choice
+//   choose(data, s, 1);                     // a card: the option's index
+//   choose(data, s, ['p3', 'p5', ...]);     // the lineup: fighter ids
+// Scheduler: see DECISIONS.md ("Card scheduler").
+import { rand, randInt, pick, shuffle } from './rng.js';
+import {
+  onRoster, fighters, children, elders, byId, pairKey, bond, addBond, stat, bestStat, gifts, isDual, mainStat,
+  giftOdds, randomGenes, inheritGenes, newPerson, randomName, related, className,
+} from './people.js';
+import { resolveBattle, power } from './battle.js';
+
+// ---------- setup ----------
+
+export function newEra(data, seed = 1, opts = {}) {
+  const s = {
+    seed, rng: seed >>> 0 || 1, year: 1, years: opts.years ?? data.era.years,
+    phase: 'yearStart', queue: [], pending: null, people: [], bonds: {}, nextId: 1,
+    pairs: [], noDeploy: {}, supplies: {}, lastBattle: null, over: false,
+    cardsThisYear: 0, cardLog: [], log: [], metrics: newMetrics(),
+  };
+  const keyToId = {};
+  for (const e of data.start) {
+    const parents = (e.parents ?? []).map((k) => byId(s, keyToId[k]));
+    let genes;
+    if (parents.length) {
+      const other = parents[1]?.genes ?? randomGenes(data, s, pick(s, Object.keys(data.content.DOMAINS)));
+      genes = inheritGenes(data, s, parents[0].genes, other, data.content.HOUSES[e.house].gift);
+    } else genes = randomGenes(data, s, e.gift);
+    const p = newPerson(data, s, { name: e.name, sex: e.sex, age: e.age, house: e.house, genes, role: e.role, parents: parents.map((x) => x.id) });
+    keyToId[e.key] = p.id;
+    if (e.discipline) p.discipline = e.discipline;
+    backfill(data, s, p);
+  }
+  for (const e of data.start) if (e.partner) {
+    const p = byId(s, keyToId[e.key]);
+    p.partner = keyToId[e.partner];
+    p.married = true;
+  }
+  const fs = fighters(s);
+  for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) {
+    const married = fs[i].partner === fs[j].id;
+    s.bonds[pairKey(fs[i].id, fs[j].id)] = married ? data.startMarriedBond : data.startBond;
+    if (married) s.pairs.push({ a: fs[i].id, b: fs[j].id, status: 'married', birthYear: -99, wedYear: 0 });
+  }
+  advance(data, s);
+  return s;
+}
+
+// Cards a starting character would already have had, picked the sensible way. *(my call)*
+function backfill(data, s, p) {
+  const G = data.growth;
+  const best = bestStat(data, p);
+  const main = p.discipline ? data.content.DISCIPLINES[p.discipline].main : best;
+  if (p.age >= 4) p.bonus[best] += 2;
+  if (p.age >= 8) p.bonus[best] += 3;
+  if (p.age >= 12) p.bonus[main] += G.squireStat;
+  for (let a = 20; a <= p.age; a += 4) {
+    if (a === 32) { p.mastery = 'paragon'; p.bonus[main] += G.paragon; } else p.bonus[main] += G.training;
+  }
+}
+
+function newMetrics() {
+  return {
+    cardsPerYear: [], afterCardsPerYear: [], comingOfAge: [], fightersPerYear: [], childrenPerYear: [],
+    stepDowns: [], growingClose: [], eligiblePairYears: [], allDomainsYears: [], births: [],
+    coaGen: [], picks: {}, wins: [], downs: [], squadPower: [], boss: null, deaths: [], hardStops: 0, deferred: 0,
+  };
+}
+
+// ---------- the loop ----------
+
+// Run automatic steps until a choice is needed (or the era ends).
+export function advance(data, s) {
+  for (let guard = 0; guard < 500 && !s.pending && !s.over; guard++) {
+    if (s.phase === 'yearStart') startYear(data, s);
+    else if (s.phase === 'cards' || s.phase === 'after') nextCard(data, s);
+    else if (s.phase === 'lineup') askLineup(data, s);
+    else if (s.phase === 'endYear') endYear(data, s);
+  }
+}
+
+export function choose(data, s, choice) {
+  const q = s.pending;
+  if (!q) throw new Error('nothing to choose');
+  s.pending = null;
+  if (q.type === 'lineup') {
+    const ids = choice;
+    const valid = new Set(q.available);
+    const need = Math.min(q.size, q.available.length) - q.apart.filter(([a, b]) => valid.has(a) && valid.has(b)).length; // a separated pair can cost a place
+    if (!Array.isArray(ids) || ids.length > q.size || ids.length < Math.max(1, need) || ids.some((id) => !valid.has(id)) || new Set(ids).size !== ids.length) throw new Error(`bad lineup ${ids}`);
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (s.noDeploy[pairKey(ids[i], ids[j])] >= s.year) throw new Error('separated pair fielded together');
+    fight(data, s, ids);
+  } else {
+    const i = choice;
+    if (!(i >= 0 && i < q.options.length)) throw new Error(`bad option ${i}`);
+    recordPick(s, q, i);
+    applyCard(data, s, q, q.options[i]);
+    s.cardLog.push({ year: s.year, type: q.type, who: q.subject ?? null, pick: q.options[i].kind });
+  }
+  advance(data, s);
+}
+
+function recordPick(s, card, i) {
+  const m = (s.metrics.picks[card.type] ??= {});
+  card.options.forEach((o, j) => {
+    const r = (m[o.kind] ??= { offered: 0, picked: 0 });
+    r.offered++;
+    if (j === i) r.picked++;
+  });
+}
+
+// ---------- year start: the scheduler builds the card queue ----------
+
+function startYear(data, s) {
+  const M = s.metrics;
+  s.cardsThisYear = 0;
+  s.afterCards = 0;
+  // Automatic changes, no card: the hard stop at 60, elders leaving.
+  for (const p of fighters(s)) if (p.age >= data.roster.hardStop) { retire(data, s, p, 'hard stop'); M.hardStops++; }
+  for (const p of elders(s)) if (p.age >= data.roster.elderLeavesAt) { p.role = 'gone'; s.log.push(`${s.year}: ${p.name} leaves the roster`); }
+
+  M.eligiblePairYears.push(eligiblePairs(data, s, 0).length > 0);
+  // 1. Due-date cards: results of last year's pairings, then milestones by age (youngest first).
+  const q = [];
+  for (const pr of s.pairs) if (pr.status === 'courting' && pr.birthYear === s.year) q.push({ type: 'childborn', pair: pr });
+  for (const pr of s.pairs) if (pr.status === 'born' && pr.birthYear === s.year - 1) q.push({ type: 'wedorparted', pair: pr });
+  const due = s.people.filter((p) => (p.role === 'child' || p.role === 'fighter') && p.age >= 4 && p.age % 4 === 0).sort((a, b) => a.age - b.age || (a.id < b.id ? -1 : 1));
+  for (const p of due) q.push({ type: milestoneFor(p.age), who: p.id, flex: p.age >= 20 });
+  for (const d of s.deferred ?? []) q.push({ ...d, flex: false }); // adult cards that waited a year
+  s.deferred = [];
+  // Children's milestones and due events first; adult cards can wait a year if the year is full.
+  // 2. Trigger cards, checked when reached (a card earlier in the year can change them).
+  q.push({ type: 'growingclose', optional: true }, { type: 'anotherchild', optional: true }, { type: 'recruiting', optional: true });
+  const rank = (x) => (x.optional ? 2 : x.flex ? 1 : 0);
+  q.sort((a, b) => rank(a) - rank(b));
+  s.queue = q;
+  s.phase = 'cards';
+}
+
+const milestoneFor = (age) => (age === 4 ? 'firststeps' : age === 8 ? 'giftwakes' : age === 12 ? 'squire' : age === 16 ? 'comingofage' : age === 32 ? 'mastery' : 'seasoned');
+
+function nextCard(data, s) {
+  if (!s.queue.length) {
+    if (s.phase === 'cards') { s.metrics.cardsPerYear.push(s.cardsThisYear); s.phase = 'lineup'; }
+    else { s.metrics.afterCardsPerYear.push(s.afterCards); s.phase = 'endYear'; }
+    return;
+  }
+  const item = s.queue.shift();
+  if (item.optional && s.cardsThisYear >= data.cards.maxPerYear) return; // events wait a year rather than overload it
+  if (item.flex && s.phase === 'cards' && s.cardsThisYear >= data.cards.maxPerYear) { (s.deferred ??= []).push({ type: item.type, who: item.who }); s.metrics.deferred = (s.metrics.deferred ?? 0) + 1; return; }
+  const card = buildCard(data, s, item);
+  if (!card) return;
+  if (s.phase === 'cards') s.cardsThisYear++;
+  else s.afterCards++;
+  s.pending = card;
+}
+
+// ---------- building cards ----------
+
+function buildCard(data, s, item) {
+  const C = data.content;
+  const p = item.who ? byId(s, item.who) : null;
+  if (p && !onRoster(p)) return null;
+  const card = (type, extra) => ({ type, title: (C.MILESTONES[type] ?? C.EVENTS[type]).name, year: s.year, ...extra });
+  switch (item.type) {
+    case 'firststeps': {
+      p.revealed.first = true;
+      const opts = shuffle(s, Object.keys(C.UPBRINGINGS)).slice(0, 3);
+      return card('firststeps', { subject: p.id, reveal: { stats: p.revealOrder.slice(0, 2) }, options: opts.map((k) => ({ kind: k, label: C.UPBRINGINGS[k].name, text: C.UPBRINGINGS[k].text })) });
+    }
+    case 'giftwakes': {
+      p.revealed.gift = true;
+      const elder = elders(s).find((e) => gifts(e).some((g) => gifts(p).includes(g)));
+      const base = shuffle(s, ['sword', 'hunt', 'drill', 'scholar']);
+      const opts = elder ? ['elder', ...base.slice(0, 2)] : base.slice(0, 3);
+      return card('giftwakes', {
+        subject: p.id, reveal: { gift: gifts(p) },
+        options: opts.map((k) => ({ kind: k, label: k === 'elder' ? `${C.TUTORS.elder.name}: ${elder.name}` : C.TUTORS[k].name, text: C.TUTORS[k].text, elder: k === 'elder' ? elder.id : undefined })),
+      });
+    }
+    case 'squire': {
+      p.revealed.second = true;
+      const fs = shuffle(s, fighters(s).filter((f) => f.id !== p.id)).slice(0, 3);
+      return card('squire', {
+        subject: p.id, reveal: { stats: p.revealOrder.slice(2), giftStrength: p.genes.giftStrength },
+        options: fs.map((f) => ({ kind: data.content.DISCIPLINES[f.discipline].main, fighter: f.id, label: `${f.name}, ${className(data, f)}`, text: `+${data.growth.squireStat * (f.mastery === 'teacher' ? data.growth.teacherMult : 1)} ${C.STAT_NAMES[mainStat(data, f)]}, a bond with ${f.name}, and maybe one of their traits` })),
+      });
+    }
+    case 'comingofage': {
+      p.revealed.all = true;
+      const mentors = [...elders(s), p.squireUnder ? byId(s, p.squireUnder) : null].filter((m) => m && onRoster(m) && m.discipline);
+      const parentDiscs = p.parents.map((id) => byId(s, id)).filter((x) => x?.discipline).map((x) => x.discipline);
+      const best = bestStat(data, p);
+      const opts = Object.keys(C.DISCIPLINES).map((d) => {
+        const tags = [];
+        if (mentors.some((m) => m.discipline === d)) tags.push('mentor');
+        if (parentDiscs.includes(d)) tags.push('parent');
+        if (C.DISCIPLINES[d].main === best) tags.push('fit');
+        return { kind: d, label: gifts(p).map((g) => C.CLASSES[g][d].name).join(' / '), discipline: C.DISCIPLINES[d].name, text: gifts(p).map((g) => C.CLASSES[g][d].text).join(' '), tags };
+      });
+      return card('comingofage', { subject: p.id, reveal: { everything: true }, options: opts });
+    }
+    case 'seasoned': {
+      const pools = [];
+      if (p.pendingDeeds.length) pools.push('deed');
+      const others = shuffle(s, ['training', 'rank', 'general']);
+      pools.push(...(pools.length ? others.slice(0, 2) : others));
+      const options = pools.map((pool) => {
+        if (pool === 'deed') { const t = p.pendingDeeds[0]; return { kind: 'deed', trait: t, label: C.TRAITS[t].name, text: C.TRAITS[t].text }; }
+        if (pool === 'training') { const k = pick(s, C.STATS); return { kind: 'training', stat: k, label: `Training: ${C.STAT_NAMES[k]}`, text: `+${data.growth.training} ${C.STAT_NAMES[k]}` }; }
+        if (pool === 'rank') { const which = pick(s, ['gift', 'discipline']); const name = which === 'gift' ? C.DOMAINS[gifts(p)[0]].ability.name : C.DISCIPLINES[p.discipline].ability.name; return { kind: 'rank', which, label: `Rank up ${name}`, text: '+25% effect' }; }
+        const pool2 = Object.keys(C.TRAITS).filter((t) => C.TRAITS[t].innate && !C.TRAITS[t].temperament && !p.traits.includes(t));
+        if (!pool2.length) { const k = pick(s, C.STATS); return { kind: 'training', stat: k, label: `Training: ${C.STAT_NAMES[k]}`, text: `+${data.growth.training} ${C.STAT_NAMES[k]}` }; }
+        const t = pick(s, pool2);
+        return { kind: 'general', trait: t, label: C.TRAITS[t].name, text: C.TRAITS[t].text };
+      });
+      return card('seasoned', { subject: p.id, reveal: { deeds: { ...p.deeds } }, options });
+    }
+    case 'mastery': {
+      const opts = shuffle(s, Object.keys(C.MASTERIES)).slice(0, 3);
+      return card('mastery', { subject: p.id, reveal: { career: { ...p.deeds } }, options: opts.map((k) => ({ kind: k, label: C.MASTERIES[k].name, text: C.MASTERIES[k].text })) });
+    }
+    case 'stepsdown': {
+      const oldest = fighters(s).filter((f) => f.id !== item.newcomer).sort((a, b) => b.age - a.age || (a.id < b.id ? -1 : 1)).slice(0, data.roster.stepDownChoices);
+      const slot = elders(s).length < data.roster.elderSlots;
+      return card('stepsdown', { subject: item.newcomer, options: oldest.map((f) => ({ kind: `oldest${oldest.indexOf(f) + 1}`, fighter: f.id, label: `${f.name}, ${f.age}, ${className(data, f)}`, text: slot ? 'Retires and becomes a mentor' : 'Retires and leaves the roster (mentor slots are full)' })) });
+    }
+    case 'growingclose': {
+      const pairs = eligiblePairs(data, s, threshold(data, s));
+      if (!pairs.length) return null;
+      const [a, b] = pairs[0];
+      return card('growingclose', {
+        subject: a.id, subject2: b.id, bond: bond(s, a.id, b.id), marryOdds: marryOdds(data, s, a, b), giftOdds: oddsByHouse(data, a, b),
+        options: [{ kind: 'together', label: 'Guide them together', text: 'A child next year; then they wed or part.' }, { kind: 'apart', label: 'Guide them apart', text: 'They will not be offered to each other again.' }],
+      });
+    }
+    case 'childborn': {
+      const pr = item.pair;
+      const parents = [byId(s, pr.a), byId(s, pr.b)];
+      const rear = parents.filter((x) => x.role === 'fighter' || x.role === 'elder');
+      if (!rear.length) { birth(data, s, pr, parents.find((x) => x.sex === 'f') ?? parents[0], false); return null; }
+      return card('childborn', { subject: pr.a, subject2: pr.b, options: rear.map((x) => ({ kind: x.sex === 'f' ? 'mother' : 'father', parent: x.id, label: `${x.name} takes the year off`, text: `The child joins ${data.content.HOUSES[x.house]?.name ?? x.house}.` })), pair: pr });
+    }
+    case 'wedorparted': {
+      const pr = item.pair;
+      const [a, b] = [byId(s, pr.a), byId(s, pr.b)];
+      if (!onRoster(a) || !onRoster(b)) { pr.status = 'ended'; return null; }
+      const odds = marryOdds(data, s, a, b);
+      const wed = rand(s) < odds;
+      settlePair(data, s, pr, wed);
+      return card('wedorparted', { subject: a.id, subject2: b.id, result: wed ? 'wed' : 'parted', marryOdds: odds, options: [{ kind: 'continue', label: 'Continue', text: wed ? `${a.name} and ${b.name} marry.` : `${a.name} and ${b.name} part ways.` }] });
+    }
+    case 'anotherchild': {
+      const pr = s.pairs.find((x) => x.status === 'married' && anotherChildReady(data, s, x) && rand(s) < data.pairing.anotherChildChance);
+      if (!pr) return null;
+      const parents = [byId(s, pr.a), byId(s, pr.b)].filter((x) => x.role === 'fighter' || x.role === 'elder');
+      return card('anotherchild', { subject: pr.a, subject2: pr.b, giftOdds: oddsByHouse(data, byId(s, pr.a), byId(s, pr.b)), pair: pr, options: [...parents.map((x) => ({ kind: x.sex === 'f' ? 'mother' : 'father', parent: x.id, label: `Yes: ${x.name} takes the year off`, text: 'A child is born this year.' })), { kind: 'notnow', label: 'Not now', text: 'Both keep fighting.' }] });
+    }
+    case 'recruiting': {
+      const short = data.roster.fighterCap - fighters(s).length;
+      if (short <= 0) return null;
+      if (rand(s) >= (short >= 2 ? data.recruiting.veryShortChance : data.recruiting.shortChance)) return null;
+      const cands = Array.from({ length: data.recruiting.candidates }, () => makeRecruit(data, s));
+      return card('recruiting', { candidates: cands, options: cands.map((c) => ({ kind: c.discipline, recruit: c, label: `${c.name}, ${c.age}, ${className(data, c)}`, text: `${data.content.DOMAINS[gifts(c)[0]].name} gift; ${c.revealOrder.slice(0, 2).map((k) => `${data.content.STAT_NAMES[k]} ${data.content.GRADES[c.genes.stats[k]]}`).join(', ')}; the rest unknown` })) });
+    }
+    case 'downed': {
+      const d = byId(s, item.who);
+      const dies = d.downs >= data.roster.deathOnDown;
+      return card('downed', { subject: d.id, dies, options: [{ kind: 'continue', label: 'Continue', text: dies ? `${d.name} falls for the third time and dies.` : `${d.name} gains Scarred and sits out next year.` }] });
+    }
+    case 'spoils': {
+      const opts = shuffle(s, Object.keys(C.SPOILS)).slice(0, 3);
+      return card('spoils', { placeholder: true, options: opts.map((k) => ({ kind: k, label: C.SPOILS[k].name, text: C.SPOILS[k].text })) });
+    }
+  }
+  return null;
+}
+
+// ---------- applying picks ----------
+
+function growthAtCard(data, p) {
+  for (const t of p.traits) { const g = data.content.TRAITS[t]?.growth; if (g) p.bonus[g] += data.growth.traitGrowth; }
+}
+function addStats(p, add) { for (const [k, v] of Object.entries(add)) p.bonus[k] += v; }
+
+function applyCard(data, s, card, o) {
+  const C = data.content;
+  const G = data.growth;
+  const p = card.subject ? byId(s, card.subject) : null;
+  const milestone = ['firststeps', 'giftwakes', 'squire', 'comingofage', 'seasoned', 'mastery'].includes(card.type);
+  if (milestone) { growthAtCard(data, p); p.history.push(`${s.year}: ${card.title}: ${o.label}`); }
+  switch (card.type) {
+    case 'firststeps': {
+      const u = C.UPBRINGINGS[o.kind];
+      if (u.add) addStats(p, u.add);
+      if (u.randomStats) for (const k of shuffle(s, C.STATS).slice(0, u.randomStats)) p.bonus[k] += u.each;
+      if (u.innateTrait) { const pool = Object.keys(C.TRAITS).filter((t) => C.TRAITS[t].innate && !C.TRAITS[t].temperament && !p.traits.includes(t)); if (pool.length) p.traits.push(pick(s, pool)); }
+      break;
+    }
+    case 'giftwakes': {
+      const t = C.TUTORS[o.kind];
+      addStats(p, t.add);
+      if (t.learnTrait) {
+        const elder = byId(s, o.elder);
+        const pool = elder.traits.filter((x) => C.TRAITS[x].inherited && !p.traits.includes(x));
+        if (pool.length && rand(s) < G.elderTraitChance) p.traits.push(pick(s, pool));
+      }
+      break;
+    }
+    case 'squire': {
+      const f = byId(s, o.fighter);
+      const mult = f.mastery === 'teacher' ? G.teacherMult : 1;
+      p.bonus[mainStat(data, f)] += G.squireStat * mult;
+      addBond(s, p.id, f.id, G.squireBond);
+      p.squireUnder = f.id;
+      const pool = f.traits.filter((x) => C.TRAITS[x].inherited && !p.traits.includes(x));
+      if (pool.length && rand(s) < G.squireTraitChance) p.traits.push(pick(s, pool));
+      break;
+    }
+    case 'comingofage': {
+      p.discipline = o.kind;
+      if (o.tags.includes('parent')) p.bonus[C.DISCIPLINES[o.kind].main] += G.parentClassStat;
+      if (o.tags.includes('mentor')) p.ranks.discipline += G.mentorRank;
+      if (o.tags.includes('fit')) p.unique += G.fitUnique;
+      p.role = 'fighter';
+      s.metrics.comingOfAge.push(s.year);
+      s.metrics.coaGen.push({ year: s.year, generation: p.generation });
+      if (fighters(s).length > data.roster.fighterCap) s.queue.unshift({ type: 'stepsdown', newcomer: p.id });
+      break;
+    }
+    case 'seasoned': {
+      if (o.kind === 'deed' || o.kind === 'general') p.traits.push(o.trait);
+      else if (o.kind === 'training') p.bonus[o.stat] += G.training;
+      else if (o.kind === 'rank') p.ranks[o.which]++;
+      p.pendingDeeds = []; // deeds are offered at the next card only *(my call)*
+      break;
+    }
+    case 'mastery': {
+      p.mastery = o.kind;
+      if (o.kind === 'signature') p.unique += G.signature;
+      if (o.kind === 'paragon') p.bonus[mainStat(data, p)] += G.paragon;
+      p.pendingDeeds = [];
+      break;
+    }
+    case 'stepsdown': retire(data, s, byId(s, o.fighter), 'stepped down'); break;
+    case 'growingclose': {
+      const [a, b] = [byId(s, card.subject), byId(s, card.subject2)];
+      s.metrics.growingClose.push(s.year);
+      if (o.kind === 'together') {
+        a.partner = b.id; b.partner = a.id;
+        s.pairs.push({ a: a.id, b: b.id, status: 'courting', birthYear: s.year + 1, together: s.year });
+      } else { a.apart.push(b.id); b.apart.push(a.id); }
+      break;
+    }
+    case 'childborn': birth(data, s, card.pair, byId(s, o.parent), true); break;
+    case 'anotherchild': if (o.kind !== 'notnow') birth(data, s, card.pair, byId(s, o.parent), true); break;
+    case 'recruiting': {
+      const r = o.recruit;
+      r.role = 'fighter';
+      r.bornYear = s.year - r.age;
+      s.people.push(r);
+      s.log.push(`${s.year}: ${r.name} recruited`);
+      break;
+    }
+    case 'downed': {
+      const d = byId(s, card.subject);
+      if (card.dies) { d.role = 'dead'; s.metrics.deaths.push({ year: s.year, age: d.age }); if (d.partner) freePartner(s, d); }
+      break;
+    }
+    case 'spoils': s.supplies = { ...C.SPOILS[o.kind].next }; break;
+  }
+}
+
+function retire(data, s, p, why) {
+  s.metrics.stepDowns.push({ year: s.year, age: p.age, why });
+  p.role = elders(s).length < data.roster.elderSlots ? 'elder' : 'gone';
+  p.history.push(`${s.year}: ${why} at ${p.age}`);
+  s.log.push(`${s.year}: ${p.name} ${why} at ${p.age}`);
+}
+
+function freePartner(s, p) {
+  const o = byId(s, p.partner);
+  if (o) { o.partner = null; o.married = false; }
+  for (const pr of s.pairs) if ((pr.a === p.id || pr.b === p.id) && pr.status !== 'separated') pr.status = 'ended';
+  p.partner = null;
+}
+
+function settlePair(data, s, pr, wed) {
+  const [a, b] = [byId(s, pr.a), byId(s, pr.b)];
+  if (wed) { pr.status = 'married'; a.married = b.married = true; pr.wedYear = s.year; }
+  else {
+    pr.status = 'separated';
+    a.partner = b.partner = null;
+    a.apart.push(b.id); b.apart.push(a.id); // *(my call)* a parted pair is not offered to each other again
+    s.noDeploy[pairKey(a.id, b.id)] = s.year + data.pairing.separatedApartYears - 1;
+  }
+}
+
+function birth(data, s, pr, rearer, sitOut) {
+  const [a, b] = [byId(s, pr.a), byId(s, pr.b)];
+  const genes = inheritGenes(data, s, a.genes, b.genes, data.content.HOUSES[rearer.house]?.gift);
+  const sex = rand(s) < 0.5 ? 'm' : 'f';
+  const child = newPerson(data, s, { name: randomName(data, s, sex), sex, age: 0, house: rearer.house, genes, role: 'child', parents: [a.id, b.id], generation: Math.max(a.generation, b.generation) + 1 });
+  if (sitOut) rearer.sitOutYear = Math.max(rearer.sitOutYear, s.year);
+  if (pr.status === 'courting') { pr.status = 'born'; pr.birthYear = s.year; }
+  pr.lastChild = s.year;
+  const founding = data.content.HOUSES[child.house]?.gift;
+  s.metrics.births.push({ year: s.year, offHouse: !gifts(child).includes(founding), dual: isDual(child), generation: child.generation });
+  s.log.push(`${s.year}: ${child.name} born to ${a.name} and ${b.name}`);
+}
+
+function makeRecruit(data, s) {
+  const R = data.recruiting;
+  const gift = pick(s, Object.keys(data.content.DOMAINS));
+  const sex = rand(s) < 0.5 ? 'm' : 'f';
+  const age = R.ageMin + randInt(s, R.ageMax - R.ageMin + 1);
+  const house = Object.keys(data.content.HOUSES).find((h) => data.content.HOUSES[h].gift === gift); // *(my call)* joins the house of their gift
+  const id = `p${s.nextId++}`;
+  const p = {
+    id, name: randomName(data, s, sex), sex, age, house, role: 'recruit', genes: randomGenes(data, s, gift), parents: [], generation: 0,
+    bornYear: s.year - age, traits: [], bonus: { might: 0, finesse: 0, vigor: 0, gift: 0 }, discipline: null, ranks: { gift: 0, discipline: 0 }, unique: 0, mastery: null,
+    revealOrder: shuffle(s, data.content.STATS), revealed: { first: true, gift: true, second: false, all: false },
+    partner: null, married: false, apart: [], sitOutYear: 0, downs: 0,
+    deeds: { battles: 0, kills: 0, downs: 0, bossKills: 0, untouched: 0, saves: 0, avenged: 0, lastStanding: 0 }, pendingDeeds: [], squireUnder: null, history: [],
+  };
+  p.traits = [...p.genes.innate];
+  const best = bestStat(data, p);
+  p.discipline = pick(s, Object.keys(data.content.DISCIPLINES).filter((d) => data.content.DISCIPLINES[d].main === best));
+  backfill(data, s, p);
+  return p;
+}
+
+// ---------- pairing rules ----------
+
+// The child's gift odds for each house it could be raised in (the parent who rears it decides).
+function oddsByHouse(data, a, b) {
+  return [...new Set([a.house, b.house])].map((h) => ({ house: h, odds: giftOdds(data, a, b, data.content.HOUSES[h]?.gift) }));
+}
+
+const threshold = (data, s) => (children(s).length < data.pairing.shortChildren ? data.pairing.shortBondThreshold : data.pairing.bondThreshold);
+
+// Opposite-sex fighters, both old enough, both free, unrelated, never guided apart; strongest bond first.
+export function eligiblePairs(data, s, minBond) {
+  const fs = fighters(s).filter((p) => !p.partner && p.age >= data.pairing.minAge);
+  const out = [];
+  for (const a of fs) for (const b of fs) {
+    if (a.sex !== 'm' || b.sex !== 'f') continue;
+    if (a.apart.includes(b.id) || related(s, a, b)) continue;
+    if (bond(s, a.id, b.id) >= minBond) out.push([a, b]);
+  }
+  return out.sort((x, y) => bond(s, y[0].id, y[1].id) - bond(s, x[0].id, x[1].id) || (x[0].id + x[1].id < y[0].id + y[1].id ? -1 : 1));
+}
+
+export function marryOdds(data, s, a, b) {
+  const P = data.pairing;
+  let o = P.marryBase + P.marryPerBond * Math.max(0, bond(s, a.id, b.id) - P.bondThreshold);
+  for (const x of [a, b]) { if (x.traits.includes('devoted')) o += P.devoted; if (x.traits.includes('restless')) o += P.restless; }
+  return Math.round(Math.min(P.marryMax, Math.max(P.marryMin, o)) * 100) / 100;
+}
+
+function anotherChildReady(data, s, pr) {
+  const [a, b] = [byId(s, pr.a), byId(s, pr.b)];
+  if (![a, b].every((x) => x.role === 'fighter' || x.role === 'elder')) return false;
+  const mother = a.sex === 'f' ? a : b;
+  if (mother.age > data.pairing.maxMotherAge) return false;
+  const last = pr.lastChild ?? Math.max(...s.people.filter((c) => c.parents.includes(a.id) && c.parents.includes(b.id)).map((c) => c.bornYear), -99);
+  return s.year - last >= data.pairing.anotherChildGap;
+}
+
+// ---------- lineup and battle ----------
+
+function askLineup(data, s) {
+  const M = s.metrics;
+  const fs = fighters(s);
+  M.fightersPerYear.push(fs.length);
+  M.childrenPerYear.push(children(s).length);
+  M.allDomainsYears.push(Object.keys(data.content.DOMAINS).every((d) => fs.some((f) => gifts(f).includes(d))));
+  const available = fs.filter((f) => f.sitOutYear < s.year).map((f) => f.id);
+  s.pending = { type: 'lineup', title: 'The lineup', year: s.year, available, size: data.roster.squadSize, apart: Object.entries(s.noDeploy).filter(([, y]) => y >= s.year).map(([k]) => k.split('|')) };
+}
+
+function fight(data, s, ids) {
+  const squad = ids.map((id) => byId(s, id));
+  const rep = resolveBattle(data, s, squad, s.year, s.supplies);
+  if (s.supplies.bond) for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) addBond(s, ids[i], ids[j], s.supplies.bond);
+  s.supplies = {};
+  s.lastBattle = rep;
+  s.metrics.wins.push(rep.win);
+  s.metrics.downs.push(rep.fighters.filter((r) => r.downed).length);
+  s.metrics.squadPower.push(Math.round(squad.reduce((a, p) => a + power(data, p, s), 0)));
+  if (rep.boss && s.year === data.era.bossEvery) s.metrics.boss = rep.win;
+  if (rep.boss) (s.metrics.bosses ??= []).push(rep.win);
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) addBond(s, ids[i], ids[j], data.pairing.bondPerBattle);
+  const after = [];
+  for (const r of rep.fighters) {
+    const p = byId(s, r.id);
+    const d = p.deeds;
+    d.battles++; d.kills += r.kills; d.saves += r.saves; d.avenged += r.avenged;
+    if (r.untouched) d.untouched++;
+    if (r.lastStanding) d.lastStanding++;
+    if (r.bossKill) d.bossKills++;
+    const earn = (t, ok) => { if (ok && !p.traits.includes(t) && !p.pendingDeeds.includes(t)) p.pendingDeeds.push(t); };
+    earn('giantslayer', r.bossKill);
+    earn('veteran', d.battles >= 10);
+    earn('untouched', d.untouched >= 3);
+    earn('savior', d.saves >= 3);
+    earn('avenger', r.avenged > 0);
+    earn('laststanding', r.lastStanding);
+    if (r.downed) {
+      p.downs++; d.downs++;
+      if (!p.traits.includes('scarred')) p.traits.push('scarred');
+      p.sitOutYear = s.year + 1;
+      after.push({ type: 'downed', who: p.id });
+    }
+  }
+  if (rep.win) after.push({ type: 'spoils' });
+  s.queue = after;
+  s.phase = 'after';
+}
+
+function endYear(data, s) {
+  for (const p of s.people) if (onRoster(p)) p.age++;
+  if (s.year >= s.years) { s.over = true; s.phase = 'over'; return; }
+  s.year++;
+  s.phase = 'yearStart';
+}
+
+// ---------- helpers for the view, the check and the bots ----------
+
+export { power };
+
+// A short fingerprint of an era (for the check: browser and Node must match).
+export function eraDigest(s) {
+  const text = JSON.stringify([s.cardLog, s.metrics.wins, s.people.map((p) => [p.id, p.role, p.age, p.discipline])]);
+  let h = 2166136261;
+  for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return `${s.cardLog.length} picks #${(h >>> 0).toString(16)}`;
+}
+
+// Play a whole era with a bot (bot(data, s) returns the choice for s.pending).
+export function playEra(data, seed, bot, opts) {
+  const s = newEra(data, seed, opts);
+  while (!s.over) choose(data, s, bot(data, s));
+  return s;
+}
+
+export { stat, className, gifts };

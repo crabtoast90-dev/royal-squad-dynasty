@@ -22,12 +22,15 @@ export function combatant(data, p, s, squad = []) {
   for (const g of gifts(p)) for (const [k, v] of Object.entries(content.CLASSES[g][p.discipline].battle)) {
     uniq[k] = typeof v === 'number' && !['every', 'aoe'].includes(k) ? (uniq[k] ?? 0) + v * uniqMult : v;
   }
+  const tb = {}; // general traits' placeholder battle effects
+  for (const t of p.traits) for (const [k, v] of Object.entries(content.TRAITS[t]?.battle ?? {})) tb[k] = (tb[k] ?? 0) + v;
   let dmgMult = 1 + (uniq.dmg ?? 0);
   if (s && squad.length) {
     let bonds = 0;
     for (const o of squad) if (o.id !== p.id) bonds += bond(s, p.id, o.id);
     dmgMult += Math.min(P.bondBonusCap, bonds * P.bondBonusPerPoint);
     if (p.married && squad.some((o) => o.id === p.partner)) dmgMult += P.marriedTogether;
+    if (tb.bondedDmg && squad.some((o) => o.id !== p.id && bond(s, p.id, o.id) >= P.bondThreshold)) dmgMult += tb.bondedDmg;
   }
   const gStat = stat(data, p, 'gift') * f;
   return {
@@ -36,12 +39,13 @@ export function combatant(data, p, s, squad = []) {
     disc: scaled(data, p, disc.ability, f) * (1 + p.ranks.discipline * G.rankUp),
     hits: disc.ability.hits,
     discShield: disc.ability.shield ? disc.ability.shield.base + disc.ability.shield.scale.vigor * stat(data, p, 'vigor') * f : 0,
-    giftAbilities: doms.map((d) => ({ ...d.ability, value: scaled(data, p, d.ability, f) * strength * (1 + p.ranks.gift * G.rankUp) })),
+    giftAbilities: doms.map((d) => ({ ...d.ability, value: scaled(data, p, d.ability, f) * strength * (1 + p.ranks.gift * G.rankUp + (tb.gift ?? 0)) })),
+    guard: tb.guard ?? 0,
     gStat,
     uniq,
     dmgMult,
-    crit: B.baseCrit + (uniq.crit ?? 0),
-    dodge: (uniq.dodge ?? 0) + (p.traits.includes('untouched') ? B.untouchedDodge : 0),
+    crit: B.baseCrit + (uniq.crit ?? 0) + (tb.crit ?? 0),
+    dodge: (uniq.dodge ?? 0) + (tb.dodge ?? 0) + (p.traits.includes('untouched') ? B.untouchedDodge : 0),
     healMult: p.traits.includes('savior') ? 1 + B.savior : 1,
     weight: disc.tanky ? B.tankWeight : disc.frail ? B.frailWeight : 1,
     secondWind: p.mastery === 'secondwind',
@@ -162,7 +166,7 @@ export function resolveBattle(data, s, squadPeople, year, supplies = {}) {
         if (t.uniq.counter) hit(t, e, t.uniq.counter * t.gStat, 'counter');
         continue;
       }
-      let dmg = Math.round(e.atk * (1 + (rand(s) * 2 - 1) * B.hitSpread));
+      let dmg = Math.round(e.atk * (1 + (rand(s) * 2 - 1) * B.hitSpread) * (1 - t.guard));
       const absorbed = Math.min(t.shield, dmg);
       t.shield -= absorbed;
       dmg -= absorbed;

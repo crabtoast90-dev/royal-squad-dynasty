@@ -14,6 +14,10 @@ One dated line per decision. Lines marked *(my call)* are technical or design-ga
 - 2026-12-06: Long term, every card is a pick of one from three, except the class card (all six disciplines). Cards that have two options or none today (Growing close, A child is born, Wed or parted, Downed) need third options written; see PLAN.md D2.
 - 2026-12-06: "Main stat" means the stat a class's abilities scale off in some way (sometimes a second stat too). The current mapping fits: Warrior Might, Duelist Finesse, Archer Finesse, Battlemage Vigor, Spellblade Might, Mage Gift.
 - 2026-12-06: The "elder role" card on stepping down is defined later; skipped for now.
+- 2026-12-06: House dominance ("house blood runs strong") at 75%: when a child carries its house's founding gift and another, the house's shows 75% of the time. The 15-35% off-house target is not Brian's and not important now: report only.
+- 2026-12-06: Seasoned cards' general traits: the pitch's innate traits were AI drafts; Claude drafts a set of earned (not innate) general traits the same way: Steadfast, Keen eye, Battle-hardened, Swift, Gift-touched, Tactician, Inspiring (content.js). Innate traits are no longer offered on adult cards.
+- 2026-12-06: Bonds can build in childhood, so children can be well bonded when they turn 18 and pair quickly. Cycle timing is fine for now.
+- 2026-12-06: Coming-of-age rhythm missing by a little in era 1: OK.
 - 2026-12-06: Battle rewards being equipment or resources is intentional: milestones are the character-specific growth, equipment can be a battle reward. Equipment stays out of this prototype; Spoils stay placeholders.
 
 ## Card scheduler (major item): three ways considered
@@ -34,9 +38,10 @@ How the sim decides which cards a year holds.
 - 2026-12-06: A pairing guided together gives "A child is born" the next year; "Wed or parted" the year after that. The parent who rears sits out the birth year's battle. *(my call)*
 - 2026-12-06: Pairing needs both fighters 18 or older, unpartnered, not parent/child or sharing a parent, never guided apart. A parted pair is not offered to each other again. One Growing close card a year at most. No births to mothers over 42. *(my call)*
 - 2026-12-06: Marriage odds: 55% base, +3% per bond point over the threshold, Devoted +30%, Restless -20% each, kept between 10% and 95%. *(my call)*
-- 2026-12-06: Which of a child's two gift genes shows: 50/50 in the current numbers; dual-domain 4% when the genes differ. The candidate tuning sets add "house dominance" (see BALANCE.md): needs Brian's OK as a rule. *(my call)*
+- 2026-12-06: Dual-domain 4% when a child's two genes differ; otherwise house dominance (Brian's call above) or 50/50 when neither gene is the house's. *(my call)*
+- 2026-12-06: Childhood bond: every pair of children aged 8+ and at most 4 years apart gains 0.4 bond a year (siblings too, though they are never offered as a pair). The drafted general traits' battle effects are placeholders like the class effects. *(my call)*
 - 2026-12-06: Stat genes graded 1-5 (shown as Poor/Fair/Good/Strong/Exceptional); a child's grade is the parents' average plus -1/0/0/+1. Innate traits each pass with 40%. Squire year: bond +1, 30% chance of one of the fighter's inheritable traits. Elder tutor: 50% chance of one of the elder's inheritable traits. *(my call)*
-- 2026-12-06: Hardy/Prodigy/Quick/Strong-boned: +1 to their stat at every milestone card. "General trait" on Seasoned cards: an innate trait the fighter lacks, not Devoted or Restless. A deed trait is offered at the next adult card only. Training names a random stat. *(my call)*
+- 2026-12-06: Hardy/Prodigy/Quick/Strong-boned: +1 to their stat at every milestone card. A deed trait is offered at the next adult card only. Training names a random stat. *(my call)*
 - 2026-12-06: Recruits: 18-26, already classed (discipline matching their best stat), join the house of their gift; drives fire only when the fighter roster is short (60% a year, certain when 2+ short). Card shows gift, class and two stat grades; the rest hidden. *(my call)*
 - 2026-12-06: Bonds: +1 per battle fielded together; passive +1% damage per bond point with fielded allies (cap 8%); married pair fielded together +10%. Starting fighters begin with bond 2 with each other (married 6). *(my call)*
 - 2026-12-06: Aging: battle strength 80% at 16 rising to 100% at 25, flat to 40, then -1.5% a year (Late bloomer 30 and 45). *(my call)*

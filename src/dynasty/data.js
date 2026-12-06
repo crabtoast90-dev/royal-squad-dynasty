@@ -28,7 +28,7 @@ export const DYNASTY = {
     giftStrengthMult: [0, 0.7, 0.85, 1.0, 1.15, 1.3], // gift strength grade 1..5 -> gift ability multiplier
     hiddenOtherChance: 0.4, // starting / recruited people: chance their hidden gift gene differs from the shown one
     dualChance: 0.04, // when a child's two gift genes differ: chance both express (dual-domain)
-    houseDominance: 0.5, // when a child carries its house's founding gift and another, chance the house's shows. 0.5 = no preference *(my call: the pitch does not say which gene shows)*
+    houseDominance: 0.75, // "house blood runs strong": when a child carries its house's founding gift and another, chance the house's shows (Brian, 2026-12-06)
     innateTraitChance: 0.35, // starting / recruited people: chance of one innate trait
     traitPassChance: 0.4, // each inheritable trait a parent holds passes with this chance
     temperamentChance: 0.3, // chance of Devoted or Restless (half each) for starting / recruited people
@@ -64,6 +64,9 @@ export const DYNASTY = {
   pairing: {
     minAge: 18, // *(my call)* "a child at about 18"
     bondPerBattle: 1, // fielding two fighters together adds this to their bond
+    childBondPerYear: 0.4, // children close in age grow up together: bond added each year... *(my call)*
+    childBondFromAge: 8, // ...from this age...
+    childBondAgeGap: 4, // ...between children at most this many years apart
     bondThreshold: 4, // "reach a bond threshold"
     shortChildren: 3, // "A safety net": fewer children than this on the roster...
     shortBondThreshold: 3, // ...and the threshold drops to this
@@ -120,7 +123,7 @@ export const DYNASTY = {
     children: { min: 3, max: 6 },
     earlyHook: { years: 5, pctRuns: 90 },
     allDomainsPctYears: 80,
-    offHouseBirths: { min: 15, max: 35 },
+    offHouseBirths: { min: 15, max: 35, reportOnly: true }, // Brian: not important for now
     dualBirths: { min: 2, max: 5 },
     bossWinSensible: { min: 50, max: 70 },
     bossWinRandom: { max: 25 },
@@ -132,10 +135,11 @@ export const DYNASTY = {
   // Candidate tuning sets that pass every target (found with npm run tune-search, checked by
   // npm run sim on 1000 eras). Brian picks one; until then the numbers above stay as they are.
   candidates: {
-    'A. Strong houses': 'genes.houseDominance:0.95,genes.hiddenOtherChance:0.2,genes.dualChance:0.05,pairing.anotherChildChance:0.2,pairing.anotherChildGap:5,pairing.bondThreshold:5,battle.boss.hp:1000',
-    'B. Middle road': 'genes.houseDominance:0.9,genes.hiddenOtherChance:0.1,genes.dualChance:0.05,pairing.anotherChildChance:0.1,pairing.anotherChildGap:4,pairing.bondThreshold:4,battle.boss.hp:950',
-    'C. Fewer surprises': 'genes.houseDominance:0.85,genes.hiddenOtherChance:0.05,genes.dualChance:0.04,pairing.anotherChildChance:0.1,pairing.anotherChildGap:3,pairing.bondThreshold:5,battle.boss.hp:950',
+    'A. More children': 'pairing.childBondPerYear:0.4,genes.hiddenOtherChance:0.15,genes.dualChance:0.05,pairing.anotherChildChance:0.3,pairing.anotherChildGap:5,pairing.bondThreshold:4,battle.boss.hp:800,battle.enemies.growth:0.035',
+    'B. Fewer children': 'pairing.childBondPerYear:0.3,genes.hiddenOtherChance:0.15,genes.dualChance:0.04,pairing.anotherChildChance:0.1,pairing.anotherChildGap:5,pairing.bondThreshold:4,battle.boss.hp:900',
+    'C. Old blood resurfaces': 'pairing.childBondPerYear:0.3,genes.hiddenOtherChance:0.2,genes.dualChance:0.04,pairing.anotherChildChance:0.15,pairing.anotherChildGap:3,pairing.bondThreshold:4,battle.boss.hp:800,battle.enemies.growth:0.035',
   },
+
   longRunYears: 80, // report-only: bred cycles over a full campaign
 
   // The starting roster: 2 elders, 8 fighters (late teens into their 50s), 2 teenagers a year

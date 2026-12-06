@@ -50,7 +50,8 @@ line();
 line(`| Target | ${runs.map((r) => r.name).join(' | ')} |`);
 line(`|---|${runs.map(() => '---').join('|')}|`);
 for (let i = 0; i < cur.m.results.length; i++) {
-  line(`| ${cur.m.results[i].label} | ${runs.map((r) => `${r.m.results[i].pass ? 'PASS' : '**FAIL**'}: ${r.m.results[i].value}`).join(' | ')} |`);
+  const lab = (x) => (x.reportOnly ? `report only (${x.met ? 'inside' : 'outside'} 15-35%)` : x.pass ? 'PASS' : '**FAIL**');
+  line(`| ${cur.m.results[i].label}${cur.m.results[i].reportOnly ? ' *(report only, Brian 2026-12-06)*' : ''} | ${runs.map((r) => `${lab(r.m.results[i])}: ${r.m.results[i].value}`).join(' | ')} |`);
 }
 line(`| **Targets passed** | ${runs.map((r) => `**${r.m.passed} of ${r.m.total}**`).join(' | ')} |`);
 line();
@@ -61,12 +62,12 @@ line();
 
 line('## The candidate sets in plain words');
 line();
-line('Each set changes only numbers already in `src/dynasty/data.js`. Every set turns on **house dominance**, which fills a gap in the pitch: it says a child carries two gift genes and one is expressed, but not which. With no preference (the current numbers) about 60% of births come out with a gift that differs from their house, because nearly every pairing is between two houses. Dominance means "when a child carries its house\'s founding gift, that gift usually shows". It needs your OK as a rule, not just a number.');
+line('Each set changes only numbers already in `src/dynasty/data.js`. All keep your calls: house dominance 75%, children bonding as they grow up, off-house births report only.');
 line();
 const say = {
-  'A. Strong houses': 'Houses keep their gift almost always (95%), but starting families hide more off-gifts (20%), so surprises come from old blood resurfacing. Married couples have more further children (20% a year, 5 years apart); growing close needs a bond of 5. Boss health 1000.',
-  'B. Middle road': 'Houses keep their gift 90% of the time; 10% hidden off-gifts in the starting families. Few further children (10% a year, 4 years apart); growing close needs a bond of 4. Boss health 950.',
-  'C. Fewer surprises': 'Houses keep their gift 85% of the time; only 5% hidden off-gifts, so surprises come mostly from cross-house children. Few further children (10% a year, 3 years apart); growing close needs a bond of 5. Dual-domain slightly rarer (4%). Boss health 950.',
+  'A. More children': 'Married couples have further children more often (30% a year, at least 5 years apart). Children who grow up together build bond 0.4 a year. Growing close at bond 4. Enemies grow 3.5% a year; boss health 800.',
+  'B. Fewer children': 'Further children are rare (10% a year, 5 years apart), so most births come from new pairings. Childhood bond 0.3 a year. Fewer dual-domain children (4%). Boss health 900.',
+  'C. Old blood resurfaces': 'One in five starting people hides a different gift, so off-house children turn up even in same-house pairings. Further children 15% a year, 3 years apart. Childhood bond 0.3 a year. Enemies grow 3.5% a year; boss health 800.',
 };
 for (const r of runs.slice(1)) {
   line(`- **${r.name}** (${r.m.passed} of ${r.m.total}). ${say[r.name] ?? ''}`);
@@ -80,6 +81,7 @@ const s = cur.sensible;
 line(`- Deaths (third time downed) per era: sensible ${cur.m.extra.deathsSensible.toFixed(2)}, random ${cur.m.extra.deathsRandom.toFixed(2)}.`);
 line(`- Fighters downed per battle (sensible): ${avg(s.flatMap((m) => m.downs.slice(0, -1))).toFixed(2)} in years 1-19, ${avg(s.map((m) => m.downs.at(-1))).toFixed(2)} in the boss fight.`);
 line(`- Births per era: ${cur.m.extra.birthsPerEra.toFixed(1)}. Recruits arrive only when the roster is short.`);
+line(`- "Growing close" cards where the younger partner is 20 or under (children who grew up together and paired soon after 18): ${cur.m.extra.pairedYoungPct.toFixed(0)}%.`);
 line(`- Adult milestone cards that waited a year because the year was full: ${avg(s.map((m) => m.deferred)).toFixed(2)} per era.`);
 line(`- Squad strength (sensible / random, a rough sum the bots use): year 1 ${avg(s.map((m) => m.squadPower[0])).toFixed(0)} / ${avg(cur.random.map((m) => m.squadPower[0])).toFixed(0)}, year 20 ${avg(s.map((m) => m.squadPower[19])).toFixed(0)} / ${avg(cur.random.map((m) => m.squadPower[19])).toFixed(0)}. The gap is lineup choice (the random bot fields weak or ageing fighters) plus class and growth picks.`);
 const cardYears = Array.from({ length: BASE.era.years }, (_, y) => avg(s.map((m) => m.cardsPerYear[y])).toFixed(1));

@@ -18,7 +18,8 @@ export function measure(data, sensible, random) {
   const years = data.era.years;
   const all = (f) => sensible.flatMap(f);
   const res = [];
-  const add = (key, label, pass, value, detail) => res.push({ key, label, pass, value, detail });
+  const REPORT_ONLY = { offHouse: T.offHouseBirths.reportOnly };
+  const add = (key, label, pass, value, detail) => res.push({ key, label, pass: REPORT_ONLY[key] ? true : pass, reportOnly: !!REPORT_ONLY[key], met: pass, value, detail });
 
   const cards = all((m) => m.cardsPerYear);
   const cardAvg = avg(cards);
@@ -94,7 +95,10 @@ export function measure(data, sensible, random) {
     deathsSensible: avg(sensible.map((m) => m.deaths.length)), deathsRandom: avg(random.map((m) => m.deaths.length)),
     birthsPerEra: avg(sensible.map((m) => m.births.length)),
   };
-  return { results: res, passed: res.filter((r) => r.pass).length, total: res.length, extra };
+  const counted = res.filter((r) => !r.reportOnly);
+  const pa = sensible.flatMap((m) => m.pairAges);
+  extra.pairedYoungPct = pct(pa.filter((a) => a <= 20).length, pa.length);
+  return { results: res, passed: counted.filter((r) => r.pass).length, total: counted.length, extra };
 }
 
 // Report only: how unevenly the sensible bot picks between a card's options (by option kind).

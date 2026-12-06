@@ -69,7 +69,7 @@ function newMetrics() {
   return {
     cardsPerYear: [], afterCardsPerYear: [], comingOfAge: [], fightersPerYear: [], childrenPerYear: [],
     stepDowns: [], growingClose: [], eligiblePairYears: [], allDomainsYears: [], births: [],
-    coaGen: [], picks: {}, wins: [], downs: [], squadPower: [], boss: null, deaths: [], hardStops: 0, deferred: 0,
+    coaGen: [], pairAges: [], picks: {}, wins: [], downs: [], squadPower: [], boss: null, deaths: [], hardStops: 0, deferred: 0,
   };
 }
 
@@ -215,7 +215,7 @@ function buildCard(data, s, item) {
         if (pool === 'deed') { const t = p.pendingDeeds[0]; return { kind: 'deed', trait: t, label: C.TRAITS[t].name, text: C.TRAITS[t].text }; }
         if (pool === 'training') { const k = pick(s, C.STATS); return { kind: 'training', stat: k, label: `Training: ${C.STAT_NAMES[k]}`, text: `+${data.growth.training} ${C.STAT_NAMES[k]}` }; }
         if (pool === 'rank') { const which = pick(s, ['gift', 'discipline']); const name = which === 'gift' ? C.DOMAINS[gifts(p)[0]].ability.name : C.DISCIPLINES[p.discipline].ability.name; return { kind: 'rank', which, label: `Rank up ${name}`, text: '+25% effect' }; }
-        const pool2 = Object.keys(C.TRAITS).filter((t) => C.TRAITS[t].innate && !C.TRAITS[t].temperament && !p.traits.includes(t));
+        const pool2 = Object.keys(C.TRAITS).filter((t) => C.TRAITS[t].general && !p.traits.includes(t));
         if (!pool2.length) { const k = pick(s, C.STATS); return { kind: 'training', stat: k, label: `Training: ${C.STAT_NAMES[k]}`, text: `+${data.growth.training} ${C.STAT_NAMES[k]}` }; }
         const t = pick(s, pool2);
         return { kind: 'general', trait: t, label: C.TRAITS[t].name, text: C.TRAITS[t].text };
@@ -352,6 +352,7 @@ function applyCard(data, s, card, o) {
     case 'growingclose': {
       const [a, b] = [byId(s, card.subject), byId(s, card.subject2)];
       s.metrics.growingClose.push(s.year);
+      s.metrics.pairAges.push(Math.min(a.age, b.age));
       if (o.kind === 'together') {
         a.partner = b.id; b.partner = a.id;
         s.pairs.push({ a: a.id, b: b.id, status: 'courting', birthYear: s.year + 1, together: s.year });
@@ -496,7 +497,8 @@ function fight(data, s, ids) {
   s.metrics.squadPower.push(Math.round(squad.reduce((a, p) => a + power(data, p, s), 0)));
   if (rep.boss && s.year === data.era.bossEvery) s.metrics.boss = rep.win;
   if (rep.boss) (s.metrics.bosses ??= []).push(rep.win);
-  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) addBond(s, ids[i], ids[j], data.pairing.bondPerBattle);
+  const bondMult = (p) => (p.traits.some((t) => data.content.TRAITS[t]?.bondMult) ? 2 : 1); // Inspiring
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) addBond(s, ids[i], ids[j], data.pairing.bondPerBattle * Math.max(bondMult(squad[i]), bondMult(squad[j])));
   const after = [];
   for (const r of rep.fighters) {
     const p = byId(s, r.id);
@@ -525,6 +527,12 @@ function fight(data, s, ids) {
 }
 
 function endYear(data, s) {
+  // Children close in age grow up together: their bond builds a little each year *(my call)*.
+  const P = data.pairing;
+  const kids = children(s).filter((c) => c.age >= P.childBondFromAge);
+  for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
+    if (Math.abs(kids[i].age - kids[j].age) <= P.childBondAgeGap) addBond(s, kids[i].id, kids[j].id, P.childBondPerYear);
+  }
   for (const p of s.people) if (onRoster(p)) p.age++;
   if (s.year >= s.years) { s.over = true; s.phase = 'over'; return; }
   s.year++;

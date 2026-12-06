@@ -119,6 +119,17 @@ export const TRAITS = {
   avenger: { name: 'Avenger', gained: 'Killed an enemy that downed a bonded ally', text: '+20% damage while a bonded ally is wounded', inherited: false, deed: true },
   laststanding: { name: 'Last standing', gained: 'Won a battle as the only fighter still up', text: 'Once per battle, survive a killing blow', inherited: false, deed: true },
   scarred: { name: 'Scarred', gained: 'Was downed', text: '+2 Vigor, and one step closer to death', inherited: false, flat: { vigor: 2 } },
+
+  // General traits for the Seasoned card's "a general trait" pool: DRAFTS written by Claude at
+  // Brian's request (the pitch's own general pool was innate traits). Earned, not inherited.
+  // `battle` holds their placeholder effect in the auto-battle.
+  steadfast: { name: 'Steadfast', gained: 'Seasoned card', text: '+3 Vigor', inherited: false, general: true, flat: { vigor: 3 } },
+  keeneye: { name: 'Keen eye', gained: 'Seasoned card', text: '+10% crit chance', inherited: false, general: true, battle: { crit: 0.1 } },
+  battlehardened: { name: 'Battle-hardened', gained: 'Seasoned card', text: 'Takes 10% less damage', inherited: false, general: true, battle: { guard: 0.1 } },
+  swift: { name: 'Swift', gained: 'Seasoned card', text: '+10% dodge', inherited: false, general: true, battle: { dodge: 0.1 } },
+  gifttouched: { name: 'Gift-touched', gained: 'Seasoned card', text: 'The gift ability is 15% stronger', inherited: false, general: true, battle: { gift: 0.15 } },
+  tactician: { name: 'Tactician', gained: 'Seasoned card', text: '+10% damage while fielded with a bonded ally', inherited: false, general: true, battle: { bondedDmg: 0.1 } },
+  inspiring: { name: 'Inspiring', gained: 'Seasoned card', text: 'Allies fielded with this fighter build bond with them twice as fast', inherited: false, general: true, bondMult: 2 },
 };
 
 // Milestone cards (prototype card set). Age: when it fires. Reveal and pick are pitch text.

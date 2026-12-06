@@ -13,7 +13,7 @@ const r = { rng: arg('seed', 1) };
 
 // The knobs searched, with ranges. Each is a number in data.js, by name.
 const KNOBS = {
-  'genes.houseDominance': [0.8, 0.95, 0.05],
+  'pairing.childBondPerYear': [0.2, 0.6, 0.1],
   'genes.hiddenOtherChance': [0.05, 0.25, 0.05],
   'genes.dualChance': [0.04, 0.05, 0.01],
   'pairing.anotherChildChance': [0.1, 0.4, 0.05],

@@ -98,7 +98,8 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
 {
   const theme = readFileSync('src/theme.css', 'utf8');
   const design = readFileSync('DESIGN.md', 'utf8');
-  const vars = [...theme.split('@media')[0].matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]);
+  // Every variable in the file except the reduced-motion overrides and the documented hue-free textures.
+  const vars = [...theme.replace(/@media[^{]*\{[^{}]*\{[^}]*\}\s*\}/g, '').matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]).filter(([n]) => !n.startsWith('--texture-'));
   const rows = design.split('\n').filter((l) => l.startsWith('|') && l.includes('`--')).map((l) => l.split('|').map((c) => c.trim()));
   const documented = new Map();
   for (const cells of rows) {

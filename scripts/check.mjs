@@ -86,7 +86,18 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
   }
   for (const n of documented.keys()) if (!vars.some(([k]) => k === n)) { failures.push(`[design] ${n} is in DESIGN.md but not in src/theme.css`); drift++; }
   for (const f of readdirSync('src').filter((f) => f.endsWith('.css') && f !== 'theme.css')) {
-    const hard = readFileSync(join('src', f), 'utf8').match(/#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla)\(/g);
+    let css = readFileSync(join('src', f), 'utf8');
+    // C0 look mockups: each direction's colors sit in one named palette block, the only place they may appear.
+    if (f === 'look-mockups.css') {
+      const block = css.match(/\/\* LOOK PALETTES: start \*\/([\s\S]*?)\/\* LOOK PALETTES: end \*\//);
+      if (!block) failures.push('[design] src/look-mockups.css has no LOOK PALETTES block');
+      else {
+        const stray = block[1].split('\n').filter((l) => /#[0-9a-fA-F]{3,8}\b/.test(l) && !/^\s*--look-[a-z0-9-]+:/.test(l));
+        if (stray.length) failures.push(`[design] src/look-mockups.css palette block has colors outside --look-* variables: ${stray.join(' | ')}`);
+        css = css.replace(block[0], '');
+      }
+    }
+    const hard = css.match(/#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla)\(/g);
     if (hard) { failures.push(`[design] src/${f} has colors of its own (${[...new Set(hard)].join(', ')}): use var(--color-...) from src/theme.css`); drift++; }
   }
   if (!drift) summaries.push(`[design] DESIGN.md matches src/theme.css (${vars.length} values); no colors outside theme.css`);
@@ -267,6 +278,89 @@ async function feedbackFlow(page, name, click, key) {
   summaries.push(`[${name}] feedback: copy (clipboard text has id, reason, note, seed, mode, build, errors), download (html with screenshot, note text escaped), clear with confirm: all worked; no request left the site`);
 }
 
+// C0 look mockups: each direction on laptop and phone, the same card as Node, a real portrait framed in the
+// gift's color, the stand-in flag on screen, nothing spilling off, buttons 40px+, then a pick and its screenshot.
+const LOOKS = { 1: 'table', 2: 'frame', 3: 'glass' };
+async function lookMockup(page, name, click, dir, viaStart) {
+  await advance(page, 100);
+  if (viaStart) {
+    await page.evaluate(() => document.fonts.ready);
+    await click('.mode[data-mode="look"]');
+    await advance(page, 100);
+  }
+  let s = await state(page);
+  if (s.screen !== 'look' || s.look !== dir) return failures.push(`[${name}] look mockup ${dir} not on screen (screen ${s.screen}, look ${s.look})`);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => [...document.querySelectorAll('.look img')].every((i) => i.complete), null, { timeout: 10000 }).catch(() => {});
+  const node = sampleEra(DYNASTY, SEED);
+  const want = { type: node.pending.type, title: node.pending.title, subject: node.pending.subject, options: node.pending.options.map((o) => o.label) };
+  if (JSON.stringify(s.card) !== JSON.stringify(want) || s.digest !== eraDigest(node)) failures.push(`[${name}] card differs from Node (browser ${JSON.stringify(s.card)}, Node ${JSON.stringify(want)})`);
+  const shown = await page.$$eval('.look-opt', (bs) => bs.map((b) => b.querySelector('.opt-label').textContent));
+  if (JSON.stringify(shown) !== JSON.stringify(want.options)) failures.push(`[${name}] option buttons show ${shown}, expected ${want.options}`);
+  const look = await page.evaluate(() => {
+    const W = innerWidth;
+    const spill = [...document.querySelectorAll('.look *:not(.look-bg):not(.look-bg *)')].filter((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width && (r.left < -1 || r.right > W + 1);
+    }).map((e) => e.className.baseVal ?? e.className).slice(0, 5);
+    const small = [...document.querySelectorAll('.look button, .look-switch button, #back')].filter((b) => b.offsetParent && (b.getBoundingClientRect().height < 40 || b.getBoundingClientRect().width < 40)).map((b) => b.className);
+    const tiny = [...document.querySelectorAll('.look .opt-label, .look .opt-text, .look-switch-btn')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 13).length;
+    const frame = document.querySelector('.look-portrait');
+    const img = frame?.querySelector('img');
+    return {
+      overflow: document.documentElement.scrollWidth > W + 1, spill, small, tiny,
+      frame: frame?.dataset.frame, loaded: !!img && img.complete && img.naturalWidth > 0, portraitW: Math.round(frame?.getBoundingClientRect().width ?? 0),
+      flag: [...document.querySelectorAll('.look-flag')].some((f) => f.offsetParent && /Stand-in portrait/.test(f.textContent)),
+      pressed: document.querySelector('.look-switch-btn[aria-pressed="true"]')?.dataset.dir,
+      height: document.documentElement.scrollHeight,
+      fonts: document.fonts.check('700 20px Cinzel') && document.fonts.check('400 17px "EB Garamond"'),
+    };
+  });
+  if (look.overflow || look.spill.length) failures.push(`[${name}] mockup spills off the screen (${JSON.stringify(look.spill)})`);
+  if (look.small.length) failures.push(`[${name}] buttons shorter or narrower than 40px: ${look.small.join(', ')}`);
+  if (look.tiny) failures.push(`[${name}] ${look.tiny} option or switcher texts under 13px`);
+  if (look.frame !== node.pending.reveal.gift.map((g) => DYNASTY.content.DOMAINS[g].hairColor).join(' ')) failures.push(`[${name}] portrait frame is not the gift's color (${look.frame})`);
+  if (!look.loaded) failures.push(`[${name}] portrait image did not load`);
+  if (look.portraitW < 120) failures.push(`[${name}] portrait only ${look.portraitW}px wide`);
+  if (!look.flag) failures.push(`[${name}] no "Stand-in portrait" flag on screen`);
+  if (look.pressed !== String(dir)) failures.push(`[${name}] switcher does not show mockup ${dir} as current`);
+  if (!look.fonts) failures.push(`[${name}] the bundled fonts (Cinzel, EB Garamond) did not load`);
+  // Every background image the mockup uses must decode as an image (a wrong path gets index.html back, not a 404).
+  const bgs = await page.evaluate(async () => {
+    const urls = new Set();
+    for (const e of document.querySelectorAll('.look, .look *')) for (const pseudo of [null, '::before', '::after']) {
+      for (const m of getComputedStyle(e, pseudo).backgroundImage.matchAll(/url\("([^"]+\.webp)"\)/g)) urls.add(m[1]);
+    }
+    const bad = [];
+    for (const u of urls) { const i = new Image(); i.src = u; try { await i.decode(); } catch { bad.push(u); } }
+    return { urls: [...urls].map((u) => u.replace(/^.*\/look\//, 'look/')), bad };
+  });
+  if (!bgs.urls.length) failures.push(`[${name}] mockup has no background image`);
+  if (bgs.bad.length) failures.push(`[${name}] background images did not load: ${bgs.bad.join(', ')}`);
+  const step = `look${dir}-${LOOKS[dir]}`;
+  await shot(page, name, `${step}-a-card`);
+  if (look.height > (await page.evaluate(() => innerHeight)) + 1) await page.screenshot({ path: join(OUT, `${name}-${step}-a-card-full.png`), fullPage: true });
+  const pick = 0;
+  await click(`.look-opt[data-i="${pick}"]`);
+  await advance(page, 100);
+  await page.waitForTimeout(400); // let the CSS pick transition settle for the screenshot
+  s = await state(page);
+  const chosen = await page.$$eval('.look-opt.chosen', (bs) => bs.map((b) => b.dataset.i));
+  if (s.picked !== want.options[pick] || chosen.join() !== String(pick) || !(await page.isVisible('.look-picked'))) failures.push(`[${name}] picking an option did not show it chosen (${s.picked}, chosen ${chosen})`);
+  const again = await page.$eval('.look-again', (b) => b.getBoundingClientRect().height);
+  if (again < 40) failures.push(`[${name}] Deal again button is ${again}px tall`);
+  await page.$eval('.look-picked', (e) => e.scrollIntoView({ block: 'center' }));
+  await shot(page, name, `${step}-b-picked`);
+  summaries.push(`[${name}] look ${dir} (${LOOKS[dir]}): card matches Node, portrait ${look.portraitW}px in the gift's frame (${look.frame}), page ${look.height}px tall, images ${bgs.urls.join(' ')}, picked "${s.picked}"${viaStart ? ', reached from the start screen' : ''}`);
+  await click('.look-again');
+  if ((await state(page)).picked) failures.push(`[${name}] Deal again did not reset the card`);
+  const next = (dir % 3) + 1;
+  await click(`.look-switch-btn[data-dir="${next}"]`);
+  await advance(page, 100);
+  s = await state(page);
+  if (s.look !== next || !(await page.evaluate((n) => new URLSearchParams(location.search).get('dir') === String(n), next))) failures.push(`[${name}] the switcher did not move to mockup ${next} (look ${s.look})`);
+}
+
 const DEVICES = {
   laptop: [{ viewport: { width: 1280, height: 720 } }, (page) => (sel) => page.click(sel)],
   phone: [{ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, (page) => (sel) => page.tap(sel)],
@@ -277,6 +371,10 @@ for (const [name, [opts, input]] of Object.entries(DEVICES)) {
 }
 await run('laptop-feedback', { ...DEVICES.laptop[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'laptop-feedback', DEVICES.laptop[1](page), true), '&mode=sample&feedbacktest');
 await run('phone-feedback', { ...DEVICES.phone[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'phone-feedback', DEVICES.phone[1](page), false), '&mode=sample&feedbacktest');
+for (const dir of [1, 2, 3]) for (const [name, [opts, input]] of Object.entries(DEVICES)) {
+  const viaStart = dir === 1;
+  await run(`${name}-look${dir}`, opts, (page) => lookMockup(page, `${name}-look${dir}`, input(page), dir, viaStart), viaStart ? '' : `&mode=look&dir=${dir}`);
+}
 await run('laptop-debug', DEVICES.laptop[0], (page) => debugOverlay(page, 'laptop-debug'), '&debug');
 
 await browser.close();

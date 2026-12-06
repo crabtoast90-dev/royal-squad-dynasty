@@ -137,7 +137,7 @@ export const DYNASTY = {
     bossWinSensible: { min: 50, max: 70 },
     bossWinRandom: { max: 25 },
     deedTraitsPctEras: 10, // B1: every deed trait (and Scarred) earned by someone in at least this % of eras (sensible bot)
-    classDamageShare: { min: 5, max: 25, minFights: 100, uncapped: ['Berserker'] }, // Berserker may go over max: its text is uncapped (Brian, 2026-12-06) // B1: each class's average share of its squad's damage, both bots, fighters whose class was picked in play
+    classDamageShare: { min: 5, max: 25, minFights: 100, uncapped: ['Berserker'] }, // B1: each class's average share of its squad's damage, both bots, fighters whose class was picked in play; Berserker may go over max, its text is uncapped (Brian, 2026-12-06)
     yearlyWin: { sensibleMin: 80, sensibleMax: 90, randomMax: 75, reportOnly: false }, // win rate in years 1-19 (Brian, 2026-12-06)
   },
 

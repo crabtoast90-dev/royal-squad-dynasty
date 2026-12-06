@@ -125,7 +125,7 @@ export const DYNASTY = {
   targets: {
     cardsPerYear: { min: 3, max: 5, hardMax: 7 },
     comingOfAgeEvery: { min: 3, max: 5 },
-    rosterFull: { min: 7, pctYears: 90, never: 5 },
+    rosterFull: { min: 7, pctYears: 90, never: 5, underPctEras: 1 }, // under 5 fighters in fewer than 1% of eras (Brian, 2026-12-06: relaxed from never)
     stepDownAge: { avg: 40, under35Pct: 10 },
     growingCloseEvery: { min: 3, max: 6 },
     eligiblePairPctYears: 80,
@@ -137,7 +137,7 @@ export const DYNASTY = {
     bossWinSensible: { min: 50, max: 70 },
     bossWinRandom: { max: 25 },
     deedTraitsPctEras: 10, // B1: every deed trait (and Scarred) earned by someone in at least this % of eras (sensible bot)
-    classDamageShare: { min: 5, max: 25, minFights: 100 }, // B1: each class's average share of its squad's damage, both bots, fighters whose class was picked in play
+    classDamageShare: { min: 5, max: 25, minFights: 100, uncapped: ['Berserker'] }, // Berserker may go over max: its text is uncapped (Brian, 2026-12-06) // B1: each class's average share of its squad's damage, both bots, fighters whose class was picked in play
     yearlyWin: { sensibleMin: 80, sensibleMax: 90, randomMax: 75, reportOnly: false }, // win rate in years 1-19 (Brian, 2026-12-06)
   },
 

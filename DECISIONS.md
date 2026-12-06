@@ -27,6 +27,7 @@ One dated line per decision. Lines marked *(my call)* are technical or design-ga
 - 2026-12-06: Yearly battle win rate (B1), "those targets are fine for now": the sensible bot wins 80-90% of years 1-19, the random bot under 75%. A checked target in BALANCE.md.
 - 2026-12-06: Berserker's extra strike on kill (B1): "do not cap berserkers extra strike on kill". Every physical kill refunds the attack, so a Berserker strikes again for as long as it keeps killing.
 - 2026-12-06: The squad never falls back (B1): "do not withdraw the squad". A battle is lost when every fighter is down or the round limit passes.
+- 2026-12-06: With no cap and no withdrawal the battle reached 13 of 15 targets; Brian chose "relax the two targets": the roster target is now "under 5 fighters in fewer than 1% of eras" (was never under 5), and Berserker may go over the 25% damage-share cap because its text is uncapped. Rejected: foes sized to the fielded squad; losses that run out the clock.
 - 2026-12-06: Starting fighters left out of the class damage-share target (B1): "ok".
 
 ## C0 look mockups (major item): three directions for Brian to score

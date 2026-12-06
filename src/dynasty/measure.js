@@ -42,8 +42,9 @@ export function measure(data, sensible, random) {
   const fs = all((m) => m.fightersPerYear);
   const full = pct(fs.filter((n) => n >= T.rosterFull.min).length, fs.length);
   const minF = Math.min(...fs);
-  add('rosterFull', `${T.rosterFull.min} or 8 fighters in at least ${T.rosterFull.pctYears}% of years, never under ${T.rosterFull.never}`,
-    full >= T.rosterFull.pctYears && minF >= T.rosterFull.never, `${full.toFixed(0)}% of years, fewest ever ${minF}`);
+  const shortEras = pct(sensible.filter((m) => Math.min(...m.fightersPerYear) < T.rosterFull.never).length, sensible.length);
+  add('rosterFull', `${T.rosterFull.min} or 8 fighters in at least ${T.rosterFull.pctYears}% of years; under ${T.rosterFull.never} in fewer than ${T.rosterFull.underPctEras}% of eras`,
+    full >= T.rosterFull.pctYears && shortEras < T.rosterFull.underPctEras, `${full.toFixed(0)}% of years, under ${T.rosterFull.never} in ${shortEras.toFixed(1)}% of eras, fewest ever ${minF}`);
 
   const sd = all((m) => m.stepDowns);
   const sdAvg = avg(sd.map((x) => x.age));
@@ -101,8 +102,8 @@ export function measure(data, sensible, random) {
   const judged = cs.filter((c) => !c.dual && c.fights >= T.classDamageShare.minFights);
   const lo = judged.at(-1);
   const hi = judged[0];
-  add('classShare', `Every class does ${T.classDamageShare.min}% to ${T.classDamageShare.max}% of its squad's damage on average`,
-    judged.length === 24 && judged.every((c) => c.share >= T.classDamageShare.min && c.share <= T.classDamageShare.max),
+  add('classShare', `Every class does ${T.classDamageShare.min}% to ${T.classDamageShare.max}% of its squad's damage on average (${T.classDamageShare.uncapped.join(', ')} may go higher)`,
+    judged.length === 24 && judged.every((c) => c.share >= T.classDamageShare.min && (c.share <= T.classDamageShare.max || T.classDamageShare.uncapped.includes(c.name))),
     `${lo.name} ${lo.share.toFixed(0)}% to ${hi.name} ${hi.share.toFixed(0)}% (${judged.length} of 24 classes with ${T.classDamageShare.minFights}+ fights)`,
     `*(B1, my call)* Both bots, fighters whose class was picked during the era (starting fighters' classes and cards are filled in by the setup, so they are left out; see the battle section). An even split is 20%.`);
   const ys = (ms) => pct(ms.flatMap((m) => m.wins.slice(0, -1)).filter(Boolean).length, ms.flatMap((m) => m.wins.slice(0, -1)).length);

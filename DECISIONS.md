@@ -10,6 +10,12 @@ One dated line per decision. Lines marked *(my call)* are technical or design-ga
 - 2026-12-06: Balance targets as listed in `src/dynasty/data.js` (`targets`), checked by `npm run sim`.
 - 2026-12-06: Stack and workflow from the game kit's starter (Vite, Pages on push to main, `npm run check`, `npm run sim`, `npm run log-time`, feedback notes).
 
+- 2026-12-06: Look score for the sample card: 1.9. No fun score yet (no playable loop).
+- 2026-12-06: Long term, every card is a pick of one from three, except the class card (all six disciplines). Cards that have two options or none today (Growing close, A child is born, Wed or parted, Downed) need third options written; see PLAN.md D2.
+- 2026-12-06: "Main stat" means the stat a class's abilities scale off in some way (sometimes a second stat too). The current mapping fits: Warrior Might, Duelist Finesse, Archer Finesse, Battlemage Vigor, Spellblade Might, Mage Gift.
+- 2026-12-06: The "elder role" card on stepping down is defined later; skipped for now.
+- 2026-12-06: Battle rewards being equipment or resources is intentional: milestones are the character-specific growth, equipment can be a battle reward. Equipment stays out of this prototype; Spoils stay placeholders.
+
 ## Card scheduler (major item): three ways considered
 How the sim decides which cards a year holds.
 1. **A fixed year pipeline with due dates and trigger rules.** Each year runs the same phases; milestone cards are due by age, follow-ups (a birth the year after a pairing) by date, and event cards are rules checked in a fixed order ("is there a pair over the bond threshold?"). This is how Crusader Kings III fires events: script hooks (on_actions) at set moments, each event guarded by triggers ([CK3 wiki, Event modding](https://ck3.paradoxwikis.com/Event_modding)). Predictable, easy to cap, easy to test; the order is authored.

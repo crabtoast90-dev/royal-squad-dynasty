@@ -63,7 +63,7 @@ export function power(data, p, s) {
   const gift = c.giftAbilities.reduce((a, g) => a + (g.kind === 'heal' ? g.value * 0.8 : g.value * Math.min(g.targets, 2)), 0) / c.giftAbilities.length;
   const active = c.uniq.every ? (c.disc * c.hits * (c.uniq.mult ?? 1) * (1 + (c.uniq.aoe ?? 0) * 0.6)) / c.uniq.every : 0;
   const perRound = (c.disc * c.hits + gift) / 2 * c.dmgMult * (1 + c.crit * 0.5) + active + (c.uniq.heal ?? 0) * c.gStat + (c.uniq.counter ?? 0) * c.gStat;
-  return perRound * Math.sqrt(c.hp / 60) * (1 + c.dodge);
+  return perRound * Math.sqrt(c.hp / 60 / (1 - c.guard)) * (1 + c.dodge);
 }
 
 export function enemiesFor(data, year) {

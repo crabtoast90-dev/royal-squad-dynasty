@@ -158,3 +158,23 @@ export function classShares(data, ms, book = 'classes') {
   return Object.entries(t).map(([name, x]) => ({ name, dual: name.includes(' / '), fights: x.fights, share: (100 * x.share) / x.fights, actives: x.actives / x.fights, kills: x.kills / x.fights }))
     .sort((a, b) => b.share - a.share);
 }
+
+// How long a year takes to play, by reading time (data.ui.time): each card the year showed,
+// the lineup and the battle report. Returns seconds per year of one played era. *(my call)*
+export function yearSeconds(data, s) {
+  const T = data.ui.time;
+  const NO_PICK = new Set(['wedorparted', 'downed']);
+  const out = [];
+  for (let y = 1; y <= s.years; y++) {
+    let t = T.lineup + T.report;
+    for (const c of s.cardLog) {
+      if (c.year !== y) continue;
+      if (NO_PICK.has(c.type)) t += T.noPick;
+      else if (c.type === 'comingofage') t += T.classCard + T.reveal;
+      else if (c.type === 'giftwakes') t += T.card + T.reveal;
+      else t += T.card;
+    }
+    out.push(t);
+  }
+  return out;
+}

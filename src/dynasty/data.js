@@ -141,6 +141,20 @@ export const DYNASTY = {
     yearlyWin: { sensibleMin: 80, sensibleMax: 90, randomMax: 75, reportOnly: false }, // win rate in years 1-19 (Brian, 2026-12-06)
   },
 
+  // The page (A1). Not rules: how long the view's beats last, and the reading-time estimate
+  // npm run sim uses for "a year takes 60-90 s" (Brian's target). All *(my call)* but the card.
+  ui: {
+    beat: { anticipation: 1.2, ignite: 1.5, dealIn: 0.6, chosenHold: 0.45 }, // seconds: the reveal cards' wait, the frame igniting, options dealt in, the chosen option glowing before the next screen
+    time: {
+      card: 10, // "Each card ... should take about ten seconds" (pitch)
+      noPick: 4, // a card with only Continue (Wed or parted, Downed): read and tap
+      classCard: 20, // Coming of age: six classes to read
+      reveal: 3, // the beat before the pick on The gift wakes and Coming of age (anticipation + ignite + deal-in, rounded)
+      lineup: 15, // pick 5 of up to 8, reading bonds
+      report: 10, // read the battle report
+    },
+  },
+
   simEras: 1000, // npm run sim plays this many seeded eras per bot
   longRuns: 200, // report-only 80-year campaigns
 

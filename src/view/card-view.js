@@ -1,26 +1,89 @@
-// Draws one card from the sim's pending card, in the framed-portrait look (DESIGN.md): the title
-// on a ribbon over the subject's framed portrait, the name on a brass plate, the reveal on a
-// scroll, the options as ribbon banners. Shows only what the sim decided; picking an option calls
-// onPick(index). Lane A extends this with every card type and the reveal beats.
+// Draws any card the sim holds (s.pending), in the framed-portrait look (DESIGN.md): the title on
+// a ribbon over the subject's framed portrait (two smaller frames for a pair), the name on a
+// brass plate, the reveal on a scroll, the options as ribbon banners. Shows only what the sim
+// decided; picking an option calls onPick(index). The reveal beat (The gift wakes, Coming of
+// age) is timed by the dynasty screen through CSS variables on the card (see dynasty.js).
 import { portraitImg, shieldSvg } from './portrait.js';
+import { esc, person, pct, giftsShown, giftColors, giftNames, grade, chip } from './shared.js';
 
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const NO_PICK = new Set(['wedorparted', 'downed']);
+export const BEAT_CARDS = new Set(['giftwakes', 'comingofage']);
 
 export function renderCard(root, { data, s, card, onPick }) {
   const C = data.content;
-  const p = card.subject ? s.people.find((x) => x.id === card.subject) : null;
-  const house = p ? C.HOUSES[p.house] : null;
-  const giftShown = p && (p.revealed.gift || card.type === 'giftwakes');
-  const gifts = giftShown ? p.genes.expressed : [];
-  const giftColors = gifts.map((g) => C.DOMAINS[g].hairColor);
-  const giftNames = gifts.map((g) => esc(C.DOMAINS[g].name));
-  const parents = p ? p.parents.map((id) => s.people.find((x) => x.id === id)).filter(Boolean) : [];
-  const revealLabel = C.MILESTONES[card.type]?.reveal ?? '';
+  const p = card.subject ? person(s, card.subject) : null;
+  const p2 = card.subject2 ? person(s, card.subject2) : null;
+  const meta = C.MILESTONES[card.type] ?? C.EVENTS[card.type] ?? {};
+  // The gift wakes shows the gift it reveals; any other card shows only what was revealed before.
+  const shown = (x) => (x === p && card.type === 'giftwakes' ? x.genes.expressed : giftsShown(x));
+  const gifts = shown(p);
+  const colors = giftColors(C, gifts);
+  const pair = !!p2;
 
-  let reveal = '';
-  if (card.type === 'giftwakes') {
-    reveal = gifts.map((g) => {
+  const frame = (x, small) => `<figure class="portrait${small ? ' portrait-half' : ''}">${portraitImg(C, x, giftColors(C, shown(x)), giftNames(C, shown(x)))}<figcaption>Stand-in portrait</figcaption></figure>`;
+  const plate = (x) => {
+    const house = C.HOUSES[x.house];
+    return `<div class="plate"><div class="name">${esc(x.name)}</div><div class="meta">Age ${x.age} · ${shieldSvg(house?.color ?? 'var(--color-line)')} ${esc(house?.name ?? '')}</div></div>`;
+  };
+  const parents = p && !pair ? p.parents.map((id) => person(s, id)).filter(Boolean) : [];
+
+  const reveal = revealHtml(data, s, card, p, p2);
+  const opts = card.options.map((o, i) => optionHtml(data, s, card, o, i)).join('');
+  const tagsUsed = [...new Set(card.options.flatMap((o) => o.tags ?? []))];
+  const pickLabel = NO_PICK.has(card.type) ? '' : meta.pick ?? PICK_LABEL[card.type] ?? 'Choose';
+
+  root.innerHTML = `
+  <article class="card${pair ? ' pair' : ''}${p ? '' : ' no-subject'}" data-type="${card.type}"${colors[0] ? ` style="--gift:${colors[0]}"` : ''}>
+    <div class="card-left">
+      <header class="ribbon card-title"><h2>${esc(card.title)}</h2></header>
+      ${pair ? `<div class="portrait-pair">${frame(p, true)}${frame(p2, true)}</div>` : p ? frame(p) : ''}
+    </div>
+    <div class="card-right">
+      ${p ? `<section class="subject">
+        ${pair ? `<div class="plates">${plate(p)}${plate(p2)}</div>` : plate(p)}
+        ${parents.length ? `<div class="parents">Child of ${parents.map((x) => `${esc(x.name)}${giftsShown(x).length ? ` (${esc(C.DOMAINS[x.genes.expressed[0]].name)})` : ''}`).join(' and ')}</div>` : ''}
+      </section>` : ''}
+      ${reveal ? `<section class="reveal">${reveal}</section>` : ''}
+      ${card.placeholder ? '<p class="placeholder-flag">Placeholder: the form of rewards is still open</p>' : ''}
+      ${pickLabel ? `<div class="ribbon pick-label"><span>${esc(pickLabel)}</span></div>` : ''}
+      <ol class="options${NO_PICK.has(card.type) ? ' continue-only' : ''}">${opts}</ol>
+      ${tagsUsed.length ? `<dl class="tag-legend">${tagsUsed.map((t) => `<div><dt><span class="tag">${esc(C.CLASS_TAGS[t].name)}</span></dt><dd>${esc(C.CLASS_TAGS[t].text)}</dd></div>`).join('')}</dl>` : ''}
+    </div>
+  </article>`;
+  root.querySelectorAll('.option').forEach((b) => b.addEventListener('click', () => onPick(Number(b.dataset.i))));
+}
+
+// Pick labels for event cards (the pitch names the milestone picks only). *(my call)*
+const PICK_LABEL = { stepsdown: 'Who steps down', growingclose: 'Guide them', childborn: 'Who takes the year off', anotherchild: 'Another child?', recruiting: 'Take one recruit', spoils: 'Take one reward' };
+
+function optionHtml(data, s, card, o, i) {
+  const C = data.content;
+  if (NO_PICK.has(card.type)) {
+    return `<li><button class="option continue" data-i="${i}" type="button"><span class="opt-body"><span class="opt-text">${esc(o.text)}</span><span class="opt-label">Continue</span></span></button></li>`;
+  }
+  const who = o.recruit ?? (o.fighter ? person(s, o.fighter) : o.parent ? person(s, o.parent) : null);
+  const tags = (o.tags ?? []).map((t) => `<span class="tag" title="${esc(C.CLASS_TAGS[t]?.text ?? '')}">${esc(C.CLASS_TAGS[t]?.name ?? t)}</span>`).join(' ');
+  return `<li><button class="option" data-i="${i}" type="button">
+    <span class="opt-num">${ROMAN[i] ?? i + 1}</span>
+    ${who ? chip(C, who) : ''}
+    <span class="opt-body"><span class="opt-label">${esc(o.label)}</span>
+    ${o.discipline ? `<span class="opt-disc">${esc(o.discipline)}</span>` : ''}
+    <span class="opt-text">${esc(o.text)}</span>
+    ${tags ? `<span class="opt-tags">${tags}</span>` : ''}</span>
+  </button></li>`;
+}
+
+const statLine = (C, p, keys) => keys.map((k) => `<span class="stat"><b>${esc(C.STAT_NAMES[k])}</b> ${esc(grade(C, p.genes.stats[k]))}</span>`).join('');
+
+// The scroll: what the card reveals, in words. Only what the sim put on the card or has revealed.
+function revealHtml(data, s, card, p, p2) {
+  const C = data.content;
+  const label = (t) => `<div class="reveal-label">${esc(t)}</div>`;
+  const r = card.reveal ?? {};
+  switch (card.type) {
+    case 'firststeps': return `${label(C.MILESTONES.firststeps.reveal)}<div class="stats">${statLine(C, p, r.stats)}</div>`;
+    case 'giftwakes': return label(C.MILESTONES.giftwakes.reveal) + r.gift.map((g) => {
       const d = C.DOMAINS[g];
       return `<div class="gift" style="--gift:${d.hairColor}">
         <div class="gift-name">${esc(d.name)}<span class="gift-hair">${esc(d.hair)}</span></div>
@@ -28,33 +91,33 @@ export function renderCard(root, { data, s, card, onPick }) {
         <div class="gift-id">${esc(d.identity)}</div>
       </div>`;
     }).join('');
+    case 'squire': return `${label(C.MILESTONES.squire.reveal)}<div class="stats">${statLine(C, p, r.stats)}<span class="stat"><b>Gift strength</b> ${esc(grade(C, r.giftStrength))}</span></div>`;
+    case 'comingofage': {
+      const gifts = p.genes.expressed.map((g) => C.DOMAINS[g].name).join(' and ');
+      const traits = p.traits.map((t) => C.TRAITS[t]).filter(Boolean);
+      return `${label(C.MILESTONES.comingofage.reveal)}
+        <div class="stats full">${statLine(C, p, C.STATS)}<span class="stat"><b>${esc(gifts)}</b> strength ${esc(grade(C, p.genes.giftStrength))}</span></div>
+        <div class="traits">${traits.length ? traits.map((t) => `<span class="trait"><b>${esc(t.name)}</b> ${esc(t.text)}</span>`).join('') : '<span class="trait">No innate traits</span>'}</div>`;
+    }
+    case 'seasoned': case 'mastery': {
+      const d = card.type === 'seasoned' ? r.deeds : r.career;
+      const parts = [['battles', 'battles'], ['kills', 'kills'], ['downs', 'times downed'], ['saves', 'saves'], ['untouched', 'battles untouched'], ['avenged', 'avenged'], ['bossKills', 'boss kills'], ['lastStanding', 'last standing']].filter(([k]) => d?.[k]).map(([k, w]) => `<span class="stat"><b>${d[k]}</b> ${w}</span>`);
+      const cls = p.discipline ? `<div class="reveal-sub">${esc(p.genes.expressed.map((g) => C.CLASSES[g][p.discipline].name).join(' / '))}</div>` : '';
+      return `${label(card.type === 'seasoned' ? 'Deeds so far' : C.MILESTONES.mastery.reveal)}${cls}<div class="stats">${parts.join('') || '<span class="stat">No battles yet</span>'}</div>`;
+    }
+    case 'stepsdown': return `${label('The roster is full')}<p>${esc(p.name)} comes of age. One of the three oldest fighters retires: a mentor if a slot is free.</p>`;
+    case 'growingclose': return `${label(C.EVENTS.growingclose.name)}<div class="stats"><span class="stat"><b>Bond</b> ${Math.round(card.bond * 10) / 10}</span><span class="stat"><b>Marriage odds</b> ${pct(card.marryOdds)}</span></div>${oddsHtml(C, card.giftOdds)}`;
+    case 'anotherchild': return `${label('A married pair')}${oddsHtml(C, card.giftOdds)}`;
+    case 'childborn': return `${label('A child is born')}<p>To ${esc(p.name)} and ${esc(p2.name)}. The child joins the house of the parent who rears them.</p>`;
+    case 'wedorparted': return `${label(card.result === 'wed' ? 'Wed' : 'Parted')}<p>${esc(card.options[0].text)}</p><div class="stats"><span class="stat"><b>The odds were</b> ${pct(card.marryOdds)} to marry</span></div>`;
+    case 'recruiting': return `${label(C.EVENTS.recruiting.name)}<p>${data.roster.fighterCap - s.people.filter((x) => x.role === 'fighter').length} places free among the fighters. Genes partly hidden.</p>`;
+    case 'downed': return `${label(card.dies ? 'Fallen' : 'Downed')}<p>${esc(card.options[0].text)}</p><div class="stats"><span class="stat"><b>Times downed</b> ${p.downs}</span></div>`;
+    case 'spoils': return `${label('After a won battle')}<p>One reward for next year's battle.</p>`;
+    default: return '';
   }
+}
 
-  root.innerHTML = `
-  <article class="card" data-type="${card.type}"${giftColors[0] ? ` style="--gift:${giftColors[0]}"` : ''}>
-    <div class="card-left">
-      <header class="ribbon card-title"><h2>${esc(card.title)}</h2></header>
-      ${p ? `<figure class="portrait">${portraitImg(C, p, giftColors, giftNames)}<figcaption>Stand-in portrait</figcaption></figure>` : ''}
-    </div>
-    <div class="card-right">
-      ${p ? `<section class="subject">
-        <div class="plate">
-          <div class="name">${esc(p.name)}</div>
-          <div class="meta">Age ${p.age} · ${shieldSvg(house?.color ?? '#555')} ${esc(house?.name ?? '')}</div>
-        </div>
-        ${parents.length ? `<div class="parents">Child of ${parents.map((x) => `${esc(x.name)} (${esc(C.DOMAINS[x.genes.expressed[0]].name)})`).join(' and ')}</div>` : ''}
-      </section>` : ''}
-      ${reveal || revealLabel ? `<section class="reveal">${revealLabel ? `<div class="reveal-label">${esc(revealLabel)}</div>` : ''}${reveal}</section>` : ''}
-      <div class="ribbon pick-label"><span>${esc(C.MILESTONES[card.type]?.pick ?? 'Choose')}</span></div>
-      <ol class="options">
-        ${card.options.map((o, i) => `<li><button class="option" data-i="${i}" type="button">
-          <span class="opt-num">${ROMAN[i] ?? i + 1}</span>
-          <span class="opt-body"><span class="opt-label">${esc(o.label)}</span>
-          <span class="opt-text">${esc(o.text)}</span>
-          ${(o.tags ?? []).map((t) => `<span class="tag">${esc(C.CLASS_TAGS[t]?.name ?? t)}</span>`).join('')}</span>
-        </button></li>`).join('')}
-      </ol>
-    </div>
-  </article>`;
-  for (const b of root.querySelectorAll('.option')) b.addEventListener('click', () => onPick(Number(b.dataset.i)));
+function oddsHtml(C, byHouse) {
+  const name = (g) => g.split('+').map((x) => C.DOMAINS[x].name).join(' + ');
+  return byHouse.map((h) => `<div class="odds"><span class="odds-house">Raised in ${esc(C.HOUSES[h.house]?.name ?? h.house)}:</span> ${h.odds.map((o) => `<span class="odd" style="--gift:${C.DOMAINS[o.gift.split('+')[0]].hairColor}">${esc(name(o.gift))} ${pct(o.chance)}</span>`).join(' ')}</div>`).join('');
 }

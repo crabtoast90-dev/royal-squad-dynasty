@@ -44,6 +44,8 @@
   --size-name: 28px;
   --size-result: 34px;
   --size-title: 44px;
+  --size-text-small: 15px;
+  --size-heading-lg: 30px;
   /* spacing, corners, lines */
   --space-1: 4px;
   --space-2: 8px;

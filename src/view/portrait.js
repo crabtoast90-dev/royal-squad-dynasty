@@ -16,11 +16,12 @@ export function portraitFile(C, p) {
 // The portrait in its gilt frame. Plain gilt until the gift is known, then the frame glows in the
 // gift's color (two colors for a dual) and a seal on the bottom rail names it. data-frame carries
 // the gift color(s) for the check.
-export function portraitImg(C, p, giftColors, giftNames = []) {
+// small: the chip version (lineup, next-up board, options): the same frame, a plain seal gem.
+export function portraitImg(C, p, giftColors, giftNames = [], { small = false } = {}) {
   const [a, b] = giftColors;
   const vars = a ? `--gift:${a};--gift2:${b ?? a}` : '';
-  const seal = giftNames.length ? `<div class="portrait-seal" aria-hidden="true">${giftNames.map((n) => `<span>${n}</span>`).join('')}</div>` : '';
-  return `<div class="portrait-frame${a ? ' gifted' : ''}" data-frame="${giftColors.join(' ') || 'none'}" style="${vars}">
+  const seal = small ? (a ? '<div class="portrait-seal" aria-hidden="true"></div>' : '') : giftNames.length ? `<div class="portrait-seal" aria-hidden="true">${giftNames.map((n) => `<span>${n}</span>`).join('')}</div>` : '';
+  return `<div class="portrait-frame${a ? ' gifted' : ''}${small ? ' small' : ''}" data-frame="${giftColors.join(' ') || 'none'}" style="${vars}">
     <div class="portrait-glow" aria-hidden="true"></div>
     <div class="portrait-window"><img class="portrait-img" src="${BASE}portraits/${portraitFile(C, p)}.webp" alt="Portrait of ${String(p.name).replace(/[&<>"]/g, '')}" width="560" height="818"></div>
     <div class="portrait-gilt" aria-hidden="true"></div>
@@ -29,9 +30,9 @@ export function portraitImg(C, p, giftColors, giftNames = []) {
 }
 
 // Fallback silhouette: hair in the gift's color, tunic in the house color.
-const NO_GIFT_HAIR = '#6b4a2e';
+const NO_GIFT_HAIR = 'var(--color-ink-soft)'; // plain brown-grey until the gift shows
 
-export function portraitSvg({ child, hair = NO_GIFT_HAIR, streak = null, house = '#555', sex = 'f' }) {
+export function portraitSvg({ child, hair = NO_GIFT_HAIR, streak = null, house = 'var(--color-line)', sex = 'f' }) {
   const s = child ? 0.86 : 1; // children are drawn smaller in the frame
   const long = sex === 'f';
   return `<svg viewBox="0 0 100 120" class="portrait-svg" role="img" aria-label="Placeholder portrait">

@@ -1,0 +1,153 @@
+// The dynasty screen: plays the era on rails, one screen per thing the sim is asking (DECISIONS.md,
+// "The playable year"). s.pending picks the screen: a card, or the lineup. The view adds only the
+// battle report (from s.lastBattle, between the lineup and the after-battle cards) and the timing
+// of beats: the reveal on The gift wakes and Coming of age (wait, ignite, deal the options in) and
+// the chosen option's glow before the next screen. Every beat runs on the game clock (now()), so
+// ?test steps through it with __game.advance(ms); reduced motion skips the waits.
+import { choose } from '../dynasty/sim.js';
+import { sensibleBot } from '../dynasty/bots.js';
+import { renderCard, BEAT_CARDS } from './card-view.js';
+import { renderLineup, needed } from './lineup-view.js';
+import { renderReport } from './report-view.js';
+import { renderBoard } from './board-view.js';
+
+export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotion }) {
+  const B = data.ui.beat;
+  const dur = (x) => (reducedMotion() ? 0 : x);
+  let s = null;
+  let report = null; // { rep, year, earned } while the battle report is on screen
+  let sel = []; // the lineup being picked
+  let beat = null; // { kind: 'reveal' | 'chosen', start, ... }
+  let boardOpen = false;
+  let picked = null; // the last option picked (for the feedback note)
+  const botCache = new WeakMap(); // pending -> the sensible bot's pick (asked once per decision, as Node does)
+
+  function start(era) {
+    s = era;
+    report = null;
+    sel = [];
+    beat = null;
+    picked = null;
+    show();
+  }
+
+  const view = () => (!s ? 'none' : report ? 'report' : s.over ? 'over' : s.pending?.type === 'lineup' ? 'lineup' : 'card');
+
+  function show() {
+    const v = view();
+    root.dataset.view = v;
+    yearEl.textContent = `Year ${report ? report.year : s.year} of ${s.years}`;
+    if (v === 'report') renderReport(root, { data, s, rep: report.rep, earned: report.earned, onContinue });
+    else if (v === 'lineup') renderLineup(root, { data, s, q: s.pending, sel, onToggle, onGo });
+    else if (v === 'over') root.innerHTML = '<section class="report"><header class="ribbon card-title"><h2>The era ends</h2></header><p class="placeholder-flag">The boss and the end-of-era summary come in the next build (A2).</p></section>';
+    else {
+      renderCard(root, { data, s, card: s.pending, onPick });
+      if (BEAT_CARDS.has(s.pending.type) && dur(1)) beat = { kind: 'reveal', start: now(), card: s.pending };
+      else beat = null;
+      root.querySelector('.card')?.addEventListener('click', skipBeat);
+    }
+    paintBeat();
+    drawBoard();
+    window.scrollTo(0, 0);
+  }
+
+  function drawBoard() {
+    const c = s?.pending;
+    const hide = beat?.kind === 'reveal' && c ? { id: c.subject, level: c.type === 'giftwakes' ? 'gift' : 'all' } : null;
+    renderBoard(boardRoot, { data, s, open: boardOpen, hide, onToggle: () => { boardOpen = !boardOpen; drawBoard(); } });
+  }
+
+  // ---- beats ----
+  const revealLength = () => B.anticipation + B.ignite + B.dealIn;
+  function paintBeat() {
+    const card = root.querySelector('.card');
+    if (!card) return;
+    if (beat?.kind !== 'reveal') { card.dataset.beat = 'done'; card.style.setProperty('--ignite', 1); card.style.setProperty('--deal', 1); return; }
+    const t = now() - beat.start;
+    const clamp = (x) => Math.max(0, Math.min(1, x));
+    const ignite = clamp((t - B.anticipation) / B.ignite);
+    const deal = clamp((t - B.anticipation - B.ignite) / B.dealIn);
+    card.dataset.beat = t < B.anticipation ? 'wait' : t < B.anticipation + B.ignite ? 'ignite' : t < revealLength() ? 'deal' : 'done';
+    card.style.setProperty('--ignite', ignite.toFixed(3));
+    card.style.setProperty('--deal', deal.toFixed(3));
+    card.style.setProperty('--pulse', (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 1.2)).toFixed(3)); // the waiting frame breathes
+    if (t >= revealLength()) { beat = null; card.dataset.beat = 'done'; drawBoard(); }
+  }
+  function skipBeat() {
+    if (beat?.kind === 'reveal' && now() - beat.start < B.anticipation + B.ignite) beat.start = now() - B.anticipation - B.ignite; // a tap jumps to the end of the ignite
+  }
+
+  function tick() {
+    if (!s) return;
+    if (beat?.kind === 'reveal') paintBeat();
+    else if (beat?.kind === 'chosen' && now() - beat.start >= dur(B.chosenHold)) { const i = beat.i; beat = null; commit(i); }
+  }
+
+  // ---- input: every pick enters the sim as data ----
+  function onPick(i) {
+    if (beat || view() !== 'card') return;
+    const o = s.pending.options[i];
+    picked = o.label === 'Continue' || !o.label ? 'Continue' : o.label;
+    root.querySelectorAll('.option').forEach((b) => { b.disabled = true; b.classList.toggle('chosen', Number(b.dataset.i) === i); });
+    beat = { kind: 'chosen', start: now(), i };
+    if (!dur(B.chosenHold)) tick();
+  }
+  function commit(i) {
+    choose(data, s, i);
+    show();
+  }
+  function onToggle(id) {
+    if (sel.includes(id)) sel = sel.filter((x) => x !== id);
+    else if (sel.length < s.pending.size) sel = [...sel, id];
+    renderLineup(root, { data, s, q: s.pending, sel, onToggle, onGo });
+  }
+  function onGo(ids) {
+    const year = s.year;
+    const before = Object.fromEntries(ids.map((id) => [id, [...s.people.find((p) => p.id === id).pendingDeeds, ...s.people.find((p) => p.id === id).traits]]));
+    choose(data, s, ids);
+    picked = `lineup ${ids.length}`;
+    const earned = {};
+    for (const id of ids) {
+      const p = s.people.find((x) => x.id === id);
+      earned[id] = [...new Set([...p.pendingDeeds, ...p.traits])].filter((t) => !before[id].includes(t));
+    }
+    sel = [];
+    report = { rep: s.lastBattle, year, earned };
+    show();
+  }
+  function onContinue() {
+    report = null;
+    show();
+  }
+
+  // ---- for the check: the sensible bot's next step, as buttons to press ----
+  function bot() {
+    const v = view();
+    if (beat) return { wait: Math.ceil(((beat.kind === 'reveal' ? revealLength() : B.chosenHold) - (now() - beat.start)) * 1000) + 20, view: v };
+    if (v === 'report') return { view: v, clicks: ['#continue'] };
+    if (v === 'over' || v === 'none') return { view: v, clicks: [] };
+    const q = s.pending;
+    if (!botCache.has(q)) botCache.set(q, sensibleBot(data, s));
+    const pick = botCache.get(q);
+    if (v === 'lineup') {
+      const clicks = [...sel.filter((id) => !pick.includes(id)), ...pick.filter((id) => !sel.includes(id))].map((id) => `.fighter[data-id="${id}"]`);
+      return { view: v, pick, need: needed(q), clicks: [...clicks, '#to-battle'] };
+    }
+    return { view: v, pick, clicks: [`.option[data-i="${pick}"]`] };
+  }
+
+  function info() {
+    const c = s?.pending;
+    return {
+      view: view(),
+      beat: beat?.kind ?? null,
+      year: s?.year ?? null,
+      card: view() === 'card' ? { type: c.type, title: c.title, subject: c.subject ?? null, options: c.options.map((o) => o.label) } : null,
+      lineup: view() === 'lineup' ? { available: c.available, picked: [...sel] } : null,
+      report: report ? { year: report.year, win: report.rep.win } : null,
+      picked,
+    };
+  }
+
+  return { start, tick, bot, info, get era() { return s; }, show };
+}

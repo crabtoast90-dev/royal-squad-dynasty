@@ -17,6 +17,7 @@ import { BOTS } from '../src/dynasty/bots.js';
 import { sampleEra } from '../src/dynasty/sample.js';
 import { portraitFile } from '../src/view/portrait.js';
 import { applyTune } from '../src/tune.js';
+import { yearSeconds } from '../src/dynasty/measure.js';
 import { CAPS, loadNotes, saveNotes, notesToText } from '../src/feedback-store.js';
 
 const RUNS = 'check-output';
@@ -137,6 +138,12 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
   if (failures.length === before) summaries.push(`[portraits] 16 starting characters have their own portrait; all ${people} people across 3 eras get an existing portrait of their sex`);
 }
 
+// How long a year takes (A1): the reading-time estimate (data.ui.time), as npm run sim reports it.
+{
+  const secs = yearSeconds(DYNASTY, playEra(DYNASTY, SEED, BOTS.sensible));
+  summaries.push(`[time] seed ${SEED}, sensible bot: year 1 about ${secs[0]} s, year 2 about ${secs[1]} s; the whole era averages ${Math.round(secs.reduce((a, x) => a + x, 0) / secs.length)} s a year (target 60-90 s; BALANCE.md has the 200-era figure)`);
+}
+
 let server;
 let base = URL_ARG;
 if (!base) {
@@ -171,7 +178,7 @@ async function run(name, contextOptions, script, extra = '') {
     if (!/^(data|blob):/.test(u) && new URL(u).origin !== new URL(base).origin) failures.push(`[${name}] request left the site: ${u}`);
   });
   const url = new URL(base);
-  url.search = `?test&seed=${SEED}${extra}`;
+  url.search = `?test${/[?&]seed=/.test(`&${extra}`) ? '' : `&seed=${SEED}`}${extra}`;
   await page.goto(url.href.replace('test=', 'test'));
   await page.waitForFunction(() => window.__game?.state().loaded, null, { timeout: 60000 });
   await script(page, name);
@@ -213,7 +220,7 @@ async function checkSample(page, name, data) {
       spill, giltOk, tiny,
       portraitW: Math.round(document.querySelector('.portrait-window').getBoundingClientRect().width),
       flag: [...document.querySelectorAll('.portrait figcaption')].some((f) => f.offsetParent && /Stand-in portrait/.test(f.textContent)),
-      firstTop: Math.round(document.querySelector('.option').getBoundingClientRect().top), height: innerHeight,
+      firstTop: Math.round(document.querySelector('.option').getBoundingClientRect().top), height: Math.round(document.querySelector('#nextup')?.getBoundingClientRect().top ?? innerHeight), // the next-up bar covers the bottom
     };
   });
   if (look.spill.length) failures.push(`[${name}] parts of the card spill off the screen: ${look.spill.join(', ')}`);
@@ -221,43 +228,195 @@ async function checkSample(page, name, data) {
   if (look.tiny) failures.push(`[${name}] ${look.tiny} card texts are under 13px`);
   if (look.portraitW < 130) failures.push(`[${name}] portrait only ${look.portraitW}px wide`);
   if (!look.flag) failures.push(`[${name}] no "Stand-in portrait" flag on screen`);
-  if (look.firstTop > look.height - 24) failures.push(`[${name}] the first option starts below the first screen (${look.firstTop}px of ${look.height})`);
-  summaries.push(`[${name}] framed-portrait card: portrait ${look.portraitW}px, first option starts at ${look.firstTop}px of ${look.height}, gilt frame loaded, nothing spills`);
+  if (look.firstTop > look.height - 24) failures.push(`[${name}] the first option starts below the first screen (${look.firstTop}px; the next-up bar starts at ${look.height})`);
+  summaries.push(`[${name}] framed-portrait card: portrait ${look.portraitW}px, first option starts at ${look.firstTop}px, above the next-up bar at ${look.height}, gilt frame loaded, nothing spills`);
 }
 
+// The start screen, then the playable year (A1): years 1 and 2 through the real buttons with the
+// sensible bot's picks (__game.bot()), in lockstep with the same sim in Node: every card on screen
+// must be Node's card, every pick Node's pick, and after each year the era digest must match.
 async function walk(page, name, click) {
   await advance(page, 100);
-  let s = await state(page);
+  const s = await state(page);
   if (s.screen !== 'start') failures.push(`[${name}] expected the start screen, got ${s.screen}`);
-  if (!(await page.isEnabled('.mode[data-mode="sample"]'))) failures.push(`[${name}] mode button not enabled after loading`);
+  if (!(await page.isEnabled('.mode[data-mode="dynasty"]'))) failures.push(`[${name}] mode button not enabled after loading`);
   await page.evaluate(() => document.fonts.ready);
   await shot(page, name, '0-start');
   await page.keyboard.press('n');
   await advance(page, 50);
   if ((await page.locator('#fb-button, #fb-window').count()) || (await state(page)).paused) failures.push(`[${name}] feedback is not off in ?test (button or N key reacted)`);
-  await click('.mode[data-mode="sample"]');
-  await advance(page, 200);
-  await page.evaluate(() => document.fonts.ready);
-  await checkSample(page, name, DYNASTY);
-  await shot(page, name, '1-sample-card');
-  await page.screenshot({ path: join(OUT, `${name}-1-sample-card-full.png`), fullPage: true });
-  summaries.push(`## ${name} sample\n${await page.evaluate(() => window.__game.stateText())}`);
-  const first = (await state(page)).card.options[0];
-  await click('.option[data-i="0"]');
-  await page.waitForTimeout(400); // let the pick's glow transition settle for the screenshot
-  s = await state(page);
-  if (s.picked !== first || !(await page.isVisible('#picked'))) failures.push(`[${name}] picking an option did not register (${s.picked})`);
-  await shot(page, name, '2-picked');
-  await click('#again');
-  if ((await state(page)).picked) failures.push(`[${name}] Show it again did not reset the card`);
+  await click('.mode[data-mode="dynasty"]');
+  await advance(page, 100);
+  if ((await state(page)).screen !== 'dynasty') failures.push(`[${name}] the start screen's main entry did not open the dynasty mode`);
+  await playYears(page, name, click, { seed: SEED, untilYear: 3, shots: true });
   await click('#back');
   await advance(page, 100);
   if ((await state(page)).screen !== 'start') failures.push(`[${name}] back did not return to the start screen`);
 }
 
+const nodeCard = (q) => ({ type: q.type, title: q.title, subject: q.subject ?? null, options: q.options.map((o) => o.label) });
+
+// Layout on whatever screen is showing: nothing spills off, buttons at least 40px, fonts loaded.
+async function layoutCheck(page, name, label) {
+  const l = await page.evaluate(() => {
+    const W = innerWidth;
+    const spill = [...document.querySelectorAll('#table *, #nextup *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && e.offsetParent !== null && (r.left < -1 || r.right > W + 1); }).map((e) => e.className.baseVal ?? e.className).slice(0, 5);
+    const small = [...document.querySelectorAll('.option, .fighter, #to-battle, #continue, #back, #nextup-toggle, .mode')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 40).map((b) => b.className || b.id);
+    return { overflow: document.documentElement.scrollWidth > W + 1, spill, small, fonts: document.fonts.check('700 20px Cinzel') && document.fonts.check('400 17px "EB Garamond"') };
+  });
+  if (l.overflow || l.spill.length) failures.push(`[${name}] ${label}: spills off the screen (${l.spill.join(', ') || 'page wider than the screen'})`);
+  if (l.small.length) failures.push(`[${name}] ${label}: ${l.small.length} buttons shorter than 40px (${l.small.slice(0, 3).join(', ')})`);
+  if (!l.fonts) failures.push(`[${name}] ${label}: the bundled fonts did not load`);
+  return l;
+}
+
+const settle = (page) => page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : i.decode().catch(() => {})))]));
+
+async function playYears(page, name, click, { seed, untilYear, shots, onLineup }) {
+  const B = DYNASTY.ui.beat;
+  const ns = newEra(DYNASTY, seed);
+  const nskip = Number(new URL(page.url()).searchParams.get('year') ?? 1);
+  while (!ns.over && ns.year < nskip) choose(DYNASTY, ns, BOTS.sensible(DYNASTY, ns));
+  const seen = new Set();
+  const once = (k) => (seen.has(k) ? false : (seen.add(k), true));
+  let year = (await state(page)).year;
+  let steps = 0;
+  const before = failures.length;
+  const log = [];
+  while (steps++ < 400) {
+    let st = await state(page);
+    if (st.year !== year) {
+      // A new year: the browser's era must be Node's, card for card.
+      if (st.digest !== eraDigest(ns)) failures.push(`[${name}] after year ${year} the browser era differs from Node (browser ${st.digest}, Node ${eraDigest(ns)})`);
+      else summaries.push(`[${name}] year ${year} played through the buttons; era matches Node (${st.digest})`);
+      year = st.year;
+    }
+    if (year >= untilYear && st.view !== 'report') break;
+    const a = await page.evaluate(() => window.__game.bot());
+    if (a.wait) {
+      if (shots && st.card?.type === 'giftwakes' && once('gift')) {
+        // The reveal: before (the frame waits), during (it ignites in the gift's color), after (the pick).
+        await settle(page);
+        await advance(page, 300);
+        await shot(page, name, '3-gift-wakes-a-before');
+        const frameBefore = await page.$eval('.card', (c) => ({ beat: c.dataset.beat, ignite: Number(getComputedStyle(c).getPropertyValue('--ignite')), options: getComputedStyle(c.querySelector('.options li')).opacity }));
+        await advance(page, (B.anticipation - 0.3 + B.ignite * 0.65) * 1000);
+        await shot(page, name, '3-gift-wakes-b-during');
+        const frameDuring = await page.$eval('.card', (c) => ({ beat: c.dataset.beat, ignite: Number(getComputedStyle(c).getPropertyValue('--ignite')) }));
+        await advance(page, (B.ignite * 0.35 + B.dealIn) * 1000 + 50);
+        await page.waitForTimeout(50);
+        await shot(page, name, '3-gift-wakes-c-after');
+        await page.screenshot({ path: join(OUT, `${name}-3-gift-wakes-c-after-full.png`), fullPage: true });
+        const frameAfter = await page.$eval('.card', (c) => ({ beat: c.dataset.beat, frame: c.querySelector('.portrait-frame').dataset.frame, seal: c.querySelector('.portrait-seal')?.textContent.trim() }));
+        if (frameBefore.beat !== 'wait' || frameBefore.ignite !== 0 || Number(frameBefore.options) !== 0) failures.push(`[${name}] The gift wakes: no waiting beat before the reveal (${JSON.stringify(frameBefore)})`);
+        else if (frameDuring.beat !== 'ignite' || !(frameDuring.ignite > 0.2 && frameDuring.ignite < 0.8)) failures.push(`[${name}] The gift wakes: the frame is not igniting mid-reveal (${JSON.stringify(frameDuring)})`);
+        else if (frameAfter.beat !== 'done' || frameAfter.frame === 'none' || !frameAfter.seal) failures.push(`[${name}] The gift wakes: after the reveal the frame has no gift color or seal (${JSON.stringify(frameAfter)})`);
+        else summaries.push(`[${name}] The gift wakes reveal: waits (frame dark, options hidden), ignites (${frameDuring.ignite.toFixed(2)} at mid-shot), then shows the ${frameAfter.seal} seal and frame ${frameAfter.frame} and deals the options in; all on the test clock`);
+        await layoutCheck(page, name, 'The gift wakes');
+        continue;
+      }
+      await advance(page, a.wait);
+      continue;
+    }
+    // A decision: compare with Node first.
+    if (a.view === 'card' || a.view === 'lineup') {
+      const want = BOTS.sensible(DYNASTY, ns);
+      if (a.view === 'card' && JSON.stringify(st.card) !== JSON.stringify(nodeCard(ns.pending))) failures.push(`[${name}] year ${year}: the card on screen differs from Node's (browser ${JSON.stringify(st.card)}, Node ${JSON.stringify(nodeCard(ns.pending))})`);
+      if (a.view === 'lineup' && JSON.stringify(st.lineup.available) !== JSON.stringify(ns.pending.available)) failures.push(`[${name}] year ${year}: the lineup offers different fighters than Node`);
+      if (JSON.stringify(a.pick) !== JSON.stringify(want)) failures.push(`[${name}] year ${year}: the browser bot picked ${JSON.stringify(a.pick)}, Node's ${JSON.stringify(want)}`);
+      choose(DYNASTY, ns, want);
+      log.push(a.view === 'card' ? `${st.card.title}: ${st.card.options[a.pick]}` : `lineup of ${a.pick.length}`);
+    }
+    const type = st.card?.type;
+    if (shots) {
+      await settle(page);
+      if (a.view === 'card' && ['firststeps', 'squire', 'seasoned', 'mastery'].includes(type) && once('milestone')) { await shot(page, name, `2-milestone-${type}`); await layoutCheck(page, name, st.card.title); }
+      if (type === 'comingofage' && once('coa')) {
+        await shot(page, name, '4-coming-of-age');
+        await page.screenshot({ path: join(OUT, `${name}-4-coming-of-age-full.png`), fullPage: true });
+        const cls = await page.$$eval('.option', (bs) => bs.map((b) => ({ label: b.querySelector('.opt-label').textContent, disc: b.querySelector('.opt-disc')?.textContent, text: b.querySelector('.opt-text').textContent, tags: [...b.querySelectorAll('.tag')].map((t) => t.textContent) })));
+        if (cls.length !== 6 || cls.some((c) => !c.disc || !c.text)) failures.push(`[${name}] Coming of age does not show six named classes with their effect (${JSON.stringify(cls)})`);
+        else summaries.push(`[${name}] Coming of age: ${cls.map((c) => `${c.label} (${c.disc}${c.tags.length ? `; ${c.tags.join(', ')}` : ''})`).join(' / ')}`);
+        await layoutCheck(page, name, 'Coming of age');
+      }
+      if (type && !['firststeps', 'giftwakes', 'comingofage'].includes(type) && once(`card-${type}`)) { await shot(page, name, `5-card-${type}`); await layoutCheck(page, name, st.card.title); }
+      if (a.view === 'report' && once('report')) {
+        await shot(page, name, '7-battle-report');
+        await page.screenshot({ path: join(OUT, `${name}-7-battle-report-full.png`), fullPage: true });
+        const rep = await page.evaluate(() => ({ result: document.querySelector('.result')?.textContent, flag: document.querySelector('.report .placeholder-flag')?.textContent, lines: [...document.querySelectorAll('.rep-lines p')].map((p) => p.textContent), rows: document.querySelectorAll('.rep-fighter').length }));
+        if (!/^(Won|Lost)$/.test(rep.result ?? '') || !rep.flag || !rep.lines.length || rep.rows < 1) failures.push(`[${name}] battle report is missing the result, the placeholder flag, its lines or the fighters (${JSON.stringify(rep)})`);
+        else if (rep.lines.some((l) => /undefined|NaN|\bp\d+\b/.test(l))) failures.push(`[${name}] battle report has raw ids or blanks: ${rep.lines.join(' / ')}`);
+        else summaries.push(`[${name}] battle report: ${rep.result}, ${rep.rows} fighters, ${rep.lines.length} lines (placeholder flag shown): ${rep.lines.join(' ')}`);
+        await layoutCheck(page, name, 'battle report');
+      }
+    }
+    if (a.view === 'lineup') {
+      for (const sel of a.clicks.slice(0, -1)) await click(sel);
+      if (onLineup) await onLineup(page, a);
+      if (shots && once('lineup')) {
+        await settle(page);
+        await shot(page, name, '6-lineup');
+        await page.screenshot({ path: join(OUT, `${name}-6-lineup-full.png`), fullPage: true });
+        const lu = await page.evaluate(() => ({ on: document.querySelectorAll('.fighter.on').length, bonds: document.querySelectorAll('.bond-line').length, go: !document.querySelector('#to-battle').disabled }));
+        if (lu.on !== a.pick.length || !lu.go || lu.bonds !== (a.pick.length * (a.pick.length - 1)) / 2) failures.push(`[${name}] the lineup did not take the bot's ${a.pick.length} taps (${JSON.stringify(lu)})`);
+        else summaries.push(`[${name}] lineup: ${lu.on} fighters toggled on by tapping, ${lu.bonds} bond lines shown, To battle enabled`);
+        await layoutCheck(page, name, 'lineup');
+        // The next-up board: open the drawer, look, close it.
+        await click('#nextup-toggle');
+        await settle(page);
+        await shot(page, name, '9-next-up-board');
+        const rows = await page.$$eval('.nu-row', (rs) => rs.map((r) => r.querySelector('.nu-head b').textContent + ': ' + [...r.querySelectorAll('.nu-cell')].map((c) => c.textContent.replace(/^(Might|Finesse|Vigor|Gift|Strength|Traits)/, '$1 ')).join(', ')));
+        if (!rows.length) failures.push(`[${name}] the next-up board shows no children`);
+        else summaries.push(`[${name}] next-up board (year ${year}): ${rows.join(' | ')}`);
+        await layoutCheck(page, name, 'next-up board');
+        await click('#nextup-toggle');
+      }
+      await click(a.clicks.at(-1));
+      continue;
+    }
+    if (shots && type === 'spoils' && once('spoils')) {
+      const flag = await page.$eval('.card .placeholder-flag', (e) => e.textContent).catch(() => '');
+      if (!flag) failures.push(`[${name}] the Spoils card has no placeholder flag`);
+    }
+    for (const sel of a.clicks) await click(sel);
+    if (shots && type === 'spoils' && seen.has('spoils') && !seen.has('spoils-shot')) { seen.add('spoils-shot'); await page.waitForTimeout(300); await shot(page, name, '8-spoils-picked'); }
+  }
+  if (steps >= 400) failures.push(`[${name}] the bot did not finish years ${year} to ${untilYear - 1} in 400 steps`);
+  if (failures.length === before) summaries.push(`[${name}] played: ${log.join('; ')}`);
+  return ns;
+}
+
+// A kept-apart pair (seed 12, year 5: the sensible bot plays years 1-4 first): tapping both
+// blocks the second with the reason shown, then the bot's own lineup goes through.
+async function apartPair(page, name, click) {
+  await advance(page, 100);
+  await playYears(page, name, click, {
+    seed: 12, untilYear: 6, shots: false,
+    onLineup: async (pg) => {
+      const q = await pg.evaluate(() => window.__game.state().lineup);
+      const ns = newEra(DYNASTY, 12);
+      while (!(ns.year === 5 && ns.pending.type === 'lineup')) choose(DYNASTY, ns, BOTS.sensible(DYNASTY, ns));
+      const valid = new Set(ns.pending.available);
+      const pair = ns.pending.apart.find(([x, y]) => valid.has(x) && valid.has(y));
+      if (!pair) return failures.push(`[${name}] seed 12 year 5 has no kept-apart pair any more (pick another seed)`);
+      for (const id of q.picked) await click(`.fighter[data-id="${id}"]`); // clear the bot's picks
+      await click(`.fighter[data-id="${pair[0]}"]`);
+      await click(`.fighter[data-id="${pair[1]}"]`);
+      const r = await pg.evaluate((id) => ({ picked: window.__game.state().lineup.picked, blocked: document.querySelector(`.fighter[data-id="${id}"]`).classList.contains('blocked'), why: document.querySelector(`.fighter[data-id="${id}"] .f-why`)?.textContent }), pair[1]);
+      await shot(pg, name, 'kept-apart');
+      if (r.picked.includes(pair[1]) || !r.blocked || !/Kept apart/.test(r.why ?? '')) failures.push(`[${name}] a kept-apart pair was not blocked with its reason (${JSON.stringify(r)})`);
+      else summaries.push(`[${name}] kept-apart pair blocked in the lineup: "${r.why}"`);
+      await layoutCheck(pg, name, 'lineup with a kept-apart pair');
+      await click(`.fighter[data-id="${pair[0]}"]`); // clear again; the bot's clicks were worked out for an empty lineup
+      for (const id of q.picked) await click(`.fighter[data-id="${id}"]`);
+    },
+  });
+}
+
 // ?mode skips the start screen; ?tune changes numbers by name (Node applies the same string).
 async function tuned(page, name) {
   await advance(page, 100);
+  await advance(page, (DYNASTY.ui.beat.anticipation + DYNASTY.ui.beat.ignite + DYNASTY.ui.beat.dealIn) * 1000 + 100); // let the reveal beat finish
   if ((await state(page)).screen !== 'sample') failures.push(`[${name}] ?mode=sample did not skip the start screen`);
   await checkSample(page, name, applyTune(DYNASTY, TUNE));
 }
@@ -326,6 +485,7 @@ const DEVICES = {
 for (const [name, [opts, input]] of Object.entries(DEVICES)) {
   await run(name, opts, (page) => walk(page, name, input(page)));
   await run(`${name}-tune`, opts, (page) => tuned(page, `${name}-tune`), `&mode=sample&tune=${TUNE}`);
+  await run(`${name}-apart`, opts, (page) => apartPair(page, `${name}-apart`, input(page)), '&seed=12&mode=dynasty&year=5');
 }
 await run('laptop-feedback', { ...DEVICES.laptop[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'laptop-feedback', DEVICES.laptop[1](page), true), '&mode=sample&feedbacktest');
 await run('phone-feedback', { ...DEVICES.phone[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'phone-feedback', DEVICES.phone[1](page), false), '&mode=sample&feedbacktest');

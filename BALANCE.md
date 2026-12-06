@@ -1,6 +1,6 @@
 # Balance report
 
-Written by `npm run sim` on 2026-12-06 21:34 UTC from 1000 seeded 20-year eras per bot (seeds 1-1000). Do not edit by hand.
+Written by `npm run sim` on 2026-12-06 21:52 UTC from 1000 seeded 20-year eras per bot (seeds 1-1000). Do not edit by hand.
 
 ## Headline
 
@@ -9,6 +9,7 @@ Written by `npm run sim` on 2026-12-06 21:34 UTC from 1000 seeded 20-year eras p
 - Picks matter: with the current numbers the sensible bot beats the year-20 boss 59% of the time, the random bot 2%.
 - Yearly battles can be lost: the sensible bot wins 88% of years 1-19, the random bot 66% (target, Brian 2026-12-06: sensible 80-90%, random under 75%). See "The battle" below.
 - Same seed, same picks, same era: yes.
+- A year takes about 83 s to play by reading-time estimate (target 60-90 s; most years 59-112 s, longest 137 s); a whole era about 28 minutes. See "How long a year takes".
 
 ## Every target, current numbers and the candidate sets
 
@@ -130,6 +131,13 @@ A lost battle from the same era:
 > Kills: Maren 2, Corwin 1, Elinor 1.  
 > Downed: Osmund, Maren, Corwin, Elinor and Isolde.  
 
+## How long a year takes (reading-time estimate)
+
+*(my call)* Seconds per screen from `ui.time` in data.js: a card 10 s (the pitch: "about ten seconds"), a Continue-only card 4 s, the class card 20 s, plus 3 s for the reveal beat on The gift wakes and Coming of age, the lineup 15 s, the battle report 10 s. Summed over the cards each year actually showed in 200 sensible-bot eras.
+
+- Average year: 83 s (target 60-90 s, Brian 2026-12-06). 10% of years take 59 s or less, 10% take 112 s or more; the longest 137 s.
+- A whole 20-year era: about 28 minutes (the pitch: a playtest takes 20 to 30 minutes).
+
 ## Report only: picks that look automatic (sensible bot, current numbers)
 
 For each card, how often the sensible bot takes each kind of option when it is offered. A kind taken more than 70% of the time it is offered (where an even three-way split is 33%) means that pick is close to automatic: a sign the card needs a real trade-off. No-pick cards (Wed or parted, Downed) are left out.
@@ -160,4 +168,4 @@ Children on the starting roster count as cycle 0 (steered, not bred). Cycle 1 is
 - Cycle 4: first born around year 73 (pitch: born 55, fights from 71).
 - Boss wins across the four eras (sensible): era 1 60%, era 2 28%, era 3 5%, era 4 0%. Later eras use a placeholder step-up (`era.eraStep`).
 
-Run time 55 s.
+Run time 53 s.

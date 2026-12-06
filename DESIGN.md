@@ -46,6 +46,7 @@ House colors and hair colors are content, not UI: they live in `src/dynasty/cont
 | Numbers / debug | `--font-mono` | ui-monospace, monospace |
 | Tiny / small / body / heading / name | `--size-tiny` `--size-small` `--size-body` `--size-heading` `--size-name` | 12px / 13px / 17px / 24px / 28px |
 | Result / title | `--size-result` `--size-title` | 34px / 44px |
+| Small text (option effects, captions) / laptop card title | `--size-text-small` `--size-heading-lg` | 15px / 30px |
 
 Both fonts are bundled (SIL Open Font License, see `CREDITS.md`), so nothing loads from another site.
 

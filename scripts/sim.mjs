@@ -5,7 +5,7 @@
 //   npm run sim -- --tune=path:value try numbers by name on top of the current ones
 import { writeFileSync } from 'node:fs';
 import { DYNASTY } from '../src/dynasty/data.js';
-import { runMany, measure, pickSpread, generations, deedTraitPct, classShares } from '../src/dynasty/measure.js';
+import { runMany, measure, pickSpread, generations, deedTraitPct, classShares, yearSeconds } from '../src/dynasty/measure.js';
 import { playEra, eraDigest, newEra, choose } from '../src/dynasty/sim.js';
 import { battleWords } from '../src/dynasty/battle.js';
 import { BOTS } from '../src/dynasty/bots.js';
@@ -32,6 +32,11 @@ const passing = runs.slice(1).filter((r) => r.m.passed === r.m.total);
 // Determinism: the same seed and the same picks give the same era.
 const same = eraDigest(playEra(BASE, 1, BOTS.sensible)) === eraDigest(playEra(BASE, 1, BOTS.sensible));
 
+// How long a year takes to play (A1): reading time per screen (data.ui.time) over 200 sensible eras.
+const timed = Array.from({ length: 200 }, (_, i) => yearSeconds(BASE, playEra(BASE, i + 1, BOTS.sensible)));
+const yearTimes = timed.flat().sort((a, b) => a - b);
+const yt = { avg: avg(yearTimes), p10: yearTimes[Math.floor(yearTimes.length * 0.1)], p90: yearTimes[Math.floor(yearTimes.length * 0.9)], max: yearTimes.at(-1), era: avg(timed.map((e) => e.reduce((a, x) => a + x, 0))) / 60 };
+
 line('# Balance report');
 line();
 line(`Written by \`npm run sim\` on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC from ${N} seeded 20-year eras per bot (seeds 1-${N})${TUNE ? `, with --tune=${TUNE}` : ''}. Do not edit by hand.`);
@@ -44,6 +49,7 @@ line(`- **${passing.length} of ${runs.length - 1} candidate tuning sets pass all
 line(`- Picks matter: with the current numbers the sensible bot beats the year-20 boss ${cur.m.results.find((r) => r.key === 'bossSensible').value} of the time, the random bot ${cur.m.results.find((r) => r.key === 'bossRandom').value}.`);
 line(`- Yearly battles can be lost: the sensible bot wins ${cur.m.extra.yearlyWinSensible.toFixed(0)}% of years 1-19, the random bot ${cur.m.extra.yearlyWinRandom.toFixed(0)}% (target, Brian 2026-12-06: sensible ${BASE.targets.yearlyWin.sensibleMin}-${BASE.targets.yearlyWin.sensibleMax}%, random under ${BASE.targets.yearlyWin.randomMax}%). See "The battle" below.`);
 line(`- Same seed, same picks, same era: ${same ? 'yes' : 'NO, the sim is not deterministic'}.`);
+line(`- A year takes about ${yt.avg.toFixed(0)} s to play by reading-time estimate (target 60-90 s; most years ${yt.p10}-${yt.p90} s, longest ${yt.max} s); a whole era about ${yt.era.toFixed(0)} minutes. See "How long a year takes".`);
 line();
 
 line('## Every target, current numbers and the candidate sets');
@@ -143,6 +149,15 @@ line();
     line();
   }
 }
+
+line('## How long a year takes (reading-time estimate)');
+line();
+const T = BASE.ui.time;
+line(`*(my call)* Seconds per screen from \`ui.time\` in data.js: a card ${T.card} s (the pitch: "about ten seconds"), a Continue-only card ${T.noPick} s, the class card ${T.classCard} s, plus ${T.reveal} s for the reveal beat on The gift wakes and Coming of age, the lineup ${T.lineup} s, the battle report ${T.report} s. Summed over the cards each year actually showed in 200 sensible-bot eras.`);
+line();
+line(`- Average year: ${yt.avg.toFixed(0)} s (target 60-90 s, Brian 2026-12-06). 10% of years take ${yt.p10} s or less, 10% take ${yt.p90} s or more; the longest ${yt.max} s.`);
+line(`- A whole 20-year era: about ${yt.era.toFixed(0)} minutes (the pitch: a playtest takes 20 to 30 minutes).`);
+line();
 
 // Report only: picks that look automatic.
 line('## Report only: picks that look automatic (sensible bot, current numbers)');

@@ -2,12 +2,15 @@
 
 How every UI screen looks. **Build every screen from this file and `src/theme.css`; change the look there, never per screen.** The values below are the same ones as in `src/theme.css` (`npm run check` fails if they differ).
 
-**Reference:** no images in `refs/`, so this is a proposal for your look score *(my call)*: medieval fantasy with heraldic accents, readable on a phone. Cards are parchment sheets laid on a dark night-ink table; titles in an engraved capital face (Cinzel), body text in a book face (EB Garamond); heraldry shows as a crimson banner on each card title and a house shield; gold lines frame everything. Hair color on the portrait is the gift's color (from the pitch: Fire red, Frost white, Storm blue, Light gold), so the reveal reads at a glance.
+**Reference: the framed portrait** (Brian's pick of three look mockups, look score 3.7; table 3.5, stained glass 2.8; 2026-12-06). Each card is a ceremony on a gallery wall: a dark oxblood wall with a faint diamond lattice and a spotlight from above; the subject's portrait is the card's centre, in a big gilt frame (`src/assets/frame.webp`, an AI-generated placeholder) that glows in the gift's color once the gift is known, with a wax seal naming the gift on the bottom rail. The title and the pick label sit on crimson ribbons with notched tails; the name on a brass plate; the reveal on a parchment scroll; the options as parchment ribbon banners with a crimson numeral medallion. Titles in an engraved capital face (Cinzel), body text in a book face (EB Garamond). The gift shows as the frame's glow and the seal (the portrait bank has no blue or gold hair yet); gift colors come from content (Fire red, Frost white, Storm blue, Light gold).
 
 | Colors | Variable | Hex |
 |---|---|---|
-| Background (the table) | `--color-bg` | #17141f |
-| Background glow (start screen) | `--color-bg-glow` | #3a2c4a |
+| Background (the gallery wall) | `--color-bg` | #140b0e |
+| Background glow (wall top, start screen) | `--color-bg-glow` | #23121a |
+| Wall lattice lines | `--color-wall-line` | #2f1a22 |
+| Spotlight on the wall | `--color-spotlight` | #f6d79a2e |
+| Vignette at the wall's edges | `--color-vignette` | #050203e6 |
 | Panel (dark UI pieces) | `--color-panel` | #1f1a26e6 |
 | Text on dark | `--color-text` | #f1e6cf |
 | Accent (gold: titles, primary button) | `--color-accent` | #e3b85a |
@@ -22,9 +25,17 @@ How every UI screen looks. **Build every screen from this file and `src/theme.cs
 | Parchment edge and dividers | `--color-parchment-edge` | #c9b48a |
 | Ink (text on parchment) | `--color-ink` | #2b2118 |
 | Faded ink (secondary text) | `--color-ink-soft` | #6b5843 |
-| Heraldic crimson (title banner, bonus tags) | `--color-heraldic` | #8e1f2b |
+| Ribbon highlight | `--color-heraldic-light` | #b8333f |
+| Heraldic crimson (ribbons, numerals, bonus tags) | `--color-heraldic` | #8e1f2b |
+| Ribbon shadow | `--color-heraldic-dark` | #4f0e16 |
 | Heraldic blue (second tincture) | `--color-heraldic-2` | #1f3c6e |
 | Portrait skin (placeholder silhouettes) | `--color-skin` | #e2b98f |
+| Gilt highlight (brass plate, chosen ribbon) | `--color-gilt-light` | #fbe3a2 |
+| Gilt | `--color-gilt` | #d9a948 |
+| Gilt shadow | `--color-gilt-dark` | #6e4a14 |
+| Engraved ink on brass and seals | `--color-plate-ink` | #2e1d06 |
+| Soft text on the wall (parents, captions) | `--color-text-soft` | #c9b48a |
+| Deep shadow (frame, ribbons) | `--color-shadow-deep` | #000000cc |
 
 House colors and hair colors are content, not UI: they live in `src/dynasty/content.js`.
 
@@ -33,7 +44,7 @@ House colors and hair colors are content, not UI: they live in `src/dynasty/cont
 | UI and body | `--font-ui` | 'EB Garamond', Georgia, serif |
 | Titles | `--font-title` | 'Cinzel', Georgia, serif |
 | Numbers / debug | `--font-mono` | ui-monospace, monospace |
-| Small / body / heading | `--size-small` `--size-body` `--size-heading` | 13px / 17px / 24px |
+| Tiny / small / body / heading / name | `--size-tiny` `--size-small` `--size-body` `--size-heading` `--size-name` | 12px / 13px / 17px / 24px / 28px |
 | Result / title | `--size-result` `--size-title` | 34px / 44px |
 
 Both fonts are bundled (SIL Open Font License, see `CREDITS.md`), so nothing loads from another site.
@@ -50,7 +61,8 @@ Both fonts are bundled (SIL Open Font License, see `CREDITS.md`), so nothing loa
 | Medium (bars, windows) | `--dur-medium` | 240ms |
 | Easing | `--ease` | cubic-bezier(0.2, 0.8, 0.2, 1) |
 
-**Cards:** `.card`: parchment, gold double frame, `--radius-lg`; a crimson banner holds the card's title in Cinzel; the subject (portrait, name, age, house shield) sits under it; the reveal in a framed box; the options as parchment buttons with an ink border, effect in faded ink, bonus tags as small crimson pennants. Max width 520px; on a phone it fills the width with 12px margins.
+**Cards:** `.card`: no box of its own; on a phone a single column (title ribbon over the framed portrait, then the brass name plate, parents, the reveal scroll, the pick ribbon and the options), on a laptop (900px+) two columns (framed portrait left, the rest right, max 1040px). `.portrait-frame`: the real portrait (560px files) inside the gilt frame, glowing in `--gift` (and `--gift2` for a dual), the gift's seal on the bottom rail, "Stand-in portrait" under it. `.option`: a parchment ribbon banner with notched ends, a crimson numeral medallion, label in bold, effect in faded ink; the chosen one turns gilt and glows in the gift's color, the others dim. `.tag`: small crimson pennant. On a 390x844 phone the first option starts on the first screen.
+**Texture:** `--texture-grain` (theme.css, after the values): a grayscale paper grain over parchment and ribbons; no hue of its own.
 **Panels:** `.panel`: panel color, 1px line, `--radius`, `--space-2` / `--space-3` padding.
 **Buttons:** `.btn`: a panel with text; hover turns the border accent. `.btn.primary`: accent fill, dark text, bold, one per screen. Disabled = 55% opacity. Touch targets at least 44px.
 **Icons:** `.icon`: outline glyphs, 2px stroke, round caps, drawn in the text color (`currentColor`); no emoji, no filled icons.

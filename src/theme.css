@@ -3,8 +3,11 @@
    stylesheet uses var(--...) and contains no colors or sizes of its own. */
 :root {
   /* colors */
-  --color-bg: #17141f;
-  --color-bg-glow: #3a2c4a;
+  --color-bg: #140b0e;
+  --color-bg-glow: #23121a;
+  --color-wall-line: #2f1a22;
+  --color-spotlight: #f6d79a2e;
+  --color-vignette: #050203e6;
   --color-panel: #1f1a26e6;
   --color-text: #f1e6cf;
   --color-accent: #e3b85a;
@@ -19,16 +22,26 @@
   --color-parchment-edge: #c9b48a;
   --color-ink: #2b2118;
   --color-ink-soft: #6b5843;
+  --color-heraldic-light: #b8333f;
   --color-heraldic: #8e1f2b;
+  --color-heraldic-dark: #4f0e16;
   --color-heraldic-2: #1f3c6e;
   --color-skin: #e2b98f;
+  --color-gilt-light: #fbe3a2;
+  --color-gilt: #d9a948;
+  --color-gilt-dark: #6e4a14;
+  --color-plate-ink: #2e1d06;
+  --color-text-soft: #c9b48a;
+  --color-shadow-deep: #000000cc;
   /* fonts and sizes */
   --font-ui: 'EB Garamond', Georgia, serif;
   --font-title: 'Cinzel', Georgia, serif;
   --font-mono: ui-monospace, monospace;
+  --size-tiny: 12px;
   --size-small: 13px;
   --size-body: 17px;
   --size-heading: 24px;
+  --size-name: 28px;
   --size-result: 34px;
   --size-title: 44px;
   /* spacing, corners, lines */
@@ -56,3 +69,8 @@
 .btn:not(:disabled):hover { border-color: var(--color-accent); }
 .btn.primary { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); font-weight: 700; }
 .icon { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: var(--line-width-strong); stroke-linecap: round; stroke-linejoin: round; }
+
+/* Textures (no hue: a grayscale grain laid over parchment, scrolls and ribbons). */
+:root {
+  --texture-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .2 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}

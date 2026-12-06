@@ -16,45 +16,97 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
 .mode span { opacity: 0.9; }
 #loading { margin-top: 18px; opacity: 0.7; }
 
-/* The table: where cards are dealt. */
-.table { min-height: 100%; padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-3) calc(56px + env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 0%, var(--color-bg-glow), var(--color-bg) 70%); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+/* The table: a gallery wall where cards are hung (DESIGN.md: the framed portrait). */
+.table {
+  min-height: 100%; padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-3) calc(56px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: var(--space-3);
+  background:
+    radial-gradient(ellipse 55% 45% at 50% 18%, var(--color-spotlight), transparent 70%),
+    radial-gradient(ellipse 90% 80% at 50% 40%, transparent 40%, var(--color-vignette) 100%),
+    repeating-linear-gradient(45deg, transparent 0 22px, var(--color-wall-line) 22px 23px),
+    repeating-linear-gradient(-45deg, transparent 0 22px, var(--color-wall-line) 22px 23px),
+    linear-gradient(var(--color-bg-glow), var(--color-bg));
+  background-attachment: fixed;
+}
 .yearbar { font: 600 var(--size-small) var(--font-title); letter-spacing: 2px; color: var(--color-accent); text-transform: uppercase; padding-left: 64px; padding-right: 64px; text-align: center; min-height: 48px; display: flex; align-items: center; }
+#card-root { width: 100%; }
 
-/* A card: parchment in a gold double frame, a crimson banner for the title. */
-.card { width: 100%; max-width: 520px; background: var(--color-parchment); color: var(--color-ink); border-radius: var(--radius-lg); border: var(--line-width-strong) solid var(--color-line); box-shadow: 0 0 0 4px var(--color-bg), 0 0 0 5px var(--color-line), 0 12px 30px var(--color-scrim); padding: 0 var(--space-4) var(--space-4); }
-.banner { margin: 0 calc(-1 * var(--space-4)) var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-heraldic); border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-bottom: var(--line-width-strong) solid var(--color-accent); text-align: center; }
-.banner h2 { margin: 0; font: 700 var(--size-heading) var(--font-title); letter-spacing: 1.5px; color: var(--color-accent); text-shadow: 0 1px 0 var(--color-shadow); }
-.subject { display: flex; gap: var(--space-3); align-items: center; }
-.portrait { margin: 0; flex: 0 0 112px; text-align: center; }
-.portrait-frame { width: 112px; padding: 4px; border-radius: 56px 56px var(--radius) var(--radius); box-shadow: 0 0 0 var(--line-width-strong) var(--color-line); }
-.portrait-img { display: block; width: 100%; height: auto; border-radius: 52px 52px calc(var(--radius) - 2px) calc(var(--radius) - 2px); }
+/* A card: the framed portrait as its centre, ribbons, a brass plate, a scroll, ribbon options. */
+.card { width: 100%; max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; color: var(--color-text); }
+.card-left { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.card-right { width: 100%; max-width: 460px; }
+.ribbon { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; filter: drop-shadow(0 4px 4px var(--color-shadow-deep)); }
+.ribbon > * { display: block; margin: 0; padding: var(--space-2) 40px 9px; text-align: center; background: linear-gradient(var(--color-heraldic-light), var(--color-heraldic) 45%, var(--color-heraldic-dark)); box-shadow: inset 0 3px 0 -1px var(--color-gilt), inset 0 -3px 0 -1px var(--color-gilt); clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 0 100%, 18px 50%); }
+.card-title { z-index: 3; margin-bottom: -18px; }
+.card-title h2 { font: 700 var(--size-heading) var(--font-title); letter-spacing: 2px; color: var(--color-gilt-light); text-shadow: 0 2px 0 var(--color-heraldic-dark); }
+
+/* The portrait in its gilt frame; the gift's color glows around it once known. */
+.portrait { position: relative; margin: 0; }
+.portrait figcaption { margin-top: var(--space-1); text-align: center; font: italic 400 var(--size-tiny) var(--font-ui); color: var(--color-text-soft); }
+.portrait-frame { position: relative; width: min(244px, 63vw); aspect-ratio: 700 / 900; }
+.portrait-glow { position: absolute; inset: -6% -10%; border-radius: 50%; }
+.portrait-frame.gifted .portrait-glow { background: radial-gradient(closest-side, color-mix(in srgb, var(--gift) 55%, transparent), color-mix(in srgb, var(--gift2) 18%, transparent) 60%, transparent); }
+.portrait-window { position: absolute; left: 22.6%; top: 17.6%; width: 54.8%; height: 65%; overflow: hidden; background: var(--color-bg); }
+.portrait-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; }
+.portrait-frame.gifted .portrait-window::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--gift) 30%, transparent), transparent 35%); box-shadow: inset 0 0 22px 3px var(--gift); mix-blend-mode: screen; }
+.portrait-gilt { position: absolute; inset: 0; background: url('./assets/frame.webp') center / 100% 100% no-repeat; filter: drop-shadow(0 14px 14px var(--color-shadow-deep)); }
+.portrait-frame.gifted .portrait-gilt { filter: drop-shadow(0 0 8px var(--gift)) drop-shadow(0 0 20px color-mix(in srgb, var(--gift2) 70%, transparent)) drop-shadow(0 14px 14px var(--color-shadow-deep)); }
+.portrait-seal { position: absolute; z-index: 2; left: 50%; bottom: -1%; width: 24%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--gift) 35%, var(--color-gilt-light)), var(--gift) 48%, color-mix(in srgb, var(--gift) 55%, var(--color-bg)) 100%); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gift) 70%, var(--color-bg)), inset 0 0 0 5px color-mix(in srgb, var(--gift) 80%, var(--color-gilt-light)), inset 0 0 0 6px color-mix(in srgb, var(--gift) 50%, var(--color-bg)), 0 0 24px var(--gift), 0 6px 10px var(--color-shadow-deep); }
+.portrait-seal span { font: 700 var(--size-tiny) var(--font-title); letter-spacing: 1px; text-transform: uppercase; color: var(--color-plate-ink); text-shadow: 0 1px 0 var(--color-gilt-light); }
 .portrait-svg { width: 112px; height: 134px; display: block; background: radial-gradient(circle at 50% 40%, var(--color-parchment), var(--color-parchment-edge)); border: var(--line-width-strong) solid var(--color-line); border-radius: 56px 56px var(--radius) var(--radius); }
-.portrait figcaption { font-size: 11px; color: var(--color-ink-soft); font-style: italic; margin-top: 2px; }
-.who { flex: 1; min-width: 0; }
-.who .name { font: 700 30px var(--font-title); line-height: 1.1; }
-.who .meta { display: flex; align-items: center; gap: 6px; color: var(--color-ink-soft); margin-top: 2px; flex-wrap: wrap; }
+
+/* Name on a brass plate, parents under it. */
+.subject { margin-top: var(--space-3); }
+.plate { position: relative; margin: 0 auto; width: fit-content; min-width: 70%; padding: 5px 28px 6px; text-align: center; color: var(--color-plate-ink); background: linear-gradient(180deg, var(--color-gilt-light), var(--color-gilt) 45%, color-mix(in srgb, var(--color-gilt) 70%, var(--color-gilt-dark))); border-radius: 4px; box-shadow: inset 0 1px 0 var(--color-gilt-light), inset 0 -2px 0 var(--color-gilt-dark), 0 0 0 1px var(--color-gilt-dark), 0 6px 10px var(--color-shadow-deep); }
+.plate::before, .plate::after { content: ''; position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -3px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--color-gilt-light), var(--color-gilt-dark)); }
+.plate::before { left: 9px; }
+.plate::after { right: 9px; }
+.plate .name { font: 700 var(--size-name) var(--font-title); letter-spacing: 2px; line-height: 1.1; text-shadow: 0 1px 0 var(--color-gilt-light); }
+.plate .meta { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 16px; }
 .shield { width: 18px; height: 21px; }
-.parents { margin-top: var(--space-1); color: var(--color-ink-soft); font-style: italic; }
-.reveal-label { margin-top: var(--space-2); font-size: var(--size-small); text-transform: uppercase; letter-spacing: 1px; color: var(--color-heraldic); font-weight: 600; }
-.reveal { margin-top: var(--space-3); border-top: var(--line-width) solid var(--color-parchment-edge); border-bottom: var(--line-width) solid var(--color-parchment-edge); padding: var(--space-3) 0; }
-.gift-name { display: flex; align-items: center; gap: var(--space-2); font: 700 28px var(--font-title); }
-.gift-hair { font: italic 400 var(--size-body) var(--font-ui); color: var(--color-ink-soft); margin-left: var(--space-1); }
-.swatch { width: 22px; height: 22px; border-radius: 50%; background: var(--gift); border: var(--line-width-strong) solid var(--color-ink); display: inline-block; }
-.gift-ability { margin-top: var(--space-1); }
+.parents { margin-top: 6px; text-align: center; font-style: italic; color: var(--color-text-soft); }
+
+/* The reveal on a parchment scroll. */
+.reveal { position: relative; margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-4) 10px; color: var(--color-ink); text-align: center; border-radius: 3px; background: var(--texture-grain), linear-gradient(90deg, var(--color-parchment-edge), var(--color-parchment) 8%, var(--color-parchment) 92%, var(--color-parchment-edge)); box-shadow: 0 6px 12px var(--color-shadow-deep), inset 0 0 0 1px var(--color-gilt-dark); }
+.reveal::before, .reveal::after { content: ''; position: absolute; left: -6px; right: -6px; height: 10px; border-radius: 5px; background: linear-gradient(var(--color-parchment), var(--color-parchment-edge)); box-shadow: 0 2px 3px var(--color-shadow-deep); }
+.reveal::before { top: -5px; }
+.reveal::after { bottom: -5px; }
+.reveal-label { font: 600 var(--size-tiny) var(--font-title); letter-spacing: 1px; text-transform: uppercase; color: var(--color-heraldic); }
+.gift + .gift { margin-top: var(--space-2); }
+.gift-name { margin-top: 2px; font: 700 var(--size-name) var(--font-title); letter-spacing: 1px; line-height: 1.15; }
+.gift-hair { margin-left: 10px; font: italic 400 18px var(--font-ui); letter-spacing: 0; color: var(--color-ink-soft); }
 .gift-ability b { font-family: var(--font-title); }
-.gift-id { color: var(--color-ink-soft); font-style: italic; font-size: var(--size-small); margin-top: 2px; }
-.pick-label { margin: var(--space-3) 0 var(--space-2); font: 600 var(--size-small) var(--font-title); letter-spacing: 1.5px; text-transform: uppercase; color: var(--color-ink-soft); text-align: center; }
+.gift-id { font-style: italic; font-size: 14px; color: var(--color-ink-soft); }
+
+/* The pick: a ribbon label, then the options as ribbon banners. */
+.pick-label { margin: var(--space-4) auto var(--space-2); }
+.pick-label span { padding: 5px 36px 6px; font: 700 15px var(--font-title); letter-spacing: 3px; text-transform: uppercase; color: var(--color-gilt-light); }
 .options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.option { width: 100%; min-height: 56px; text-align: left; padding: var(--space-2) var(--space-3); color: var(--color-ink); background: var(--color-parchment); border: var(--line-width-strong) solid var(--color-ink-soft); border-radius: var(--radius); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
-.option:hover, .option:focus-visible { border-color: var(--color-heraldic); background: var(--color-parchment-edge); outline: none; }
-.opt-label { font-weight: 700; font-size: 19px; flex: 1 1 100%; }
-.opt-text { color: var(--color-ink-soft); }
-.option { -webkit-tap-highlight-color: transparent; }
-.option:disabled { opacity: 0.6; }
-.option.chosen { opacity: 1; border-color: var(--color-heraldic); background: var(--color-parchment-edge); box-shadow: inset 4px 0 0 var(--color-heraldic); }
-.tag { font-size: var(--size-small); color: var(--color-parchment); background: var(--color-heraldic); padding: 0 var(--space-2); border-radius: 2px var(--radius) var(--radius) 2px; }
-.picked { max-width: 520px; width: 100%; text-align: center; }
-.picked button { margin-top: var(--space-2); }
+.options li { filter: drop-shadow(0 4px 4px var(--color-shadow-deep)); transition: filter var(--dur-medium) var(--ease), transform var(--dur-medium) var(--ease); }
+.option { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 6px 30px 6px 26px; text-align: left; color: var(--color-ink); border: 0; background: var(--texture-grain), linear-gradient(var(--color-parchment), var(--color-parchment-edge)); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%); box-shadow: inset 0 2px 0 -0.5px var(--color-gilt), inset 0 -2px 0 -0.5px var(--color-gilt); -webkit-tap-highlight-color: transparent; transition: background var(--dur-medium) var(--ease); }
+.option:focus-visible { outline: none; }
+.options li:hover, .options li:has(.option:focus-visible) { transform: translateX(4px); }
+.opt-num { flex: 0 0 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font: 700 var(--size-small) var(--font-title); color: var(--color-gilt-light); background: radial-gradient(circle at 35% 30%, var(--color-heraldic-light), var(--color-heraldic-dark)); box-shadow: 0 0 0 2px var(--color-gilt); }
+.opt-body { min-width: 0; }
+.opt-label { display: block; font-weight: 700; font-size: 17px; line-height: 1.2; }
+.opt-text { display: block; font-size: 15px; line-height: 1.2; color: var(--color-ink-soft); }
+.option:disabled { opacity: 1; }
+.options:has(.chosen) li:not(:has(.chosen)) { filter: brightness(0.45) saturate(0.5); transform: none; }
+.options li:has(.chosen) { filter: drop-shadow(0 0 6px var(--gift, var(--color-gilt))) drop-shadow(0 0 14px var(--gift, var(--color-gilt))); transform: scale(1.03); }
+.option.chosen { background: var(--texture-grain), linear-gradient(var(--color-gilt-light), var(--color-gilt)); }
+.option.chosen .opt-num { color: var(--color-plate-ink); background: radial-gradient(circle at 35% 30%, var(--color-gilt-light), var(--color-gilt) 55%, var(--color-gilt-dark)); }
+.tag { display: inline-block; margin-top: 4px; font-size: var(--size-small); color: var(--color-parchment); background: var(--color-heraldic); padding: 0 var(--space-2); border-radius: 2px var(--radius) var(--radius) 2px; }
+
+/* After a pick: a line of text and a gilt button, no box. */
+.picked.panel { max-width: 460px; width: 100%; text-align: center; background: none; border: 0; color: var(--color-text); }
+.picked .btn { margin-top: var(--space-2); min-height: 44px; padding: 6px 18px; color: var(--color-plate-ink); font: 700 15px var(--font-title); letter-spacing: 1px; border: 0; border-radius: 4px; background: linear-gradient(var(--color-gilt-light), var(--color-gilt)); box-shadow: 0 0 0 1px var(--color-gilt-dark), 0 4px 8px var(--color-shadow-deep); }
+
+@media (min-width: 900px) {
+  .card { flex-direction: row; align-items: center; justify-content: center; gap: 56px; min-height: calc(100vh - 150px); }
+  .card-left { width: auto; }
+  .subject { margin-top: 0; }
+  .portrait-frame { width: min(430px, calc((100vh - 170px) * 0.7778)); }
+  .card-title h2 { font-size: 30px; }
+}
 
 #back { position: absolute; top: max(10px, env(safe-area-inset-top)); left: var(--space-3); min-height: 44px; padding: 6px var(--space-3); z-index: 5; }
 #fps { position: fixed; right: var(--space-2); bottom: 30px; font: var(--size-small)/1.3 var(--font-mono); white-space: pre; }

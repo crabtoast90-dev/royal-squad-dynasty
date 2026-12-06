@@ -1,7 +1,6 @@
 // Portraits. Each character gets one picture from Brian's bank (content PORTRAITS): the
 // starting roster by name, anyone born or recruited by a fixed pick from their id. The bank's
-// hair does not show the gift yet, so the frame does: plain until the gift is known, then the
-// gift's color (two colors for a dual-domain person). The silhouette below is the fallback.
+// hair does not show the gift yet, so the frame does (see portraitImg). The silhouette below is the fallback.
 const BASE = import.meta.env?.BASE_URL ?? '/';
 
 export function portraitFile(C, p) {
@@ -14,9 +13,19 @@ export function portraitFile(C, p) {
   return pool[h % pool.length];
 }
 
-export function portraitImg(C, p, giftColors) {
-  const frame = giftColors.length > 1 ? `linear-gradient(135deg, ${giftColors[0]} 50%, ${giftColors[1]} 50%)` : giftColors[0] ?? 'var(--color-line)';
-  return `<div class="portrait-frame" data-frame="${giftColors.join(' ') || 'none'}" style="background:${frame}"><img class="portrait-img" src="${BASE}portraits/${portraitFile(C, p)}.webp" alt="Portrait of ${String(p.name).replace(/[&<>"]/g, "")}" width="280" height="409"></div>`;
+// The portrait in its gilt frame. Plain gilt until the gift is known, then the frame glows in the
+// gift's color (two colors for a dual) and a seal on the bottom rail names it. data-frame carries
+// the gift color(s) for the check.
+export function portraitImg(C, p, giftColors, giftNames = []) {
+  const [a, b] = giftColors;
+  const vars = a ? `--gift:${a};--gift2:${b ?? a}` : '';
+  const seal = giftNames.length ? `<div class="portrait-seal" aria-hidden="true">${giftNames.map((n) => `<span>${n}</span>`).join('')}</div>` : '';
+  return `<div class="portrait-frame${a ? ' gifted' : ''}" data-frame="${giftColors.join(' ') || 'none'}" style="${vars}">
+    <div class="portrait-glow" aria-hidden="true"></div>
+    <div class="portrait-window"><img class="portrait-img" src="${BASE}portraits/${portraitFile(C, p)}.webp" alt="Portrait of ${String(p.name).replace(/[&<>"]/g, '')}" width="560" height="818"></div>
+    <div class="portrait-gilt" aria-hidden="true"></div>
+    ${seal}
+  </div>`;
 }
 
 // Fallback silhouette: hair in the gift's color, tunic in the house color.

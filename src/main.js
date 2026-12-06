@@ -12,7 +12,6 @@ import { DYNASTY as DATA } from './dynasty/data.js';
 import { eraDigest } from './dynasty/sim.js';
 import { sampleEra } from './dynasty/sample.js';
 import { renderCard } from './view/card-view.js';
-import { renderLook } from './view/look-mockups.js'; // C0 look mockups (?mode=look&dir=1|2|3)
 import { drawSnapshot } from './view/snapshot.js';
 
 // Start screen picks a mode. Rules live in the sim (src/dynasty/); this file only shows what it holds.
@@ -20,7 +19,7 @@ const params = new URLSearchParams(location.search);
 const TEST = params.has('test'); // ?test: the clock only moves when the check calls advance()
 const seed = Number(params.get('seed') ?? 1); // ?seed=N picks the era
 const DYNASTY = applyTune(DATA, params.get('tune')); // ?tune=pairing.bondThreshold:5 tries numbers by name
-const MODES = ['sample', 'look'];
+const MODES = ['sample'];
 const GAME_NAME = document.title;
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -28,8 +27,6 @@ const canvas = $('game');
 let screen = 'start';
 let era = null; // the sim state on screen
 let picked = null;
-let lookDir = [1, 2, 3].includes(Number(params.get('dir'))) ? Number(params.get('dir')) : 1; // ?dir picks the look mockup
-let lookView = null;
 
 function enter(mode) {
   screen = mode;
@@ -41,15 +38,13 @@ function enter(mode) {
   $('picked').hidden = true;
   $('year').textContent = `Year ${era.year} of ${era.years}`;
   document.body.dataset.screen = mode;
-  if (mode === 'look') lookView = renderLook($('card-root'), { data: DYNASTY, s: era, card: era.pending, dir: lookDir, onPick, onDir: setLookDir, onAgain: () => enter('look') });
-  else renderCard($('card-root'), { data: DYNASTY, s: era, card: era.pending, onPick });
+  renderCard($('card-root'), { data: DYNASTY, s: era, card: era.pending, onPick });
   window.scrollTo(0, 0);
 }
 
 function onPick(i) {
   const o = era.pending.options[i];
   picked = o.label;
-  if (screen === 'look') return lookView.showPicked(i);
   for (const b of document.querySelectorAll('.option')) { b.disabled = true; b.classList.toggle('chosen', Number(b.dataset.i) === i); b.blur(); }
   const box = $('picked');
   box.hidden = false;
@@ -57,14 +52,6 @@ function onPick(i) {
   box.querySelector('b').textContent = o.label;
   $('again').onclick = () => enter(screen);
   box.scrollIntoView({ block: 'nearest' });
-}
-
-function setLookDir(n) {
-  lookDir = n;
-  const q = new URLSearchParams(location.search);
-  q.set('dir', n);
-  history.replaceState(null, '', `?${q.toString().replace(/=(&|$)/g, '$1')}`);
-  enter('look');
 }
 
 function leave() {
@@ -103,7 +90,7 @@ function getFeedbackState() {
   const counts = ['fighter', 'child', 'elder'].map((r) => era.people.filter((x) => x.role === r).length);
   return {
     gameTime: `year ${era.year} of ${era.years}`,
-    summary: `screen ${screen}${screen === 'look' ? ` ${lookDir}` : ''}; card ${c?.title ?? '-'}${p ? ` (${p.name}, ${p.age})` : ''}${picked ? `, picked ${picked}` : ''}; roster ${counts[0]} fighters, ${counts[1]} children, ${counts[2]} elders`.slice(0, 160),
+    summary: `screen ${screen}; card ${c?.title ?? '-'}${p ? ` (${p.name}, ${p.age})` : ''}${picked ? `, picked ${picked}` : ''}; roster ${counts[0]} fighters, ${counts[1]} children, ${counts[2]} elders`.slice(0, 160),
   };
 }
 // ?test hides the feedback button and the N key; ?test&feedbacktest turns them on for the check.
@@ -130,7 +117,7 @@ function stateText() {
 
 window.__game = {
   state: () => ({
-    screen, loaded: true, seed, paused, time: clock.time, look: screen === 'look' ? lookDir : null,
+    screen, loaded: true, seed, paused, time: clock.time,
     card: era?.pending ? { type: era.pending.type, title: era.pending.title, subject: era.pending.subject, options: era.pending.options.map((o) => o.label) } : null,
     year: era?.year ?? null, picked, digest: era ? eraDigest(era) : null,
   }),

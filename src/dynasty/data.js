@@ -104,8 +104,7 @@ export const DYNASTY = {
   battle: {
     hpBase: 40, hpPerVigor: 4, // a fighter's health: hpBase + hpPerVigor x Vigor (times the age factor)
     baseCrit: 0.05, critMult: 1.5,
-    fallBack: 1, // 1: the squad falls back (lost) once more fighters are down than standing, unless the foes left are no more than the fighters left; 0: fight to the last
-    rounds: 10, // a battle not won in this many rounds is lost: the foes still hold the field
+    rounds: 9, // a battle not won in this many rounds is lost: the foes still hold the field (kept so a stalled fight ends; the squad never withdraws, Brian 2026-12-06)
     hitSpread: 0.2, // every hit rolls +-20%
     tankWeight: 2, // Warriors and Battlemages draw this many times the attacks
     rangedWeight: 0.8, // Archers draw a little fewer (they stand back)
@@ -116,8 +115,7 @@ export const DYNASTY = {
     shieldCap: 0.5, // Shield from Holy Light's overhealing tops out at half the fighter's health (other heals stop at full health)
     areaReach: 0.6, // no grid, so an area effect reaches only part of the foes it lists beyond the first: 1 + round((listed - 1) x areaReach) (Fireball's 3x3 of 3: 2 foes; a 5x5 of 5: 3)
     adjacentAllies: 2,
-    refundsPerBattle: 1, // Berserker: "on kill, refund the AP cost" lets it strike again, at most this many times a battle (Second wind, a Mastery perk, is once) // "adjacent allies": the two fighters next to this one in the lineup
-    enemies: { count: 6, hp: 140, atk: 22, growth: 0.01, countEvery: 100, threatSpread: 0.35 }, // stats grow growth a year; +1 enemy every countEvery years; each year's foes roll up to +-threatSpread on health and attack
+    enemies: { count: 6, hp: 150, atk: 19, growth: 0.01, countEvery: 100, threatSpread: 0.35 }, // stats grow growth a year; +1 enemy every countEvery years; each year's foes roll up to +-threatSpread on health and attack
     boss: { hp: 950, atk: 40, attacks: 1, adds: 4 }, // the year-20 boss and its escorts (escorts are ordinary foes); no threat roll
     giantslayer: 0.25, untouchedDodge: 0.15, savior: 0.25, avenger: 0.2, // the traits' own numbers (pitch)
     saveBelow: 0.25, // a heal on an ally under 25% health counts as keeping them from being downed

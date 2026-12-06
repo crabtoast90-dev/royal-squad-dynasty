@@ -4,7 +4,7 @@
 // the gift ability every second round, else the discipline ability. Unique class effects are
 // read from content.js (`battle` blocks); every rule number is in data.js (`battle`).
 // The fight ends when every foe falls (won), every fighter is down, or the round limit passes
-// with foes still standing (lost). See DECISIONS.md, "The auto-battle".
+// with foes still standing (lost). The squad never withdraws (Brian, 2026-12-06). See DECISIONS.md, "The auto-battle".
 //
 // The report is data: ordered events (downs, kills, saves, last stands) plus per-fighter
 // totals, so cards can quote it; battleWords() turns it into plain sentences.
@@ -264,19 +264,11 @@ export function resolveBattle(data, s, squadPeople, year, supplies = {}) {
         if (gift.slows && x.hp > 0) slow(x, gift.slowFreezes);
       }
     } else discAttack(t);
-    if (t.physKillThisTurn && t.refundOnKill && (t.refunds ?? 0) < B.refundsPerBattle && liveFoes().length) { t.refunds = (t.refunds ?? 0) + 1; discAttack(t); } // Berserker: a physical kill refunds the attack: strike again
+    // Berserker: "on kill, refund the AP cost of the killing attack": every physical kill gives the attack back, so it strikes again while it keeps killing.
+    while (t.physKillThisTurn && t.refundOnKill && liveFoes().length) { t.physKillThisTurn = false; t.refunds = (t.refunds ?? 0) + 1; discAttack(t); }
     if (t.killedThisTurn && t.secondWind && !t.secondWindUsed && liveFoes().length) { t.secondWindUsed = true; discAttack(t); }
     for (const e of t.endTurn) { const first = target(); if (first) for (const x of around(first, reach(e.targets))) hit(t, x, val(e, t.st, t.u), {}); }
     for (const h of t.heals) if (h.when === 'endTurn') for (const who of [t, ...neighbours(t)]) heal(t, who, val(h, t.st, t.u));
-  }
-
-  // The squad falls back (the battle is lost) once more fighters are down than standing, unless
-  // the foes left are no more than the fighters left: then they press on.
-  let fellBack = false;
-  function broken() {
-    const up = liveTeam().length;
-    if (B.fallBack && up && team.length - up > up && liveFoes().length > up) fellBack = true;
-    return fellBack;
   }
 
   function foeTurn(e) {
@@ -309,27 +301,26 @@ export function resolveBattle(data, s, squadPeople, year, supplies = {}) {
         t.up = false;
         e.downed.push(t.id);
         events.push({ round, type: 'down', who: t.id, by: e.id });
-        if (broken()) return;
       }
       if (e.hp <= 0) return;
     }
   }
 
-  while (liveFoes().length && liveTeam().length && !fellBack && round < B.rounds) {
+  while (liveFoes().length && liveTeam().length && round < B.rounds) {
     round++;
     for (const t of team) {
       if (!t.up || !liveFoes().length) continue;
       fighterTurn(t);
     }
     for (const e of foes) {
-      if (e.hp <= 0 || fellBack) continue;
+      if (e.hp <= 0) continue;
       if (e.frozen) { e.frozen = false; continue; } // Frozen: skips its next turn
       foeTurn(e);
     }
   }
   const win = !liveFoes().length;
   const up = liveTeam();
-  const reason = win ? 'cleared' : fellBack ? 'fellback' : up.length ? 'time' : 'fallen';
+  const reason = win ? 'cleared' : up.length ? 'time' : 'fallen';
   const lastOne = win && up.length === 1 && team.length > 1 ? up[0] : null;
   if (lastOne) events.push({ round, type: 'lastone', who: lastOne.id });
   events.push({ round, type: 'end', win, reason });
@@ -366,7 +357,6 @@ export function battleWords(data, rep) {
     else if (e.type === 'end') {
       if (e.win) lines.push(`Won in ${rep.rounds} rounds.`);
       else if (e.reason === 'fallen') lines.push(`Lost: every fighter was downed in round ${rep.rounds}.`);
-      else if (e.reason === 'fellback') lines.push(`Lost: in round ${rep.rounds} the squad fell back with ${list(rep.fighters.filter((f) => !f.downed).map((f) => f.name))} still standing and ${rep.foes.filter((f) => !f.fell).length} foes left.`);
       else lines.push(`Lost: after ${rep.rounds} rounds ${rep.foes.filter((f) => !f.fell).length} foes still held the field.`);
     }
   }

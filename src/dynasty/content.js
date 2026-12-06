@@ -70,7 +70,7 @@ export const DISCIPLINES = {
 // Signature). Keys battle.js understands:
 //   active: { name, every (rounds), base, scale, targets, ... }  an active used every N rounds
 //     (use: 'disc' strikes with the discipline ability instead of base/scale)
-//   physCrit (+crit on discipline hits), refundOnKill (strike again after a physical kill, at most battle.refundsPerBattle times a battle),
+//   physCrit (+crit on discipline hits), refundOnKill (every physical kill refunds the attack: strike again),
 //   onHit { base, scale, jump, shield } (bonus on each discipline hit), slowOnHit, slowFreezes ("a Slowed
 //   target is Frozen instead": only where the text says so), freezeOnHit,
 //   endTurn { base, scale, targets } (damage to adjacent foes), whenHit { base, scale },

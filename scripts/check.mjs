@@ -379,7 +379,7 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
     }
     // A1b: Gift is one stat; no screen (card, lineup, report, the next-up drawer even when closed) names a separate gift strength.
     screensChecked++;
-    const strengthText = await page.evaluate(() => (document.body.textContent.match(/gift(?:'s)?[\s-]+strength/i) ?? [])[0] ?? null);
+    const strengthText = await page.evaluate(() => (document.body.textContent.match(/gift(?:'s)?[\s-]+strength|strength\s+(?:Poor|Fair|Good|Strong|Exceptional)/i) ?? [])[0] ?? null);
     if (strengthText && once('gift-strength')) failures.push(`[${name}] year ${year}, ${a.view}: the screen still shows "${strengthText}"`);
     if (a.view === 'card' && st.card?.type === 'squire' && once('squire-rest')) summaries.push(`[${name}] Squire year shows the rest of the stats: ${(await page.$$eval('.card .reveal .stat', (e) => e.map((x) => x.textContent))).join(', ')}`);
     // A decision: compare with Node first.

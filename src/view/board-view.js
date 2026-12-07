@@ -1,9 +1,10 @@
 // The "next up" board: a drawer at the bottom of the screen with one row per child, filling in
-// as the sim reveals their genes: two stat grades at 4, the gift (and its color) at 8, the other
-// stats and the gift's strength at 12, everything at 16. Unrevealed cells show "?".
+// as the sim reveals their genes: two stat grades at 4, the gift (its color and its Gift grade)
+// at 8, the rest of the stats at 12, everything at 16. Unrevealed cells show "?".
 // hide = { id, level }: the card on screen is about to reveal this level for this child (its beat
 // has not played), so the board keeps it hidden too.
 import { esc, chip, grade } from './shared.js';
+import { shownStats } from '../dynasty/people.js';
 
 const LEVELS = ['first', 'gift', 'second', 'all'];
 
@@ -16,20 +17,19 @@ export function renderBoard(root, { data, s, open, hide, onToggle }) {
     return m ? `${m[1].name} at ${m[1].age}` : '';
   };
   const row = (p) => {
+    const known = shownStats(data, p, (level) => knows(p, level));
     const stats = C.STATS.map((k) => {
-      const i = p.revealOrder.indexOf(k);
-      const shown = i < 2 ? knows(p, 'first') : knows(p, 'second');
+      const shown = known.includes(k);
       return `<span class="nu-cell${shown ? '' : ' unknown'}"><b>${esc(C.STAT_NAMES[k])}</b>${shown ? esc(grade(C, p.genes.stats[k])) : '?'}</span>`;
     }).join('');
     const g = knows(p, 'gift') ? p.genes.expressed : [];
     const gift = g.length ? g.map((x) => `<span class="nu-gift" style="--gift:${C.DOMAINS[x].hairColor}">${esc(C.DOMAINS[x].name)}</span>`).join(' ') : '?';
-    const strength = knows(p, 'second') ? esc(grade(C, p.genes.giftStrength)) : '?';
     const traits = knows(p, 'all') ? (p.traits.map((t) => C.TRAITS[t]?.name).filter(Boolean).join(', ') || 'none') : '?';
     return `<li class="nu-row" data-id="${p.id}">
       ${chip(C, p, { hide: !g.length })}
       <span class="nu-body">
         <span class="nu-head"><b>${esc(p.name)}</b> ${p.age} · ${esc(C.HOUSES[p.house]?.name ?? '')}<span class="nu-next">${esc(nextCard(p))}</span></span>
-        <span class="nu-grid">${stats}<span class="nu-cell${g.length ? '' : ' unknown'}"><b>The gift</b>${gift}</span><span class="nu-cell${strength === '?' ? ' unknown' : ''}"><b>Gift strength</b>${strength}</span><span class="nu-cell wide${traits === '?' ? ' unknown' : ''}"><b>Traits</b>${esc(traits)}</span></span>
+        <span class="nu-grid">${stats}<span class="nu-cell${g.length ? '' : ' unknown'}"><b>The gift</b>${gift}</span><span class="nu-cell wide${traits === '?' ? ' unknown' : ''}"><b>Traits</b>${esc(traits)}</span></span>
       </span>
     </li>`;
   };

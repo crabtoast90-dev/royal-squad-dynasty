@@ -73,6 +73,37 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
   if (failures.length === before) summaries.push(`[battle] seed 1: 20 battle reports identical on two runs (${a.filter((r) => r.win).length} won); year ${rep?.year} reads: ${words.join(' ')}`);
 }
 
+// The reveal schedule (Node, A1b): Gift is one stat. The gift wakes always shows the gift with its
+// Gift grade; Squire year shows every stat not yet shown; no gene is a separate gift strength.
+{
+  const before = failures.length;
+  let wakes = 0, squires = 0, giftAt4 = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = newEra(DYNASTY, seed);
+    const shownAt = {};
+    while (!s.over) {
+      const c = s.pending;
+      if (c?.type === 'firststeps') shownAt[c.subject] = [...c.reveal.stats]; // followed only from age 4
+      if (c?.type === 'giftwakes') {
+        wakes++;
+        if (JSON.stringify(c.reveal.stats) !== '["gift"]') failures.push(`[reveal] seed ${seed}: The gift wakes shows ${JSON.stringify(c.reveal.stats)}, not the Gift grade`);
+        if ((shownAt[c.subject] ?? []).includes('gift')) giftAt4++;
+        if (shownAt[c.subject]) shownAt[c.subject] = [...new Set([...shownAt[c.subject], 'gift'])];
+      }
+      if (c?.type === 'squire' && shownAt[c.subject]) {
+        squires++;
+        const all = [...new Set([...shownAt[c.subject], ...c.reveal.stats])].sort();
+        if (JSON.stringify(all) !== JSON.stringify([...DYNASTY.content.STATS].sort()) || c.reveal.stats.some((k) => shownAt[c.subject].includes(k))) failures.push(`[reveal] seed ${seed}: Squire year shows ${JSON.stringify(c.reveal.stats)} after ${JSON.stringify(shownAt[c.subject])}`);
+      }
+      choose(DYNASTY, s, BOTS.sensible(DYNASTY, s));
+    }
+    const odd = s.people.find((p) => 'giftStrength' in p.genes);
+    if (odd) failures.push(`[reveal] seed ${seed}: ${odd.name} still carries a gift strength gene`);
+  }
+  if (!wakes || !squires) failures.push(`[reveal] 40 eras showed ${wakes} Gift wakes and ${squires} Squire years (followed from age 4), so the schedule was not checked`);
+  if (failures.length === before) summaries.push(`[reveal] 40 eras: all ${wakes} Gift wakes cards show the Gift grade (${giftAt4} of them shown again after age 4); all ${squires} Squire years show exactly the stats not yet shown; no separate gift strength gene`);
+}
+
 // Feedback storage (Node): screenshots capped oldest first, a full or broken storage never throws.
 {
   const fake = (limit = Infinity) => ({ data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { if (v.length > limit) throw new Error('quota'); this.data[k] = v; } });
@@ -283,6 +314,7 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
   let steps = 0;
   const before = failures.length;
   const log = [];
+  let screensChecked = 0;
   while (steps++ < 400) {
     let st = await state(page);
     if (st.year !== year) {
@@ -305,11 +337,23 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
         await advance(page, (B.anticipation - 0.3 + B.ignite * 0.65) * 1000);
         await shot(page, name, '3-gift-wakes-b-during');
         const frameDuring = await page.$eval('.card', (c) => ({ beat: c.dataset.beat, ignite: Number(getComputedStyle(c).getPropertyValue('--ignite')) }));
-        await advance(page, (B.ignite * 0.35 + B.dealIn) * 1000 + 50);
+        // A1b: the beat lasts anticipation + ignite + deal-in on the test clock (Brian: "a little too short" at 3.3 s).
+        const beatLength = B.anticipation + B.ignite + B.dealIn;
+        await advance(page, (B.ignite * 0.35 + B.dealIn) * 1000 - 100);
+        const nearEnd = await page.$eval('.card', (c) => c.dataset.beat);
+        await advance(page, 150);
         await page.waitForTimeout(50);
+        const atEnd = await page.$eval('.card', (c) => c.dataset.beat);
+        if (nearEnd !== 'deal' || atEnd !== 'done') failures.push(`[${name}] The gift wakes: the beat does not last ${beatLength.toFixed(1)} s on the test clock (0.1 s before the end: ${nearEnd}; 0.05 s after: ${atEnd})`);
+        else summaries.push(`[${name}] The gift wakes beat lasts ${beatLength.toFixed(1)} s on the test clock (still dealing 0.1 s before, done 0.05 s after)`);
         await shot(page, name, '3-gift-wakes-c-after');
         await page.screenshot({ path: join(OUT, `${name}-3-gift-wakes-c-after-full.png`), fullPage: true });
         const frameAfter = await page.$eval('.card', (c) => ({ beat: c.dataset.beat, frame: c.querySelector('.portrait-frame').dataset.frame, seal: c.querySelector('.portrait-seal')?.textContent.trim() }));
+        // A1b: the age-8 card shows the gift and its Gift grade together, so the tutor pick has information.
+        const giftGrade = await page.$eval('.card .reveal', (r) => ({ gifts: [...r.querySelectorAll('.gift-name')].map((g) => g.firstChild.textContent.trim()), grade: [...r.querySelectorAll('.stat')].find((e) => e.querySelector('b')?.textContent === 'Gift')?.textContent.replace(/^Gift\s*/, '').trim() }));
+        const wantGrade = DYNASTY.content.GRADES[ns.people.find((x) => x.id === st.card.subject).genes.stats.gift];
+        if (!giftGrade.gifts.length || giftGrade.grade !== wantGrade) failures.push(`[${name}] The gift wakes: the card does not show the gift and its Gift grade together (${JSON.stringify(giftGrade)}, Node's grade ${wantGrade})`);
+        else summaries.push(`[${name}] The gift wakes shows the gift and its grade together: ${giftGrade.gifts.join(' + ')}, Gift ${giftGrade.grade}`);
         if (frameBefore.beat !== 'wait' || frameBefore.ignite !== 0 || Number(frameBefore.options) !== 0) failures.push(`[${name}] The gift wakes: no waiting beat before the reveal (${JSON.stringify(frameBefore)})`);
         else if (frameDuring.beat !== 'ignite' || !(frameDuring.ignite > 0.2 && frameDuring.ignite < 0.8)) failures.push(`[${name}] The gift wakes: the frame is not igniting mid-reveal (${JSON.stringify(frameDuring)})`);
         else if (frameAfter.beat !== 'done' || frameAfter.frame === 'none' || !frameAfter.seal) failures.push(`[${name}] The gift wakes: after the reveal the frame has no gift color or seal (${JSON.stringify(frameAfter)})`);
@@ -333,6 +377,11 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
       await advance(page, a.wait);
       continue;
     }
+    // A1b: Gift is one stat; no screen (card, lineup, report, the next-up drawer even when closed) names a separate gift strength.
+    screensChecked++;
+    const strengthText = await page.evaluate(() => (document.body.textContent.match(/gift(?:'s)?[\s-]+strength/i) ?? [])[0] ?? null);
+    if (strengthText && once('gift-strength')) failures.push(`[${name}] year ${year}, ${a.view}: the screen still shows "${strengthText}"`);
+    if (a.view === 'card' && st.card?.type === 'squire' && once('squire-rest')) summaries.push(`[${name}] Squire year shows the rest of the stats: ${(await page.$$eval('.card .reveal .stat', (e) => e.map((x) => x.textContent))).join(', ')}`);
     // A decision: compare with Node first.
     if (a.view === 'card' || a.view === 'lineup') {
       const want = BOTS.sensible(DYNASTY, ns);
@@ -381,7 +430,7 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
         await click('#nextup-toggle');
         await settle(page);
         await shot(page, name, '9-next-up-board');
-        const rows = await page.$$eval('.nu-row', (rs) => rs.map((r) => r.querySelector('.nu-head b').textContent + ': ' + [...r.querySelectorAll('.nu-cell')].map((c) => c.textContent.replace(/^(Might|Finesse|Vigor|Gift|Strength|Traits)/, '$1 ')).join(', ')));
+        const rows = await page.$$eval('.nu-row', (rs) => rs.map((r) => r.querySelector('.nu-head b').textContent + ': ' + [...r.querySelectorAll('.nu-cell')].map((c) => c.textContent.replace(/^(Might|Finesse|Vigor|Gift|Traits)/, '$1 ')).join(', ')));
         if (!rows.length) failures.push(`[${name}] the next-up board shows no children`);
         else summaries.push(`[${name}] next-up board (year ${year}): ${rows.join(' | ')}`);
         await layoutCheck(page, name, 'next-up board');
@@ -416,23 +465,24 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
   }
   if (steps >= 400) failures.push(`[${name}] the bot did not finish years ${year} to ${untilYear - 1} in 400 steps`);
   if (shots) for (const [k, what] of [['gift', 'The gift wakes reveal'], ['coa', 'Coming of age card'], ['coa-beat', 'Coming of age reveal'], ['report', 'battle report'], ['lineup', 'lineup'], ['spoils', 'Spoils card']]) if (!seen.has(k)) failures.push(`[${name}] the years played never showed the ${what}, so it was not checked (pick another seed)`);
+  if (!seen.has('gift-strength')) summaries.push(`[${name}] no screen names a separate gift strength (${screensChecked} screens read, the next-up drawer included)`);
   if (failures.length === before) summaries.push(`[${name}] played: ${log.join('; ')}`);
   return ns;
 }
 
-// A kept-apart pair (seed 12, year 5: the sensible bot plays years 1-4 first): tapping both
+// A kept-apart pair (seed 21, year 5: the sensible bot plays years 1-4 first): tapping both
 // blocks the second with the reason shown, then the bot's own lineup goes through.
 async function apartPair(page, name, click) {
   await advance(page, 100);
   await playYears(page, name, click, {
-    seed: 12, untilYear: 6, shots: false,
+    seed: 21, untilYear: 6, shots: false,
     onLineup: async (pg) => {
       const q = await pg.evaluate(() => window.__game.state().lineup);
-      const ns = newEra(DYNASTY, 12);
+      const ns = newEra(DYNASTY, 21);
       while (!(ns.year === 5 && ns.pending.type === 'lineup')) choose(DYNASTY, ns, BOTS.sensible(DYNASTY, ns));
       const valid = new Set(ns.pending.available);
       const pair = ns.pending.apart.find(([x, y]) => valid.has(x) && valid.has(y));
-      if (!pair) return failures.push(`[${name}] seed 12 year 5 has no kept-apart pair any more (pick another seed)`);
+      if (!pair) return failures.push(`[${name}] seed 21 year 5 has no kept-apart pair any more (pick another seed)`);
       for (const id of q.picked) await click(`.fighter[data-id="${id}"]`); // clear the bot's picks
       await click(`.fighter[data-id="${pair[0]}"]`);
       await click(`.fighter[data-id="${pair[1]}"]`);
@@ -521,7 +571,7 @@ const DEVICES = {
 for (const [name, [opts, input]] of Object.entries(DEVICES)) {
   await run(name, opts, (page) => walk(page, name, input(page)));
   await run(`${name}-tune`, opts, (page) => tuned(page, `${name}-tune`), `&mode=sample&tune=${TUNE}`);
-  await run(`${name}-apart`, opts, (page) => apartPair(page, `${name}-apart`, input(page)), '&seed=12&mode=dynasty&year=5');
+  await run(`${name}-apart`, opts, (page) => apartPair(page, `${name}-apart`, input(page)), '&seed=21&mode=dynasty&year=5');
 }
 await run('laptop-feedback', { ...DEVICES.laptop[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'laptop-feedback', DEVICES.laptop[1](page), true), '&mode=sample&feedbacktest');
 await run('phone-feedback', { ...DEVICES.phone[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'phone-feedback', DEVICES.phone[1](page), false), '&mode=sample&feedbacktest');

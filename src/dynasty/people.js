@@ -83,7 +83,6 @@ export function randomGenes(data, s, giftDomain) {
   return {
     gift: [giftDomain, hidden],
     expressed: [giftDomain],
-    giftStrength: rollGrade(data, s),
     stats: Object.fromEntries(data.content.STATS.map((k) => [k, rollGrade(data, s)])),
     innate,
   };
@@ -103,7 +102,6 @@ export function inheritGenes(data, s, ma, mb, houseGift) {
   if (temps.length) kept.push(temps[0]);
   return {
     ...g,
-    giftStrength: grade(ma.giftStrength, mb.giftStrength),
     stats: Object.fromEntries(data.content.STATS.map((k) => [k, grade(ma.stats[k], mb.stats[k])])),
     innate: kept,
   };
@@ -120,7 +118,7 @@ export function newPerson(data, s, { name, sex, age, house, genes, role, parents
     ranks: { gift: 0, discipline: 0 },
     unique: 0, // +x to the unique effect (Natural fit, Signature)
     mastery: null,
-    revealOrder: shuffle(s, data.content.STATS), // which two stats show at 4, which two at 12
+    revealOrder: shuffle(s, data.content.STATS), // which two stats show at 4; Gift shows at 8; the rest at 12 (see shownStats)
     revealed: { first: age >= 4, gift: age >= 8, second: age >= 12, all: age >= 16 },
     partner: null, married: false, apart: [],
     sitOutYear: 0,
@@ -132,6 +130,15 @@ export function newPerson(data, s, { name, sex, age, house, genes, role, parents
   };
   s.people.push(p);
   return p;
+}
+
+// The stat genes a person's revealed level shows: two at 4 (the first two of revealOrder), Gift
+// with the gift at 8 (again, if it was one of the two), every stat from 12. *(my call)*
+export function shownStats(data, p, knows = (level) => p.revealed[level]) {
+  if (knows('second') || knows('all')) return [...data.content.STATS];
+  const out = knows('first') ? p.revealOrder.slice(0, 2) : [];
+  if (knows('gift')) out.push('gift');
+  return data.content.STATS.filter((k) => out.includes(k));
 }
 
 export function randomName(data, s, sex) {

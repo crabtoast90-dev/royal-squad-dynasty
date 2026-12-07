@@ -75,6 +75,7 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
 .gift-name { margin-top: 2px; font: 700 var(--size-name) var(--font-title); letter-spacing: 1px; line-height: 1.15; }
 .gift-hair { margin-left: 10px; font: italic 400 var(--size-body) var(--font-ui); letter-spacing: 0; color: var(--color-ink-soft); }
 .gift-ability b { font-family: var(--font-title); }
+.gift-grade { margin-left: var(--space-3); font: 400 var(--size-body) var(--font-ui); letter-spacing: 0; white-space: nowrap; }
 .gift-id { font-style: italic; font-size: var(--size-text-small); color: var(--color-ink-soft); }
 
 /* The pick: a ribbon label, then the options as ribbon banners. */
@@ -226,7 +227,7 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
 .nu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px var(--space-2); margin-top: 2px; font-size: var(--size-text-small); }
 .nu-cell b { display: block; font: 600 var(--size-tiny) var(--font-title); letter-spacing: 1px; text-transform: uppercase; color: var(--color-text-soft); }
 .nu-cell.unknown { color: var(--color-line); }
-.nu-cell.wide { grid-column: span 3; }
+.nu-cell.wide { grid-column: auto; } /* phone: Gift, The gift and Traits share the second row */
 .nu-cell { min-width: 0; }
 .nu-gift { border-bottom: var(--line-width-strong) solid var(--gift); }
 .nu-empty { text-align: center; font-style: italic; color: var(--color-text-soft); }
@@ -234,8 +235,7 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
 
 @media (min-width: 900px) {
   .portrait-half .portrait-frame { width: min(250px, calc((100vh - 200px) * 0.5)); }
-  .nu-grid { grid-template-columns: repeat(4, 1fr) 1fr 1fr 2fr; }
-  .nu-cell.wide { grid-column: auto; }
+  .nu-grid { grid-template-columns: repeat(4, 1fr) 1fr 2fr; }
   .lineup .roster, .rep-fighters { display: grid; grid-template-columns: 1fr 1fr; }
   .bond-lines { columns: 2; column-gap: var(--space-5); }
   .bond-lines .reveal-label { column-span: all; }

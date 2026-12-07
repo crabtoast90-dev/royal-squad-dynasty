@@ -83,20 +83,20 @@ function revealHtml(data, s, card, p, p2) {
   const r = card.reveal ?? {};
   switch (card.type) {
     case 'firststeps': return `${label(C.MILESTONES.firststeps.reveal)}<div class="stats">${statLine(C, p, r.stats)}</div>`;
-    case 'giftwakes': return label(C.MILESTONES.giftwakes.reveal) + r.gift.map((g) => {
+    // The gift and its Gift grade together (Brian, 2026-12-07); one Gift grade even for a dual.
+    case 'giftwakes': return label(C.MILESTONES.giftwakes.reveal) + r.gift.map((g, i) => {
       const d = C.DOMAINS[g];
       return `<div class="gift" style="--gift:${d.hairColor}">
-        <div class="gift-name">${esc(d.name)}<span class="gift-hair">${esc(d.hair)}</span></div>
+        <div class="gift-name">${esc(d.name)}<span class="gift-hair">${esc(d.hair)}</span>${i === 0 ? statLine(C, p, r.stats).replace('class="stat"', 'class="stat gift-grade"') : ''}</div>
         <div class="gift-ability"><b>${esc(d.ability.name)}</b> ${esc(d.ability.text)}</div>
         <div class="gift-id">${esc(d.identity)}</div>
       </div>`;
     }).join('');
-    case 'squire': return `${label(C.MILESTONES.squire.reveal)}<div class="stats">${statLine(C, p, r.stats)}<span class="stat"><b>Gift strength</b> ${esc(grade(C, r.giftStrength))}</span></div>`;
+    case 'squire': return `${label(C.MILESTONES.squire.reveal)}<div class="stats">${statLine(C, p, r.stats)}</div>`;
     case 'comingofage': {
-      const gifts = p.genes.expressed.map((g) => C.DOMAINS[g].name).join(' and ');
       const traits = p.traits.map((t) => C.TRAITS[t]).filter(Boolean);
       return `${label(C.MILESTONES.comingofage.reveal)}
-        <div class="stats full">${statLine(C, p, C.STATS)}<span class="stat"><b>${esc(gifts)}</b> strength ${esc(grade(C, p.genes.giftStrength))}</span></div>
+        <div class="stats full">${statLine(C, p, C.STATS)}</div>
         <div class="traits">${traits.length ? traits.map((t) => `<span class="trait"><b>${esc(t.name)}</b> ${esc(t.text)}</span>`).join('') : '<span class="trait">No innate traits</span>'}</div>`;
     }
     case 'seasoned': case 'mastery': {

@@ -11,7 +11,7 @@
 import { rand, randInt, pick, shuffle } from './rng.js';
 import {
   onRoster, fighters, children, elders, byId, pairKey, bond, addBond, stat, bestStat, gifts, isDual, mainStat,
-  giftOdds, randomGenes, inheritGenes, newPerson, randomName, related, className,
+  giftOdds, randomGenes, inheritGenes, newPerson, randomName, related, className, shownStats,
 } from './people.js';
 import { resolveBattle, power } from './battle.js';
 
@@ -179,15 +179,16 @@ function buildCard(data, s, item) {
       const base = shuffle(s, ['sword', 'hunt', 'drill', 'scholar']);
       const opts = elder ? ['elder', ...base.slice(0, 2)] : base.slice(0, 3);
       return card('giftwakes', {
-        subject: p.id, reveal: { gift: gifts(p) },
+        subject: p.id, reveal: { gift: gifts(p), stats: ['gift'] },
         options: opts.map((k) => ({ kind: k, label: k === 'elder' ? `${C.TUTORS.elder.name}: ${elder.name}` : C.TUTORS[k].name, text: C.TUTORS[k].text, elder: k === 'elder' ? elder.id : undefined })),
       });
     }
     case 'squire': {
+      const before = shownStats(data, p);
       p.revealed.second = true;
       const fs = shuffle(s, fighters(s).filter((f) => f.id !== p.id)).slice(0, 3);
       return card('squire', {
-        subject: p.id, reveal: { stats: p.revealOrder.slice(2), giftStrength: p.genes.giftStrength },
+        subject: p.id, reveal: { stats: C.STATS.filter((k) => !before.includes(k)) },
         options: fs.map((f) => ({ kind: data.content.DISCIPLINES[f.discipline].main, fighter: f.id, label: `${f.name}, ${className(data, f)}`, text: `+${data.growth.squireStat * (f.mastery === 'teacher' ? data.growth.teacherMult : 1)} ${C.STAT_NAMES[mainStat(data, f)]}, a bond with ${f.name}, and maybe one of their traits` })),
       });
     }
@@ -266,7 +267,7 @@ function buildCard(data, s, item) {
       if (short <= 0) return null;
       if (rand(s) >= (short >= 2 ? data.recruiting.veryShortChance : data.recruiting.shortChance)) return null;
       const cands = Array.from({ length: data.recruiting.candidates }, () => makeRecruit(data, s));
-      return card('recruiting', { candidates: cands, options: cands.map((c) => ({ kind: c.discipline, recruit: c, label: `${c.name}, ${c.age}, ${className(data, c)}`, text: `${data.content.DOMAINS[gifts(c)[0]].name} gift; ${c.revealOrder.slice(0, 2).map((k) => `${data.content.STAT_NAMES[k]} ${data.content.GRADES[c.genes.stats[k]]}`).join(', ')}; the rest unknown` })) });
+      return card('recruiting', { candidates: cands, options: cands.map((c) => ({ kind: c.discipline, recruit: c, label: `${c.name}, ${c.age}, ${className(data, c)}`, text: `${data.content.DOMAINS[gifts(c)[0]].name} gift; ${shownStats(data, c).map((k) => `${data.content.STAT_NAMES[k]} ${data.content.GRADES[c.genes.stats[k]]}`).join(', ')}; the rest unknown` })) });
     }
     case 'downed': {
       const d = byId(s, item.who);

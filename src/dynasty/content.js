@@ -155,8 +155,8 @@ export const TRAITS = {
 // Milestone cards (prototype card set). Age: when it fires. Reveal and pick are pitch text.
 export const MILESTONES = {
   firststeps: { name: 'First steps', age: 4, reveal: 'Two of the four stats, as rough grades', pick: 'An upbringing' },
-  giftwakes: { name: 'The gift wakes', age: 8, reveal: 'The gift, and the hair color that comes with it', pick: 'A tutor' },
-  squire: { name: 'Squire year', age: 12, reveal: "The other two stats and the gift's strength", pick: 'A fighter to squire under' },
+  giftwakes: { name: 'The gift wakes', age: 8, reveal: 'The gift and its grade, and the hair color that comes with it', pick: 'A tutor' },
+  squire: { name: 'Squire year', age: 12, reveal: 'The rest of the stats', pick: 'A fighter to squire under' },
   comingofage: { name: 'Coming of age', age: 16, reveal: 'Everything, including temperament', pick: 'A class' },
   seasoned: { name: 'Seasoned', age: '20, 24, 28, 36 and on', reveal: 'Deeds since the last card', pick: 'A growth option' },
   mastery: { name: 'Mastery', age: 32, reveal: 'Career so far', pick: 'A mastery perk' },
@@ -243,7 +243,7 @@ export const NAMES = {
   f: ['Adela', 'Beatrix', 'Catrin', 'Edith', 'Elspeth', 'Gwen', 'Ida', 'Joan', 'Linnea', 'Mirabel', 'Nesta', 'Odile', 'Petra', 'Rosalind', 'Sabine', 'Sybil', 'Thea', 'Yvaine', 'Alys', 'Cecily', 'Helena', 'Orla', 'Rhosyn', 'Ysolde', 'Avice', 'Emma', 'Hawise', 'Juliana', 'Matilda', 'Rohese'],
 };
 
-// Rough grades shown for stat and gift-strength genes (1 = lowest, 5 = highest).
+// Rough grades shown for the four stat genes (1 = lowest, 5 = highest).
 export const GRADES = ['', 'Poor', 'Fair', 'Good', 'Strong', 'Exceptional'];
 
 // Portraits from Brian's Homecoming bank (refs/portraits, tagged in refs/portraits/TAGS.md),

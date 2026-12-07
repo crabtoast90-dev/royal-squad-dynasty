@@ -20,12 +20,12 @@ export const DYNASTY = {
   },
 
   // Genes. Each stat has a gene graded 1-5; an adult's base stat = statBase + grade x statPerGrade.
+  // Gift is one of the four stats (no separate gift strength, Brian 2026-12-07): gift abilities scale from it.
   genes: {
     statBase: 2,
     statPerGrade: 2,
     gradeWeights: [0, 1, 3, 4, 3, 1], // chance of grade 1..5 for starting and recruited people
     inheritNoise: [-1, 0, 0, 1], // child grade = parents' average (rounded) + one of these
-    giftStrengthMult: [0, 0.7, 0.85, 1.0, 1.15, 1.3], // gift strength grade 1..5 -> gift ability multiplier
     hiddenOtherChance: 0.15, // starting / recruited people: chance their hidden gift gene differs from the shown one
     dualChance: 0.04, // when a child's two gift genes differ: chance both express (dual-domain)
     houseDominance: 0.75, // "house blood runs strong": when a child carries its house's founding gift and another, chance the house's shows (Brian, 2026-12-06)
@@ -144,12 +144,12 @@ export const DYNASTY = {
   // The page (A1). Not rules: how long the view's beats last, and the reading-time estimate
   // npm run sim uses for "a year takes 60-90 s" (Brian's target). All *(my call)* but the card.
   ui: {
-    beat: { anticipation: 1.2, ignite: 1.5, dealIn: 0.6, chosenHold: 0.45, inputHold: 0.35 }, // seconds: the reveal cards' wait, the frame igniting, options dealt in, the chosen option glowing before the next screen, taps ignored after a new screen appears (so a double tap cannot skip it)
+    beat: { anticipation: 1.7, ignite: 2.1, dealIn: 0.8, chosenHold: 0.45, inputHold: 0.35 }, // seconds: the reveal cards' wait, the frame igniting, options dealt in, the chosen option glowing before the next screen, taps ignored after a new screen appears (so a double tap cannot skip it)
     time: {
       card: 10, // "Each card ... should take about ten seconds" (pitch)
       noPick: 4, // a card with only Continue (Wed or parted, Downed): read and tap
       classCard: 20, // Coming of age: six classes to read
-      reveal: 3, // the beat before the pick on The gift wakes and Coming of age (anticipation + ignite + deal-in, rounded)
+      reveal: 5, // the beat before the pick on The gift wakes and Coming of age (anticipation + ignite + deal-in, rounded)
       lineup: 15, // pick 5 of up to 8, reading bonds
       report: 10, // read the battle report
     },

@@ -23,7 +23,6 @@ export function combatant(data, p, s, squad = []) {
   const f = ageFactor(data, p);
   const st = Object.fromEntries(content.STATS.map((k) => [k, stat(data, p, k) * f]));
   const disc = content.DISCIPLINES[p.discipline];
-  const strength = data.genes.giftStrengthMult[p.genes.giftStrength];
   const u = 1 + p.unique; // Natural fit, Signature
   const fx = gifts(p).map((g) => content.CLASSES[g][p.discipline].battle);
   const has = (k) => fx.find((x) => x[k] !== undefined)?.[k];
@@ -38,7 +37,7 @@ export function combatant(data, p, s, squad = []) {
     if (tb.bondedDmg && squad.some((o) => o.id !== p.id && bond(s, p.id, o.id) >= P.bondThreshold)) dmgMult += tb.bondedDmg;
   }
   const discVal = val(disc.ability, st) * (1 + p.ranks.discipline * G.rankUp);
-  const giftMult = strength * (1 + p.ranks.gift * G.rankUp + (tb.gift ?? 0));
+  const giftMult = (1 + p.ranks.gift * G.rankUp + (tb.gift ?? 0));
   return {
     id: p.id,
     name: p.name,

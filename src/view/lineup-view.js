@@ -1,8 +1,8 @@
 // The lineup: pick 5 of the available fighters (tap to toggle). Kept-apart pairs are blocked with
 // the reason shown; the bonds between the picked fighters are drawn as lines with their level.
 // Only reads the sim's pending lineup; the squad goes back in through onGo(ids).
-import { esc, person, chip } from './shared.js';
-import { power, className, lineupNeed, lineupBlockers } from '../dynasty/sim.js';
+import { esc, person, chip, infoBtn, rating } from './shared.js';
+import { className, lineupNeed, lineupBlockers } from '../dynasty/sim.js';
 import { bond } from '../dynasty/people.js';
 
 export function renderLineup(root, { data, s, q, sel, onToggle, onGo }) {
@@ -24,11 +24,11 @@ export function renderLineup(root, { data, s, q, sel, onToggle, onGo }) {
       ${chip(C, f)}
       <span class="f-body">
         <span class="f-line"><b class="f-name">${esc(f.name)}</b> <span class="f-age">${f.age}</span> <span class="f-class">${esc(className(data, f) ?? '')}</span></span>
-        <span class="f-line f-soft">Strength ${f.revealed.all ? Math.round(power(data, f, s)) : '?'}${f.partner && f.married ? ` · married to ${esc(person(s, f.partner)?.name ?? '')}` : ''}${f.downs ? ` · downed ${f.downs}x` : ''}</span>
+        <span class="f-line f-soft">Rating <b class="f-rating">${rating(data, s, f).value ?? '?'}</b>${f.partner && f.married ? ` · married to ${esc(person(s, f.partner)?.name ?? '')}` : ''}${f.downs ? ` · downed ${f.downs}x` : ''}</span>
         ${why ? `<span class="f-why">${esc(why)}</span>` : bonds.length ? `<span class="f-line f-bonds">${bonds.map(([o, b]) => `<span class="f-bond">${esc(o.name)} ${fmt(b)}</span>`).join('')}</span>` : ''}
       </span>
       <span class="f-check" aria-hidden="true"></span>
-    </button></li>`;
+    </button>${infoBtn(f)}</li>`;
   };
 
   const pairs = [];
@@ -40,7 +40,7 @@ export function renderLineup(root, { data, s, q, sel, onToggle, onGo }) {
   <section class="lineup" data-type="lineup">
     <header class="ribbon card-title"><h2>${esc(q.title)}</h2></header>
     <p class="lineup-hint">Pick ${q.size} of the ${q.available.length} who can fight. Fighting side by side builds bonds.</p>
-    <ol class="roster">${ordered.map(row).join('')}</ol>
+    <ol class="roster with-info">${ordered.map(row).join('')}</ol>
     <section class="bond-lines reveal">
       <div class="reveal-label">Bonds in this squad</div>
       ${pairs.length ? pairs.map(([a, b, v]) => `<div class="bond-line"><span class="bl-name">${esc(a.name)}</span><span class="bl-rope" style="--w:${Math.max(0.08, v / top)}"><span class="bl-level">${fmt(v)}${a.partner === b.id && a.married ? ' · married' : ''}</span></span><span class="bl-name">${esc(b.name)}</span></div>`).join('') : '<p>Pick fighters to see their bonds.</p>'}

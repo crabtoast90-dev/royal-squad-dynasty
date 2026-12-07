@@ -26,7 +26,7 @@ export function renderBoard(root, { data, s, open, hide, onToggle }) {
     const gift = g.length ? g.map((x) => `<span class="nu-gift" style="--gift:${C.DOMAINS[x].hairColor}">${esc(C.DOMAINS[x].name)}</span>`).join(' ') : '?';
     const traits = knows(p, 'all') ? (p.traits.map((t) => C.TRAITS[t]?.name).filter(Boolean).join(', ') || 'none') : '?';
     return `<li class="nu-row" data-id="${p.id}">
-      ${chip(C, p, { hide: !g.length })}
+      <button class="nu-who" type="button" data-person="${esc(p.id)}" aria-label="${esc(p.name)}: character card">${chip(C, p, { hide: !g.length })}</button>
       <span class="nu-body">
         <span class="nu-head"><b>${esc(p.name)}</b> ${p.age} · ${esc(C.HOUSES[p.house]?.name ?? '')}<span class="nu-next">${esc(nextCard(p))}</span></span>
         <span class="nu-grid">${stats}<span class="nu-cell${g.length ? '' : ' unknown'}"><b>The gift</b>${gift}</span><span class="nu-cell wide${traits === '?' ? ' unknown' : ''}"><b>Traits</b>${esc(traits)}</span></span>

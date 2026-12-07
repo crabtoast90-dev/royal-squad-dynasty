@@ -246,3 +246,96 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
   .card[data-type='comingofage'] .option { height: 100%; align-items: flex-start; padding-top: var(--space-2); padding-bottom: var(--space-2); }
   .lineup, .report { max-width: 900px; }
 }
+
+/* ---------- The character card and the family view (A3) ---------- */
+/* Who can be tapped: the name plate on a card, a round "i" beside a lineup row or an option, a report row, a next-up portrait. */
+button.plate { display: block; border: 0; font: inherit; cursor: pointer; }
+.plate .name { display: block; }
+.plate-more { margin-left: var(--space-1); font: italic 400 var(--size-small) var(--font-ui); opacity: 0.8; }
+.options li.has-who, .roster.with-info li { display: flex; align-items: center; gap: var(--space-2); }
+.options li.has-who .option, .roster.with-info .fighter { flex: 1; min-width: 0; }
+.who-info { flex: 0 0 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; font: italic 700 var(--size-heading) var(--font-ui); color: var(--color-plate-ink); background: radial-gradient(circle at 35% 30%, var(--color-gilt-light), var(--color-gilt) 55%, var(--color-gilt-dark)); box-shadow: 0 0 0 1px var(--color-gilt-dark), 0 3px 6px var(--color-shadow-deep); }
+.who-info:hover { box-shadow: 0 0 0 2px var(--color-gilt-light), 0 0 10px var(--color-gilt); }
+.f-rating { font-family: var(--font-title); color: var(--color-ink); }
+.rep-fighters > li { display: flex; }
+.rep-more { flex: 0 0 auto; font: 700 var(--size-heading) var(--font-title); color: var(--color-gilt-dark); }
+.nu-who { flex: 0 0 auto; min-width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: none; }
+#family-open { position: absolute; top: max(10px, env(safe-area-inset-top)); right: var(--space-3); min-height: 44px; padding: 6px var(--space-3); z-index: 5; font-family: var(--font-title); letter-spacing: 1px; }
+
+/* The sheet: laid over the screen; the panel scrolls, its bar (Back, Family, Close) stays on top. */
+body.sheet-open { overflow: hidden; }
+.sheet { position: fixed; inset: 0; z-index: 20; display: flex; justify-content: center; background: var(--color-scrim); }
+.sheet-panel { width: 100%; max-width: 1040px; overflow-y: auto; overscroll-behavior: contain; padding: env(safe-area-inset-top) var(--space-3) calc(var(--space-5) + env(safe-area-inset-bottom)); background: radial-gradient(ellipse 70% 40% at 50% 15%, var(--color-bg-glow), var(--color-bg) 80%); }
+.sheet-bar { position: sticky; top: 0; z-index: 6; display: flex; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 0 var(--space-3); background: linear-gradient(var(--color-bg) 65%, transparent); }
+.sheet-btn { min-height: 44px; font-family: var(--font-title); letter-spacing: 1px; }
+#sheet-close { margin-left: auto; }
+
+.cs { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.cs-left { display: flex; flex-direction: column; align-items: center; }
+.cs-left .card-title { margin-bottom: -18px; }
+.cs-portrait .portrait-frame { width: min(200px, 52vw); }
+.cs-rating { display: flex; flex-direction: column; align-items: center; margin-top: var(--space-3); }
+.cs-rating-n { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; font: 700 var(--size-name) var(--font-title); color: var(--color-gilt-light); background: radial-gradient(circle at 35% 30%, var(--color-heraldic-light), var(--color-heraldic-dark)); box-shadow: 0 0 0 3px var(--color-gilt), 0 6px 10px var(--color-shadow-deep); }
+.cs-rating-l { margin-top: var(--space-1); font: 700 var(--size-small) var(--font-title); letter-spacing: 2px; text-transform: uppercase; color: var(--color-accent); }
+.cs-rating-why { font: italic 400 var(--size-small) var(--font-ui); color: var(--color-text-soft); }
+.cs-right { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: var(--space-2); }
+.cs-sec { margin-top: var(--space-2); text-align: left; }
+.cs-sec .reveal-label { text-align: center; }
+.cs-sec .reveal-label ~ .reveal-label { margin-top: var(--space-2); }
+.cs-class-name { text-align: center; font: 700 var(--size-heading) var(--font-title); line-height: 1.2; }
+.cs-sec .opt-disc { text-align: center; }
+.cs-ability { margin-top: var(--space-1); font-size: var(--size-text-small); line-height: 1.3; }
+.cs-ability b { font-family: var(--font-title); }
+.cs-ability .tag, .trait .tag { margin-top: 0; }
+.cs-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); margin-top: var(--space-1); text-align: center; }
+.cs-stat b { display: block; font: 600 var(--size-tiny) var(--font-title); letter-spacing: 1px; text-transform: uppercase; color: var(--color-heraldic); }
+.cs-grade { display: block; font-size: var(--size-text-small); }
+.cs-val { display: block; font: 700 var(--size-heading) var(--font-title); }
+.cs-stat.unknown .cs-grade { font: 700 var(--size-heading) var(--font-title); color: var(--color-ink-soft); }
+.cs-note, .cs-hidden-note, .cs-none { margin: var(--space-1) 0 0; font-size: var(--size-text-small); font-style: italic; color: var(--color-ink-soft); text-align: center; }
+.cs-gift { margin-top: var(--space-1); padding-left: var(--space-2); border-left: 4px solid var(--gift); }
+.cs-gift-name { font: 700 var(--size-heading) var(--font-title); }
+.cs-unknown { margin: var(--space-1) 0; text-align: center; font: 700 var(--size-heading) var(--font-title); color: var(--color-ink-soft); }
+.cs-unknown span { display: block; font: italic 400 var(--size-text-small) var(--font-ui); }
+.cs-traits .trait { margin-top: 2px; font-size: var(--size-text-small); }
+.cs-traits .trait i { color: var(--color-ink-soft); }
+.cs-people { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.cs-people li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.cs-rel { font-size: var(--size-text-small); font-style: italic; color: var(--color-ink-soft); }
+.cs-story ul { margin: var(--space-1) 0 0; padding-left: var(--space-4); font-size: var(--size-text-small); }
+.cs-story b { margin-right: var(--space-1); font: 600 var(--size-small) var(--font-title); color: var(--color-heraldic); }
+.who { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 2px var(--space-2) 2px 2px; text-align: left; color: var(--color-ink); border: 0; border-radius: var(--radius); background: color-mix(in srgb, var(--color-parchment-edge) 45%, transparent); box-shadow: inset 0 0 0 1px var(--color-gilt-dark); }
+.who:hover { box-shadow: inset 0 0 0 2px var(--color-gilt); }
+.who .portrait-frame.small { width: 34px; }
+.who-body { display: flex; flex-direction: column; line-height: 1.15; }
+.who-body b { font: 700 var(--size-text-small) var(--font-title); }
+.who-body span { font-size: var(--size-small); color: var(--color-ink-soft); }
+
+.fam { width: 100%; max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-2); }
+.fam > .card-title { margin-bottom: 0; }
+.fam-couples { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-direction: column; }
+.fam-couple { padding: var(--space-2) 0; }
+.fam-couple + .fam-couple { border-top: var(--line-width) solid var(--color-parchment-edge); }
+.fam-parents { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.fam-knot { color: var(--color-heraldic); }
+.fam-status { margin-top: 2px; font: 600 var(--size-small) var(--font-title); letter-spacing: 1px; text-transform: uppercase; color: var(--color-heraldic); }
+.fam-couple[data-status='separated'] .fam-status, .fam-couple[data-status='ended'] .fam-status { color: var(--color-ink-soft); }
+.fam-kids { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin: var(--space-1) 0 0 var(--space-3); padding-left: var(--space-3); border-left: var(--line-width-strong) solid var(--color-gilt-dark); }
+.fam-label { width: 100%; font: 600 var(--size-tiny) var(--font-title); letter-spacing: 1px; text-transform: uppercase; color: var(--color-ink-soft); }
+.fam-none { font-size: var(--size-text-small); font-style: italic; color: var(--color-ink-soft); }
+.fam-houses { display: grid; gap: var(--space-2); }
+.fam-house { margin-top: var(--space-2); }
+.fam-house-name { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1) var(--space-2); font: 700 var(--size-body) var(--font-title); }
+.fam-house-gift { font: italic 400 var(--size-text-small) var(--font-ui); color: var(--color-ink-soft); }
+.fam-members { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.fam-members li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.fam-member.past .who { opacity: 0.6; }
+
+@media (min-width: 900px) {
+  .sheet { padding: var(--space-4); }
+  .sheet-panel { border: var(--line-width-strong) solid var(--color-line); border-radius: var(--radius-lg); box-shadow: 0 12px 40px var(--color-shadow-deep); }
+  .cs { flex-direction: row; align-items: flex-start; justify-content: center; gap: 48px; }
+  .cs-left { position: sticky; top: 72px; }
+  .cs-portrait .portrait-frame { width: 280px; }
+  .fam-houses { grid-template-columns: 1fr 1fr; }
+}

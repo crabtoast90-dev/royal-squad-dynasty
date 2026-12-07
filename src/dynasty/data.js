@@ -144,6 +144,7 @@ export const DYNASTY = {
   // The page (A1). Not rules: how long the view's beats last, and the reading-time estimate
   // npm run sim uses for "a year takes 60-90 s" (Brian's target). All *(my call)* but the card.
   ui: {
+    rating: { per: 1.6 }, // the character card's Rating: the battle's own strength estimate (power) divided by this, rounded; about 100 for the strongest fighters. Shown only once every stat is known. View only: the sim never reads it.
     beat: { anticipation: 1.7, ignite: 2.1, dealIn: 0.8, chosenHold: 0.45, inputHold: 0.35 }, // seconds: the reveal cards' wait, the frame igniting, options dealt in, the chosen option glowing before the next screen, taps ignored after a new screen appears (so a double tap cannot skip it)
     time: {
       card: 10, // "Each card ... should take about ten seconds" (pitch)

@@ -10,6 +10,7 @@ import { renderCard, BEAT_CARDS } from './card-view.js';
 import { renderLineup } from './lineup-view.js';
 import { renderReport } from './report-view.js';
 import { renderBoard } from './board-view.js';
+import { createSheet } from './character-view.js';
 
 export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotion }) {
   const B = data.ui.beat;
@@ -22,8 +23,19 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   let picked = null; // the last option picked (for the feedback note)
   let shownAt = -1; // when the current screen appeared: input is ignored for a moment so a double tap cannot hit the next screen's button
   const botCache = new WeakMap(); // pending -> the sensible bot's pick (asked once per decision, as Node does)
+  // The character card and family view (A3): laid over any screen, never during a beat (a card
+  // could otherwise show a gift before its reveal plays, or a pick that is about to land).
+  const sheet = createSheet({ data, getEra: () => s, canOpen: () => !!s && !beat && settled() });
+  const familyBtn = document.createElement('button');
+  familyBtn.id = 'family-open';
+  familyBtn.className = 'btn';
+  familyBtn.type = 'button';
+  familyBtn.dataset.family = '';
+  familyBtn.textContent = 'Family';
+  yearEl.parentElement.append(familyBtn);
 
   function start(era) {
+    sheet.close();
     s = era;
     report = null;
     sel = [];
@@ -129,6 +141,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   // ---- for the check: the sensible bot's next step, as buttons to press ----
   function bot() {
     const v = view();
+    if (sheet.isOpen()) return { view: v, clicks: ['#sheet-close'] }; // a card left open: close it first
     if (!settled()) return { wait: Math.ceil((B.inputHold - (now() - shownAt)) * 1000) + 20, view: v };
     if (beat) return { wait: Math.ceil(((beat.kind === 'reveal' ? revealLength() : B.chosenHold) - (now() - beat.start)) * 1000) + 20, view: v };
     if (v === 'report') return { view: v, clicks: ['#continue'] };
@@ -153,8 +166,9 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
       lineup: view() === 'lineup' ? { available: c.available, picked: [...sel] } : null,
       report: report ? { year: report.year, win: report.rep.win } : null,
       picked,
+      sheet: sheet.info(),
     };
   }
 
-  return { start, tick, bot, info, get era() { return s; }, show };
+  return { start, tick, bot, info, sheet, get era() { return s; }, show };
 }

@@ -4,7 +4,7 @@
 // decided; picking an option calls onPick(index). The reveal beat (The gift wakes, Coming of
 // age) is timed by the dynasty screen through CSS variables on the card (see dynasty.js).
 import { portraitImg, shieldSvg } from './portrait.js';
-import { esc, person, pct, giftsShown, giftColors, giftNames, grade, chip } from './shared.js';
+import { esc, person, pct, giftsShown, giftColors, giftNames, grade, chip, infoBtn } from './shared.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 const NO_PICK = new Set(['wedorparted', 'downed']);
@@ -24,7 +24,7 @@ export function renderCard(root, { data, s, card, onPick }) {
   const frame = (x, small) => `<figure class="portrait${small ? ' portrait-half' : ''}">${portraitImg(C, x, giftColors(C, shown(x)), giftNames(C, shown(x)))}<figcaption>Stand-in portrait</figcaption></figure>`;
   const plate = (x) => {
     const house = C.HOUSES[x.house];
-    return `<div class="plate"><div class="name">${esc(x.name)}</div><div class="meta">Age ${x.age} · ${shieldSvg(house?.color ?? 'var(--color-line)')} ${esc(house?.name ?? '')}</div></div>`;
+    return `<button class="plate who-plate" type="button" data-person="${esc(x.id)}" aria-label="${esc(x.name)}: open their character card"><span class="name">${esc(x.name)}</span><span class="meta">Age ${x.age} · ${shieldSvg(house?.color ?? 'var(--color-line)')} ${esc(house?.name ?? '')}<span class="plate-more">Card ›</span></span></button>`;
   };
   const parents = p && !pair ? p.parents.map((id) => person(s, id)).filter(Boolean) : [];
 
@@ -64,14 +64,14 @@ function optionHtml(data, s, card, o, i) {
   }
   const who = o.recruit ?? (o.fighter ? person(s, o.fighter) : o.parent ? person(s, o.parent) : null);
   const tags = (o.tags ?? []).map((t) => `<span class="tag" title="${esc(C.CLASS_TAGS[t]?.text ?? '')}">${esc(C.CLASS_TAGS[t]?.name ?? t)}</span>`).join(' ');
-  return `<li><button class="option" data-i="${i}" type="button">
+  return `<li${who ? ' class="has-who"' : ''}><button class="option" data-i="${i}" type="button">
     <span class="opt-num">${ROMAN[i] ?? i + 1}</span>
     ${who ? chip(C, who) : ''}
     <span class="opt-body"><span class="opt-label">${esc(o.label)}</span>
     ${o.discipline ? `<span class="opt-disc">${esc(o.discipline)}</span>` : ''}
     <span class="opt-text">${esc(o.text)}</span>
     ${tags ? `<span class="opt-tags">${tags}</span>` : ''}</span>
-  </button></li>`;
+  </button>${who ? infoBtn(who) : ''}</li>`;
 }
 
 const statLine = (C, p, keys) => keys.map((k) => `<span class="stat"><b>${esc(C.STAT_NAMES[k])}</b> ${esc(grade(C, p.genes.stats[k]))}</span>`).join('');

@@ -37,7 +37,7 @@ export function renderReport(root, { data, s, rep, earned, onContinue }) {
   const row = (f) => {
     const p = person(s, f.id);
     const new_ = (earned[f.id] ?? []).map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span>`).join(' ');
-    return `<li class="rep-fighter${f.downed ? ' downed' : ''}">
+    return `<li><button class="rep-fighter${f.downed ? ' downed' : ''}" type="button"${p ? ` data-person="${esc(p.id)}"` : ''}>
       ${p ? chip(C, p) : ''}
       <span class="f-body">
         <span class="f-line"><b class="f-name">${esc(f.name)}</b> <span class="f-class">${esc(f.cls ?? '')}</span></span>
@@ -45,7 +45,8 @@ export function renderReport(root, { data, s, rep, earned, onContinue }) {
         ${deedWords(f).length ? `<span class="f-line f-soft">${deedWords(f).map(esc).join(' · ')}</span>` : ''}
         ${new_ ? `<span class="f-line">Earned: ${new_}</span>` : ''}
       </span>
-    </li>`;
+      <span class="rep-more" aria-hidden="true">›</span>
+    </button></li>`;
   };
   root.innerHTML = `
   <section class="report" data-type="report" data-result="${rep.win ? 'won' : 'lost'}">

@@ -54,6 +54,7 @@ function enter(mode) {
 }
 
 function leave() {
+  game.sheet.close();
   screen = 'start';
   delete document.body.dataset.screen;
   $('start').hidden = false;
@@ -85,6 +86,7 @@ function summaryLines() {
   } else if (i.lineup) lines.push('The lineup', `Picked so far: ${i.lineup.picked.map((id) => s.people.find((x) => x.id === id)?.name).join(', ') || 'nobody'}`);
   else if (i.report) lines.push(`The battle: ${i.report.win ? 'won' : 'lost'} (placeholder)`);
   if (i.picked) lines.push(`Last picked: ${i.picked}`);
+  if (i.sheet) lines.push(i.sheet.kind === 'family' ? 'Open: the family view' : `Open: the character card of ${s.people.find((x) => x.id === i.sheet.id)?.name ?? 'a recruit'}`);
   lines.push(`Fighters: ${fighters}`);
   return lines;
 }
@@ -132,6 +134,7 @@ window.__game = {
       screen, loaded: true, seed, paused, time: clock.time,
       view: i.view ?? null, beat: i.beat ?? null, card: i.card ?? null, lineup: i.lineup ?? null, report: i.report ?? null,
       year: s?.year ?? null, picked: i.picked ?? null, digest: s ? eraDigest(s) : null,
+      sheet: i.sheet ?? null, // the character card or family view laid over the screen (A3): { kind, id, depth }
       roster: s ? s.people.filter((x) => ['fighter', 'child', 'elder'].includes(x.role)).map((x) => `${x.name} ${x.age} ${x.role}`) : null,
     };
   },

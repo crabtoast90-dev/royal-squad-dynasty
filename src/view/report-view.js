@@ -1,4 +1,4 @@
-// The battle report (PLACEHOLDER battle): won or lost, each fighter's kills, downs and deeds, then
+// The battle report (the party battle, played by the sensible bot until the M2 battle screen): won or lost, each fighter's kills, downs and deeds, then
 // the battle's lines in order (battleWords), repeated lines merged. Only reads s.lastBattle.
 import { esc, person, chip } from './shared.js';
 import { battleWords } from '../dynasty/battle.js';
@@ -51,7 +51,7 @@ export function renderReport(root, { data, s, rep, earned, onContinue }) {
   <section class="report" data-type="report" data-result="${rep.win ? 'won' : 'lost'}">
     <header class="ribbon card-title"><h2>The battle</h2></header>
     <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Won' : 'Lost'}</div>
-    <p class="placeholder-flag">the battle is an auto-resolved stand-in, not the real combat</p>
+    <p class="placeholder-flag">the bot fought this battle for you: the battle screen comes next</p>
     <section class="reveal rep-lines">
       <div class="reveal-label">How it went</div>
       ${lines.map((l) => `<p>${esc(l)}</p>`).join('')}

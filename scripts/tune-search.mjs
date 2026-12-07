@@ -13,16 +13,16 @@ const r = { rng: arg('seed', 1) };
 
 // The knobs searched, with ranges. Each is a number in data.js, by name.
 const KNOBS = {
-  'pairing.childBondPerYear': [0.2, 0.6, 0.1],
-  'genes.hiddenOtherChance': [0.05, 0.25, 0.05],
-  'genes.dualChance': [0.04, 0.05, 0.01],
-  'pairing.anotherChildChance': [0.1, 0.4, 0.05],
-  'pairing.anotherChildGap': [3, 5, 1],
-  'pairing.bondThreshold': [3, 5, 1],
-  'battle.boss.hp': [900, 1100, 50],
-  'battle.boss.atk': [36, 44, 2],
-  'battle.enemies.hp': [130, 150, 10],
-  'battle.enemies.atk': [20, 24, 1],
+  // M1: the party battle's numbers (the pairing numbers passed with the 10-year era and were left out).
+  'battle.enemies.hp': [260, 340, 20],
+  'battle.enemies.atk': [18, 24, 1],
+  'battle.enemies.growth': [0, 0.03, 0.01],
+  'battle.enemies.threatSpread': [0.1, 0.3, 0.05],
+  'battle.boss.hp': [1100, 1600, 100],
+  'battle.boss.atk': [18, 28, 2],
+  'battle.boss.heavyMult': [2, 3, 0.5],
+  'battle.basic.scale': [0.4, 0.8, 0.1],
+  'battle.tankWeight': [1.5, 2.5, 0.5],
 };
 const roll = ([lo, hi, step]) => +(lo + Math.floor(rand(r) * ((hi - lo) / step + 1)) * step).toFixed(3);
 

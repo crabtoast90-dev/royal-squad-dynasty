@@ -2,18 +2,20 @@
 // Same data + same seed + same choices = same era, card for card, in Node and the browser.
 //
 // The year runs on rails: cards (milestones due by age, then events whose triggers hold),
-// a lineup, an auto-battle, after-battle cards (Downed, Spoils), then everyone ages.
-// The game stops whenever the player must choose: s.pending says what is asked.
+// a lineup, a party battle (M1: one decision per fighter turn), after-battle cards (Downed,
+// Spoils), then everyone ages. The game stops whenever the player must choose: s.pending says
+// what is asked.
 //   const s = newEra(data, seed);           // s.pending is the first choice
 //   choose(data, s, 1);                     // a card: the option's index
 //   choose(data, s, ['p3', 'p5', ...]);     // the lineup: fighter ids
+//   choose(data, s, { action, target });    // the battle: the fighter on turn's action (battle.js)
 // Scheduler: see DECISIONS.md ("Card scheduler").
 import { rand, randInt, pick, shuffle } from './rng.js';
 import {
   onRoster, fighters, children, elders, byId, pairKey, bond, addBond, stat, bestStat, gifts, isDual, mainStat,
   giftOdds, randomGenes, inheritGenes, newPerson, randomName, related, className, shownStats,
 } from './people.js';
-import { resolveBattle, power } from './battle.js';
+import { startBattle, battleAct, battleReport, power } from './battle.js';
 
 // ---------- setup ----------
 
@@ -70,6 +72,7 @@ function newMetrics() {
     cardsPerYear: [], afterCardsPerYear: [], comingOfAge: [], fightersPerYear: [], childrenPerYear: [],
     stepDowns: [], growingClose: [], eligiblePairYears: [], allDomainsYears: [], births: [],
     coaGen: [], pairAges: [], picks: {}, wins: [], downs: [], squadPower: [], boss: null, deaths: [], hardStops: 0, deferred: 0,
+    fights: [], battleChoices: { turns: 0, obvious: 0, onlyOne: 0 }, // M1: each fight's length; the sensible bot's battle turns and how many were obvious (bots.js)
     classes: {}, classesInPlay: {}, deedsEarned: {}, // battle report (Lane B): per class damage share and actives (all fighters; fighters whose class was picked in play); deed traits earned this era
   };
 }
@@ -95,6 +98,11 @@ export function choose(data, s, choice) {
     const problem = lineupProblem(s, q, ids);
     if (problem) throw new Error(`bad lineup ${ids}: ${problem}`);
     fight(data, s, ids);
+  } else if (q.type === 'battle') {
+    const b = q.battle;
+    try { battleAct(data, s, b, choice); } catch (err) { s.pending = q; throw err; }
+    if (b.over) afterBattle(data, s, b);
+    else s.pending = { ...q }; // a fresh object per decision (the battle state b is the same)
   } else {
     const i = choice;
     if (!(i >= 0 && i < q.options.length)) throw new Error(`bad option ${i}`);
@@ -433,6 +441,7 @@ function makeRecruit(data, s) {
   p.traits = [...p.genes.innate];
   const best = bestStat(data, p);
   p.discipline = pick(s, Object.keys(data.content.DISCIPLINES).filter((d) => data.content.DISCIPLINES[d].main === best));
+  p.startClass = true; // like the starting fighters: class and cards filled in by backfill, not picked on a card (M1: left out of the class damage-share target)
   backfill(data, s, p);
   return p;
 }
@@ -512,15 +521,27 @@ function askLineup(data, s) {
   s.pending = { type: 'lineup', title: 'The lineup', year: s.year, available, size: data.roster.squadSize, apart: Object.entries(s.noDeploy).filter(([, y]) => y >= s.year).map(([k]) => k.split('|')) };
 }
 
+// The lineup goes to battle: the fight is the pending decision until it ends (battle.js has the API).
 function fight(data, s, ids) {
   const squad = ids.map((id) => byId(s, id));
-  const rep = resolveBattle(data, s, squad, s.year, s.supplies);
+  s.squadIds = ids;
+  const b = startBattle(data, s, squad, s.year, s.supplies);
+  s.pending = { type: 'battle', title: 'The battle', year: s.year, battle: b };
+  if (b.over) { s.pending = null; afterBattle(data, s, b); }
+}
+
+function afterBattle(data, s, b) {
+  const ids = s.squadIds;
+  const squad = ids.map((id) => byId(s, id));
+  const rep = battleReport(data, b);
+  s.squadIds = null;
   if (s.supplies.bond) for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) addBond(s, ids[i], ids[j], s.supplies.bond);
   s.supplies = {};
   s.lastBattle = rep;
   s.metrics.wins.push(rep.win);
   s.metrics.downs.push(rep.fighters.filter((r) => r.downed).length);
   s.metrics.squadPower.push(Math.round(squad.reduce((a, p) => a + power(data, p, s), 0)));
+  s.metrics.fights.push({ year: rep.year, boss: rep.boss, win: rep.win, rounds: rep.rounds, fighterTurns: rep.turns.fighter, foeTurns: rep.turns.foe, minutes: rep.minutes });
   if (rep.boss && s.year === data.era.bossEvery) s.metrics.boss = rep.win;
   if (rep.boss) (s.metrics.bosses ??= []).push(rep.win);
   const bondMult = (p) => (p.traits.some((t) => data.content.TRAITS[t]?.bondMult) ? 2 : 1); // Inspiring
@@ -529,8 +550,9 @@ function fight(data, s, ids) {
   for (const r of rep.fighters) {
     const p = byId(s, r.id);
     if (rep.fighters.length > 1) for (const book of p.startClass ? [s.metrics.classes] : [s.metrics.classes, s.metrics.classesInPlay]) {
-      const c = (book[r.cls] ??= { fights: 0, share: 0, actives: 0, kills: 0 });
+      const c = (book[r.cls] ??= { fights: 0, share: 0, actives: 0, kills: 0, uses: { basic: 0, discipline: 0, gift: 0, active: 0 } });
       c.fights++; c.share += r.share; c.actives += r.actives; c.kills += r.kills;
+      for (const k of Object.keys(c.uses)) c.uses[k] += r.uses[k];
     }
     const d = p.deeds;
     d.battles++; d.kills += r.kills; d.saves += r.saves; d.avenged += r.avenged;

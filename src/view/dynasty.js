@@ -25,6 +25,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
 
   function start(era) {
     s = era;
+    autoBattle();
     report = null;
     sel = [];
     beat = null;
@@ -110,6 +111,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     const year = s.year;
     const before = Object.fromEntries(ids.map((id) => [id, [...s.people.find((p) => p.id === id).pendingDeeds, ...s.people.find((p) => p.id === id).traits]]));
     choose(data, s, ids);
+    autoBattle();
     picked = `lineup ${ids.length}`;
     const earned = {};
     for (const id of ids) {
@@ -119,6 +121,11 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     sel = [];
     report = { rep: s.lastBattle, year, earned };
     show();
+  }
+  // Until the battle screen (M2) exists, the sensible bot plays every fighter's turn of the party
+  // battle (the same choices Node's bot makes), then the report shows as before.
+  function autoBattle() {
+    while (s.pending?.type === 'battle') choose(data, s, sensibleBot(data, s));
   }
   function onContinue() {
     if (!settled()) return;

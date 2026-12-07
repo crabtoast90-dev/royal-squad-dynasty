@@ -70,7 +70,73 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
   if (rep && (!words.length || words.some((w) => /undefined|NaN|\[object|\bp\d+\b|\be\d+\b/.test(w)))) failures.push(`[battle] report has raw ids or blanks: ${words.join(' / ')}`);
   if (rep && !/^(Won|Lost)/m.test(words.join('\n'))) failures.push('[battle] report does not say won or lost');
   if (rep && !words.some((w) => names.some((n) => w.includes(`${n} was downed by the`)))) failures.push('[battle] a down is not reported in words');
-  if (failures.length === before) summaries.push(`[battle] seed 1: 20 battle reports identical on two runs (${a.filter((r) => r.win).length} won); year ${rep?.year} reads: ${words.join(' ')}`);
+  if (failures.length === before) summaries.push(`[battle] seed 1: ${a.length} battle reports identical on two runs (${a.filter((r) => r.win).length} won); year ${rep?.year} reads: ${words.join(' ')}`);
+}
+
+// The party battle engine (Node, M1): a fight replays identically from its seed and the actions
+// taken; the battle state exposes the turn strip, foe intents, points and legal actions; the boss
+// announces its heavy attack on its turn before; points never go above the cap or below 0.
+{
+  const before = failures.length;
+  // Play eras with a bot to their year-N battle; return the state just before it, and the fight's choices.
+  const toBattle = (seed, year, bot) => {
+    const s = newEra(DYNASTY, seed);
+    while (!s.over && !(s.pending?.type === 'battle' && s.year === year)) choose(DYNASTY, s, BOTS[bot](DYNASTY, s));
+    return s;
+  };
+  const playFight = (s, botOrChoices) => {
+    const choices = [];
+    const states = [];
+    let i = 0;
+    while (s.pending?.type === 'battle') {
+      const b = s.pending.battle;
+      states.push(JSON.parse(JSON.stringify({ points: b.points, cap: b.cap, turn: b.turn, strip: b.strip, legal: b.legal, menu: b.menu, foes: b.foes.map((e) => ({ id: e.id, kind: e.kind, hp: e.hp, intent: e.intent, acts: e.acts })), squad: b.squad.map((f) => ({ id: f.id, hp: f.hp, shield: f.shield, up: f.up })), announced: b.announced, round: b.round })));
+      const c = Array.isArray(botOrChoices) ? botOrChoices[i++] : BOTS[botOrChoices](DYNASTY, s);
+      choices.push(c);
+      choose(DYNASTY, s, c);
+    }
+    return { choices, states, rep: s.lastBattle };
+  };
+  // 1. Replay: the same seed and the same actions give the same fight, line for line (random bot's actions, so every kind of action is tried).
+  let replays = 0;
+  for (const [seed, year] of [[1, 1], [2, 4], [3, DYNASTY.era.bossEvery]]) {
+    const a = toBattle(seed, year, 'sensible');
+    const b2 = structuredClone(a);
+    const first = playFight(a, 'random');
+    const again = playFight(b2, first.choices);
+    if (JSON.stringify(first.rep) !== JSON.stringify(again.rep)) failures.push(`[battle] seed ${seed} year ${year}: replaying the same ${first.choices.length} actions gave a different fight`);
+    else replays++;
+  }
+  // 2. The state a screen needs, and 3. the boss's announced heavy attack, and 4. the point pool, over many fights.
+  let checked = 0, heavies = 0, announcedOk = 0, minP = Infinity, maxP = -Infinity, strips = 0;
+  for (let seed = 1; seed <= 12; seed++) for (const bot of ['sensible', 'random']) {
+    const s = toBattle(seed, DYNASTY.era.bossEvery, bot);
+    if (s.pending?.type !== 'battle') continue;
+    const f = playFight(s, bot);
+    for (const st of f.states) {
+      checked++;
+      minP = Math.min(minP, st.points);
+      maxP = Math.max(maxP, st.points);
+      if (st.points < 0 || st.points > DYNASTY.battle.points.cap || st.cap !== DYNASTY.battle.points.cap) failures.push(`[battle] seed ${seed} ${bot}: points ${st.points} (cap ${st.cap})`);
+      if (!st.turn || st.strip[0]?.id !== st.turn || !st.strip.some((x) => x.side === 'foe') || st.strip.some((x) => !x.name)) failures.push(`[battle] seed ${seed} ${bot}: the turn strip does not start with the fighter on turn or lacks foes (${JSON.stringify(st.strip.slice(0, 4))})`);
+      else strips++;
+      if (st.foes.some((e) => e.hp > 0 && !st.squad.some((x) => x.up && x.id === e.intent?.target))) failures.push(`[battle] seed ${seed} ${bot} round ${st.round}: a standing foe shows no intent on a standing fighter`);
+      if (!st.legal.some((x) => x.action === 'basic') || st.legal.some((x) => x.points < 0 && st.points < 1) || st.legal.some((x) => x.targetKind !== 'none' && !x.targets.length)) failures.push(`[battle] seed ${seed} ${bot}: legal actions are wrong at ${st.points} points (${JSON.stringify(st.legal.map((x) => [x.action, x.points, x.targets.length]))})`);
+      if (st.points < 1 && st.menu.filter((m) => !m.ok).length !== st.menu.length - 1) failures.push(`[battle] seed ${seed} ${bot}: at 0 points the menu does not grey out every ability`);
+    }
+    // The boss: every heavy attack was announced on the boss's turn before (between its previous act and this one, the shown intent was heavy).
+    const ev = f.rep.events;
+    for (const h of ev.filter((e) => e.type === 'heavy')) {
+      heavies++;
+      const ann = ev.filter((e) => e.type === 'announce' && e.by === h.by && e.onAct === h.act);
+      const shown = f.states.filter((st) => st.foes.find((e) => e.id === h.by)?.acts === h.act - 1);
+      if (h.act % DYNASTY.battle.boss.heavyEvery !== 0) failures.push(`[battle] seed ${seed} ${bot}: the boss's heavy attack came on its turn ${h.act}, not every ${DYNASTY.battle.boss.heavyEvery}rd`);
+      else if (!ann.length || !shown.length || shown.some((st) => !st.foes.find((e) => e.id === h.by).intent?.heavy || st.announced?.by !== h.by)) failures.push(`[battle] seed ${seed} ${bot}: the boss's heavy attack on its turn ${h.act} was not announced on its turn before`);
+      else announcedOk++;
+    }
+  }
+  if (!heavies) failures.push('[battle] no boss fight in 24 reached a heavy attack, so the announcement was not checked');
+  if (failures.length === before) summaries.push(`[battle] party battle engine: ${replays} fights replay identically from seed + actions; ${checked} decision states expose the turn strip (${strips} start with the fighter on turn), every standing foe's intent, the points and the legal actions; points stayed ${minP}-${maxP} (cap ${DYNASTY.battle.points.cap}); all ${announcedOk} of the boss's heavy attacks were announced on its turn before (24 boss fights)`);
 }
 
 // The reveal schedule (Node, A1b): Gift is one stat. The gift wakes always shows the gift with its
@@ -390,6 +456,7 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
       if (a.view === 'lineup' && lineupProblem(ns, ns.pending, a.pick)) failures.push(`[${name}] year ${year}: the bot's lineup breaks the rules (${lineupProblem(ns, ns.pending, a.pick)})`);
       if (JSON.stringify(a.pick) !== JSON.stringify(want)) failures.push(`[${name}] year ${year}: the browser bot picked ${JSON.stringify(a.pick)}, Node's ${JSON.stringify(want)}`);
       choose(DYNASTY, ns, want);
+      while (ns.pending?.type === 'battle') choose(DYNASTY, ns, BOTS.sensible(DYNASTY, ns)); // M1: the view plays the fight with the sensible bot until M2
       log.push(a.view === 'card' ? `${st.card.title}: ${st.card.options[a.pick]}` : `lineup of ${a.pick.length}`);
     }
     const type = st.card?.type;

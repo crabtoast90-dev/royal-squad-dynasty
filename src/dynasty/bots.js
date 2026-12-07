@@ -2,7 +2,7 @@
 // A bot gets (data, s) with s.pending set and returns the choice choose() expects.
 import { rand, randInt, shuffle } from './rng.js';
 import { byId, fighters, children, pairKey, bond, stat, bestStat, gifts, related } from './people.js';
-import { power } from './battle.js';
+import { power, previewAction } from './battle.js';
 import { lineupBlockers } from './sim.js';
 
 // The random bot uses its own rng stream so its picks never shift the game's own rolls.
@@ -10,6 +10,10 @@ export function randomBot(data, s) {
   const q = s.pending;
   const r = (s.botRng ??= { rng: (s.seed * 7919 + 13) >>> 0 || 1 });
   if (q.type === 'lineup') return validLineup(s, shuffle(r, q.available), q.size);
+  if (q.type === 'battle') { // any legal action, then any of its targets
+    const a = q.battle.legal[randInt(r, q.battle.legal.length)];
+    return a.targetKind === 'none' ? { action: a.action } : { action: a.action, target: a.targets[randInt(r, a.targets.length)] };
+  }
   return randInt(r, q.options.length);
 }
 
@@ -48,6 +52,7 @@ export function sensibleBot(data, s) {
   const p = q.subject ? byId(s, q.subject) : null;
   const best = (scores) => scores.indexOf(Math.max(...scores));
   switch (q.type) {
+    case 'battle': return battleChoice(data, s).choice;
     case 'lineup': {
       const strong = [...q.available].sort((a, b) => power(data, byId(s, b), s) - power(data, byId(s, a), s));
       let squad = validLineup(s, strong, q.size);
@@ -118,3 +123,56 @@ export function sensibleBot(data, s) {
 }
 
 export const BOTS = { sensible: sensibleBot, random: randomBot };
+
+// ---------- the party battle (M1) ----------
+
+// How the sensible bot scores one action on a target: expected damage that lands (more for a
+// kill), freezes that cost a foe its turn, healing that fills missing health (twice when the
+// ally is about to fall), Shield and immunity a foe's shown intent will use, plus the points the
+// action gains or spends. It focus-fires (kills score high), heals or shields whoever the foes
+// intend to hit, and spends points where they buy the most.
+export function scoreAction(data, b, a, target) {
+  const K = data.bots;
+  const B = data.battle;
+  const pv = previewAction(data, b, a.action, target);
+  const foes = new Map(b.foes.map((e) => [e.id, e]));
+  const squad = new Map(b.squad.map((f) => [f.id, f]));
+  // Damage each fighter is about to take from the foes' shown intents (the heavy attack counts more).
+  const incoming = {};
+  for (const e of b.foes) if (e.hp > 0 && !e.frozen && e.intent) incoming[e.intent.target] = (incoming[e.intent.target] ?? 0) + e.atk * (e.intent.heavy ? B.boss.heavyMult : 1);
+  const danger = (f) => ((incoming[f.id] ?? 0) >= f.hp + f.shield ? 2 : 1);
+  let v = 0;
+  for (const [id, d] of Object.entries(pv.dmg)) {
+    const e = foes.get(id);
+    v += Math.min(d, e.hp);
+    if (pv.kills.includes(id)) v += K.killBonus * e.atk * (e.intent && squad.get(e.intent.target) && danger(squad.get(e.intent.target)) > 1 ? 2 : 1);
+  }
+  for (const id of pv.freezes) if (!pv.kills.includes(id)) v += K.freezeWorth * foes.get(id).atk;
+  for (const [id, p] of Object.entries(pv.freezeChance)) if (!pv.kills.includes(id)) v += p * K.freezeWorth * foes.get(id).atk;
+  for (const [id, h] of Object.entries(pv.heal)) v += h * K.healWeight * danger(squad.get(id));
+  for (const [id, sh] of Object.entries(pv.shield)) { const f = squad.get(id); v += Math.min(sh, Math.max(0, (incoming[id] ?? 0) - f.shield)) * K.shieldWeight * danger(f); }
+  if (pv.immune) { const f = squad.get(b.turn); v += (incoming[b.turn] ?? 0) * danger(f); }
+  const live = b.squad.filter((f) => f.up);
+  const pointValue = K.pointValue * (live.reduce((x, f) => x + f.basic, 0) / (live.length || 1));
+  const gain = a.points > 0 ? Math.min(a.points, b.cap - b.points) : a.points; // a point over the cap is lost
+  return v + gain * pointValue;
+}
+
+// The sensible bot's battle choice, and whether the turn was obvious: only one action was legal,
+// or the best action (at its best target) scored at least obviousMargin over the next best action.
+// It tallies that in s.metrics.battleChoices for BALANCE.md (a report, not a rule).
+export function battleChoice(data, s) {
+  const b = s.pending.battle;
+  const perAction = b.legal.map((a) => {
+    const targets = a.targetKind === 'none' ? [null] : a.targets;
+    let best = null;
+    for (const tg of targets) { const v = scoreAction(data, b, a, tg); if (!best || v > best.v) best = { v, target: tg }; }
+    return { a, ...best };
+  }).sort((x, y) => y.v - x.v);
+  const top = perAction[0];
+  const second = perAction[1];
+  const obvious = !second || top.v - second.v >= data.bots.obviousMargin * Math.max(Math.abs(top.v), 1);
+  const m = s.metrics?.battleChoices;
+  if (m) { m.turns++; if (obvious) m.obvious++; if (!second) m.onlyOne++; }
+  return { choice: top.a.targetKind === 'none' ? { action: top.a.action } : { action: top.a.action, target: top.target }, obvious };
+}

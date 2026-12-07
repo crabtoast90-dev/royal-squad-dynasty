@@ -286,7 +286,7 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
 .foe-top { position: relative; line-height: 0; }
 .foe-art { width: 36px; height: 42px; overflow: visible; }
 .unit.boss .foe-art { width: 44px; height: 51px; }
-.foe-mark { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); font: 700 10px var(--font-title); line-height: 1; color: var(--color-gilt-light); }
+.foe-mark { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); font: 700 var(--size-micro) var(--font-title); line-height: 1; color: var(--color-gilt-light); }
 .unit.boss .foe-mark { display: none; }
 .u-chip { position: relative; line-height: 0; }
 .squad .portrait-frame.small { width: 52px; }
@@ -298,11 +298,11 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
 .unit.foe .hp-fill { background: linear-gradient(var(--color-heraldic-light), var(--color-bad)); }
 .hp-shield { position: absolute; left: 0; top: 0; height: 2px; width: calc(var(--s) * 100%); background: var(--color-gilt-light); }
 .u-status { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
-.status { padding: 0 4px; border-radius: 2px; font: 700 10px var(--font-title); line-height: 1.5; letter-spacing: 0.5px; text-transform: uppercase; color: var(--color-parchment); background: var(--color-ink-soft); }
+.status { padding: 0 4px; border-radius: 2px; font: 700 var(--size-micro) var(--font-title); line-height: 1.5; letter-spacing: 0.5px; text-transform: uppercase; color: var(--color-parchment); background: var(--color-ink-soft); }
 .status.frozen { background: var(--color-heraldic-2); }
 .intent { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 5px; border-radius: 3px; font-size: var(--size-tiny); line-height: 1.5; color: var(--color-gilt-light); background: var(--color-heraldic-dark); }
 .intent.heavy { font-weight: 700; color: var(--color-plate-ink); background: linear-gradient(var(--color-gilt-light), var(--color-gilt)); box-shadow: 0 0 8px var(--color-bad); }
-.aims { position: absolute; top: -4px; right: -8px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 9px; font: 700 11px var(--font-title); line-height: 1; color: var(--color-gilt-light); background: var(--color-heraldic); box-shadow: 0 0 0 1px var(--color-gilt-dark); }
+.aims { position: absolute; top: -4px; left: -8px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 9px; font: 700 var(--size-badge) var(--font-title); line-height: 1; color: var(--color-gilt-light); background: var(--color-heraldic); box-shadow: 0 0 0 1px var(--color-gilt-dark); }
 .aims.heavy { background: var(--color-bad); box-shadow: 0 0 0 1px var(--color-gilt-light), 0 0 8px var(--color-bad); }
 .float, .preview { position: absolute; z-index: 2; top: 2px; right: 2px; padding: 0 4px; border-radius: 3px; font: 700 var(--size-tiny) var(--font-title); line-height: 1.5; white-space: nowrap; }
 .float { color: var(--color-gilt-light); background: var(--color-heraldic-dark); box-shadow: 0 0 0 1px var(--color-bad); }
@@ -310,12 +310,13 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
 .battle .foe-flag { margin: -4px 0 0; font-size: var(--size-tiny); }
 
 .battle-side { flex: 1 1 auto; min-height: 0; justify-content: flex-end; display: flex; flex-direction: column; gap: var(--space-2); }
-.b-log { order: -1; flex: 0 1 auto; min-height: 50px; overflow-y: auto; padding: 3px var(--space-2); font-size: var(--size-small); line-height: 1.3; color: var(--color-text-soft); background: var(--color-panel); border: var(--line-width) solid var(--color-wall-line); border-radius: var(--radius); }
+.b-log { order: -1; flex: 0 1 auto; min-height: 24px; overflow-y: auto; padding: 3px var(--space-2); font-size: var(--size-small); line-height: 1.3; color: var(--color-text-soft); background: var(--color-panel); border: var(--line-width) solid var(--color-wall-line); border-radius: var(--radius); }
 .b-log li:last-child { color: var(--color-text); }
-.log-round { font: 700 10px var(--font-title); color: var(--color-accent); }
+.log-round { font: 700 var(--size-micro) var(--font-title); color: var(--color-accent); }
 .turn-panel { display: flex; flex-direction: column; gap: 6px; }
 .turn-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 26px; }
-.turn-who { font-size: var(--size-body); line-height: 1.2; }
+.turn-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--size-body); line-height: 1.2; }
+.foes:is([data-n='4'], [data-n='5']) .nm-foe { display: none; } /* phone: "Second" under the II shield when four or five foes share the row */
 .turn-who b { font-family: var(--font-title); color: var(--color-accent); }
 .pool { display: flex; align-items: center; gap: 4px; }
 .pool-label { margin-right: 2px; font: 700 var(--size-tiny) var(--font-title); letter-spacing: 1px; text-transform: uppercase; color: var(--color-text-soft); }
@@ -327,9 +328,15 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
 .act-cost { flex: 0 0 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font: 700 var(--size-small) var(--font-title); color: var(--color-gilt-light); background: radial-gradient(circle at 35% 30%, var(--color-heraldic-light), var(--color-heraldic-dark)); box-shadow: 0 0 0 2px var(--color-gilt); }
 .act-cost.gain { color: var(--color-plate-ink); background: radial-gradient(circle at 35% 30%, var(--color-gilt-light), var(--color-gilt) 60%, var(--color-gilt-dark)); }
 .act .opt-label { font-family: var(--font-title); font-size: var(--size-text-small); }
-.act-kind { margin-left: 6px; font: 600 10px var(--font-title); letter-spacing: 1px; text-transform: uppercase; color: var(--color-heraldic); }
+.act-kind { margin-left: 6px; font: 600 var(--size-micro) var(--font-title); letter-spacing: 1px; text-transform: uppercase; color: var(--color-heraldic); }
 .act-pv { margin-left: 6px; font: 700 var(--size-tiny) var(--font-ui); color: var(--color-ink); }
-.act .opt-text { font-size: var(--size-small); }
+.act .opt-text { font-size: var(--size-small); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Phone: a longer menu (a class active, a dual-domain fighter) keeps one line of text per action so the whole fight fits one screen. */
+.acts:is([data-n='4'], [data-n='5'], [data-n='6']) .opt-text { -webkit-line-clamp: 1; }
+.acts:is([data-n='5'], [data-n='6']) { gap: 4px; }
+.acts:is([data-n='5'], [data-n='6']) .option.act { min-height: 44px; padding-top: 2px; padding-bottom: 2px; }
+.acts:is([data-n='5'], [data-n='6']) .act-cost { flex-basis: 26px; height: 26px; }
+.battle:has(.acts[data-n='6']) .squad .portrait-frame.small, .battle:has(.heavy-warn):has(.acts:is([data-n='5'], [data-n='6'])) .squad .portrait-frame.small { width: 44px; }
 .pick-hint { margin: 0; font-size: var(--size-text-small); font-style: italic; color: var(--color-text-soft); }
 .target-bar { display: flex; }
 #battle-back { min-height: 44px; }
@@ -352,6 +359,7 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
   .unit { padding: var(--space-2) var(--space-1); gap: 3px; }
   .battle { height: auto; grid-template-columns: minmax(0, 1fr) 400px; }
   .battle-side { margin-top: 0; }
+  .foes:is([data-n='4'], [data-n='5']) .nm-foe { display: inline; }
   .foe-art { width: 60px; height: 70px; }
   .unit.boss .foe-art { width: 74px; height: 86px; }
   .foe-mark { font-size: var(--size-small); bottom: 11px; }
@@ -363,7 +371,7 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
   .float, .preview { font-size: var(--size-small); }
   .turn-who { font-size: var(--size-heading); }
   .act .opt-label { font-size: var(--size-body); }
-  .act .opt-text { font-size: var(--size-text-small); }
+  .act .opt-text, .acts:is([data-n='4'], [data-n='5'], [data-n='6']) .opt-text { font-size: var(--size-text-small); -webkit-line-clamp: 2; }
   .option.act { min-height: 56px; }
   .b-log { order: 0; flex: 0 1 auto; min-height: 0; max-height: 330px; font-size: var(--size-text-small); }
   .ribbon.heavy-warn > span { font-size: var(--size-text-small); padding: 5px 40px 6px; }

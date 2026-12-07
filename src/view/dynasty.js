@@ -12,7 +12,7 @@ import { renderCard, BEAT_CARDS } from './card-view.js';
 import { renderLineup } from './lineup-view.js';
 import { renderReport } from './report-view.js';
 import { renderBoard } from './board-view.js';
-import { renderBattle, snapshot, openingSnapshot, applyLine } from './battle-view.js';
+import { renderBattle, snapshot, openingSnapshot, applyLine, beatContext, isActionLine } from './battle-view.js';
 import { esc } from './shared.js';
 
 export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotion }) {
@@ -147,15 +147,15 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     const before = info?.before ?? Object.fromEntries(ids.map((id) => { const p = s.people.find((x) => x.id === id); return [id, [...p.pendingDeeds, ...p.traits]]; }));
     fight = { b, year: info?.year ?? s.year, before, ids, step: 'menu', action: null, vm: snapshot(b), log: [b.log[0]], fx: {}, line: null };
     const opening = b.log.slice(1);
-    if (opening.length) beginBeat(openingSnapshot(b), opening, false);
+    if (opening.length) { const ctx = beatContext(data, b, 0, opening); beginBeat(openingSnapshot(b, ctx), opening, ctx, false); }
   }
-  function beginBeat(vm, lines, draw = true) {
-    Object.assign(fight, { step: 'beat', vm, final: snapshot(fight.b), queue: lines, qi: -1, lineAt: now(), line: null, fx: {} });
+  function beginBeat(vm, lines, ctx, draw = true) {
+    Object.assign(fight, { step: 'beat', vm, ctx, queue: lines, qi: -1, lineAt: now(), line: null, fx: {} });
+    shownAt = now(); // the second tap of a double tap on the pick cannot skip the beat unseen
     nextLine(draw);
   }
   // A fighter's own action line ("Round 2: Maud: Holy Light ...") is shorter than a foe's turn; Won/Lost has no beat (the result holds).
-  const isAction = (line) => fight.vm.squad.some((f) => line.startsWith(`: ${f.name}:`, line.indexOf(':')));
-  const lineLength = (line) => (!line || /^(Won|Lost)/.test(line) ? 0 : dur(isAction(line) ? BT.actionLine : BT.foeLine));
+  const lineLength = (line) => (!line || /^(Won|Lost)/.test(line) ? 0 : dur(isActionLine(fight.vm, line) ? BT.actionLine : BT.foeLine));
   function nextLine(draw = true) {
     for (;;) {
       fight.qi++;
@@ -163,7 +163,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
       if (fight.qi >= fight.queue.length) return endBeat(draw);
       const line = fight.queue[fight.qi];
       fight.line = line;
-      fight.fx = applyLine(fight.vm, line, fight.final);
+      fight.fx = applyLine(fight.vm, line, fight.ctx);
       fight.log.push(line);
       if (lineLength(line)) break;
     }
@@ -189,12 +189,12 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   }
   // A tap on the beat's line shows the rest of the lines at once.
   function skipFight() {
-    if (fight?.step !== 'beat') return;
+    if (fight?.step !== 'beat' || !settled()) return;
     for (;;) {
       fight.qi++;
       if (fight.qi >= fight.queue.length) return endBeat();
       const line = fight.queue[fight.qi];
-      applyLine(fight.vm, line, fight.final);
+      applyLine(fight.vm, line, fight.ctx);
       fight.log.push(line);
     }
   }
@@ -230,12 +230,13 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     const b = fight.b;
     const vm = snapshot(b);
     const from = b.log.length;
+    const fromEvent = b.events.length;
     const who = b.squad.find((f) => f.id === b.turn)?.name;
     const name = b.menu.find((m) => m.action === choice.action)?.name ?? choice.action;
     choose(data, s, choice);
     picked = `${who}: ${name}${choice.target ? ` on ${choice.target}` : ''}`;
     fight.action = null;
-    beginBeat(vm, b.log.slice(from));
+    beginBeat(vm, b.log.slice(from), beatContext(data, b, fromEvent, b.log.slice(from)));
   }
 
   // The era's end (A2 builds the full summary and saving): how the boss fight went.
@@ -306,7 +307,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
       strip: vm.strip.map((x) => x.id), legal: deciding ? b.legal.map((a) => ({ action: a.action, targets: a.targets })) : [],
       menu: fight.step === 'menu' ? b.menu.map((m) => ({ action: m.action, ok: m.ok })) : [],
       intents: Object.fromEntries(vm.foes.filter((e) => !e.dead).map((e) => [e.id, e.intent])), announced: vm.announced,
-      squad: vm.squad.map((f) => ({ id: f.id, hp: f.hp, shield: Math.round(f.shield), up: f.up })), foes: vm.foes.map((e) => ({ id: e.id, hp: e.hp })),
+      squad: vm.squad.map((f) => ({ id: f.id, hp: f.hp, shield: Math.round(f.shield), up: f.up, immune: !!f.immune })), foes: vm.foes.map((e) => ({ id: e.id, hp: e.hp, slowed: !!e.slowed, frozen: !!e.frozen })),
       over: vm.over, win: vm.win, logLines: fight.log.length,
     };
   }

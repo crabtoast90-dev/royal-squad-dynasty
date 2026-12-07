@@ -16,7 +16,7 @@ import { battleWords } from '../src/dynasty/battle.js';
 import { BOTS } from '../src/dynasty/bots.js';
 import { sampleEra } from '../src/dynasty/sample.js';
 import { portraitFile } from '../src/view/portrait.js';
-import { snapshot, openingSnapshot, applyLine } from '../src/view/battle-view.js';
+import { snapshot, openingSnapshot, applyLine, beatContext, isActionLine } from '../src/view/battle-view.js';
 import { applyTune } from '../src/tune.js';
 import { yearSeconds } from '../src/dynasty/measure.js';
 import { CAPS, loadNotes, saveNotes, notesToText } from '../src/feedback-store.js';
@@ -168,8 +168,9 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
 
 // The battle screen's beat (Node, M2): after each pick the screen plays the fight's lines one by
 // one, moving its copy of the state by the engine's own words. By the last line it must equal the
-// engine's state (health, downs, points), or the bars would jump at the next decision. Also the
-// beat's length per fight on the test clock (data.ui.battle).
+// engine's state (health, downs, Shield, Immune, Slowed and Frozen, intents, the announced heavy
+// attack, points), or the screen would jump at the next decision. Also the beat's length per fight
+// on the test clock (data.ui.battle).
 {
   const before = failures.length;
   let seqs = 0;
@@ -180,33 +181,43 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
       if (s.pending?.type !== 'battle') { choose(DYNASTY, s, BOTS[bot](DYNASTY, s)); continue; }
       const b = s.pending.battle;
       let secs = 0;
-      const play = (vm, lines) => {
-        const fin = snapshot(b);
+      const play = (vm, lines, ctx) => {
+        const fin = ctx.final;
         for (const l of lines) {
-          applyLine(vm, l, fin);
-          const m = l.match(/^Round \d+: (.*)$/);
-          if (m) secs += vm.squad.some((f) => m[1].startsWith(`${f.name}:`)) ? DYNASTY.ui.battle.actionLine : DYNASTY.ui.battle.foeLine;
+          applyLine(vm, l, ctx);
+          if (/^Round \d+: /.test(l)) secs += isActionLine(vm, l) ? DYNASTY.ui.battle.actionLine : DYNASTY.ui.battle.foeLine;
         }
         seqs++;
-        const bad = [
-          ...fin.squad.filter((f) => { const v = vm.squad.find((x) => x.id === f.id); return Math.abs(v.hp - f.hp) > 1 || v.up !== f.up; }).map((f) => f.name),
-          ...fin.foes.filter((e) => { const v = vm.foes.find((x) => x.id === e.id); return Math.abs(v.hp - e.hp) > 1 || v.dead !== e.dead; }).map((e) => e.name),
-          ...(vm.points !== fin.points && !fin.over ? ['points'] : []),
-        ];
+        const bad = [];
+        for (const f of fin.squad) {
+          const v = vm.squad.find((x) => x.id === f.id);
+          if (Math.abs(v.hp - f.hp) > 1 || v.up !== f.up) bad.push(`${f.name} health`);
+          if (Math.abs(v.shield - f.shield) > 1) bad.push(`${f.name} Shield ${Math.round(v.shield)}/${Math.round(f.shield)}`);
+          if (f.id !== fin.turn && !!v.immune !== !!f.immune) bad.push(`${f.name} Immune`); // Divine Shield ends as its fighter's turn starts, the end of the beat
+        }
+        for (const e of fin.foes) {
+          const v = vm.foes.find((x) => x.id === e.id);
+          if (Math.abs(v.hp - e.hp) > 1 || v.dead !== e.dead) bad.push(`${e.name} health`);
+          if (!e.dead && (!!v.slowed !== !!e.slowed || !!v.frozen !== !!e.frozen)) bad.push(`${e.name} Slowed/Frozen`);
+          if (!e.dead && JSON.stringify(v.intent) !== JSON.stringify(e.intent)) bad.push(`${e.name} intent`);
+        }
+        if (JSON.stringify(vm.announced) !== JSON.stringify(fin.announced)) bad.push('announced heavy attack');
+        if (vm.points !== fin.points && !fin.over) bad.push('points');
         if (bad.length && failures.length - before < 3) failures.push(`[battle-view] seed ${seed} ${bot} year ${b.year}: the beat's lines leave the screen off from the engine (${bad.join(', ')}): ${lines.join(' / ').slice(0, 300)}`);
       };
-      play(openingSnapshot(b), b.log.slice(1));
+      { const ctx = beatContext(DYNASTY, b, 0, b.log.slice(1)); play(openingSnapshot(b, ctx), b.log.slice(1), ctx); }
       while (s.pending?.type === 'battle') {
         const vm = snapshot(b);
         const from = b.log.length;
+        const fromEvent = b.events.length;
         choose(DYNASTY, s, BOTS[bot](DYNASTY, s));
-        play(vm, b.log.slice(from));
+        play(vm, b.log.slice(from), beatContext(DYNASTY, b, fromEvent, b.log.slice(from)));
       }
       if (bot === 'sensible') (b.boss ? beat.boss : beat.ord).push(secs);
     }
   }
   const avg = (a) => Math.round(a.reduce((x, y) => x + y, 0) / (a.length || 1));
-  if (failures.length === before) summaries.push(`[battle-view] ${seqs} beats (every pick in 12 eras, both bots): the screen's health, downs and points end exactly on the engine's; the beats add about ${avg(beat.ord)} s to an ordinary fight and ${avg(beat.boss)} s to the boss (sensible bot)`);
+  if (failures.length === before) summaries.push(`[battle-view] ${seqs} beats (every pick in 12 eras, both bots): the screen's health, downs, Shields, Immune, Slowed/Frozen, intents, announced heavy attack and points end exactly on the engine's; the beats add about ${avg(beat.ord)} s to an ordinary fight and ${avg(beat.boss)} s to the boss (sensible bot)`);
 }
 
 // The reveal schedule (Node, A1b): Gift is one stat. The gift wakes always shows the gift with its
@@ -429,8 +440,11 @@ async function layoutCheck(page, name, label) {
     const W = innerWidth;
     const spill = [...document.querySelectorAll('#table *, #nextup *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && e.offsetParent !== null && (r.left < -1 || r.right > W + 1); }).map((e) => e.className.baseVal ?? e.className).slice(0, 5);
     const small = [...document.querySelectorAll('.option, .fighter, #to-battle, #continue, #back, #nextup-toggle, .mode, .unit.pickable, #battle-back, .beat-line')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 40).map((b) => b.className || b.id);
-    return { overflow: document.documentElement.scrollWidth > W + 1, spill, small, fonts: document.fonts.check('700 20px Cinzel') && document.fonts.check('400 17px "EB Garamond"') };
+    const last = [...document.querySelectorAll('.act, #battle-back, #beat-skip')].filter((b) => b.offsetParent !== null).at(-1);
+    const below = last && last.getBoundingClientRect().bottom > innerHeight + 1 ? `${last.className || last.id} ends ${Math.round(last.getBoundingClientRect().bottom - innerHeight)}px below the screen` : null;
+    return { overflow: document.documentElement.scrollWidth > W + 1, spill, small, below, fonts: document.fonts.check('700 20px Cinzel') && document.fonts.check('400 17px "EB Garamond"') };
   });
+  if (l.below) failures.push(`[${name}] ${label}: the battle's buttons do not fit on one screen (${l.below})`);
   if (l.overflow || l.spill.length) failures.push(`[${name}] ${label}: spills off the screen (${l.spill.join(', ') || 'page wider than the screen'})`);
   if (l.small.length) failures.push(`[${name}] ${label}: ${l.small.length} buttons shorter than 40px (${l.small.slice(0, 3).join(', ')})`);
   if (!l.fonts) failures.push(`[${name}] ${label}: the bundled fonts did not load`);
@@ -446,13 +460,14 @@ function battleDiff(st, nb) {
     turn: nb.turn, points: nb.points, cap: nb.cap, round: nb.round,
     legal: nb.legal.map((a) => ({ action: a.action, targets: a.targets })),
     intents: Object.fromEntries(nb.foes.filter((e) => e.hp > 0).map((e) => [e.id, e.intent])), announced: nb.announced,
-    squad: nb.squad.map((f) => ({ id: f.id, hp: f.hp, shield: Math.round(f.shield), up: f.up })), foes: nb.foes.map((e) => ({ id: e.id, hp: Math.max(0, e.hp) })),
+    squad: nb.squad.map((f) => ({ id: f.id, hp: f.hp, shield: Math.round(f.shield), up: f.up, immune: !!f.immune })), foes: nb.foes.map((e) => ({ id: e.id, hp: Math.max(0, e.hp), slowed: !!e.slowed, frozen: !!e.frozen })),
+    strip: nb.strip.map((x) => x.id), menu: nb.menu.map((m) => ({ action: m.action, ok: m.ok })),
   };
-  const got = { turn: st.turn, points: st.points, cap: st.cap, round: st.round, legal: st.legal, intents: st.intents, announced: st.announced, squad: st.squad, foes: st.foes };
+  const got = { turn: st.turn, points: st.points, cap: st.cap, round: st.round, legal: st.legal, intents: st.intents, announced: st.announced, squad: st.squad, foes: st.foes, strip: st.strip, menu: st.menu };
   return Object.keys(want).filter((k) => JSON.stringify(want[k]) !== JSON.stringify(got[k])).map((k) => `${k}: browser ${JSON.stringify(got[k])}, Node ${JSON.stringify(want[k])}`);
 }
 
-async function playYears(page, name, click, { seed, untilYear, shots, onLineup, need = ['gift', 'coa', 'coa-beat', 'report', 'lineup', 'spoils', 'battle-start', 'battle-menu', 'battle-target', 'foe-beat', 'battle-over'] }) {
+async function playYears(page, name, click, { seed, untilYear, shots, onLineup, wide = false, doubleTap = false, need = ['gift', 'coa', 'coa-beat', 'report', 'lineup', 'spoils', 'battle-start', 'battle-menu', 'battle-target', 'foe-beat', 'battle-over'] }) {
   const B = DYNASTY.ui.beat;
   const ns = newEra(DYNASTY, seed);
   const nskip = Number(new URL(page.url()).searchParams.get('year') ?? 1);
@@ -490,7 +505,7 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup, 
     if (a.wait && a.view === 'battle') {
       const bs = st.battle;
       if (bs.step === 'beat') fights.beats++;
-      if (shots && bs.step === 'beat' && /^Round \d+: (The \w+ foe|The boss)(?:'s heavy attack)? hits/.test(bs.line ?? '') && once('foe-beat')) {
+      if (shots && bs.step === 'beat' && new RegExp(`^Round \\d+: (The \\w+ foe|The boss)(?:'s ${DYNASTY.content.FOES.heavy.toLowerCase()})? hits`).test(bs.line ?? '') && once('foe-beat')) {
         // A foe turn mid-beat: the line is on screen, the foe glows, the fighter it hit flashes with the damage.
         await settle(page);
         await shot(page, name, '13-battle-foe-turn');
@@ -527,9 +542,19 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup, 
           await shot(page, name, '14-boss-heavy');
           const h = await page.evaluate(() => ({ ribbon: document.querySelector('.heavy-warn')?.textContent.trim(), intent: document.querySelector('.unit.boss .intent.heavy')?.textContent, badge: !!document.querySelector('.aims.heavy') }));
           const who = ns.pending.battle.squad.find((f) => f.id === bs.announced.target)?.name;
-          if (h.ribbon !== `Heavy attack on ${who} next turn` || !h.intent || !h.badge) failures.push(`[${name}] the boss's announced heavy attack is not shown plainly (${JSON.stringify(h)}, target ${who})`);
+          if (h.ribbon !== `${DYNASTY.content.FOES.heavy} on ${who} next turn` || !h.intent || !h.badge) failures.push(`[${name}] the boss's announced heavy attack is not shown plainly (${JSON.stringify(h)}, target ${who})`);
           else summaries.push(`[${name}] boss: "${h.ribbon}" on a ribbon over the foes, "${h.intent}" on the boss, a red badge on ${who}`);
           await layoutCheck(page, name, 'boss heavy attack');
+        }
+        // Wider fights (M2 review): a menu of 4-6 actions, five foes, the boss with its ribbon over a long menu, on one screen.
+        if (wide) {
+          const tags = [bs.menu.length >= 4 && `menu-${bs.menu.length}`, bs.foes.length === 5 && 'five-foes', bs.announced && bs.menu.length >= 4 && 'boss-heavy-wide'].filter(Boolean);
+          for (const tag of tags) if (once(tag)) {
+            await settle(page);
+            await shot(page, name, `20-${tag}`);
+            const fit = await layoutCheck(page, name, tag);
+            if (!fit.below) summaries.push(`[${name}] ${tag}: ${bs.menu.length} actions, ${bs.foes.length} foes${bs.announced ? ', heavy-attack ribbon' : ''}: every button on one screen`);
+          }
         }
       } else if (a.step === 'target' && shots && once('battle-target')) {
         await settle(page);
@@ -539,6 +564,25 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup, 
         if (JSON.stringify(tg.pickable) !== JSON.stringify(legal?.targets) || tg.previews.length !== tg.pickable.length || !tg.back) failures.push(`[${name}] the target pick does not offer exactly the legal targets with a preview each and a way back (${JSON.stringify(tg)}, legal ${JSON.stringify(legal?.targets)})`);
         else summaries.push(`[${name}] target pick for ${bs.action}: ${tg.pickable.length} targets lit with expected results (${tg.previews.join(', ')}), Back to actions shown`);
         await layoutCheck(page, name, 'target pick');
+      }
+      if (a.final && a.step === 'action' && doubleTap && !seen.has('double-tap')) {
+        // A double tap on the pick: the second tap lands where the button was (now the beat's line)
+        // and then on the beat's line itself; neither may skip the foes' turns unseen.
+        seen.add('double-tap');
+        const box = await page.locator(a.clicks.at(-1)).boundingBox();
+        const L = ns.pending.battle.log.length;
+        await click(a.clicks.at(-1));
+        fights.clicks++;
+        const x = box.x + box.width / 2, y = box.y + box.height / 2;
+        if (page.viewportSize().width < 900) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+        if (await page.isVisible('#beat-skip')) await page.click('#beat-skip', { force: true });
+        choose(DYNASTY, ns, botPick);
+        const want = ns.pending?.battle?.log[L] ?? ns.lastBattle?.log[L];
+        const after = (await state(page)).battle;
+        if (after?.step !== 'beat' || after.line !== want) failures.push(`[${name}] a double tap on ${JSON.stringify(a.pick)} skipped the beat (screen: ${after?.step}, "${after?.line}"; first line should be "${want}")`);
+        else summaries.push(`[${name}] double tap on ${a.step === 'action' ? 'a no-target action' : 'a target'} (${a.pick.action}): the extra taps were ignored, the beat starts on its first line "${want}"`);
+        botPick = null;
+        continue;
       }
       for (const sel of a.clicks) { await click(sel); fights.clicks++; }
       if (a.final) { choose(DYNASTY, ns, botPick); botPick = null; }
@@ -688,7 +732,7 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup, 
     if (shots && type === 'spoils' && seen.has('spoils') && !seen.has('spoils-shot')) { seen.add('spoils-shot'); await page.waitForTimeout(300); await shot(page, name, '8-spoils-picked'); }
   }
   if (steps >= 3000) failures.push(`[${name}] the bot did not finish years ${year} to ${untilYear - 1} in 3000 steps`);
-  const WHAT = { gift: 'The gift wakes reveal', coa: 'Coming of age card', 'coa-beat': 'Coming of age reveal', report: 'battle report', lineup: 'lineup', spoils: 'Spoils card', 'battle-start': 'battle start', 'battle-menu': 'action menu', 'battle-target': 'target pick', 'foe-beat': 'foe turn mid-beat', 'battle-over': 'battle result', heavy: "boss's announced heavy attack", 'era-end': "era's end" };
+  const WHAT = { gift: 'The gift wakes reveal', coa: 'Coming of age card', 'coa-beat': 'Coming of age reveal', report: 'battle report', lineup: 'lineup', spoils: 'Spoils card', 'battle-start': 'battle start', 'battle-menu': 'action menu', 'battle-target': 'target pick', 'foe-beat': 'foe turn mid-beat', 'battle-over': 'battle result', heavy: "boss's announced heavy attack", 'era-end': "era's end", 'menu-4': 'menu of 4 actions', 'menu-5': 'menu of 5 actions', 'menu-6': 'menu of 6 actions', 'five-foes': 'fight with five foes', 'boss-heavy-wide': 'boss heavy attack over a long menu', 'double-tap': 'double tap on a no-target action' };
   if (shots) for (const k of need) if (!seen.has(k)) failures.push(`[${name}] the years played never showed the ${WHAT[k]}, so it was not checked (pick another seed)`);
   if (fights.decisions) summaries.push(`[${name}] fights: ${fights.decisions} fighter decisions through ${fights.clicks} taps, ${fights.matched} matched Node's engine exactly (turn, points, legal actions, intents, announced attack, health); ${fights.beats} beat waits; ${((await state(page)).time - t0).toFixed(1)} s on the test clock in all`);
   if (!seen.has('gift-strength')) summaries.push(`[${name}] no screen names a separate gift strength (${screensChecked} screens read, the next-up drawer included)`);
@@ -728,9 +772,17 @@ async function apartPair(page, name, click) {
 // The year-10 boss (M2): the sensible bot plays years 1-9, then year 10's cards, lineup and the boss
 // fight go through the real buttons in lockstep with Node, the heavy attack shown before it lands,
 // then the report, the after-battle cards and the era's end.
+// Wider fights (M2 review): seed 7 year 1 (five foes, a 4-action menu, a no-target action the bot
+// picks: the double-tap test), seed 26 year 6 (five foes, a dual-domain fighter's 5-action menu),
+// seed 50 year 10 (the boss with a 6-action menu under the heavy-attack ribbon).
+async function wideFight(page, name, click, year, need) {
+  await advance(page, 100);
+  await playYears(page, name, click, { seed: Number(new URL(page.url()).searchParams.get('seed')), untilYear: year + 1, shots: true, wide: true, doubleTap: year === 1, need });
+}
+
 async function bossYear(page, name, click) {
   await advance(page, 100);
-  await playYears(page, name, click, { seed: SEED, untilYear: 99, shots: true, need: ['battle-start', 'battle-menu', 'battle-target', 'heavy', 'battle-over', 'report', 'era-end'] });
+  await playYears(page, name, click, { seed: SEED, untilYear: 99, shots: true, need: ['battle-start', 'battle-menu', 'battle-target', 'foe-beat', 'heavy', 'battle-over', 'report', 'era-end'] });
 }
 
 // ?mode skips the start screen; ?tune changes numbers by name (Node applies the same string).
@@ -807,6 +859,9 @@ for (const [name, [opts, input]] of Object.entries(DEVICES)) {
   await run(`${name}-tune`, opts, (page) => tuned(page, `${name}-tune`), `&mode=sample&tune=${TUNE}`);
   await run(`${name}-apart`, opts, (page) => apartPair(page, `${name}-apart`, input(page)), '&seed=21&mode=dynasty&year=5');
   await run(`${name}-boss`, opts, (page) => bossYear(page, `${name}-boss`, input(page)), '&mode=dynasty&year=10');
+  await run(`${name}-wide4`, opts, (page) => wideFight(page, `${name}-wide4`, input(page), 1, ['menu-4', 'five-foes', 'double-tap']), '&seed=7&mode=dynasty&year=1');
+  await run(`${name}-wide5`, opts, (page) => wideFight(page, `${name}-wide5`, input(page), 6, ['menu-5', 'five-foes']), '&seed=26&mode=dynasty&year=6');
+  await run(`${name}-wide6`, opts, (page) => wideFight(page, `${name}-wide6`, input(page), 10, ['menu-6', 'boss-heavy-wide']), '&seed=50&mode=dynasty&year=10');
 }
 await run('laptop-feedback', { ...DEVICES.laptop[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'laptop-feedback', DEVICES.laptop[1](page), true), '&mode=sample&feedbacktest');
 await run('phone-feedback', { ...DEVICES.phone[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'phone-feedback', DEVICES.phone[1](page), false), '&mode=sample&feedbacktest');

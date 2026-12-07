@@ -38,6 +38,8 @@
   --font-title: 'Cinzel', Georgia, serif;
   --font-mono: ui-monospace, monospace;
   --size-tiny: 12px;
+  --size-micro: 10px;
+  --size-badge: 11px;
   --size-small: 13px;
   --size-body: 17px;
   --size-heading: 24px;

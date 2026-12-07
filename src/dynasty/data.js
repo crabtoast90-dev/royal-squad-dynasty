@@ -147,6 +147,7 @@ export const DYNASTY = {
     bossWinSensible: { min: 50, max: 70 },
     bossWinRandom: { max: 25 },
     deedTraitsPctEras: 10, // B1: every deed trait (and Scarred) earned by someone in at least this % of eras (sensible bot)
+    deedTraitFloors: { laststanding: 5 }, // Brian 2026-12-07: Last standing at about 7% of a 10-year era is fine (half the battles of a 20-year era)
     classDamageShare: { min: 5, max: 25, minFights: 100, uncapped: ['Berserker'] }, // B1: each class's average share of its squad's damage, both bots, fighters whose class was picked in play; Berserker may go over max, its text is uncapped (Brian, 2026-12-06)
     yearlyWin: { sensibleMin: 80, sensibleMax: 90, randomMax: 75, reportOnly: false }, // win rate in the years before the boss (Brian, 2026-12-06)
     fightMinutes: { ordinaryMin: 3, ordinaryMax: 5, bossMin: 5, bossMax: 8 }, // M1: "3 to 5 minutes for an ordinary year and 5 to 8 for the boss" (pitch), by the turn-time estimate in ui.time, sensible bot, average fight

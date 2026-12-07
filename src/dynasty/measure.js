@@ -112,7 +112,8 @@ export function measure(data, sensible, random) {
   // B1: the battle. Deed traits earned per era; class damage share; yearly win rate (proposal).
   const dt = deedTraitPct(data, sensible);
   const lowDeed = Object.entries(dt).sort((a, b) => a[1] - b[1]);
-  add('deedTraits', `Every deed trait (and Scarred) is earned by someone in at least ${T.deedTraitsPctEras}% of eras`, lowDeed.every(([, v]) => v >= T.deedTraitsPctEras),
+  const floor = (k) => T.deedTraitFloors?.[k] ?? T.deedTraitsPctEras;
+  add('deedTraits', `Every deed trait (and Scarred) is earned by someone in at least ${T.deedTraitsPctEras}% of eras (${Object.entries(T.deedTraitFloors ?? {}).map(([k, v]) => `${data.content.TRAITS[k].name} ${v}%`).join(', ')})`, lowDeed.every(([k, v]) => v >= floor(k)),
     `rarest: ${lowDeed.slice(0, 2).map(([k, v]) => `${data.content.TRAITS[k].name} ${v.toFixed(0)}%`).join(', ')}`,
     `*(B1)* Share of eras in which at least one fighter earned it: ${lowDeed.map(([k, v]) => `${data.content.TRAITS[k].name} ${v.toFixed(0)}%`).join(', ')}.`);
   const cs = classShares(data, [...sensible, ...random], 'classesInPlay');

@@ -1,11 +1,11 @@
 # Balance report
 
-Written by `npm run sim` on 2026-12-07 07:58 UTC from 1000 seeded 10-year eras per bot (seeds 1-1000). Do not edit by hand.
+Written by `npm run sim` on 2026-12-07 08:04 UTC from 1000 seeded 10-year eras per bot (seeds 1-1000). Do not edit by hand.
 
 ## Headline
 
-- **The current numbers pass 15 of 16 targets.** They fail: every deed trait (and Scarred) is earned by someone in at least 10% of eras (rarest: Last standing 7%, Untouched 33%).
-- **0 of 3 candidate tuning sets pass all 16**: none. They are listed below as alternatives (Brian picked B on 2026-12-06; it is now the current numbers). Their old battle numbers were dropped with the B1 battle rework.
+- **The current numbers pass 16 of 16 targets.**
+- **2 of 3 candidate tuning sets pass all 16**: B. Fewer children, C. Old blood resurfaces. They are listed below as alternatives (Brian picked B on 2026-12-06; it is now the current numbers). Their old battle numbers were dropped with the B1 battle rework.
 - Picks matter: with the current numbers the sensible bot beats the year-10 boss 68% of the time, the random bot 2%.
 - Yearly battles can be lost: the sensible bot wins 88% of years 1-9, the random bot 28% (target, Brian 2026-12-06: sensible 80-90%, random under 75%). See "The battle" below.
 - Fights (manual party battle, M1) take about 4.1 minutes in an ordinary year and 5.7 for the boss by turn-time estimate (targets 3-5 and 5-8). 77% of the sensible bot's battle turns had an obvious choice (37% because only the basic attack was legal: no points).
@@ -29,11 +29,11 @@ Written by `npm run sim` on 2026-12-07 07:58 UTC from 1000 seeded 10-year eras p
 | 2% to 5% of births are dual-domain | PASS: 4.0% | **FAIL**: 5.1% | PASS: 4.0% | PASS: 3.3% |
 | Picks matter: the sensible bot beats the year-10 boss 50% to 70% of the time | PASS: 68% | PASS: 66% | PASS: 68% | PASS: 67% |
 | Picks matter: the random bot beats it under 25% of the time | PASS: 2% | PASS: 3% | PASS: 2% | PASS: 3% |
-| Every deed trait (and Scarred) is earned by someone in at least 10% of eras | **FAIL**: rarest: Last standing 7%, Untouched 33% | **FAIL**: rarest: Last standing 7%, Untouched 32% | **FAIL**: rarest: Last standing 7%, Untouched 33% | **FAIL**: rarest: Last standing 7%, Untouched 31% |
+| Every deed trait (and Scarred) is earned by someone in at least 10% of eras (Last standing 5%) | PASS: rarest: Last standing 7%, Untouched 33% | PASS: rarest: Last standing 7%, Untouched 32% | PASS: rarest: Last standing 7%, Untouched 33% | PASS: rarest: Last standing 7%, Untouched 31% |
 | Every class does 5% to 25% of its squad's damage on average (Berserker may go higher) | PASS: Crusader 8% to Galeshot 24% (24 of 24 classes with 100+ fights) | PASS: Crusader 8% to Galeshot 25% (24 of 24 classes with 100+ fights) | PASS: Crusader 8% to Galeshot 24% (24 of 24 classes with 100+ fights) | PASS: Crusader 8% to Stormblade 25% (24 of 24 classes with 100+ fights) |
 | Yearly battles (years 1-9): the sensible bot wins 80% to 90%, the random bot under 75% | PASS: sensible 88%, random 28% | PASS: sensible 87%, random 28% | PASS: sensible 88%, random 28% | PASS: sensible 88%, random 29% |
 | Fights take 3 to 5 minutes in an ordinary year and 5 to 8 for the boss (average, turn-time estimate) | PASS: ordinary 4.1 min (most 2.3-6.2), boss 5.7 min (most 4.1-7.5) | PASS: ordinary 4.1 min (most 2.3-6.2), boss 5.7 min (most 4.2-7.5) | PASS: ordinary 4.1 min (most 2.3-6.2), boss 5.7 min (most 4.1-7.5) | PASS: ordinary 4.1 min (most 2.4-6.2), boss 5.8 min (most 4.2-7.5) |
-| **Targets passed** | **15 of 16** | **14 of 16** | **15 of 16** | **15 of 16** |
+| **Targets passed** | **16 of 16** | **15 of 16** | **16 of 16** | **16 of 16** |
 
 Notes on how each target is measured (sensible bot unless it says random):
 
@@ -43,7 +43,7 @@ Notes on how each target is measured (sensible bot unless it says random):
 - An eligible pair exists in at least 80% of years: Eligible: a free man and woman on the fighter roster, both 18 or older, not closely related, never guided apart.
 - 3 to 6 children on the roster at a time: *(my call)* Passes when at least 90% of years are inside the range.
 - The early hook: Separately: coming-of-age 100%, "growing close" card 97%, step-down 100%.
-- Every deed trait (and Scarred) is earned by someone in at least 10% of eras: *(B1)* Share of eras in which at least one fighter earned it: Last standing 7%, Untouched 33%, Veteran 38%, Savior 65%, Giantslayer 71%, Avenger 80%, Scarred 99%.
+- Every deed trait (and Scarred) is earned by someone in at least 10% of eras (Last standing 5%): *(B1)* Share of eras in which at least one fighter earned it: Last standing 7%, Untouched 33%, Veteran 38%, Savior 65%, Giantslayer 71%, Avenger 80%, Scarred 99%.
 - Every class does 5% to 25% of its squad's damage on average (Berserker may go higher): *(B1, my call)* Both bots, fighters whose class was picked during the era (starting fighters' classes and cards are filled in by the setup, so they are left out; see the battle section). An even split is 20%.
 - Fights take 3 to 5 minutes in an ordinary year and 5 to 8 for the boss (average, turn-time estimate): *(M1, my call)* 8 s per fighter action (pick an action, pick a target, see it land) and 2 s per foe turn, summed over each fight the sensible bot played. Brian measures the real times when he plays (PLAN M2).
 
@@ -51,11 +51,11 @@ Notes on how each target is measured (sensible bot unless it says random):
 
 Each set changes only numbers already in `src/dynasty/data.js`. All keep your calls: house dominance 75%, children bonding as they grow up, off-house births report only.
 
-- **A. More children** (14 of 16). Married couples have further children more often (30% a year, at least 5 years apart). Children who grow up together build bond 0.4 a year. Growing close at bond 4.
+- **A. More children** (15 of 16). Married couples have further children more often (30% a year, at least 5 years apart). Children who grow up together build bond 0.4 a year. Growing close at bond 4.
   Numbers: `pairing.childBondPerYear:0.4,genes.hiddenOtherChance:0.15,genes.dualChance:0.05,pairing.anotherChildChance:0.3,pairing.anotherChildGap:5,pairing.bondThreshold:4`
-- **B. Fewer children** (15 of 16). Further children are rare (10% a year, 5 years apart), so most births come from new pairings. Childhood bond 0.3 a year. Fewer dual-domain children (4%).
+- **B. Fewer children** (16 of 16). Further children are rare (10% a year, 5 years apart), so most births come from new pairings. Childhood bond 0.3 a year. Fewer dual-domain children (4%).
   Numbers: `pairing.childBondPerYear:0.3,genes.hiddenOtherChance:0.15,genes.dualChance:0.04,pairing.anotherChildChance:0.1,pairing.anotherChildGap:5,pairing.bondThreshold:4`
-- **C. Old blood resurfaces** (15 of 16). One in five starting people hides a different gift, so off-house children turn up even in same-house pairings. Further children 15% a year, 3 years apart. Childhood bond 0.3 a year.
+- **C. Old blood resurfaces** (16 of 16). One in five starting people hides a different gift, so off-house children turn up even in same-house pairings. Further children 15% a year, 3 years apart. Childhood bond 0.3 a year.
   Numbers: `pairing.childBondPerYear:0.3,genes.hiddenOtherChance:0.2,genes.dualChance:0.04,pairing.anotherChildChance:0.15,pairing.anotherChildGap:3,pairing.bondThreshold:4`
 
 ## Other numbers worth watching (current numbers)
@@ -287,4 +287,4 @@ Children on the starting roster count as cycle 0 (steered, not bred). Cycle 1 is
 - Cycle 4: first born around year 68 (pitch: born 55, fights from 71).
 - Boss wins across the 8 eras (sensible): era 1 67%, era 2 43%, era 3 28%, era 4 5%, era 5 2%, era 6 0%, era 7 0%, era 8 0%. Later eras use a placeholder step-up (`era.eraStep`).
 
-Run time 122 s.
+Run time 82 s.

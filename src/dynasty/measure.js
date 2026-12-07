@@ -1,15 +1,32 @@
 // Measures many seeded eras against the targets in data.js. Used by npm run sim (BALANCE.md)
 // and by the tuning search. Pure: no files, no clock.
-import { playEra } from './sim.js';
-import { BOTS } from './bots.js';
+import { playEra, newEra, choose } from './sim.js';
+import { BOTS, battleChoice } from './bots.js';
 
 const avg = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const pct = (n, d) => (100 * n) / (d || 1);
 
 export function runMany(data, bot, n, first = 1, opts) {
   const out = [];
-  for (let i = 0; i < n; i++) out.push(playEra(data, first + i, BOTS[bot], opts).metrics);
+  for (let i = 0; i < n; i++) out.push((bot === 'sensible' ? playTallied(data, first + i, opts) : playEra(data, first + i, BOTS[bot], opts)).metrics);
   return out;
+}
+
+// The sensible bot's era, tallying how many of its battle turns had an obvious choice (the bot
+// itself stays pure; the count lives in the era's metrics, which no rule reads).
+export function playTallied(data, seed, opts) {
+  const s = newEra(data, seed, opts);
+  while (!s.over) {
+    if (s.pending?.type === 'battle') {
+      const r = battleChoice(data, s);
+      const m = s.metrics.battleChoices;
+      m.turns++;
+      if (r.obvious) m.obvious++;
+      if (r.onlyOne) m.onlyOne++;
+      choose(data, s, r.choice);
+    } else choose(data, s, BOTS.sensible(data, s));
+  }
+  return s;
 }
 
 // Every target: { key, label, value (plain words), pass }.

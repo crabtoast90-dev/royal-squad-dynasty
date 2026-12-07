@@ -160,7 +160,8 @@ export function scoreAction(data, b, a, target) {
 
 // The sensible bot's battle choice, and whether the turn was obvious: only one action was legal,
 // or the best action (at its best target) scored at least obviousMargin over the next best action.
-// It tallies that in s.metrics.battleChoices for BALANCE.md (a report, not a rule).
+// Pure: it reads the state and changes nothing (M2 can ask it for a hint). npm run sim tallies the
+// obvious turns (measure.js runMany).
 export function battleChoice(data, s) {
   const b = s.pending.battle;
   const perAction = b.legal.map((a) => {
@@ -172,7 +173,5 @@ export function battleChoice(data, s) {
   const top = perAction[0];
   const second = perAction[1];
   const obvious = !second || top.v - second.v >= data.bots.obviousMargin * Math.max(Math.abs(top.v), 1);
-  const m = s.metrics?.battleChoices;
-  if (m) { m.turns++; if (obvious) m.obvious++; if (!second) m.onlyOne++; }
-  return { choice: top.a.targetKind === 'none' ? { action: top.a.action } : { action: top.a.action, target: top.target }, obvious };
+  return { choice: top.a.targetKind === 'none' ? { action: top.a.action } : { action: top.a.action, target: top.target }, obvious, onlyOne: !second };
 }

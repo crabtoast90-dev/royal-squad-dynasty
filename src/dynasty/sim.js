@@ -72,7 +72,7 @@ function newMetrics() {
     cardsPerYear: [], afterCardsPerYear: [], comingOfAge: [], fightersPerYear: [], childrenPerYear: [],
     stepDowns: [], growingClose: [], eligiblePairYears: [], allDomainsYears: [], births: [],
     coaGen: [], pairAges: [], picks: {}, wins: [], downs: [], squadPower: [], boss: null, deaths: [], hardStops: 0, deferred: 0,
-    fights: [], battleChoices: { turns: 0, obvious: 0, onlyOne: 0 }, // M1: each fight's length; the sensible bot's battle turns and how many were obvious (bots.js)
+    fights: [], battleChoices: { turns: 0, obvious: 0, onlyOne: 0 }, // M1: each fight's length; the sensible bot's battle turns and how many were obvious (tallied by measure.js runMany, not by the bot)
     classes: {}, classesInPlay: {}, deedsEarned: {}, // battle report (Lane B): per class damage share and actives (all fighters; fighters whose class was picked in play); deed traits earned this era
   };
 }

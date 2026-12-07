@@ -1,12 +1,12 @@
 # Balance report
 
-Written by `npm run sim` on 2026-12-07 07:46 UTC from 1000 seeded 10-year eras per bot (seeds 1-1000). Do not edit by hand.
+Written by `npm run sim` on 2026-12-07 07:58 UTC from 1000 seeded 10-year eras per bot (seeds 1-1000). Do not edit by hand.
 
 ## Headline
 
 - **The current numbers pass 15 of 16 targets.** They fail: every deed trait (and Scarred) is earned by someone in at least 10% of eras (rarest: Last standing 7%, Untouched 33%).
 - **0 of 3 candidate tuning sets pass all 16**: none. They are listed below as alternatives (Brian picked B on 2026-12-06; it is now the current numbers). Their old battle numbers were dropped with the B1 battle rework.
-- Picks matter: with the current numbers the sensible bot beats the year-10 boss 67% of the time, the random bot 2%.
+- Picks matter: with the current numbers the sensible bot beats the year-10 boss 68% of the time, the random bot 2%.
 - Yearly battles can be lost: the sensible bot wins 88% of years 1-9, the random bot 28% (target, Brian 2026-12-06: sensible 80-90%, random under 75%). See "The battle" below.
 - Fights (manual party battle, M1) take about 4.1 minutes in an ordinary year and 5.7 for the boss by turn-time estimate (targets 3-5 and 5-8). 77% of the sensible bot's battle turns had an obvious choice (37% because only the basic attack was legal: no points).
 - Same seed, same picks, same era: yes.
@@ -27,9 +27,9 @@ Written by `npm run sim` on 2026-12-07 07:46 UTC from 1000 seeded 10-year eras p
 | All four domains among the fighters in at least 80% of years | PASS: 99% of years | PASS: 99% of years | PASS: 99% of years | PASS: 99% of years |
 | 15% to 35% of births have a gift that differs from their house's founding gift *(report only, Brian 2026-12-06)* | report only (inside the range): 31% of 2276 births | report only (inside the range): 31% of 2469 births | report only (inside the range): 31% of 2276 births | report only (inside the range): 34% of 2485 births |
 | 2% to 5% of births are dual-domain | PASS: 4.0% | **FAIL**: 5.1% | PASS: 4.0% | PASS: 3.3% |
-| Picks matter: the sensible bot beats the year-10 boss 50% to 70% of the time | PASS: 67% | PASS: 66% | PASS: 67% | PASS: 67% |
-| Picks matter: the random bot beats it under 25% of the time | PASS: 2% | PASS: 3% | PASS: 2% | PASS: 2% |
-| Every deed trait (and Scarred) is earned by someone in at least 10% of eras | **FAIL**: rarest: Last standing 7%, Untouched 33% | **FAIL**: rarest: Last standing 6%, Untouched 32% | **FAIL**: rarest: Last standing 7%, Untouched 33% | **FAIL**: rarest: Last standing 7%, Untouched 31% |
+| Picks matter: the sensible bot beats the year-10 boss 50% to 70% of the time | PASS: 68% | PASS: 66% | PASS: 68% | PASS: 67% |
+| Picks matter: the random bot beats it under 25% of the time | PASS: 2% | PASS: 3% | PASS: 2% | PASS: 3% |
+| Every deed trait (and Scarred) is earned by someone in at least 10% of eras | **FAIL**: rarest: Last standing 7%, Untouched 33% | **FAIL**: rarest: Last standing 7%, Untouched 32% | **FAIL**: rarest: Last standing 7%, Untouched 33% | **FAIL**: rarest: Last standing 7%, Untouched 31% |
 | Every class does 5% to 25% of its squad's damage on average (Berserker may go higher) | PASS: Crusader 8% to Galeshot 24% (24 of 24 classes with 100+ fights) | PASS: Crusader 8% to Galeshot 25% (24 of 24 classes with 100+ fights) | PASS: Crusader 8% to Galeshot 24% (24 of 24 classes with 100+ fights) | PASS: Crusader 8% to Stormblade 25% (24 of 24 classes with 100+ fights) |
 | Yearly battles (years 1-9): the sensible bot wins 80% to 90%, the random bot under 75% | PASS: sensible 88%, random 28% | PASS: sensible 87%, random 28% | PASS: sensible 88%, random 28% | PASS: sensible 88%, random 29% |
 | Fights take 3 to 5 minutes in an ordinary year and 5 to 8 for the boss (average, turn-time estimate) | PASS: ordinary 4.1 min (most 2.3-6.2), boss 5.7 min (most 4.1-7.5) | PASS: ordinary 4.1 min (most 2.3-6.2), boss 5.7 min (most 4.2-7.5) | PASS: ordinary 4.1 min (most 2.3-6.2), boss 5.7 min (most 4.1-7.5) | PASS: ordinary 4.1 min (most 2.4-6.2), boss 5.8 min (most 4.2-7.5) |
@@ -74,7 +74,7 @@ Win rate by year (year 10 is the boss):
 
 | Bot | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Sensible | 98% | 92% | 88% | 84% | 85% | 88% | 87% | 83% | 84% | 67% |
+| Sensible | 98% | 92% | 88% | 84% | 85% | 88% | 87% | 83% | 84% | 68% |
 | Random | 48% | 24% | 28% | 20% | 27% | 34% | 31% | 22% | 16% | 2% |
 
 Fight length (turn-time estimate: 8 s a fighter action, 2 s a foe turn) *(my call)*:
@@ -83,10 +83,10 @@ Fight length (turn-time estimate: 8 s a fighter action, 2 s a foe turn) *(my cal
 |---|---|---|---|---|
 | Minutes (average; 10th-90th percentile) | 4.1 (2.3-6.2) | 5.7 (4.1-7.5) | 4.3 | 3.8 |
 | Rounds | 6.5 | 10.1 | 7.6 | 8.2 |
-| Fighter actions (player decisions) | 26.8 | 37.8 | 25.4 | 23.4 |
+| Fighter actions (player decisions) | 26.8 | 37.7 | 25.4 | 23.4 |
 | Foe turns | 15.9 | 19.8 | 26.1 | 21.4 |
 
-- Obvious choices *(my call, how it is measured)*: the sensible bot scores every legal action at its best target (expected damage, kills, freezes, useful healing and Shield against the foes' shown intents, and the point it gains or spends). A turn counts as obvious when only one action is legal (no points, so only the basic attack) or the best action scores at least 30% more than the next best. **77% of its 278947 battle turns were obvious** (37% had only the basic attack). This is the bot's view, not a player's; the pitch asks Brian to count the obvious turns when he plays.
+- Obvious choices *(my call, how it is measured)*: the sensible bot scores every legal action at its best target (expected damage, kills, freezes, useful healing and Shield against the foes' shown intents, and the point it gains or spends). A turn counts as obvious when only one action is legal (no points, so only the basic attack) or the best action scores at least 30% more than the next best. **77% of its 278842 battle turns were obvious** (37% had only the basic attack). This is the bot's view, not a player's; the pitch asks Brian to count the obvious turns when he plays.
 - Fighters downed per battle: sensible 0.80 in years 1-9 and 2.45 in the boss fight; random 3.14 and 3.94.
 - Deaths (third time downed) per era: sensible 0.62, random 7.49.
 - Deed traits: % of eras in which someone earned it (sensible / random): Last standing 7% / 8%, Untouched 33% / 0%, Veteran 38% / 0%, Savior 65% / 46%, Giantslayer 71% / 2%, Avenger 80% / 39%, Scarred 99% / 100%.
@@ -103,22 +103,22 @@ Damage share by class: the average share of its squad's damage a fighter of that
 | Stormblade | 22.2% | 28.8% | 7.8% (1) | 165 | 2.5 / 1.2 / 1.3 / 0.0 | 0.13 |
 | Flamedancer | 20.9% | 25.1% | 3.9% (1) | 764 | 2.2 / 1.0 / 1.1 / 1.0 | 0.13 |
 | Tempest | 20.6% | 23.5% | 17.3% (172) | 304 | 3.1 / 2.4 / 0.7 / 0.0 | 0.50 |
-| Pyromancer | 20.2% | 21.2% | 18.7% (3750) | 4537 | 2.9 / 0.4 / 0.2 / 2.4 | 0.51 |
+| Pyromancer | 20.2% | 21.2% | 18.7% (3750) | 4537 | 2.9 / 0.4 / 0.2 / 2.4 | 0.52 |
 | Berserker | 20.2% | 25.8% | 21.0% (1604) | 2269 | 1.8 / 2.3 / 0.3 / 0.0 | 0.44 |
 | Frostblade | 19.8% | 23.3% | 11.4% (23) | 306 | 3.0 / 1.5 / 1.3 / 0.0 | 0.24 |
-| Cryomancer | 19.3% | 22.9% | 15.8% (272) | 619 | 2.9 / 0.9 / 0.7 / 1.5 | 0.30 |
+| Cryomancer | 19.4% | 22.9% | 15.8% (272) | 619 | 2.9 / 1.0 / 0.7 / 1.5 | 0.30 |
 | Shatterbow | 19.2% | 23.3% | 19.4% (56) | 337 | 2.1 / 1.4 / 0.8 / 0.9 | 0.17 |
 | Raider | 18.8% | 22.8% | 17.6% (220) | 371 | 1.6 / 0.6 / 0.3 / 1.3 | 0.27 |
-| Immolator | 18.2% | 21.6% | - | 711 | 2.2 / 1.2 / 1.1 / 0.0 | 0.09 |
+| Immolator | 18.3% | 21.6% | - | 712 | 2.2 / 1.2 / 1.1 / 0.0 | 0.09 |
 | Dawnblade | 17.9% | 20.0% | 14.2% (6) | 541 | 3.2 / 1.7 / 1.7 / 0.0 | 0.20 |
 | Frostfang | 17.2% | 22.4% | 16.5% (167) | 524 | 2.7 / 2.0 / 1.0 / 0.0 | 0.25 |
-| Warden | 14.7% | 15.9% | 14.1% (690) | 968 | 1.9 / 1.9 / 0.3 / 0.0 | 0.30 |
-| Paladin | 13.4% | 12.1% | 15.7% (758) | 1195 | 2.0 / 1.8 / 0.3 / 0.5 | 0.36 |
-| Thunderlord | 12.8% | 19.6% | 10.3% (461) | 577 | 3.5 / 0.6 / 0.7 / 0.0 | 0.36 |
-| Avalanche | 12.2% | 17.4% | - | 298 | 2.4 / 1.3 / 1.3 / 0.0 | 0.07 |
+| Warden | 14.7% | 15.9% | 14.1% (691) | 969 | 1.9 / 1.9 / 0.3 / 0.0 | 0.30 |
+| Paladin | 13.4% | 12.1% | 15.7% (759) | 1196 | 2.0 / 1.9 / 0.3 / 0.5 | 0.36 |
+| Thunderlord | 12.8% | 19.5% | 10.3% (461) | 577 | 3.5 / 0.6 / 0.7 / 0.0 | 0.36 |
+| Avalanche | 12.2% | 17.4% | - | 297 | 2.4 / 1.2 / 1.3 / 0.0 | 0.07 |
 | Dawnbow | 12.0% | 15.0% | - | 540 | 3.1 / 1.6 / 1.5 / 0.0 | 0.12 |
 | Templar | 11.2% | 12.4% | 10.8% (1776) | 2313 | 4.1 / 1.9 / 0.4 / 0.0 | 0.57 |
-| Cleric | 10.5% | 12.8% | 8.5% (331) | 849 | 3.0 / 1.3 / 0.8 / 1.5 | 0.29 |
+| Cleric | 10.5% | 12.8% | 8.4% (330) | 848 | 3.0 / 1.3 / 0.8 / 1.5 | 0.29 |
 | Crusader | 7.8% | 9.6% | 6.4% (444) | 1002 | 4.0 / 1.1 / 0.9 / 0.0 | 0.29 |
 
 Over 25% when starting fighters count: Galeshot 36%, Stormcaller 30%, Stormblade 29%, Emberhawk 26%, Berserker 26%, Flamedancer 25%. That comes from the setup's backfilled cards (Garrick, the starting Berserker, begins with about +35 Might from a training card at every Seasoned age), not from the class.
@@ -267,12 +267,12 @@ For each card, how often the sensible bot takes each kind of option when it is o
 - **The gift wakes**: elder 58%, sword 42%, hunt 30%, drill 24%, scholar 14%.
 - **Coming of age**: mage 38%, warrior 27%, duelist 19%, battlemage 9%, archer 5%, spellblade 1%.
 - **Who steps down**: oldest2 41%, oldest1 41%, oldest3 17%.
-- **Squire year**: might 35%, gift 34%, vigor 33%, finesse 31%.
+- **Squire year**: might 36%, gift 34%, vigor 33%, finesse 31%.
 - **Another child**: notnow 50%, father 46%, mother 4%.
 - **Growing close** (looks automatic): together 85%, apart 15%.
 - **A child is born** (looks automatic): mother 70%, father 30%.
 - **Mastery** (looks automatic): paragon 85%, signature 29%, secondwind 19%, teacher 0%.
-- **Recruiting drive**: mage 64%, battlemage 41%, duelist 39%, warrior 25%, archer 22%, spellblade 13%.
+- **Recruiting drive**: mage 63%, battlemage 41%, duelist 39%, warrior 25%, archer 22%, spellblade 13%.
 
 Overall, 21% of the sensible bot's picks went to an option kind it takes more than 70% of the time it is offered.
 
@@ -285,6 +285,6 @@ Children on the starting roster count as cycle 0 (steered, not bred). Cycle 1 is
 - Cycle 2: first born around year 31, first comes of age around year 47 (pitch: born 19, fights from 35).
 - Cycle 3: first born around year 52, first comes of age around year 67 (pitch: born 37, fights from 53).
 - Cycle 4: first born around year 68 (pitch: born 55, fights from 71).
-- Boss wins across the 8 eras (sensible): era 1 66%, era 2 43%, era 3 28%, era 4 5%, era 5 1%, era 6 0%, era 7 0%, era 8 0%. Later eras use a placeholder step-up (`era.eraStep`).
+- Boss wins across the 8 eras (sensible): era 1 67%, era 2 43%, era 3 28%, era 4 5%, era 5 2%, era 6 0%, era 7 0%, era 8 0%. Later eras use a placeholder step-up (`era.eraStep`).
 
-Run time 111 s.
+Run time 122 s.

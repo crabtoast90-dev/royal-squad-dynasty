@@ -106,7 +106,7 @@ export const DYNASTY = {
     baseCrit: 0.05, critMult: 1.5,
     points: { start: 3, cap: 5, basicGain: 1, abilityCost: 1 }, // "a pool of points that starts at 3 and caps at 5. A basic attack adds 1 and an ability spends 1"
     basic: { base: 4, scale: 0.5 }, // the basic attack: base + scale x the class's main stat (Mage: Gift); one target
-    maxRounds: 30, // a stalled fight (never seen in the sim) ends lost after this many rounds; otherwise a fight ends only when one side is gone (the squad never withdraws, Brian 2026-12-06)
+    roundGuard: 1000, // not a rule: a fight ends only when one side is gone (the squad never withdraws, Brian 2026-12-06); passing this many rounds would be a bug, so the engine stops with an error
     hitSpread: 0.2, // every hit rolls +-20%
     tankWeight: 2, // foes pick Warriors and Battlemages as their next target this many times as often
     rangedWeight: 1, // Archers as often as anyone (M1: no rows, so range does not hide them; was 0.8 in the auto-battle)

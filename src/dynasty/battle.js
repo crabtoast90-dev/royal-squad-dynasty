@@ -20,7 +20,9 @@
 //   b.announced        the boss's heavy attack announced for its next turn: { by, target } or null
 //   b.legal            what the fighter on turn may do now: [{ action, kind, name, text,
 //                      points (+1 or -1), targetKind: 'foe'|'ally'|'none', targets: [ids] }]
-//   b.menu             all four menu entries with ok:false and why when not legal (0 points)
+//   b.menu             every menu entry (basic, discipline, gift, active: 4, or 3 when the class has
+//                      no active; a dual-domain fighter has a gift and active per domain, 5-6), with
+//                      ok:false and why when not legal (0 points)
 //   b.log              the fight so far in words, one line per action ("Round 2: ...")
 //   b.over, b.win      when the fight has ended (then the sim moves on and s.pending changes)
 // Input:  choose(data, s, { action, target })   (target omitted when targetKind is 'none')
@@ -259,7 +261,7 @@ function run(data, s, b) {
     if (b.turn) { refresh(data, b); return; }
     const next = [...liveSquad(b), ...liveFoes(b)].filter((u) => !b.acted.includes(u.id)).sort(order)[0];
     if (!next) {
-      if (b.round >= B.maxRounds) { end(data, b, false, 'time'); continue; }
+      if (b.round >= B.roundGuard) throw new Error(`battle passed ${B.roundGuard} rounds: a bug (fights always end: the basic attack is always legal and foes never heal)`);
       b.round++;
       b.acted = [];
       continue;
@@ -283,7 +285,7 @@ function end(data, b, win, reason) {
   const up = liveSquad(b);
   if (win && up.length === 1 && b.squad.length > 1) { b.lastOne = up[0].id; b.events.push({ round: b.round, type: 'lastone', who: up[0].id }); }
   b.events.push({ round: b.round, type: 'end', win, reason });
-  b.log.push(win ? `Won in round ${b.round}.` : reason === 'fallen' ? `Lost: every fighter was downed in round ${b.round}.` : `Lost: after ${b.round} rounds the foes still held the field.`);
+  b.log.push(win ? `Won in round ${b.round}.` : `Lost: every fighter was downed in round ${b.round}.`);
 }
 
 function endFighterTurn(data, s, b, t) {
@@ -323,13 +325,17 @@ function refresh(data, b) {
   b.strip = strip(b);
 }
 
-// The turn strip: who acts next, the rest of this round and then the next round.
+// The turn strip: who acts next, the rest of this round and then the next round. For the next
+// round, a foe that has not acted yet this round will have spent its Slowed or Frozen by then
+// (both wear off at its turn), so it is shown as it will be; one that already acted keeps them.
 function strip(b) {
   const live = [...liveSquad(b), ...liveFoes(b)];
   const now = live.filter((u) => !b.acted.includes(u.id) && u.id !== b.turn).sort(order);
   const cur = b.turn ? [b.squad.find((f) => f.id === b.turn)] : [];
   const entry = (u, round) => ({ id: u.id, side: u.side, name: u.name, round, slowed: !!u.slowed, frozen: !!u.frozen });
-  return [...cur.map((u) => entry(u, b.round)), ...now.map((u) => entry(u, b.round)), ...[...live].sort(order).map((u) => entry(u, b.round + 1))];
+  const spent = (u) => u.side === 'squad' || b.acted.includes(u.id) ? u : { ...u, slowed: false, frozen: false };
+  const next = live.map(spent).sort(order);
+  return [...cur.map((u) => entry(u, b.round)), ...now.map((u) => entry(u, b.round)), ...next.map((u) => entry(u, b.round + 1))];
 }
 
 // ---------- resolving an action ----------
@@ -493,6 +499,7 @@ function foeTurn(data, s, b, e) {
   const t = fighter(b, e.intent.target);
   e.acts++;
   if (heavy) { b.announced = null; b.events.push({ round: b.round, type: 'heavy', by: e.id, target: t.id, act: e.acts }); }
+  else b.events.push({ round: b.round, type: 'attack', by: e.id, target: t.id, act: e.acts });
   const what = heavy ? `${cap(e.name)}'s ${data.content.FOES.heavy.toLowerCase()}` : cap(e.name);
   if (!t.attackedBy.includes(e.id)) t.attackedBy.push(e.id);
   const ctx = { data, s, b, t, hits: [], extra: [] };

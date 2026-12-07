@@ -90,7 +90,8 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
     let i = 0;
     while (s.pending?.type === 'battle') {
       const b = s.pending.battle;
-      states.push(JSON.parse(JSON.stringify({ points: b.points, cap: b.cap, turn: b.turn, strip: b.strip, legal: b.legal, menu: b.menu, foes: b.foes.map((e) => ({ id: e.id, kind: e.kind, hp: e.hp, intent: e.intent, acts: e.acts })), squad: b.squad.map((f) => ({ id: f.id, hp: f.hp, shield: f.shield, up: f.up })), announced: b.announced, round: b.round })));
+      const tf = b.squad.find((x) => x.id === b.turn);
+      states.push(JSON.parse(JSON.stringify({ evCount: b.events.length, gifts: tf.giftAbilities.length, actives: tf.actives.length, points: b.points, cap: b.cap, turn: b.turn, strip: b.strip, legal: b.legal, menu: b.menu, foes: b.foes.map((e) => ({ id: e.id, kind: e.kind, hp: e.hp, intent: e.intent, acts: e.acts })), squad: b.squad.map((f) => ({ id: f.id, hp: f.hp, shield: f.shield, up: f.up })), announced: b.announced, round: b.round })));
       const c = Array.isArray(botOrChoices) ? botOrChoices[i++] : BOTS[botOrChoices](DYNASTY, s);
       choices.push(c);
       choose(DYNASTY, s, c);
@@ -108,7 +109,7 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
     else replays++;
   }
   // 2. The state a screen needs, and 3. the boss's announced heavy attack, and 4. the point pool, over many fights.
-  let checked = 0, heavies = 0, announcedOk = 0, minP = Infinity, maxP = -Infinity, strips = 0;
+  let checked = 0, heavies = 0, announcedOk = 0, minP = Infinity, maxP = -Infinity, strips = 0, withPoints = 0, intentsOk = 0;
   for (let seed = 1; seed <= 12; seed++) for (const bot of ['sensible', 'random']) {
     const s = toBattle(seed, DYNASTY.era.bossEvery, bot);
     if (s.pending?.type !== 'battle') continue;
@@ -123,9 +124,25 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
       if (st.foes.some((e) => e.hp > 0 && !st.squad.some((x) => x.up && x.id === e.intent?.target))) failures.push(`[battle] seed ${seed} ${bot} round ${st.round}: a standing foe shows no intent on a standing fighter`);
       if (!st.legal.some((x) => x.action === 'basic') || st.legal.some((x) => x.points < 0 && st.points < 1) || st.legal.some((x) => x.targetKind !== 'none' && !x.targets.length)) failures.push(`[battle] seed ${seed} ${bot}: legal actions are wrong at ${st.points} points (${JSON.stringify(st.legal.map((x) => [x.action, x.points, x.targets.length]))})`);
       if (st.points < 1 && st.menu.filter((m) => !m.ok).length !== st.menu.length - 1) failures.push(`[battle] seed ${seed} ${bot}: at 0 points the menu does not grey out every ability`);
+      if (st.points >= 1) {
+        const kinds = (k) => st.legal.filter((x) => x.action === k || x.action.startsWith(`${k}:`)).length;
+        if (kinds('discipline') !== 1 || kinds('gift') !== st.gifts || kinds('active') !== st.actives) failures.push(`[battle] seed ${seed} ${bot}: at ${st.points} points the legal actions miss the discipline, gift or class active (${st.legal.map((x) => x.action).join(', ')}; ${st.gifts} gifts, ${st.actives} actives)`);
+        else withPoints++;
+      }
     }
-    // The boss: every heavy attack was announced on the boss's turn before (between its previous act and this one, the shown intent was heavy).
+    // Every foe attack lands on the fighter its shown intent named (the last decision state before
+    // that turn), unless that fighter was downed in between and the foe picked again.
     const ev = f.rep.events;
+    ev.forEach((x, i) => {
+      if (x.type !== 'attack' && x.type !== 'heavy') return;
+      const st = f.states.filter((y) => y.evCount <= i && y.foes.find((e) => e.id === x.by)?.acts === x.act - 1).at(-1);
+      if (!st) return; // the foe acted twice between two decisions (end of one round, start of the next): its intent in between was never shown
+      const shown = st.foes.find((e) => e.id === x.by).intent?.target;
+      const downedSince = ev.slice(st.evCount, i).some((y) => y.type === 'down' && y.who === shown);
+      if (shown !== x.target && !downedSince) failures.push(`[battle] seed ${seed} ${bot}: ${x.by} showed it would attack ${shown} but attacked ${x.target}`);
+      else intentsOk++;
+    });
+    // The boss: every heavy attack was announced on the boss's turn before (between its previous act and this one, the shown intent was heavy).
     for (const h of ev.filter((e) => e.type === 'heavy')) {
       heavies++;
       // The announcement comes after the boss's previous turn (or the fight's start) and before this one.
@@ -135,11 +152,17 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
       const shown = f.states.filter((st) => st.foes.find((e) => e.id === h.by)?.acts === h.act - 1); // decision states between its last turn and this one (can be none)
       if (h.act % DYNASTY.battle.boss.heavyEvery !== 0) failures.push(`[battle] seed ${seed} ${bot}: the boss's heavy attack came on its turn ${h.act}, not every ${DYNASTY.battle.boss.heavyEvery}rd`);
       else if (!ann.length || shown.some((st) => !st.foes.find((e) => e.id === h.by).intent?.heavy || st.announced?.by !== h.by)) failures.push(`[battle] seed ${seed} ${bot}: the boss's heavy attack on its turn ${h.act} was not announced on its turn before`);
-      else announcedOk++;
+      else {
+        const lastAnn = ann.at(-1);
+        const downedSince = ev.slice(ev.indexOf(lastAnn), ev.indexOf(h)).some((y) => y.type === 'down' && y.who === lastAnn.target);
+        if (lastAnn.target !== h.target && !downedSince) failures.push(`[battle] seed ${seed} ${bot}: the boss announced its heavy attack on ${lastAnn.target} but hit ${h.target}`);
+        else announcedOk++;
+      }
     }
   }
   if (!heavies) failures.push('[battle] no boss fight in 24 reached a heavy attack, so the announcement was not checked');
-  if (failures.length === before) summaries.push(`[battle] party battle engine: ${replays} fights replay identically from seed + actions; ${checked} decision states expose the turn strip (${strips} start with the fighter on turn), every standing foe's intent, the points and the legal actions; points stayed ${minP}-${maxP} (cap ${DYNASTY.battle.points.cap}); all ${announcedOk} of the boss's heavy attacks were announced on its turn before (24 boss fights)`);
+  if (!checked || !withPoints || !intentsOk) failures.push(`[battle] nothing was checked (${checked} decision states, ${withPoints} with points, ${intentsOk} foe attacks against shown intents)`);
+  if (failures.length === before) summaries.push(`[battle] party battle engine: ${replays} fights replay identically from seed + actions; ${checked} decision states expose the turn strip (${strips} start with the fighter on turn), every standing foe's intent, the points and the legal actions; points stayed ${minP}-${maxP} (cap ${DYNASTY.battle.points.cap}); in all ${withPoints} states with points the discipline, gift and class active (when the class has one) were legal; ${intentsOk} foe attacks hit the fighter their shown intent named (or re-aimed after that fighter fell); all ${announcedOk} of the boss's heavy attacks were announced on its turn before and hit the announced fighter (24 boss fights)`);
 }
 
 // The reveal schedule (Node, A1b): Gift is one stat. The gift wakes always shows the gift with its

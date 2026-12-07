@@ -304,7 +304,7 @@ async function layoutCheck(page, name, label) {
 
 const settle = (page) => page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : i.decode().catch(() => {})))]));
 
-async function playYears(page, name, click, { seed, untilYear, shots, onLineup, onScreen }) {
+async function playYears(page, name, click, { seed, untilYear, shots, onLineup, onScreen, onBeat }) {
   const B = DYNASTY.ui.beat;
   const ns = newEra(DYNASTY, seed);
   const nskip = Number(new URL(page.url()).searchParams.get('year') ?? 1);
@@ -326,6 +326,7 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup, 
     }
     if (year >= untilYear && st.view !== 'report') break;
     const a = await page.evaluate(() => window.__game.bot());
+    if (a.wait && onBeat && st.beat === 'reveal' && (await onBeat(page, st))) continue;
     if (a.wait) {
       if (shots && st.card?.type === 'giftwakes' && once('gift')) {
         // The reveal: before (the frame waits), during (it ignites in the gift's color), after (the pick).
@@ -529,6 +530,7 @@ async function characterCards(page, name, click) {
         gifts: [...sh.querySelectorAll('[data-gift]')].map((e) => e.dataset.gift),
         frame: sh.querySelector('.cs-portrait .portrait-frame')?.dataset.frame,
         traits: [...sh.querySelectorAll('[data-trait]')].map((e) => e.dataset.trait),
+        traitsHidden: !!sh.querySelector('[data-traits-hidden]'),
         rating: sh.querySelector('[data-rating]')?.dataset.rating,
         text: sh.textContent,
         spill: [...sh.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && e.offsetParent !== null && (r.left < -1 || r.right > innerWidth + 1); }).map((e) => e.className.baseVal ?? e.className).slice(0, 4),
@@ -549,8 +551,9 @@ async function characterCards(page, name, click) {
     if (JSON.stringify(ui.gifts) !== JSON.stringify(wantGifts)) failures.push(`[${name}] ${label}: ${p.name}'s gift shows ${ui.gifts}, the sim has ${p.revealed.gift ? p.genes.expressed : 'not revealed it'}`);
     const wantFrame = p.revealed.gift ? p.genes.expressed.map((g) => C.DOMAINS[g].hairColor).join(' ') : 'none';
     if (ui.frame !== wantFrame) failures.push(`[${name}] ${label}: the portrait frame is "${ui.frame}", expected "${wantFrame}"`);
-    const wantTraits = p.traits.filter((t) => p.revealed.all || !C.TRAITS[t].innate);
-    if (JSON.stringify(ui.traits) !== JSON.stringify(wantTraits)) failures.push(`[${name}] ${label}: ${p.name}'s traits show ${ui.traits}; revealed ${wantTraits} (all held: ${p.traits})`);
+    // Traits: none at all until everything is revealed (16); then exactly the ones held.
+    if (!p.revealed.all && (ui.traits.length || !ui.traitsHidden)) failures.push(`[${name}] ${label}: ${p.name} is not fully revealed but the card shows traits (${ui.traits.join(', ') || 'no "?"'})`);
+    if (p.revealed.all && JSON.stringify([...ui.traits].sort()) !== JSON.stringify([...p.traits].sort())) failures.push(`[${name}] ${label}: ${p.name}'s traits show ${ui.traits}; the sim holds ${p.traits}`);
     const wantRating = p.discipline && p.revealed.all ? String(Math.max(1, Math.round(power(DYNASTY, p, ns) / DYNASTY.ui.rating.per))) : '?';
     if (ui.rating !== wantRating) failures.push(`[${name}] ${label}: Rating ${ui.rating}, expected ${wantRating}`);
     if (/undefined|NaN|\[object/.test(ui.text)) failures.push(`[${name}] ${label}: the card has blanks or raw values`);
@@ -565,6 +568,16 @@ async function characterCards(page, name, click) {
     const before = await plain();
     await click(sel);
     const p = await verify(ns, id, label);
+    // Nothing behind the sheet can be reached: the game is inert and Tab stays in the sheet.
+    const keys = await page.evaluate(() => ({ inert: ['table', 'nextup', 'back'].filter((id) => document.getElementById(id) && !document.getElementById(id).inert) }));
+    const escaped = [];
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press(i % 3 === 2 ? 'Shift+Tab' : 'Tab');
+      const where = await page.evaluate(() => { const a = document.activeElement; return !a || a === document.body || document.querySelector('#sheet').contains(a) ? null : a.id || a.className; });
+      if (where) escaped.push(where);
+    }
+    if (keys.inert.length || escaped.length) failures.push(`[${name}] ${label}: the game behind the card is reachable (not inert: ${keys.inert.join(', ') || 'none'}; Tab reached ${[...new Set(escaped)].join(', ') || 'nothing'})`);
+    else if (once('inert')) summaries.push(`[${name}] with the card open the game behind is inert: 30 Tab / Shift+Tab presses stayed in the card`);
     if (shotName) await shot(page, name, shotName);
     if (then) await then(p);
     if (close === 'esc') await page.keyboard.press('Escape'); else await click('#sheet-close');
@@ -577,6 +590,21 @@ async function characterCards(page, name, click) {
   await advance(page, 100);
   await playYears(page, name, click, {
     seed: SEED, untilYear: 4, shots: false,
+    // During a reveal beat a tap on the name plate must not open the card (it would show the gift or
+    // class before the reveal plays); it skips the beat like any other tap.
+    onBeat: async (pg, st) => {
+      if (!once(`beat-${st.card.type}`)) return false;
+      await advance(pg, 300);
+      const was = await pg.$eval('.card', (c) => c.dataset.beat);
+      await click(`.card .plate[data-person="${st.card.subject}"]`);
+      await advance(pg, 50);
+      const now = await state(pg);
+      const beat = await pg.$eval('.card', (c) => c.dataset.beat);
+      if (now.sheet || !(await pg.isHidden('#sheet'))) failures.push(`[${name}] ${st.card.title}: tapping the name plate during the reveal beat opened the card`);
+      else if (was !== 'wait' || !['deal', 'done'].includes(beat)) failures.push(`[${name}] ${st.card.title}: a tap on the name plate during the beat did not skip it (${was} -> ${beat})`);
+      else summaries.push(`[${name}] ${st.card.title}: a tap on the name plate during the reveal beat did not open the card and skipped the beat (${was} -> ${beat})`);
+      return true;
+    },
     onScreen: async (pg, a, st, ns) => {
       if (a.view === 'card' && st.card.subject && once('subject')) {
         await look(ns, `.card .plate[data-person="${st.card.subject}"]`, st.card.subject, `${st.card.title} card's name plate`, 'cc-0-card-subject');
@@ -644,7 +672,7 @@ async function characterCards(page, name, click) {
       }
     },
   });
-  for (const k of ['subject', 'lineup', 'report']) if (!done.has(k)) failures.push(`[${name}] the character card was never opened from the ${k} (pick another seed)`);
+  for (const k of ['subject', 'lineup', 'report', 'beat-comingofage']) if (!done.has(k)) failures.push(`[${name}] the character card was never opened from the ${k} (pick another seed)`);
   summaries.push(`[${name}] character cards: ${opened} opened from the card, an option, the lineup, the next-up board, the family view and the battle report; the year played on and matched Node`);
 }
 

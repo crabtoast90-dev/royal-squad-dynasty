@@ -23,6 +23,8 @@ export function createSheet({ data, getEra, canOpen }) {
   el.setAttribute('aria-label', 'Character card');
   document.body.append(el);
   let stack = []; // [{ kind: 'person', id } | { kind: 'family' }]
+  // The game behind the sheet: inert while it is open, so Tab cannot reach options, rows or Back.
+  const behind = () => ['table', 'nextup', 'back'].map((id) => document.getElementById(id)).filter(Boolean);
   let opener = null;
 
   const find = (s, id) => s.people.find((x) => x.id === id) ?? s.pending?.candidates?.find((x) => x.id === id) ?? null;
@@ -41,6 +43,7 @@ export function createSheet({ data, getEra, canOpen }) {
     el.innerHTML = '';
     stack = [];
     document.body.classList.remove('sheet-open');
+    for (const b of behind()) b.inert = false;
     opener?.focus?.({ preventScroll: true });
     opener = null;
   }
@@ -62,6 +65,7 @@ export function createSheet({ data, getEra, canOpen }) {
     </div>`;
     el.hidden = false;
     document.body.classList.add('sheet-open');
+    for (const b of behind()) b.inert = true;
     el.querySelector('.sheet-panel').scrollTop = 0;
     el.querySelector('#sheet-close').focus({ preventScroll: true });
   }
@@ -79,7 +83,7 @@ export function createSheet({ data, getEra, canOpen }) {
   document.addEventListener('click', (e) => {
     if (!el.hidden) return;
     const b = e.target.closest?.('[data-person], [data-family]');
-    if (!b || el.contains(b)) return;
+    if (!b || el.contains(b) || !getEra() || !canOpen()) return; // during a beat the tap acts like any other (skips the beat)
     e.stopPropagation();
     if (b.dataset.family !== undefined) open({ kind: 'family' }, b);
     else open({ kind: 'person', id: b.dataset.person }, b);
@@ -129,11 +133,14 @@ export function createSheet({ data, getEra, canOpen }) {
         ${p.mastery ? `<div class="cs-ability"><b>Mastery: ${esc(C.MASTERIES[p.mastery].name)}</b> ${esc(C.MASTERIES[p.mastery].text)}</div>` : ''}`
       : `<p class="cs-unknown">No class yet <span>Chosen at 16 (Coming of age).</span></p>`;
 
-    const visible = p.traits.filter((t) => C.TRAITS[t] && (all || !C.TRAITS[t].innate));
-    const pending = (p.pendingDeeds ?? []).filter((t) => C.TRAITS[t] && !p.traits.includes(t));
-    const traits = `${visible.length ? visible.map((t) => `<div class="trait" data-trait="${t}"><b>${esc(C.TRAITS[t].name)}</b> ${esc(C.TRAITS[t].text)} <i>(${esc(C.TRAITS[t].gained)})</i></div>`).join('') : `<div class="trait">${all ? 'No traits' : 'None earned'}</div>`}
-      ${pending.length ? `<div class="trait">Earned, offered at the next adult card: ${pending.map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</div>` : ''}
-      ${all ? '' : '<div class="trait cs-hidden-note">Innate traits and temperament show at 16.</div>'}`;
+    // Traits show only once everything is known (16), as on the next-up board: before that some
+    // were passed on by a hidden roll (an elder tutor's, a squire's), so none are shown at all.
+    const visible = all ? p.traits.filter((t) => C.TRAITS[t]) : [];
+    const pending = all ? (p.pendingDeeds ?? []).filter((t) => C.TRAITS[t] && !p.traits.includes(t)) : [];
+    const traits = all
+      ? `${visible.length ? visible.map((t) => `<div class="trait" data-trait="${t}"><b>${esc(C.TRAITS[t].name)}</b> ${esc(C.TRAITS[t].text)} <i>(${esc(C.TRAITS[t].gained)})</i></div>`).join('') : '<div class="trait">No traits</div>'}
+      ${pending.length ? `<div class="trait">Earned, offered at the next adult card: ${pending.map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</div>` : ''}`
+      : '<p class="cs-unknown" data-traits-hidden="1">? <span>Traits show when everything is known (16).</span></p>';
 
     const d = p.deeds ?? {};
     const deeds = DEEDS.filter(([k]) => k === 'battles' || d[k]).map(([k, w]) => `<span class="stat"><b>${d[k] ?? 0}</b> ${w}</span>`).join('');

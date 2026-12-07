@@ -250,6 +250,7 @@ h1 { margin: 0; font: 700 var(--size-title) var(--font-title); letter-spacing: 2
 /* ---------- The character card and the family view (A3) ---------- */
 /* Who can be tapped: the name plate on a card, a round "i" beside a lineup row or an option, a report row, a next-up portrait. */
 button.plate { display: block; border: 0; font: inherit; cursor: pointer; }
+.who-info, .nu-who, .who, button.plate, .rep-fighter, #family-open, .sheet-btn { -webkit-tap-highlight-color: transparent; }
 .plate .name { display: block; }
 .plate-more { margin-left: var(--space-1); font: italic 400 var(--size-small) var(--font-ui); opacity: 0.8; }
 .options li.has-who, .roster.with-info li { display: flex; align-items: center; gap: var(--space-2); }

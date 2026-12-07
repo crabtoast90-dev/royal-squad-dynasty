@@ -12,7 +12,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { DYNASTY } from '../src/dynasty/data.js';
 import { playEra, eraDigest, newEra, choose, lineupProblem, lineupBlockers } from '../src/dynasty/sim.js';
-import { battleWords } from '../src/dynasty/battle.js';
+import { battleWords, power } from '../src/dynasty/battle.js';
+import { shownStats } from '../src/dynasty/people.js';
 import { BOTS } from '../src/dynasty/bots.js';
 import { sampleEra } from '../src/dynasty/sample.js';
 import { portraitFile } from '../src/view/portrait.js';
@@ -303,7 +304,7 @@ async function layoutCheck(page, name, label) {
 
 const settle = (page) => page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : i.decode().catch(() => {})))]));
 
-async function playYears(page, name, click, { seed, untilYear, shots, onLineup }) {
+async function playYears(page, name, click, { seed, untilYear, shots, onLineup, onScreen }) {
   const B = DYNASTY.ui.beat;
   const ns = newEra(DYNASTY, seed);
   const nskip = Number(new URL(page.url()).searchParams.get('year') ?? 1);
@@ -377,6 +378,7 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
       await advance(page, a.wait);
       continue;
     }
+    if (onScreen) await onScreen(page, a, st, ns); // A3: a run can look around (open character cards) before the bot acts
     // A1b: Gift is one stat; no screen (card, lineup, report, the next-up drawer even when closed) names a separate gift strength.
     screensChecked++;
     const strengthText = await page.evaluate(() => (document.body.textContent.match(/gift(?:'s)?[\s-]+strength|strength\s+(?:Poor|Fair|Good|Strong|Exceptional)/i) ?? [])[0] ?? null);
@@ -499,6 +501,153 @@ async function apartPair(page, name, click) {
   });
 }
 
+// The character card and family view (A3): open them from every place a person shows (a card's name
+// plate and an option's "i", a lineup row's "i", the next-up board, a battle report row, the year
+// bar's Family button), and check against Node's era at the same moment: only the stats shownStats()
+// gives, the gift only once revealed, innate traits only from 16, the Rating only when every stat is
+// known (and equal to power / ui.rating.per). Opening and closing must leave the game exactly as it
+// was (state and digest), and the year must still play through with the bot and match Node.
+async function characterCards(page, name, click) {
+  const C = DYNASTY.content;
+  const done = new Set();
+  const once = (k) => (done.has(k) ? false : (done.add(k), true));
+  const found = (ns, id) => ns.people.find((x) => x.id === id) ?? ns.pending?.candidates?.find((x) => x.id === id);
+  const plain = async () => { const s = await state(page); delete s.sheet; return JSON.stringify(s); };
+  let opened = 0;
+
+  // What the card on screen shows, against Node's person.
+  async function verify(ns, id, label) {
+    const p = found(ns, id);
+    const st = await state(page);
+    if (st.sheet?.kind !== 'person' || st.sheet.id !== id) return failures.push(`[${name}] ${label}: the character card of ${p?.name ?? id} did not open (sheet ${JSON.stringify(st.sheet)})`);
+    await settle(page);
+    const ui = await page.evaluate(() => {
+      const sh = document.querySelector('#sheet');
+      return {
+        name: sh.querySelector('.plate .name')?.textContent,
+        stats: [...sh.querySelectorAll('[data-stat]')].map((e) => ({ k: e.dataset.stat, known: e.dataset.known === '1', grade: e.querySelector('.cs-grade').textContent, val: e.querySelector('.cs-val')?.textContent ?? null })),
+        gifts: [...sh.querySelectorAll('[data-gift]')].map((e) => e.dataset.gift),
+        frame: sh.querySelector('.cs-portrait .portrait-frame')?.dataset.frame,
+        traits: [...sh.querySelectorAll('[data-trait]')].map((e) => e.dataset.trait),
+        rating: sh.querySelector('[data-rating]')?.dataset.rating,
+        text: sh.textContent,
+        spill: [...sh.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && e.offsetParent !== null && (r.left < -1 || r.right > innerWidth + 1); }).map((e) => e.className.baseVal ?? e.className).slice(0, 4),
+        small: [...sh.querySelectorAll('button')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 40).map((b) => b.className || b.id),
+        wide: document.documentElement.scrollWidth > innerWidth + 1,
+      };
+    });
+    const before = failures.length;
+    const known = shownStats(DYNASTY, p);
+    if (ui.name !== p.name) failures.push(`[${name}] ${label}: the card shows "${ui.name}", not ${p.name}`);
+    for (const c of ui.stats) {
+      const want = known.includes(c.k);
+      if (c.known !== want || (want ? c.grade !== C.GRADES[p.genes.stats[c.k]] : c.grade !== '?')) failures.push(`[${name}] ${label}: ${p.name}'s ${c.k} shows "${c.grade}" (${c.known ? 'shown' : 'hidden'}); the sim has it ${want ? `revealed as ${C.GRADES[p.genes.stats[c.k]]}` : 'hidden'}`);
+      if (c.val !== null && !p.revealed.all) failures.push(`[${name}] ${label}: ${p.name}'s ${c.k} shows a number before 16`);
+    }
+    if (ui.stats.length !== C.STATS.length) failures.push(`[${name}] ${label}: ${ui.stats.length} stats on the card`);
+    const wantGifts = p.revealed.gift ? p.genes.expressed : ['none'];
+    if (JSON.stringify(ui.gifts) !== JSON.stringify(wantGifts)) failures.push(`[${name}] ${label}: ${p.name}'s gift shows ${ui.gifts}, the sim has ${p.revealed.gift ? p.genes.expressed : 'not revealed it'}`);
+    const wantFrame = p.revealed.gift ? p.genes.expressed.map((g) => C.DOMAINS[g].hairColor).join(' ') : 'none';
+    if (ui.frame !== wantFrame) failures.push(`[${name}] ${label}: the portrait frame is "${ui.frame}", expected "${wantFrame}"`);
+    const wantTraits = p.traits.filter((t) => p.revealed.all || !C.TRAITS[t].innate);
+    if (JSON.stringify(ui.traits) !== JSON.stringify(wantTraits)) failures.push(`[${name}] ${label}: ${p.name}'s traits show ${ui.traits}; revealed ${wantTraits} (all held: ${p.traits})`);
+    const wantRating = p.discipline && p.revealed.all ? String(Math.max(1, Math.round(power(DYNASTY, p, ns) / DYNASTY.ui.rating.per))) : '?';
+    if (ui.rating !== wantRating) failures.push(`[${name}] ${label}: Rating ${ui.rating}, expected ${wantRating}`);
+    if (/undefined|NaN|\[object/.test(ui.text)) failures.push(`[${name}] ${label}: the card has blanks or raw values`);
+    if (ui.spill.length || ui.wide) failures.push(`[${name}] ${label}: the card spills off the screen (${ui.spill.join(', ')})`);
+    if (ui.small.length) failures.push(`[${name}] ${label}: ${ui.small.length} buttons on the card shorter than 40px (${ui.small.slice(0, 3).join(', ')})`);
+    if (failures.length === before) summaries.push(`[${name}] ${label}: ${p.name}, ${p.age}, ${p.role}: stats ${ui.stats.map((c) => `${c.k} ${c.grade}${c.val ? ` ${c.val}` : ''}`).join(', ')}; gift ${ui.gifts.join('+')}; traits ${ui.traits.join(', ') || 'none shown'}; Rating ${ui.rating} (matches Node: only what the sim revealed)`);
+    opened++;
+    return p;
+  }
+  // Open from a button, check, screenshot, close (button or Esc), and check nothing changed.
+  async function look(ns, sel, id, label, shotName, { close = 'button', then } = {}) {
+    const before = await plain();
+    await click(sel);
+    const p = await verify(ns, id, label);
+    if (shotName) await shot(page, name, shotName);
+    if (then) await then(p);
+    if (close === 'esc') await page.keyboard.press('Escape'); else await click('#sheet-close');
+    const after = await state(page);
+    if (after.sheet || !(await page.isHidden('#sheet'))) failures.push(`[${name}] ${label}: the card did not close (${close === 'esc' ? 'Esc' : 'Close button'})`);
+    delete after.sheet;
+    if (JSON.stringify(after) !== before) failures.push(`[${name}] ${label}: opening and closing the card changed the game (before ${before}, after ${JSON.stringify(after)})`);
+  }
+
+  await advance(page, 100);
+  await playYears(page, name, click, {
+    seed: SEED, untilYear: 4, shots: false,
+    onScreen: async (pg, a, st, ns) => {
+      if (a.view === 'card' && st.card.subject && once('subject')) {
+        await look(ns, `.card .plate[data-person="${st.card.subject}"]`, st.card.subject, `${st.card.title} card's name plate`, 'cc-0-card-subject');
+        const opt = ns.pending.options.map((o) => o.recruit ?? (o.fighter ? found(ns, o.fighter) : o.parent ? found(ns, o.parent) : null)).find(Boolean);
+        if (opt) await look(ns, `.option + .who-info[data-person="${opt.id}"]`, opt.id, `${st.card.title} option's "i"`, null, { close: 'esc' });
+      }
+      if (a.view === 'lineup' && once('lineup')) {
+        const f = ns.people.find((x) => x.role === 'fighter' && !x.partner);
+        await look(ns, `.roster .who-info[data-person="${f.id}"]`, f.id, 'lineup row (a fighter)', 'cc-2-fighter', { close: 'esc' });
+        // A married parent: partner and children listed and tappable; a child opens from there; then the family view.
+        const par = ns.people.find((x) => x.role === 'fighter' && x.married && ns.people.some((k) => k.parents.includes(x.id) && k.role === 'child'));
+        if (!par) failures.push(`[${name}] no married fighter with children at year 3 (pick another seed)`);
+        else await look(ns, `.roster .who-info[data-person="${par.id}"]`, par.id, 'lineup row (a married parent)', 'cc-3-married-parent', {
+          then: async (p) => {
+            await page.$eval('#sheet .cs-family', (e) => e.scrollIntoView({ block: 'center' }));
+            await shot(page, name, 'cc-3-married-parent-family');
+            const fam = await page.$$eval('#sheet .cs-family .who', (bs) => bs.map((b) => b.dataset.person));
+            const kids = ns.people.filter((k) => k.parents.includes(p.id));
+            const missing = [p.partner, ...kids.map((k) => k.id)].filter((id) => !fam.includes(id));
+            if (missing.length) failures.push(`[${name}] ${p.name}'s card does not list ${missing.map((id) => found(ns, id).name).join(', ')} (partner and children)`);
+            else summaries.push(`[${name}] ${p.name}'s card lists partner ${found(ns, p.partner).name} (married) and children ${kids.map((k) => k.name).join(', ')}, each tappable`);
+            const kid = [...kids].filter((k) => k.role === 'child').sort((x, y) => shownStats(DYNASTY, x).length - shownStats(DYNASTY, y).length)[0];
+            await click(`#sheet .cs-family .who[data-person="${kid.id}"]`);
+            await verify(ns, kid.id, `child opened from ${p.name}'s card`);
+            await shot(page, name, 'cc-4-child-from-parent');
+            await click('#sheet-family');
+            await settle(page);
+            const fv = await page.evaluate(() => ({ kind: window.__game.state().sheet?.kind, couples: [...document.querySelectorAll('#sheet .fam-couple')].map((c) => ({ parents: [...c.querySelectorAll('.fam-parents .who')].map((b) => b.dataset.person), kids: [...c.querySelectorAll('.fam-kids .who')].map((b) => b.dataset.person), status: c.dataset.status })), houses: document.querySelectorAll('#sheet .fam-house').length, spill: [...document.querySelectorAll('#sheet *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && e.offsetParent !== null && (r.left < -1 || r.right > innerWidth + 1); }).length, small: [...document.querySelectorAll('#sheet button')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 40).length }));
+            await shot(page, name, 'cc-5-family');
+            await page.screenshot({ path: join(OUT, `${name}-cc-5-family-full.png`), fullPage: false });
+            await page.$eval('#sheet .fam-houses', (e) => e.scrollIntoView({ block: 'start' }));
+            await shot(page, name, 'cc-5-family-lines');
+            const before = failures.length;
+            if (fv.kind !== 'family') failures.push(`[${name}] the Family button did not open the family view`);
+            for (const pr of ns.pairs.filter((x) => x.status === 'married')) {
+              const c = fv.couples.find((x) => x.parents.includes(pr.a) && x.parents.includes(pr.b));
+              const kidsOf = ns.people.filter((k) => k.parents.includes(pr.a) && k.parents.includes(pr.b)).map((k) => k.id).sort();
+              if (!c || c.status !== 'married' || JSON.stringify([...c.kids].sort()) !== JSON.stringify(kidsOf)) failures.push(`[${name}] family view: the married couple ${found(ns, pr.a).name} and ${found(ns, pr.b).name} is missing or lists the wrong children (${JSON.stringify(c)})`);
+            }
+            if (fv.houses < 1) failures.push(`[${name}] family view shows no family lines`);
+            if (fv.spill || fv.small) failures.push(`[${name}] family view: ${fv.spill} parts spill off, ${fv.small} buttons under 40px`);
+            if (failures.length === before) summaries.push(`[${name}] family view: ${fv.couples.length} couples (${fv.couples.map((c) => `${c.parents.map((id) => found(ns, id).name).join(' & ')} ${c.status}, ${c.kids.length} children`).join('; ')}), ${fv.houses} family lines`);
+            const anyone = fv.couples[0].kids[0];
+            await click(`#sheet .fam-couple .who[data-person="${anyone}"]`);
+            await verify(ns, anyone, 'someone opened from the family view');
+            await click('#sheet-back');
+            if ((await state(page)).sheet?.kind !== 'family') failures.push(`[${name}] Back did not return to the family view`);
+          },
+        });
+        // The next-up board: the youngest child with stats still hidden.
+        await click('#nextup-toggle');
+        const kid = ns.people.filter((k) => k.role === 'child' && shownStats(DYNASTY, k).length < C.STATS.length).sort((x, y) => shownStats(DYNASTY, y).length - shownStats(DYNASTY, x).length)[0];
+        if (!kid) failures.push(`[${name}] no child with hidden stats at year 3 (pick another seed)`);
+        else await look(ns, `#nextup .nu-who[data-person="${kid.id}"]`, kid.id, 'next-up board (a child with stats still hidden)', 'cc-1-child-hidden');
+        await click('#nextup-toggle');
+        // The year bar's Family button.
+        await click('#family-open');
+        if ((await state(page)).sheet?.kind !== 'family') failures.push(`[${name}] the year bar's Family button did not open the family view`);
+        await click('#sheet-close');
+        await layoutCheck(page, name, 'lineup with the info buttons');
+      }
+      if (a.view === 'report' && once('report')) {
+        const id = await page.$eval('.rep-fighter[data-person]', (b) => b.dataset.person);
+        await look(ns, `.rep-fighter[data-person="${id}"]`, id, 'battle report row', 'cc-6-report-row');
+      }
+    },
+  });
+  for (const k of ['subject', 'lineup', 'report']) if (!done.has(k)) failures.push(`[${name}] the character card was never opened from the ${k} (pick another seed)`);
+  summaries.push(`[${name}] character cards: ${opened} opened from the card, an option, the lineup, the next-up board, the family view and the battle report; the year played on and matched Node`);
+}
+
 // ?mode skips the start screen; ?tune changes numbers by name (Node applies the same string).
 async function tuned(page, name) {
   await advance(page, 100);
@@ -572,6 +721,7 @@ for (const [name, [opts, input]] of Object.entries(DEVICES)) {
   await run(name, opts, (page) => walk(page, name, input(page)));
   await run(`${name}-tune`, opts, (page) => tuned(page, `${name}-tune`), `&mode=sample&tune=${TUNE}`);
   await run(`${name}-apart`, opts, (page) => apartPair(page, `${name}-apart`, input(page)), '&seed=21&mode=dynasty&year=5');
+  await run(`${name}-character`, opts, (page) => characterCards(page, `${name}-character`, input(page)), '&mode=dynasty&year=3');
 }
 await run('laptop-feedback', { ...DEVICES.laptop[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'laptop-feedback', DEVICES.laptop[1](page), true), '&mode=sample&feedbacktest');
 await run('phone-feedback', { ...DEVICES.phone[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'phone-feedback', DEVICES.phone[1](page), false), '&mode=sample&feedbacktest');

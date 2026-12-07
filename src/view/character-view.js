@@ -152,7 +152,7 @@ export function createSheet({ data, getEra, canOpen }) {
       <div class="reveal-label">Partner</div>
       ${partnerLines.length ? `<ul class="cs-people">${partnerLines.join('')}</ul>` : '<p class="cs-none">None</p>'}
       <div class="reveal-label">Parents</div>
-      ${parents.length ? `<ul class="cs-people">${parents.map((x) => `<li>${whoBtn(x)}</li>`).join('')}${parents.length < 2 && p.parents.length ? '<li class="cs-none">The other parent is not on the roster</li>' : ''}</ul>` : `<p class="cs-none">${p.generation ? '' : 'Not on the roster (founding generation)'}</p>`}
+      ${parents.length ? `<ul class="cs-people">${parents.map((x) => `<li>${whoBtn(x)}</li>`).join('')}${parents.length < 2 && p.parents.length ? '<li class="cs-none">The other parent is not on the roster</li>' : ''}</ul>` : `<p class="cs-none">Not on the roster</p>`}
       <div class="reveal-label">Children</div>
       ${kids.length ? `<ul class="cs-people">${kids.map((k) => `<li>${whoBtn(k)}${otherParent(k) ? `<span class="cs-rel">with ${esc(otherParent(k))}</span>` : ''}</li>`).join('')}</ul>` : '<p class="cs-none">None</p>'}`;
 
@@ -208,7 +208,7 @@ export function createSheet({ data, getEra, canOpen }) {
     const rank = (g) => (g.pair?.status === 'married' || g.married ? 0 : g.pair && ['courting', 'born'].includes(g.pair.status) ? 1 : g.kids.length ? 2 : 3);
     const list = [...groups.values()].filter((g) => g.ids.every((id) => people.some((x) => x.id === id))).sort((a, b) => rank(a) - rank(b) || Math.max(...people.filter((x) => b.ids.includes(x.id)).map((x) => x.age)) - Math.max(...people.filter((x) => a.ids.includes(x.id)).map((x) => x.age)));
     const status = (g) => {
-      if (g.ids.length === 1) return 'One parent known';
+      if (g.ids.length === 1) return 'The other parent is not on the roster';
       const [a, b] = g.ids.map((id) => people.find((x) => x.id === id));
       if (g.pair) return pairWords(g.pair, a.role === 'dead' ? a : b);
       return g.married ? 'Married' : 'Parents';

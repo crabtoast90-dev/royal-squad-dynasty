@@ -115,8 +115,8 @@ export const DYNASTY = {
     shatterMult: 2, // "Shatter: a hit on a Frozen enemy deals double damage and ends the freeze"
     shieldCap: 0.5, // Shield from Holy Light's overhealing tops out at half the fighter's health (other heals stop at full health)
     adjacentAllies: 2, // the allies next to a fighter in the lineup (Templar, Crusader)
-    enemies: { countMin: 3, countMax: 5, hp: 300, atk: 21, finMin: 5, finMax: 22, growth: 0.01, threatSpread: 0.15 }, // "three to five lesser foes": the count rolls each year; health and attack grow `growth` a year and roll up to +-threatSpread; each foe's Finesse rolls finMin-finMax
-    boss: { hp: 1400, atk: 23, finesse: 14, adds: 2, heavyEvery: 3, heavyMult: 2.5 }, // "The boss fights with two lesser foes and has one heavy attack, announced a turn ahead, every third turn"; no threat roll
+    enemies: { countMin: 3, countMax: 5, hp: 320, atk: 18, finMin: 5, finMax: 22, growth: 0, threatSpread: 0.3 }, // "three to five lesser foes": the count rolls each year; health and attack grow `growth` a year and roll up to +-threatSpread; each foe's Finesse rolls finMin-finMax
+    boss: { hp: 1400, atk: 23, finesse: 14, adds: 2, heavyEvery: 3, heavyMult: 3 }, // "The boss fights with two lesser foes and has one heavy attack, announced a turn ahead, every third turn"; no threat roll
     giantslayer: 0.25, untouchedDodge: 0.15, savior: 0.25, avenger: 0.2, // the traits' own numbers (pitch)
     saveBelow: 0.25, // a heal on an ally under 25% health counts as keeping them from being downed
   },

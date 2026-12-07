@@ -128,10 +128,13 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
     const ev = f.rep.events;
     for (const h of ev.filter((e) => e.type === 'heavy')) {
       heavies++;
-      const ann = ev.filter((e) => e.type === 'announce' && e.by === h.by && e.onAct === h.act);
-      const shown = f.states.filter((st) => st.foes.find((e) => e.id === h.by)?.acts === h.act - 1);
+      // The announcement comes after the boss's previous turn (or the fight's start) and before this one.
+      const hi = ev.indexOf(h);
+      const prevHeavy = ev.slice(0, hi).filter((e) => e.type === 'heavy' && e.by === h.by).at(-1);
+      const ann = ev.slice(prevHeavy ? ev.indexOf(prevHeavy) + 1 : 0, hi).filter((e) => e.type === 'announce' && e.by === h.by && e.onAct === h.act);
+      const shown = f.states.filter((st) => st.foes.find((e) => e.id === h.by)?.acts === h.act - 1); // decision states between its last turn and this one (can be none)
       if (h.act % DYNASTY.battle.boss.heavyEvery !== 0) failures.push(`[battle] seed ${seed} ${bot}: the boss's heavy attack came on its turn ${h.act}, not every ${DYNASTY.battle.boss.heavyEvery}rd`);
-      else if (!ann.length || !shown.length || shown.some((st) => !st.foes.find((e) => e.id === h.by).intent?.heavy || st.announced?.by !== h.by)) failures.push(`[battle] seed ${seed} ${bot}: the boss's heavy attack on its turn ${h.act} was not announced on its turn before`);
+      else if (!ann.length || shown.some((st) => !st.foes.find((e) => e.id === h.by).intent?.heavy || st.announced?.by !== h.by)) failures.push(`[battle] seed ${seed} ${bot}: the boss's heavy attack on its turn ${h.act} was not announced on its turn before`);
       else announcedOk++;
     }
   }

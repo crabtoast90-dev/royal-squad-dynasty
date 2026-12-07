@@ -14,15 +14,15 @@ const r = { rng: arg('seed', 1) };
 // The knobs searched, with ranges. Each is a number in data.js, by name.
 const KNOBS = {
   // M1: the party battle's numbers (the pairing numbers passed with the 10-year era and were left out).
-  'battle.enemies.hp': [260, 340, 20],
-  'battle.enemies.atk': [18, 24, 1],
-  'battle.enemies.growth': [0, 0.03, 0.01],
-  'battle.enemies.threatSpread': [0.1, 0.3, 0.05],
-  'battle.boss.hp': [1100, 1600, 100],
-  'battle.boss.atk': [18, 28, 2],
+  'battle.enemies.hp': [300, 340, 20],
+  'battle.enemies.atk': [18, 21, 1],
+  'battle.enemies.growth': [0, 0.01, 0.01],
+  'battle.enemies.threatSpread': [0.2, 0.3, 0.05],
+  'battle.boss.hp': [1300, 1600, 100],
+  'battle.boss.atk': [18, 24, 1],
   'battle.boss.heavyMult': [2, 3, 0.5],
-  'battle.basic.scale': [0.4, 0.8, 0.1],
-  'battle.tankWeight': [1.5, 2.5, 0.5],
+  'battle.basic.scale': [0.4, 0.7, 0.1],
+  'battle.tankWeight': [1.5, 2, 0.5],
 };
 const roll = ([lo, hi, step]) => +(lo + Math.floor(rand(r) * ((hi - lo) / step + 1)) * step).toFixed(3);
 

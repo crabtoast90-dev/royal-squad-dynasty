@@ -502,8 +502,8 @@ function foeTurn(data, s, b, e) {
     if (t.counterOnDodge) { hit(ctx, e, t.basic, { physical: t.physical }); b.log.push(`Round ${b.round}: ${t.name} strikes back for free: ${hitWords(ctx.hits)}.`); ctx.hits = []; } // Tempest
   } else {
     let dmg = Math.round(e.atk * (heavy ? B.boss.heavyMult : 1) * (1 + (rand(s) * 2 - 1) * B.hitSpread) * (1 - t.guard));
-    const absorbed = Math.min(t.shield, dmg);
-    t.shield -= absorbed;
+    const absorbed = Math.min(Math.round(t.shield), dmg); // whole points of damage
+    t.shield = Math.max(0, t.shield - absorbed);
     dmg -= absorbed;
     t.hp -= dmg;
     t.taken += dmg;

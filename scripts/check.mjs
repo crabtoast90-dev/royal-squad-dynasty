@@ -578,6 +578,7 @@ async function characterCards(page, name, click) {
     }
     if (keys.inert.length || escaped.length) failures.push(`[${name}] ${label}: the game behind the card is reachable (not inert: ${keys.inert.join(', ') || 'none'}; Tab reached ${[...new Set(escaped)].join(', ') || 'nothing'})`);
     else if (once('inert')) summaries.push(`[${name}] with the card open the game behind is inert: 30 Tab / Shift+Tab presses stayed in the card`);
+    await page.$eval('.sheet-panel', (e) => { e.scrollTop = 0; });
     if (shotName) await shot(page, name, shotName);
     if (then) await then(p);
     if (close === 'esc') await page.keyboard.press('Escape'); else await click('#sheet-close');
@@ -676,6 +677,26 @@ async function characterCards(page, name, click) {
   summaries.push(`[${name}] character cards: ${opened} opened from the card, an option, the lineup, the next-up board, the family view and the battle report; the year played on and matched Node`);
 }
 
+// The gift wakes (?mode=sample starts on it, the beat running): a tap on the name plate during the
+// reveal must not open the character card (it would show the gift early); it skips the beat instead.
+async function giftBeatTap(page, name, click) {
+  await settle(page);
+  await advance(page, 300);
+  const st = await state(page);
+  const was = await page.$eval('.card', (c) => c.dataset.beat);
+  await click(`.card .plate[data-person="${st.card.subject}"]`);
+  await advance(page, 50);
+  const beat = await page.$eval('.card', (c) => c.dataset.beat);
+  if ((await state(page)).sheet || !(await page.isHidden('#sheet'))) failures.push(`[${name}] The gift wakes: tapping the name plate during the reveal beat opened the card`);
+  else if (st.card.type !== 'giftwakes' || was !== 'wait' || !['deal', 'done'].includes(beat)) failures.push(`[${name}] The gift wakes: a tap on the name plate during the beat did not skip it (${st.card.type}, ${was} -> ${beat})`);
+  else summaries.push(`[${name}] The gift wakes: a tap on the name plate during the reveal beat did not open the card and skipped the beat (${was} -> ${beat})`);
+  await advance(page, 3000);
+  await click(`.card .plate[data-person="${st.card.subject}"]`);
+  if ((await state(page)).sheet?.id !== st.card.subject) failures.push(`[${name}] The gift wakes: after the beat the name plate did not open the card`);
+  await shot(page, name, 'cc-7-gift-wakes-after-beat-card');
+  await click('#sheet-close');
+}
+
 // ?mode skips the start screen; ?tune changes numbers by name (Node applies the same string).
 async function tuned(page, name) {
   await advance(page, 100);
@@ -750,6 +771,7 @@ for (const [name, [opts, input]] of Object.entries(DEVICES)) {
   await run(`${name}-tune`, opts, (page) => tuned(page, `${name}-tune`), `&mode=sample&tune=${TUNE}`);
   await run(`${name}-apart`, opts, (page) => apartPair(page, `${name}-apart`, input(page)), '&seed=21&mode=dynasty&year=5');
   await run(`${name}-character`, opts, (page) => characterCards(page, `${name}-character`, input(page)), '&mode=dynasty&year=3');
+  await run(`${name}-character-beat`, opts, (page) => giftBeatTap(page, `${name}-character-beat`, input(page)), '&mode=sample');
 }
 await run('laptop-feedback', { ...DEVICES.laptop[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'laptop-feedback', DEVICES.laptop[1](page), true), '&mode=sample&feedbacktest');
 await run('phone-feedback', { ...DEVICES.phone[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'phone-feedback', DEVICES.phone[1](page), false), '&mode=sample&feedbacktest');

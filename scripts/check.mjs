@@ -16,6 +16,7 @@ import { battleWords } from '../src/dynasty/battle.js';
 import { BOTS } from '../src/dynasty/bots.js';
 import { sampleEra } from '../src/dynasty/sample.js';
 import { portraitFile } from '../src/view/portrait.js';
+import { snapshot, openingSnapshot, applyLine } from '../src/view/battle-view.js';
 import { applyTune } from '../src/tune.js';
 import { yearSeconds } from '../src/dynasty/measure.js';
 import { CAPS, loadNotes, saveNotes, notesToText } from '../src/feedback-store.js';
@@ -163,6 +164,49 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
   if (!heavies) failures.push('[battle] no boss fight in 24 reached a heavy attack, so the announcement was not checked');
   if (!checked || !withPoints || !intentsOk) failures.push(`[battle] nothing was checked (${checked} decision states, ${withPoints} with points, ${intentsOk} foe attacks against shown intents)`);
   if (failures.length === before) summaries.push(`[battle] party battle engine: ${replays} fights replay identically from seed + actions; ${checked} decision states expose the turn strip (${strips} start with the fighter on turn), every standing foe's intent, the points and the legal actions; points stayed ${minP}-${maxP} (cap ${DYNASTY.battle.points.cap}); in all ${withPoints} states with points the discipline, gift and class active (when the class has one) were legal; ${intentsOk} foe attacks hit the fighter their shown intent named (or re-aimed after that fighter fell); all ${announcedOk} of the boss's heavy attacks were announced on its turn before and hit the announced fighter (24 boss fights)`);
+}
+
+// The battle screen's beat (Node, M2): after each pick the screen plays the fight's lines one by
+// one, moving its copy of the state by the engine's own words. By the last line it must equal the
+// engine's state (health, downs, points), or the bars would jump at the next decision. Also the
+// beat's length per fight on the test clock (data.ui.battle).
+{
+  const before = failures.length;
+  let seqs = 0;
+  const beat = { ord: [], boss: [] };
+  for (let seed = 1; seed <= 6; seed++) for (const bot of ['sensible', 'random']) {
+    const s = newEra(DYNASTY, seed);
+    while (!s.over) {
+      if (s.pending?.type !== 'battle') { choose(DYNASTY, s, BOTS[bot](DYNASTY, s)); continue; }
+      const b = s.pending.battle;
+      let secs = 0;
+      const play = (vm, lines) => {
+        const fin = snapshot(b);
+        for (const l of lines) {
+          applyLine(vm, l, fin);
+          const m = l.match(/^Round \d+: (.*)$/);
+          if (m) secs += vm.squad.some((f) => m[1].startsWith(`${f.name}:`)) ? DYNASTY.ui.battle.actionLine : DYNASTY.ui.battle.foeLine;
+        }
+        seqs++;
+        const bad = [
+          ...fin.squad.filter((f) => { const v = vm.squad.find((x) => x.id === f.id); return Math.abs(v.hp - f.hp) > 1 || v.up !== f.up; }).map((f) => f.name),
+          ...fin.foes.filter((e) => { const v = vm.foes.find((x) => x.id === e.id); return Math.abs(v.hp - e.hp) > 1 || v.dead !== e.dead; }).map((e) => e.name),
+          ...(vm.points !== fin.points && !fin.over ? ['points'] : []),
+        ];
+        if (bad.length && failures.length - before < 3) failures.push(`[battle-view] seed ${seed} ${bot} year ${b.year}: the beat's lines leave the screen off from the engine (${bad.join(', ')}): ${lines.join(' / ').slice(0, 300)}`);
+      };
+      play(openingSnapshot(b), b.log.slice(1));
+      while (s.pending?.type === 'battle') {
+        const vm = snapshot(b);
+        const from = b.log.length;
+        choose(DYNASTY, s, BOTS[bot](DYNASTY, s));
+        play(vm, b.log.slice(from));
+      }
+      if (bot === 'sensible') (b.boss ? beat.boss : beat.ord).push(secs);
+    }
+  }
+  const avg = (a) => Math.round(a.reduce((x, y) => x + y, 0) / (a.length || 1));
+  if (failures.length === before) summaries.push(`[battle-view] ${seqs} beats (every pick in 12 eras, both bots): the screen's health, downs and points end exactly on the engine's; the beats add about ${avg(beat.ord)} s to an ordinary fight and ${avg(beat.boss)} s to the boss (sensible bot)`);
 }
 
 // The reveal schedule (Node, A1b): Gift is one stat. The gift wakes always shows the gift with its
@@ -384,7 +428,7 @@ async function layoutCheck(page, name, label) {
   const l = await page.evaluate(() => {
     const W = innerWidth;
     const spill = [...document.querySelectorAll('#table *, #nextup *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && e.offsetParent !== null && (r.left < -1 || r.right > W + 1); }).map((e) => e.className.baseVal ?? e.className).slice(0, 5);
-    const small = [...document.querySelectorAll('.option, .fighter, #to-battle, #continue, #back, #nextup-toggle, .mode')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 40).map((b) => b.className || b.id);
+    const small = [...document.querySelectorAll('.option, .fighter, #to-battle, #continue, #back, #nextup-toggle, .mode, .unit.pickable, #battle-back, .beat-line')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 40).map((b) => b.className || b.id);
     return { overflow: document.documentElement.scrollWidth > W + 1, spill, small, fonts: document.fonts.check('700 20px Cinzel') && document.fonts.check('400 17px "EB Garamond"') };
   });
   if (l.overflow || l.spill.length) failures.push(`[${name}] ${label}: spills off the screen (${l.spill.join(', ') || 'page wider than the screen'})`);
@@ -395,7 +439,20 @@ async function layoutCheck(page, name, label) {
 
 const settle = (page) => page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : i.decode().catch(() => {})))]));
 
-async function playYears(page, name, click, { seed, untilYear, shots, onLineup }) {
+// The battle screen (M2) against Node's engine at a decision: the same fighter on turn, points,
+// legal actions and targets, foe intents, the announced heavy attack, everyone's health and Shield.
+function battleDiff(st, nb) {
+  const want = {
+    turn: nb.turn, points: nb.points, cap: nb.cap, round: nb.round,
+    legal: nb.legal.map((a) => ({ action: a.action, targets: a.targets })),
+    intents: Object.fromEntries(nb.foes.filter((e) => e.hp > 0).map((e) => [e.id, e.intent])), announced: nb.announced,
+    squad: nb.squad.map((f) => ({ id: f.id, hp: f.hp, shield: Math.round(f.shield), up: f.up })), foes: nb.foes.map((e) => ({ id: e.id, hp: Math.max(0, e.hp) })),
+  };
+  const got = { turn: st.turn, points: st.points, cap: st.cap, round: st.round, legal: st.legal, intents: st.intents, announced: st.announced, squad: st.squad, foes: st.foes };
+  return Object.keys(want).filter((k) => JSON.stringify(want[k]) !== JSON.stringify(got[k])).map((k) => `${k}: browser ${JSON.stringify(got[k])}, Node ${JSON.stringify(want[k])}`);
+}
+
+async function playYears(page, name, click, { seed, untilYear, shots, onLineup, need = ['gift', 'coa', 'coa-beat', 'report', 'lineup', 'spoils', 'battle-start', 'battle-menu', 'battle-target', 'foe-beat', 'battle-over'] }) {
   const B = DYNASTY.ui.beat;
   const ns = newEra(DYNASTY, seed);
   const nskip = Number(new URL(page.url()).searchParams.get('year') ?? 1);
@@ -407,7 +464,10 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
   const before = failures.length;
   const log = [];
   let screensChecked = 0;
-  while (steps++ < 400) {
+  const fights = { decisions: 0, clicks: 0, matched: 0, beats: 0, testSeconds: 0 };
+  let botPick = null; // the sensible bot's pick for the decision on screen (Node's), until its last click
+  const t0 = (await state(page)).time;
+  while (steps++ < 3000) {
     let st = await state(page);
     if (st.year !== year) {
       // A new year: the browser's era must be Node's, card for card.
@@ -415,8 +475,80 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
       else summaries.push(`[${name}] year ${year} played through the buttons; era matches Node (${st.digest})`);
       year = st.year;
     }
+    if (st.view === 'over') {
+      // The era's end (year 10's boss fought): the result is Node's.
+      if (!ns.over) failures.push(`[${name}] the browser shows the era's end but Node's era is not over`);
+      const want = ns.lastBattle?.boss ? (ns.lastBattle.win ? 'The boss fell' : 'The boss won') : 'No boss fought';
+      if (st.era?.text !== want || st.digest !== eraDigest(ns)) failures.push(`[${name}] era end: shows "${st.era?.text}" (Node: "${want}"; digest ${st.digest === eraDigest(ns) ? 'matches' : 'differs'})`);
+      else summaries.push(`[${name}] the era ends after year ${year}: "${st.era.text}", era matches Node (${st.digest})`);
+      if (shots) { await settle(page); await shot(page, name, '16-era-end'); await layoutCheck(page, name, 'era end'); seen.add('era-end'); }
+      break;
+    }
     if (year >= untilYear && st.view !== 'report') break;
+    if (shots && st.view === 'battle' && once('battle-start')) { await settle(page); await shot(page, name, '10-battle-start'); await layoutCheck(page, name, 'battle start'); }
     const a = await page.evaluate(() => window.__game.bot());
+    if (a.wait && a.view === 'battle') {
+      const bs = st.battle;
+      if (bs.step === 'beat') fights.beats++;
+      if (shots && bs.step === 'beat' && /^Round \d+: (The \w+ foe|The boss)(?:'s heavy attack)? hits/.test(bs.line ?? '') && once('foe-beat')) {
+        // A foe turn mid-beat: the line is on screen, the foe glows, the fighter it hit flashes with the damage.
+        await settle(page);
+        await shot(page, name, '13-battle-foe-turn');
+        const fx = await page.evaluate(() => ({ acting: document.querySelector('.unit.foe.acting')?.dataset.id, struck: [...document.querySelectorAll('.fighter-tile.struck .float')].map((x) => x.textContent), line: document.querySelector('.beat-line')?.textContent }));
+        if (!fx.acting || !fx.struck.length || !fx.line) failures.push(`[${name}] a foe turn mid-beat does not show the foe acting and the hit landing (${JSON.stringify(fx)})`);
+        else summaries.push(`[${name}] foe turn mid-beat: ${fx.acting} glows, the fighter it hit shows ${fx.struck.join(' ')}; the line reads "${fx.line.replace(/tap to skip$/, '')}"`);
+        await layoutCheck(page, name, 'foe turn');
+      }
+      if (shots && bs.step === 'over' && once('battle-over')) { await settle(page); await shot(page, name, '15-battle-result'); await layoutCheck(page, name, 'battle result'); }
+      await advance(page, a.wait);
+      continue;
+    }
+    if (a.view === 'battle') {
+      // A battle step through the real buttons: an action, then (if it has one) a target.
+      const bs = st.battle;
+      if (ns.pending?.type !== 'battle') { failures.push(`[${name}] year ${year}: the browser shows a fight but Node has no fight pending`); break; }
+      if (a.step === 'action') {
+        fights.decisions++;
+        const diff = battleDiff(bs, ns.pending.battle);
+        if (diff.length) failures.push(`[${name}] year ${year} round ${bs.round}: the battle screen differs from Node: ${diff.join('; ').slice(0, 600)}`);
+        else fights.matched++;
+        botPick = BOTS.sensible(DYNASTY, ns);
+        if (JSON.stringify(a.pick) !== JSON.stringify(botPick)) failures.push(`[${name}] year ${year}: the browser bot's battle step ${JSON.stringify(a.pick)}, Node's ${JSON.stringify(botPick)}`);
+        if (shots && bs.points >= 1 && bs.menu.length >= 3 && once('battle-menu')) {
+          await settle(page);
+          await shot(page, name, '11-battle-menu');
+          const m = await page.evaluate(() => [...document.querySelectorAll('.act')].map((b) => ({ name: b.querySelector('.opt-label').firstChild.textContent, cost: b.querySelector('.act-cost').textContent, text: b.querySelector('.opt-text').textContent, ok: !b.disabled })));
+          if (m.length !== bs.menu.length || m.some((x) => !x.name || !/^[+−]1$/.test(x.cost) || !x.text)) failures.push(`[${name}] the action menu does not show every action with its name, text and point cost (${JSON.stringify(m)})`);
+          else summaries.push(`[${name}] action menu: ${m.map((x) => `${x.name} (${x.cost})`).join(', ')}`);
+          await layoutCheck(page, name, 'action menu');
+        }
+        if (shots && bs.announced && once('heavy')) {
+          await settle(page);
+          await shot(page, name, '14-boss-heavy');
+          const h = await page.evaluate(() => ({ ribbon: document.querySelector('.heavy-warn')?.textContent.trim(), intent: document.querySelector('.unit.boss .intent.heavy')?.textContent, badge: !!document.querySelector('.aims.heavy') }));
+          const who = ns.pending.battle.squad.find((f) => f.id === bs.announced.target)?.name;
+          if (h.ribbon !== `Heavy attack on ${who} next turn` || !h.intent || !h.badge) failures.push(`[${name}] the boss's announced heavy attack is not shown plainly (${JSON.stringify(h)}, target ${who})`);
+          else summaries.push(`[${name}] boss: "${h.ribbon}" on a ribbon over the foes, "${h.intent}" on the boss, a red badge on ${who}`);
+          await layoutCheck(page, name, 'boss heavy attack');
+        }
+      } else if (a.step === 'target' && shots && once('battle-target')) {
+        await settle(page);
+        await shot(page, name, '12-battle-target');
+        const tg = await page.evaluate(() => ({ pickable: [...document.querySelectorAll('.unit.pickable')].map((u) => u.dataset.id), previews: [...document.querySelectorAll('.unit.pickable .preview')].map((x) => x.textContent), back: !!document.querySelector('#battle-back') }));
+        const legal = bs.legal.find((x) => x.action === bs.action);
+        if (JSON.stringify(tg.pickable) !== JSON.stringify(legal?.targets) || tg.previews.length !== tg.pickable.length || !tg.back) failures.push(`[${name}] the target pick does not offer exactly the legal targets with a preview each and a way back (${JSON.stringify(tg)}, legal ${JSON.stringify(legal?.targets)})`);
+        else summaries.push(`[${name}] target pick for ${bs.action}: ${tg.pickable.length} targets lit with expected results (${tg.previews.join(', ')}), Back to actions shown`);
+        await layoutCheck(page, name, 'target pick');
+      }
+      for (const sel of a.clicks) { await click(sel); fights.clicks++; }
+      if (a.final) { choose(DYNASTY, ns, botPick); botPick = null; }
+      continue;
+    }
+    if (a.view === 'report' && once(`digest-${year}`)) {
+      // The fight is over: the era (cards, fight, deeds) must be Node's.
+      if (st.digest !== eraDigest(ns)) failures.push(`[${name}] after year ${year}'s fight the browser era differs from Node (browser ${st.digest}, Node ${eraDigest(ns)})`);
+      else summaries.push(`[${name}] year ${year}'s fight played through the buttons: ${st.report.win ? 'won' : 'lost'}; era matches Node after the fight (${st.digest})`);
+    }
     if (a.wait) {
       if (shots && st.card?.type === 'giftwakes' && once('gift')) {
         // The reveal: before (the frame waits), during (it ignites in the gift's color), after (the pick).
@@ -482,7 +614,6 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
       if (a.view === 'lineup' && lineupProblem(ns, ns.pending, a.pick)) failures.push(`[${name}] year ${year}: the bot's lineup breaks the rules (${lineupProblem(ns, ns.pending, a.pick)})`);
       if (JSON.stringify(a.pick) !== JSON.stringify(want)) failures.push(`[${name}] year ${year}: the browser bot picked ${JSON.stringify(a.pick)}, Node's ${JSON.stringify(want)}`);
       choose(DYNASTY, ns, want);
-      while (ns.pending?.type === 'battle') choose(DYNASTY, ns, BOTS.sensible(DYNASTY, ns)); // M1: the view plays the fight with the sensible bot until M2
       log.push(a.view === 'card' ? `${st.card.title}: ${st.card.options[a.pick]}` : `lineup of ${a.pick.length}`);
     }
     const type = st.card?.type;
@@ -556,8 +687,10 @@ async function playYears(page, name, click, { seed, untilYear, shots, onLineup }
     for (const sel of a.clicks) await click(sel);
     if (shots && type === 'spoils' && seen.has('spoils') && !seen.has('spoils-shot')) { seen.add('spoils-shot'); await page.waitForTimeout(300); await shot(page, name, '8-spoils-picked'); }
   }
-  if (steps >= 400) failures.push(`[${name}] the bot did not finish years ${year} to ${untilYear - 1} in 400 steps`);
-  if (shots) for (const [k, what] of [['gift', 'The gift wakes reveal'], ['coa', 'Coming of age card'], ['coa-beat', 'Coming of age reveal'], ['report', 'battle report'], ['lineup', 'lineup'], ['spoils', 'Spoils card']]) if (!seen.has(k)) failures.push(`[${name}] the years played never showed the ${what}, so it was not checked (pick another seed)`);
+  if (steps >= 3000) failures.push(`[${name}] the bot did not finish years ${year} to ${untilYear - 1} in 3000 steps`);
+  const WHAT = { gift: 'The gift wakes reveal', coa: 'Coming of age card', 'coa-beat': 'Coming of age reveal', report: 'battle report', lineup: 'lineup', spoils: 'Spoils card', 'battle-start': 'battle start', 'battle-menu': 'action menu', 'battle-target': 'target pick', 'foe-beat': 'foe turn mid-beat', 'battle-over': 'battle result', heavy: "boss's announced heavy attack", 'era-end': "era's end" };
+  if (shots) for (const k of need) if (!seen.has(k)) failures.push(`[${name}] the years played never showed the ${WHAT[k]}, so it was not checked (pick another seed)`);
+  if (fights.decisions) summaries.push(`[${name}] fights: ${fights.decisions} fighter decisions through ${fights.clicks} taps, ${fights.matched} matched Node's engine exactly (turn, points, legal actions, intents, announced attack, health); ${fights.beats} beat waits; ${((await state(page)).time - t0).toFixed(1)} s on the test clock in all`);
   if (!seen.has('gift-strength')) summaries.push(`[${name}] no screen names a separate gift strength (${screensChecked} screens read, the next-up drawer included)`);
   if (failures.length === before) summaries.push(`[${name}] played: ${log.join('; ')}`);
   return ns;
@@ -590,6 +723,14 @@ async function apartPair(page, name, click) {
       for (const id of q.picked) await click(`.fighter[data-id="${id}"]`);
     },
   });
+}
+
+// The year-10 boss (M2): the sensible bot plays years 1-9, then year 10's cards, lineup and the boss
+// fight go through the real buttons in lockstep with Node, the heavy attack shown before it lands,
+// then the report, the after-battle cards and the era's end.
+async function bossYear(page, name, click) {
+  await advance(page, 100);
+  await playYears(page, name, click, { seed: SEED, untilYear: 99, shots: true, need: ['battle-start', 'battle-menu', 'battle-target', 'heavy', 'battle-over', 'report', 'era-end'] });
 }
 
 // ?mode skips the start screen; ?tune changes numbers by name (Node applies the same string).
@@ -665,6 +806,7 @@ for (const [name, [opts, input]] of Object.entries(DEVICES)) {
   await run(name, opts, (page) => walk(page, name, input(page)));
   await run(`${name}-tune`, opts, (page) => tuned(page, `${name}-tune`), `&mode=sample&tune=${TUNE}`);
   await run(`${name}-apart`, opts, (page) => apartPair(page, `${name}-apart`, input(page)), '&seed=21&mode=dynasty&year=5');
+  await run(`${name}-boss`, opts, (page) => bossYear(page, `${name}-boss`, input(page)), '&mode=dynasty&year=10');
 }
 await run('laptop-feedback', { ...DEVICES.laptop[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'laptop-feedback', DEVICES.laptop[1](page), true), '&mode=sample&feedbacktest');
 await run('phone-feedback', { ...DEVICES.phone[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'phone-feedback', DEVICES.phone[1](page), false), '&mode=sample&feedbacktest');

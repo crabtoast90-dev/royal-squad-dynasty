@@ -157,6 +157,7 @@ export const DYNASTY = {
   // npm run sim uses for "a year takes 60-90 s" (Brian's target). All *(my call)* but the card.
   ui: {
     beat: { anticipation: 1.7, ignite: 2.1, dealIn: 0.8, chosenHold: 0.45, inputHold: 0.35 }, // seconds: the reveal cards' wait, the frame igniting, options dealt in, the chosen option glowing before the next screen, taps ignored after a new screen appears (so a double tap cannot skip it)
+    battle: { actionLine: 0.7, foeLine: 0.9, endHold: 1.4 }, // seconds (M2): on the battle screen, each line of the fight after a pick shows this long before the next (the fighter's own action, then each foe turn), and Won/Lost holds before the report; a tap skips
     time: {
       card: 10, // "Each card ... should take about ten seconds" (pitch)
       noPick: 4, // a card with only Continue (Wed or parted, Downed): read and tap

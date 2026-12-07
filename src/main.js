@@ -83,7 +83,8 @@ function summaryLines() {
     const p = s.people.find((x) => x.id === i.card.subject);
     lines.push(i.card.title, p ? `${p.name}, age ${p.age}, ${DYNASTY.content.HOUSES[p.house]?.name}` : '', `Options: ${i.card.options.join(' / ')}`);
   } else if (i.lineup) lines.push('The lineup', `Picked so far: ${i.lineup.picked.map((id) => s.people.find((x) => x.id === id)?.name).join(', ') || 'nobody'}`);
-  else if (i.report) lines.push(`The battle: ${i.report.win ? 'won' : 'lost'} (placeholder)`);
+  else if (i.battle) lines.push(`The battle, round ${i.battle.round}: ${i.battle.points} points`, i.battle.line ?? (i.battle.turn ? `${s.people.find((x) => x.id === i.battle.turn)?.name}'s turn` : ''));
+  else if (i.report) lines.push(`The battle: ${i.report.win ? 'won' : 'lost'}`);
   if (i.picked) lines.push(`Last picked: ${i.picked}`);
   lines.push(`Fighters: ${fighters}`);
   return lines;
@@ -96,7 +97,7 @@ function getFeedbackState() {
   const i = game.info();
   const p = i.card ? s.people.find((x) => x.id === i.card.subject) : null;
   const counts = ['fighter', 'child', 'elder'].map((r) => s.people.filter((x) => x.role === r).length);
-  const what = i.card ? `card ${i.card.title}${p ? ` (${p.name}, ${p.age})` : ''}` : i.view === 'lineup' ? 'the lineup' : i.view === 'report' ? `battle report (${i.report.win ? 'won' : 'lost'})` : i.view;
+  const what = i.card ? `card ${i.card.title}${p ? ` (${p.name}, ${p.age})` : ''}` : i.view === 'lineup' ? 'the lineup' : i.view === 'report' ? `battle report (${i.report.win ? 'won' : 'lost'})` : i.view === 'battle' ? `battle round ${i.battle.round}, ${i.battle.points} points${i.battle.turn ? `, ${s.people.find((x) => x.id === i.battle.turn)?.name}'s turn` : ''}` : i.view;
   return {
     gameTime: `year ${s.year} of ${s.years}`,
     summary: `screen ${screen}; ${what}${i.picked ? `, last picked ${i.picked}` : ''}; roster ${counts[0]} fighters, ${counts[1]} children, ${counts[2]} elders`.slice(0, 160),
@@ -131,6 +132,7 @@ window.__game = {
     return {
       screen, loaded: true, seed, paused, time: clock.time,
       view: i.view ?? null, beat: i.beat ?? null, card: i.card ?? null, lineup: i.lineup ?? null, report: i.report ?? null,
+      battle: i.battle ?? null, era: i.era ?? null, // M2: the battle screen's state (step, points, legal actions, intents, health); the era's end
       year: s?.year ?? null, picked: i.picked ?? null, digest: s ? eraDigest(s) : null,
       roster: s ? s.people.filter((x) => ['fighter', 'child', 'elder'].includes(x.role)).map((x) => `${x.name} ${x.age} ${x.role}`) : null,
     };

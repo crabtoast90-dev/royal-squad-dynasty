@@ -337,5 +337,5 @@ body.sheet-open { overflow: hidden; }
   .cs { flex-direction: row; align-items: flex-start; justify-content: center; gap: 48px; }
   .cs-left { position: sticky; top: 72px; }
   .cs-portrait .portrait-frame { width: 280px; }
-  .fam-houses { grid-template-columns: 1fr 1fr; }
+  .fam-houses { grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-5); }
 }

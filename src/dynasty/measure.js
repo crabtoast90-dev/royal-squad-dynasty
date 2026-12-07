@@ -1,32 +1,15 @@
 // Measures many seeded eras against the targets in data.js. Used by npm run sim (BALANCE.md)
 // and by the tuning search. Pure: no files, no clock.
-import { playEra, newEra, choose } from './sim.js';
-import { BOTS, battleChoice } from './bots.js';
+import { playEra } from './sim.js';
+import { BOTS } from './bots.js';
 
 const avg = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const pct = (n, d) => (100 * n) / (d || 1);
 
 export function runMany(data, bot, n, first = 1, opts) {
   const out = [];
-  for (let i = 0; i < n; i++) out.push((bot === 'sensible' ? playTallied(data, first + i, opts) : playEra(data, first + i, BOTS[bot], opts)).metrics);
+  for (let i = 0; i < n; i++) out.push(playEra(data, first + i, BOTS[bot], opts).metrics);
   return out;
-}
-
-// The sensible bot's era, tallying how many of its battle turns had an obvious choice (the bot
-// itself stays pure; the count lives in the era's metrics, which no rule reads).
-export function playTallied(data, seed, opts) {
-  const s = newEra(data, seed, opts);
-  while (!s.over) {
-    if (s.pending?.type === 'battle') {
-      const r = battleChoice(data, s);
-      const m = s.metrics.battleChoices;
-      m.turns++;
-      if (r.obvious) m.obvious++;
-      if (r.onlyOne) m.onlyOne++;
-      choose(data, s, r.choice);
-    } else choose(data, s, BOTS.sensible(data, s));
-  }
-  return s;
 }
 
 // Every target: { key, label, value (plain words), pass }.
@@ -105,15 +88,14 @@ export function measure(data, sensible, random) {
 
   const bossS = pct(sensible.filter((m) => m.boss).length, sensible.length);
   const bossR = pct(random.filter((m) => m.boss).length, random.length);
-  add('bossSensible', `Picks matter: the sensible bot beats the year-${years} boss ${T.bossWinSensible.min}% to ${T.bossWinSensible.max}% of the time`,
+  add('bossSensible', `Picks matter: the sensible bot beats the year-20 boss ${T.bossWinSensible.min}% to ${T.bossWinSensible.max}% of the time`,
     bossS >= T.bossWinSensible.min && bossS <= T.bossWinSensible.max, `${bossS.toFixed(0)}%`);
   add('bossRandom', `Picks matter: the random bot beats it under ${T.bossWinRandom.max}% of the time`, bossR < T.bossWinRandom.max, `${bossR.toFixed(0)}%`);
 
   // B1: the battle. Deed traits earned per era; class damage share; yearly win rate (proposal).
   const dt = deedTraitPct(data, sensible);
   const lowDeed = Object.entries(dt).sort((a, b) => a[1] - b[1]);
-  const floor = (k) => T.deedTraitFloors?.[k] ?? T.deedTraitsPctEras;
-  add('deedTraits', `Every deed trait (and Scarred) is earned by someone in at least ${T.deedTraitsPctEras}% of eras (${Object.entries(T.deedTraitFloors ?? {}).map(([k, v]) => `${data.content.TRAITS[k].name} ${v}%`).join(', ')})`, lowDeed.every(([k, v]) => v >= floor(k)),
+  add('deedTraits', `Every deed trait (and Scarred) is earned by someone in at least ${T.deedTraitsPctEras}% of eras`, lowDeed.every(([, v]) => v >= T.deedTraitsPctEras),
     `rarest: ${lowDeed.slice(0, 2).map(([k, v]) => `${data.content.TRAITS[k].name} ${v.toFixed(0)}%`).join(', ')}`,
     `*(B1)* Share of eras in which at least one fighter earned it: ${lowDeed.map(([k, v]) => `${data.content.TRAITS[k].name} ${v.toFixed(0)}%`).join(', ')}.`);
   const cs = classShares(data, [...sensible, ...random], 'classesInPlay');
@@ -126,16 +108,8 @@ export function measure(data, sensible, random) {
     `*(B1, my call)* Both bots, fighters whose class was picked during the era (starting fighters' classes and cards are filled in by the setup, so they are left out; see the battle section). An even split is 20%.`);
   const ys = (ms) => pct(ms.flatMap((m) => m.wins.slice(0, -1)).filter(Boolean).length, ms.flatMap((m) => m.wins.slice(0, -1)).length);
   const W = T.yearlyWin;
-  add('yearlyWin', `Yearly battles (years 1-${years - 1}): the sensible bot wins ${W.sensibleMin}% to ${W.sensibleMax}%, the random bot under ${W.randomMax}%`,
+  add('yearlyWin', `Yearly battles (years 1-19): the sensible bot wins ${W.sensibleMin}% to ${W.sensibleMax}%, the random bot under ${W.randomMax}%`,
     ys(sensible) >= W.sensibleMin && ys(sensible) <= W.sensibleMax && ys(random) < W.randomMax, `sensible ${ys(sensible).toFixed(0)}%, random ${ys(random).toFixed(0)}%`);
-
-  // M1: how long fights take by the turn-time estimate (data.ui.time), sensible bot.
-  const F = T.fightMinutes;
-  const fm = fightMinutes(sensible);
-  add('fightMinutes', `Fights take ${F.ordinaryMin} to ${F.ordinaryMax} minutes in an ordinary year and ${F.bossMin} to ${F.bossMax} for the boss (average, turn-time estimate)`,
-    fm.ordinary.avg >= F.ordinaryMin && fm.ordinary.avg <= F.ordinaryMax && fm.boss.avg >= F.bossMin && fm.boss.avg <= F.bossMax,
-    `ordinary ${fm.ordinary.avg.toFixed(1)} min (most ${fm.ordinary.p10.toFixed(1)}-${fm.ordinary.p90.toFixed(1)}), boss ${fm.boss.avg.toFixed(1)} min (most ${fm.boss.p10.toFixed(1)}-${fm.boss.p90.toFixed(1)})`,
-    `*(M1, my call)* ${data.ui.time.fighterTurn} s per fighter action (pick an action, pick a target, see it land) and ${data.ui.time.foeTurn} s per foe turn, summed over each fight the sensible bot played. Brian measures the real times when he plays (PLAN M2).`);
 
   const yearly = (ms) => pct(ms.flatMap((m) => m.wins.slice(0, -1)).filter(Boolean).length, ms.flatMap((m) => m.wins.slice(0, -1)).length);
   const extra = {
@@ -168,19 +142,6 @@ export function generations(longRuns) {
   }));
 }
 
-// M1: fight length in minutes (turn-time estimate), ordinary years and the boss: average and the 10th / 90th percentile.
-export function fightMinutes(ms) {
-  const stats = (xs) => { const a = [...xs].sort((x, y) => x - y); return { avg: avg(a), p10: a[Math.floor(a.length * 0.1)] ?? 0, p90: a[Math.floor(a.length * 0.9)] ?? 0, n: a.length }; };
-  const fs = ms.flatMap((m) => m.fights);
-  return { ordinary: stats(fs.filter((f) => !f.boss).map((f) => f.minutes)), boss: stats(fs.filter((f) => f.boss).map((f) => f.minutes)), fights: fs };
-}
-
-// M1: the sensible bot's battle turns: how many had an obvious choice (bots.js battleChoice).
-export function obviousShare(ms) {
-  const t = ms.reduce((a, m) => ({ turns: a.turns + m.battleChoices.turns, obvious: a.obvious + m.battleChoices.obvious, onlyOne: a.onlyOne + m.battleChoices.onlyOne }), { turns: 0, obvious: 0, onlyOne: 0 });
-  return { ...t, pct: pct(t.obvious, t.turns), onlyOnePct: pct(t.onlyOne, t.turns) };
-}
-
 // B1, report: % of eras in which someone earned each deed trait (and Scarred).
 export function deedTraitPct(data, ms) {
   const keys = [...Object.entries(data.content.TRAITS).filter(([, t]) => t.deed).map(([k]) => k), 'scarred'];
@@ -191,17 +152,15 @@ export function deedTraitPct(data, ms) {
 export function classShares(data, ms, book = 'classes') {
   const t = {};
   for (const m of ms) for (const [k, c] of Object.entries(m[book] ?? {})) {
-    const x = (t[k] ??= { fights: 0, share: 0, actives: 0, kills: 0, uses: { basic: 0, discipline: 0, gift: 0, active: 0 } });
+    const x = (t[k] ??= { fights: 0, share: 0, actives: 0, kills: 0 });
     x.fights += c.fights; x.share += c.share; x.actives += c.actives; x.kills += c.kills;
-    for (const u of Object.keys(x.uses)) x.uses[u] += c.uses?.[u] ?? 0;
   }
-  return Object.entries(t).map(([name, x]) => ({ name, dual: name.includes(' / '), fights: x.fights, share: (100 * x.share) / x.fights, actives: x.actives / x.fights, kills: x.kills / x.fights, uses: Object.fromEntries(Object.entries(x.uses).map(([u, n]) => [u, n / x.fights])) }))
+  return Object.entries(t).map(([name, x]) => ({ name, dual: name.includes(' / '), fights: x.fights, share: (100 * x.share) / x.fights, actives: x.actives / x.fights, kills: x.kills / x.fights }))
     .sort((a, b) => b.share - a.share);
 }
 
-// How long a year's cards take to play, by reading time (data.ui.time): each card the year showed,
-// the lineup and the battle report, not the fight itself (fightMinutes has that). Returns seconds
-// per year of one played era. *(my call)*
+// How long a year takes to play, by reading time (data.ui.time): each card the year showed,
+// the lineup and the battle report. Returns seconds per year of one played era. *(my call)*
 export function yearSeconds(data, s) {
   const T = data.ui.time;
   const NO_PICK = new Set(['wedorparted', 'downed']);

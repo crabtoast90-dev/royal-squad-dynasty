@@ -7,7 +7,7 @@ import * as CONTENT from './content.js';
 export const DYNASTY = {
   content: { ...CONTENT },
 
-  era: { years: 10, bossEvery: 10, eraStep: 0.15 }, // one 10-year era; the year-10 battle is the boss (Brian, 2026-12-07: the manual combat test). eraStep: how much stronger each later era starts (80-year report only)
+  era: { years: 20, bossEvery: 20, eraStep: 0.15 }, // one 20-year era; the year-20 battle is the boss. eraStep: how much stronger each later era starts (80-year report only)
 
   roster: {
     fighterCap: 8, // "The roster is capped at 8"
@@ -98,43 +98,33 @@ export const DYNASTY = {
     maxPerYear: 7, // events wait a year rather than push a year past this many cards
   },
 
-  // The party battle (M1, the pitch's "Manual combat test"; DECISIONS.md "The party battle").
-  // Turn order by Finesse; on a fighter's turn the player picks an action and a target; a shared
-  // point pool; foes show intent. Every number here is *(my call)* unless it quotes the pitch.
+  // PLACEHOLDER auto-battle (Lane B, see DECISIONS.md "The auto-battle"). Abstract rounds: each
+  // fighter takes a turn, then each foe attacks one fighter. Enemies grow each year; the year-20
+  // boss is a big foe plus escorts. Every number here is *(my call)* unless it quotes the pitch.
   battle: {
     hpBase: 40, hpPerVigor: 4, // a fighter's health: hpBase + hpPerVigor x Vigor (times the age factor)
     baseCrit: 0.05, critMult: 1.5,
-    points: { start: 3, cap: 5, basicGain: 1, abilityCost: 1 }, // "a pool of points that starts at 3 and caps at 5. A basic attack adds 1 and an ability spends 1"
-    basic: { base: 4, scale: 0.5 }, // the basic attack: base + scale x the class's main stat (Mage: Gift); one target
-    roundGuard: 1000, // not a rule: a fight ends only when one side is gone (the squad never withdraws, Brian 2026-12-06); passing this many rounds would be a bug, so the engine stops with an error
+    rounds: 9, // a battle not won in this many rounds is lost: the foes still hold the field (kept so a stalled fight ends; the squad never withdraws, Brian 2026-12-06)
     hitSpread: 0.2, // every hit rolls +-20%
-    tankWeight: 2, // foes pick Warriors and Battlemages as their next target this many times as often
-    rangedWeight: 1, // Archers as often as anyone (M1: no rows, so range does not hide them; was 0.8 in the auto-battle)
-    frailWeight: 0.8, // Mages a little less often
+    tankWeight: 2, // Warriors and Battlemages draw this many times the attacks
+    rangedWeight: 0.8, // Archers draw a little fewer (they stand back)
+    frailWeight: 0.8, // Mages draw fewer too (at range; frail, so not as few as their range alone would give)
     maxDodge: 0.5, // dodge never goes above this
     shatterMult: 2, // "Shatter: a hit on a Frozen enemy deals double damage and ends the freeze"
+    healBelow: 0.7, // a Light fighter casts Holy Light when an ally is under 70% health, else attacks
     shieldCap: 0.5, // Shield from Holy Light's overhealing tops out at half the fighter's health (other heals stop at full health)
-    adjacentAllies: 2, // the allies next to a fighter in the lineup (Templar, Crusader)
-    enemies: { countMin: 3, countMax: 5, hp: 320, atk: 18, finMin: 5, finMax: 22, growth: 0, threatSpread: 0.3 }, // "three to five lesser foes": the count rolls each year; health and attack grow `growth` a year and roll up to +-threatSpread; each foe's Finesse rolls finMin-finMax
-    boss: { hp: 1400, atk: 23, finesse: 14, adds: 2, heavyEvery: 3, heavyMult: 3 }, // "The boss fights with two lesser foes and has one heavy attack, announced a turn ahead, every third turn"; no threat roll
+    areaReach: 0.6, // no grid, so an area effect reaches only part of the foes it lists beyond the first: 1 + round((listed - 1) x areaReach) (Fireball's 3x3 of 3: 2 foes; a 5x5 of 5: 3)
+    adjacentAllies: 2,
+    enemies: { count: 6, hp: 150, atk: 19, growth: 0.01, countEvery: 100, threatSpread: 0.35 }, // stats grow growth a year; +1 enemy every countEvery years; each year's foes roll up to +-threatSpread on health and attack
+    boss: { hp: 950, atk: 40, attacks: 1, adds: 4 }, // the year-20 boss and its escorts (escorts are ordinary foes); no threat roll
     giantslayer: 0.25, untouchedDodge: 0.15, savior: 0.25, avenger: 0.2, // the traits' own numbers (pitch)
     saveBelow: 0.25, // a heal on an ally under 25% health counts as keeping them from being downed
-  },
-
-  // How the sensible bot plays a fight (it scores every legal action and target). Not rules.
-  bots: {
-    pointValue: 1.0, // a point is worth this many times the squad's average basic-attack damage
-    killBonus: 1.5, // finishing a foe is worth this many times its attack, on top of the damage
-    healWeight: 1.0, // a point of useful healing (missing health) against a point of damage
-    shieldWeight: 0.8, // a point of Shield that a foe's shown intent will use
-    freezeWorth: 1.0, // freezing a foe that would act is worth this many times its attack
-    obviousMargin: 0.3, // report: a turn is "obvious" when its best action scores 30% over the next best action (or only one action is legal)
   },
 
   // Targets Brian set. npm run sim says pass / fail for each in BALANCE.md.
   targets: {
     cardsPerYear: { min: 3, max: 5, hardMax: 7 },
-    comingOfAgeEvery: { min: 2, max: 5 }, // M1, 10-year era: min 3 -> 2 *(my call)*: the starting roster alone brings 4 comings-of-age inside 10 years (one every 2.5)
+    comingOfAgeEvery: { min: 3, max: 5 },
     rosterFull: { min: 7, pctYears: 90, never: 5, underPctEras: 1 }, // under 5 fighters in fewer than 1% of eras (Brian, 2026-12-06: relaxed from never)
     stepDownAge: { avg: 40, under35Pct: 10 },
     growingCloseEvery: { min: 3, max: 6 },
@@ -147,17 +137,14 @@ export const DYNASTY = {
     bossWinSensible: { min: 50, max: 70 },
     bossWinRandom: { max: 25 },
     deedTraitsPctEras: 10, // B1: every deed trait (and Scarred) earned by someone in at least this % of eras (sensible bot)
-    deedTraitFloors: { laststanding: 5 }, // Brian 2026-12-07: Last standing at about 7% of a 10-year era is fine (half the battles of a 20-year era)
     classDamageShare: { min: 5, max: 25, minFights: 100, uncapped: ['Berserker'] }, // B1: each class's average share of its squad's damage, both bots, fighters whose class was picked in play; Berserker may go over max, its text is uncapped (Brian, 2026-12-06)
-    yearlyWin: { sensibleMin: 80, sensibleMax: 90, randomMax: 75, reportOnly: false }, // win rate in the years before the boss (Brian, 2026-12-06)
-    fightMinutes: { ordinaryMin: 3, ordinaryMax: 5, bossMin: 5, bossMax: 8 }, // M1: "3 to 5 minutes for an ordinary year and 5 to 8 for the boss" (pitch), by the turn-time estimate in ui.time, sensible bot, average fight
+    yearlyWin: { sensibleMin: 80, sensibleMax: 90, randomMax: 75, reportOnly: false }, // win rate in years 1-19 (Brian, 2026-12-06)
   },
 
   // The page (A1). Not rules: how long the view's beats last, and the reading-time estimate
   // npm run sim uses for "a year takes 60-90 s" (Brian's target). All *(my call)* but the card.
   ui: {
     beat: { anticipation: 1.7, ignite: 2.1, dealIn: 0.8, chosenHold: 0.45, inputHold: 0.35 }, // seconds: the reveal cards' wait, the frame igniting, options dealt in, the chosen option glowing before the next screen, taps ignored after a new screen appears (so a double tap cannot skip it)
-    battle: { actionLine: 0.7, foeLine: 0.9, endHold: 1.4 }, // seconds (M2): on the battle screen, each line of the fight after a pick shows this long before the next (the fighter's own action, then each foe turn), and Won/Lost holds before the report; a tap skips
     time: {
       card: 10, // "Each card ... should take about ten seconds" (pitch)
       noPick: 4, // a card with only Continue (Wed or parted, Downed): read and tap
@@ -165,8 +152,6 @@ export const DYNASTY = {
       reveal: 5, // the beat before the pick on The gift wakes and Coming of age (anticipation + ignite + deal-in, rounded)
       lineup: 15, // pick 5 of up to 8, reading bonds
       report: 10, // read the battle report
-      fighterTurn: 8, // M1: a fighter's turn in the party battle: pick an action, pick a target, see it land
-      foeTurn: 2, // M1: a foe's turn: watch it land and read its next intent
     },
   },
 

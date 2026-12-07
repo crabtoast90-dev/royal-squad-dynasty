@@ -3,8 +3,8 @@
 // pitch marks with an asterisk are Brian's and must not be reworded. Change content here,
 // never in the sim or the view. Numbers that tune the game live in data.js.
 //
-// `battle` blocks tell the party battle (battle.js) how each written effect works in turn
-// terms. Where the text gives no number they borrow one (marked placeholder).
+// `battle` blocks are PLACEHOLDERS for the auto-battle (Lane B owns them): rough stand-ins
+// for each effect so a fight can be resolved. They are not design.
 
 export const STATS = ['might', 'finesse', 'vigor', 'gift'];
 export const STAT_NAMES = { might: 'Might', finesse: 'Finesse', vigor: 'Vigor', gift: 'Gift' };
@@ -14,22 +14,22 @@ export const DOMAINS = {
   fire: {
     name: 'Fire', hair: 'Red hair', hairColor: '#c8432b',
     identity: 'Explosive damage: crits that burst over an area',
-    ability: { name: 'Fireball', mine: true, text: 'Deals 7 (+80% Gift) to all enemies in a 3x3 area.', base: 7, scale: { gift: 0.8 }, kind: 'damage', area: 'sides' },
+    ability: { name: 'Fireball', mine: true, text: 'Deals 7 (+80% Gift) to all enemies in a 3x3 area.', base: 7, scale: { gift: 0.8 }, kind: 'damage', targets: 3 },
   },
   frost: {
     name: 'Frost', hair: 'White hair', hairColor: '#e8eef4',
     identity: 'Slows, stuns and durability; shattering stunned enemies for big damage',
-    ability: { name: 'Ice Lance', text: 'Deals 8 (+80% Gift) to a target and Slows it. A Slowed target is Frozen instead.', base: 8, scale: { gift: 0.8 }, kind: 'damage', area: 'single', slows: true, slowFreezes: true },
+    ability: { name: 'Ice Lance', text: 'Deals 8 (+80% Gift) to a target and Slows it. A Slowed target is Frozen instead.', base: 8, scale: { gift: 0.8 }, kind: 'damage', targets: 1, slows: true, slowFreezes: true },
   },
   storm: {
     name: 'Storm', hair: 'Blue hair', hairColor: '#3b78d8',
     identity: 'Speed, lightning and dodging',
-    ability: { name: 'Chain Lightning', text: 'Deals 6 (+60% Gift) to a target, then jumps to up to 2 nearby enemies.', base: 6, scale: { gift: 0.6 }, kind: 'damage', area: 'sides' },
+    ability: { name: 'Chain Lightning', text: 'Deals 6 (+60% Gift) to a target, then jumps to up to 2 nearby enemies.', base: 6, scale: { gift: 0.6 }, kind: 'damage', targets: 3 },
   },
   light: {
     name: 'Light', hair: 'Gold hair', hairColor: '#e2b13c',
     identity: 'Shields, heals and area effects',
-    ability: { name: 'Holy Light', text: 'Heals an ally for 8 (+100% Gift). Excess healing becomes Shield.', base: 8, scale: { gift: 1.0 }, kind: 'heal', area: 'ally', overShield: true },
+    ability: { name: 'Holy Light', text: 'Heals an ally for 8 (+100% Gift). Excess healing becomes Shield.', base: 8, scale: { gift: 1.0 }, kind: 'heal', targets: 1 },
   },
 };
 
@@ -63,76 +63,64 @@ export const DISCIPLINES = {
 };
 
 // The 24 named classes (domain x discipline). mine = marked with an asterisk in the pitch.
-// battle = how the party battle (M1, the pitch's "Manual combat test") reads the unique effect.
-// Numbers the pitch's text gives are used as written; where the text gives none, the block says
+// battle = how the auto-battle (Lane B, a PLACEHOLDER) reads the unique effect. Numbers the
+// pitch's text gives are used as written; where the text gives none, the block says
 // `placeholder` and borrows the shape of a similar written effect (3 +40% Gift, like Dawnbow
 // and Crusader). Every number scales with the fighter's unique-effect bonus (Natural fit,
 // Signature). Keys battle.js understands:
-//   active: { name, area, base, scale, ... }  a menu action that spends a point (the pitch: "the
-//     class's unique active"). area: 'single' (the target), 'sides' (3x3, line or T: the target
-//     and the foe on each side), 'all' (5x5: every foe), 'strikes' (random foes), 'self',
-//     'allies' (every fighter). use: 'disc' strikes each with one strike of the discipline ability
-//     of base/scale; crit (guaranteed), splash (share dealt to the foe on each side), vsFrozen
-//     (multiplier on a Frozen target, frozenSides: then it also hits each side), slows /
-//     slowFreezes, physical, immune, heal.
-//   physCrit (+crit on physical attacks), refundOnKill (a physical kill refunds the attack: the
-//   point back and the fighter acts again), onHit { base, scale, jump, shield } (bonus on each
-//   attack hit), slowOnHit, slowFreezes ("a Slowed target is Frozen instead": only where the text
-//   says so), freezeOnHit, endTurn { base, scale } (damage to each foe adjacent to you),
-//   whenHit { base, scale }, freezeWhenHit, slowAttackers, shatterSplash, dodge,
-//   counterOnDodge, extraShot (a second arrow at this share of the damage),
-//   heal { base, scale, when: 'firstAttack'|'arrow'|'endTurn' }.
-// "Attacks" are the basic attack and the discipline ability's strikes; "adjacent to you" (foes)
-// is every foe that attacked the fighter since their last turn (the pitch); adjacent allies are
-// the fighters next to this one in the lineup *(my call)*.
+//   active: { name, every (rounds), base, scale, targets, ... }  an active used every N rounds
+//     (use: 'disc' strikes with the discipline ability instead of base/scale)
+//   physCrit (+crit on discipline hits), refundOnKill (every physical kill refunds the attack: strike again),
+//   onHit { base, scale, jump, shield } (bonus on each discipline hit), slowOnHit, slowFreezes ("a Slowed
+//   target is Frozen instead": only where the text says so), freezeOnHit,
+//   endTurn { base, scale, targets } (damage to adjacent foes), whenHit { base, scale },
+//   freezeWhenHit, slowAttackers, shatterSplash, dodge, counterOnDodge, extraShot (a second
+//   arrow at this share of the damage), heal { base, scale, when: 'firstAttack'|'arrow'|'endTurn', adjacent }.
+// "Adjacent" foes are the ones next to the target in the foe line; adjacent allies are the
+// fighters next to this one in the lineup.
 const FX = { base: 3, scale: { gift: 0.4 }, placeholder: true }; // the borrowed shape for effects the pitch gives no number
 export const CLASSES = {
   fire: {
     warrior: { name: 'Berserker', mine: true, text: 'Physical attacks gain 30% crit chance. On kill, refund the AP cost of the killing attack.', battle: { physCrit: 0.3, refundOnKill: true } },
-    duelist: { name: 'Flamedancer', mine: true, text: 'Active, Burning Cross: attacks all enemies in a T shape with a flaming blade.', battle: { active: { name: 'Burning Cross', use: 'disc', area: 'sides' } } },
-    archer: { name: 'Emberhawk', mine: true, text: 'Active, Flame Shot: fires an arrow that is a guaranteed crit and explodes around the target.', battle: { active: { name: 'Flame Shot', use: 'disc', area: 'single', crit: true, splash: 0.3 } } },
-    battlemage: { name: 'Immolator', mine: true, text: 'At end of turn, deals fire damage to each adjacent enemy.', battle: { endTurn: { ...FX } } },
+    duelist: { name: 'Flamedancer', mine: true, text: 'Active, Burning Cross: attacks all enemies in a T shape with a flaming blade.', battle: { active: { name: 'Burning Cross', every: 3, use: 'disc', targets: 4 } } },
+    archer: { name: 'Emberhawk', mine: true, text: 'Active, Flame Shot: fires an arrow that is a guaranteed crit and explodes around the target.', battle: { active: { name: 'Flame Shot', every: 3, use: 'disc', crit: true, splash: 0.5, splashTargets: 2 } } },
+    battlemage: { name: 'Immolator', mine: true, text: 'At end of turn, deals fire damage to each adjacent enemy.', battle: { endTurn: { ...FX, targets: 2 } } },
     spellblade: { name: 'Flameblade', mine: true, text: 'Attacks deal bonus Fire damage on hit.', battle: { onHit: { ...FX } } },
-    mage: { name: 'Pyromancer', mine: true, text: 'Active, Flamestrike: deals 10 (+100% Gift) to all enemies in a 5x5 area.', battle: { active: { name: 'Flamestrike', base: 10, scale: { gift: 1.0 }, area: 'all' } } },
+    mage: { name: 'Pyromancer', mine: true, text: 'Active, Flamestrike: deals 10 (+100% Gift) to all enemies in a 5x5 area.', battle: { active: { name: 'Flamestrike', every: 3, base: 10, scale: { gift: 1.0 }, targets: 5 } } },
   },
   frost: {
     warrior: { name: 'Warden', mine: true, text: 'Attacking and being attacked each have a chance to Freeze the enemy.', battle: { freezeOnHit: 0.25, freezeWhenHit: 0.25 } },
     duelist: { name: 'Frostfang', text: 'Each hit Slows. Hitting a Slowed enemy Freezes it.', battle: { slowOnHit: true, slowFreezes: true } },
-    archer: { name: 'Shatterbow', text: 'Active, Shatter Shot: deals 10 (+120% Finesse) to a target. Against a Frozen enemy it deals triple damage and hits adjacent enemies.', battle: { active: { name: 'Shatter Shot', base: 10, scale: { finesse: 1.2 }, area: 'single', vsFrozen: 3, frozenSides: true } } },
-    battlemage: { name: 'Avalanche', text: 'Enemies that attack you in melee are Slowed. Your Shatter hits also damage every enemy adjacent to you.', battle: { slowAttackers: true, shatterSplash: true } },
+    archer: { name: 'Shatterbow', text: 'Active, Shatter Shot: deals 10 (+120% Finesse) to a target. Against a Frozen enemy it deals triple damage and hits adjacent enemies.', battle: { active: { name: 'Shatter Shot', every: 3, base: 10, scale: { finesse: 1.2 }, targets: 1, vsFrozen: 3, frozenTargets: 3 } } },
+    battlemage: { name: 'Avalanche', text: 'Enemies that attack you in melee are Slowed. Your Shatter hits also damage every enemy adjacent to you.', battle: { slowAttackers: true, shatterSplash: 2 } },
     spellblade: { name: 'Frostblade', text: 'Attacks deal bonus Frost damage on hit and Slow the target.', battle: { onHit: { ...FX }, slowOnHit: true } },
-    mage: { name: 'Cryomancer', text: 'Active, Blizzard: deals 6 (+70% Gift) to all enemies in a 5x5 area and Slows them. Slowed enemies are Frozen instead.', battle: { active: { name: 'Blizzard', base: 6, scale: { gift: 0.7 }, area: 'all', slows: true, slowFreezes: true } } },
+    mage: { name: 'Cryomancer', text: 'Active, Blizzard: deals 6 (+70% Gift) to all enemies in a 5x5 area and Slows them. Slowed enemies are Frozen instead.', battle: { active: { name: 'Blizzard', every: 3, base: 6, scale: { gift: 0.7 }, targets: 5, slows: true, slowFreezes: true } } },
   },
   storm: {
-    warrior: { name: 'Raider', mine: true, text: 'Active, Stormcharge: charge through all enemies in a line, dealing 10 (+70% Might) (+70% Gift) physical damage.', battle: { active: { name: 'Stormcharge', base: 10, scale: { might: 0.7, gift: 0.7 }, area: 'sides', physical: true } } },
+    warrior: { name: 'Raider', mine: true, text: 'Active, Stormcharge: charge through all enemies in a line, dealing 10 (+70% Might) (+70% Gift) physical damage.', battle: { active: { name: 'Stormcharge', every: 3, base: 10, scale: { might: 0.7, gift: 0.7 }, targets: 3, physical: true } } },
     duelist: { name: 'Tempest', text: 'Gain 30% dodge. After dodging, strike the attacker for free.', battle: { dodge: 0.3, counterOnDodge: true } },
     archer: { name: 'Galeshot', text: 'Every shot fires a second arrow at 50% damage.', battle: { extraShot: 0.5 } },
     battlemage: { name: 'Thunderlord', text: 'When attacked, lightning strikes the attacker for 5 (+60% Gift).', battle: { whenHit: { base: 5, scale: { gift: 0.6 } } } },
     spellblade: { name: 'Stormblade', text: 'Attacks deal bonus Storm damage on hit that jumps to one nearby enemy.', battle: { onHit: { ...FX, jump: 1 } } },
-    mage: { name: 'Stormcaller', text: 'Active, Thunderstorm: 4 lightning strikes hit random enemies in range for 6 (+60% Gift) each.', battle: { active: { name: 'Thunderstorm', base: 6, scale: { gift: 0.6 }, area: 'strikes', strikes: 4 } } },
+    mage: { name: 'Stormcaller', text: 'Active, Thunderstorm: 4 lightning strikes hit random enemies in range for 6 (+60% Gift) each.', battle: { active: { name: 'Thunderstorm', every: 3, base: 6, scale: { gift: 0.6 }, strikes: 4 } } },
   },
   light: {
-    warrior: { name: 'Paladin', mine: true, text: 'Active, Divine Shield: become immune to damage for a turn.', battle: { active: { name: 'Divine Shield', area: 'self', immune: true } } },
-    duelist: { name: 'Templar', text: 'Your first attack each turn also heals you and adjacent allies for 4 (+50% Gift).', battle: { heal: { base: 4, scale: { gift: 0.5 }, when: 'firstAttack' } } },
+    warrior: { name: 'Paladin', mine: true, text: 'Active, Divine Shield: become immune to damage for a turn.', battle: { active: { name: 'Divine Shield', every: 3, immune: true } } },
+    duelist: { name: 'Templar', text: 'Your first attack each turn also heals you and adjacent allies for 4 (+50% Gift).', battle: { heal: { base: 4, scale: { gift: 0.5 }, when: 'firstAttack', self: true, adjacent: true } } },
     archer: { name: 'Dawnbow', text: 'Each arrow that hits heals the most wounded ally for 3 (+40% Gift).', battle: { heal: { base: 3, scale: { gift: 0.4 }, when: 'arrow' } } },
-    battlemage: { name: 'Crusader', text: 'At end of turn, heals you and each adjacent ally for 3 (+40% Gift).', battle: { heal: { base: 3, scale: { gift: 0.4 }, when: 'endTurn' } } },
+    battlemage: { name: 'Crusader', text: 'At end of turn, heals you and each adjacent ally for 3 (+40% Gift).', battle: { heal: { base: 3, scale: { gift: 0.4 }, when: 'endTurn', self: true, adjacent: true } } },
     spellblade: { name: 'Dawnblade', text: 'Attacks deal bonus Light damage on hit and grant you the same amount as Shield.', battle: { onHit: { ...FX, shield: true } } },
-    mage: { name: 'Cleric', text: 'Active, Sanctuary: heals all allies in a 5x5 area for 6 (+80% Gift).', battle: { active: { name: 'Sanctuary', area: 'allies', heal: { base: 6, scale: { gift: 0.8 } } } } },
+    mage: { name: 'Cleric', text: 'Active, Sanctuary: heals all allies in a 5x5 area for 6 (+80% Gift).', battle: { active: { name: 'Sanctuary', every: 3, heal: { base: 6, scale: { gift: 0.8 } } } } },
   },
 };
 
-// Foes in the party battle have no names or setting yet: the report calls them by
+// Foes in the placeholder battle have no names or setting yet: the report calls them by
 // their place in the line ("the third foe") *(my call)*.
 export const FOES = {
   foe: 'foe',
   boss: 'the boss',
-  heavy: 'Heavy attack', // the boss's one heavy attack (the pitch names none)
   ordinals: ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'],
 };
-
-// The basic attack every fighter has in the party battle (the pitch: "a basic attack"; it
-// names no formula). Numbers in data.js battle.basic *(my call)*.
-export const BASIC = { name: 'Attack', text: 'A plain strike with your main stat. Adds 1 to the shared points.' };
 
 // Traits. gained: how it is gained (pitch text). inherited: can pass to children.
 // growth: +1 to that stat at every milestone card (the pitch says "+X growth at every card").
@@ -154,7 +142,7 @@ export const TRAITS = {
 
   // General traits for the Seasoned card's "a general trait" pool: DRAFTS written by Claude at
   // Brian's request (the pitch's own general pool was innate traits). Earned, not inherited.
-  // `battle` holds their placeholder effect in the party battle.
+  // `battle` holds their placeholder effect in the auto-battle.
   steadfast: { name: 'Steadfast', gained: 'Seasoned card', text: '+3 Vigor', inherited: false, general: true, flat: { vigor: 3 } },
   keeneye: { name: 'Keen eye', gained: 'Seasoned card', text: '+10% crit chance', inherited: false, general: true, battle: { crit: 0.1 } },
   battlehardened: { name: 'Battle-hardened', gained: 'Seasoned card', text: 'Takes 10% less damage', inherited: false, general: true, battle: { guard: 0.1 } },

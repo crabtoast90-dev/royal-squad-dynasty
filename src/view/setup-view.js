@@ -86,7 +86,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     const bonds = u ? ui.plan.filter((x) => x.id !== p.id).map((x) => [person(s, x.id), bond(s, p.id, x.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
     const wed = p.married && u && mine(p.partner) ? person(s, p.partner) : null;
     const gone = out ? outWhy(s, p) : null, ex = blockers.map((b) => person(s, b.id).name).join(' and ');
-    const why = out ? `Cannot fight this year: ${gone?.text ?? 'away'}.${gone?.hurt ? ' Back next year.' : ''}` : blockers.length ? `${p.name} and ${ex} parted, and will not fight side by side ${Math.max(...blockers.map((b) => b.until)) >= s.years ? 'again this era' : `until year ${Math.max(...blockers.map((b) => b.until)) + 1}`}. ${blockers.length > 1 ? `Leave ${ex} out first.` : `${p.name} can take ${ex}'s place.`}` : '', risk = downsNote(data, p);
+    const why = out ? `Cannot fight this year: ${gone?.text ?? 'away'}.${gone?.hurt ? ' Back next year.' : ''}` : blockers.length ? `${p.name} and ${ex} parted, and cannot be in the same squad ${Math.max(...blockers.map((b) => b.until)) >= s.years ? 'again this era' : `until year ${Math.max(...blockers.map((b) => b.until)) + 1}`}. ${blockers.length > 1 ? `Leave ${ex} out first.` : `${p.name} can take ${ex}'s place.`}` : '', risk = downsNote(data, p);
     return `<div class="su-hero" style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}">${figure(C, p)}${nameplate(p, [cls(p.id), `Age ${p.age}`, gifts(p).map((g) => C.DOMAINS[g].name).join(' and '), `Rating ${rating(data, s, p).value ?? '?'}`])}
         ${u ? `<span class="su-tools"><button class="btn su-btn" id="su-move" type="button" aria-pressed="${!!ui.moving}">${ui.moving ? 'Cancel' : 'Move'}</button><button class="btn su-btn" id="su-out" type="button">Leave out</button></span>` : ''}</div>
       <p class="su-line su-own">Health ${own.health} · Agility ${own.agility} (the highest acts first)</p>${risk ? `<p class="v-hurt">${CROSS}${esc(risk)}</p>` : ''}${why ? `<p class="f-why">${esc(why)}</p>` : !u ? `<p class="su-line">${ui.plan.length < q.size ? 'Tap an empty place to add them.' : 'Tap a place on your side: they take it from whoever stands there.'}</p>` : ''}
@@ -109,6 +109,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     <div class="su-main">
       <div class="su-field reveal"><div class="su-heads"><b>Your squad</b><b class="foe">${esc(foes.name)}</b></div>${board}
         <p class="su-line"><b>${esc(foes.name)}:</b> ${esc(foes.idea)}</p>
+        <p class="su-line su-sum">Total Health: <b>${ui.plan.reduce((n, u) => n + fighterStats(data, person(s, u.id), s).health, 0)}</b> against <b class="foe">${foes.units.reduce((n, u) => n + Math.round((u.stats?.health ?? data.combat.classes[u.cls].health) * (1 + (s.supplies.foeHp ?? 0))), 0)}</b></p>
         <p class="su-line" role="status">${ui.msg ? `<b class="su-msg">${esc(ui.msg)}</b> ` : ui.moving ? '<b class="su-go">Tap the place they should stand. Anyone there swaps with them.</b> ' : picking ? `<b class="su-go">Tap a lit place to put ${esc(person(s, picking).name)} there.</b> ` : s.year === 1 ? 'Drag a fighter to move or swap them. ' : ''} Enemies pick the front row more often.${s.year === 1 ? ' <b>Anyone who falls misses next year. A third fall is death.</b>' : ''} Tap an enemy to see what it does.</p></div>
       <div class="su-edit reveal">${editor()}</div>
       <div class="su-bench"><div class="ribbon pick-label"><span>Not fighting: tap one, then a place</span></div><ol class="roster">${bench.map((f) => { const out = !q.available.includes(f.id), on = ui.sel.team === 'mine' && ui.sel.id === f.id, bl = out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), f.id);
@@ -134,7 +135,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
       if (!q.available.includes(id)) return select('mine', id);
       const rest = ui.plan.filter((x) => x !== there);
       const bl = lineupBlockers(s, rest.map((x) => x.id), id), me = person(s, id).name;
-      if (bl.length) { const ex = bl.map((b) => person(s, b.id).name).join(' and '); return select('mine', id, `${me} and ${ex} parted and will not fight side by side. ${bl.length > 1 ? '' : `Put ${me} in ${ex}'s place, or `}${bl.length > 1 ? 'Leave' : 'leave'} ${ex} out first.`); }
+      if (bl.length) { const ex = bl.map((b) => person(s, b.id).name).join(' and '); return select('mine', id, `${me} and ${ex} parted and cannot be in the same squad. ${bl.length > 1 ? '' : `Put ${me} in ${ex}'s place, or `}${bl.length > 1 ? 'Leave' : 'leave'} ${ex} out first.`); }
       if (!there && ui.plan.length >= q.size) return select('mine', id, `${q.size} are already fighting. Put ${me} in someone's place, or leave someone out first.`);
       ui.plan = [...rest, { id, at: place, order: [...orderOf(person(s, id))] }]; if (there) keep(there);
     }

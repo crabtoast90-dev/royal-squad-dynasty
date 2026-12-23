@@ -78,8 +78,8 @@ export function createField(canvas) {
     g.globalAlpha = u.alive ? 1 : 0.45;
     g.fillStyle = C.ink; g.globalAlpha *= 0.92; g.fillRect(x - 6, y - 5, w + 12, f * 2.3); g.globalAlpha = u.alive ? 1 : 0.45;
     if (now || reacting) { g.strokeStyle = reacting ? C.reaction : C.accent; g.lineWidth = reacting ? 5 : 3; g.strokeRect(x - 6, y - 5, w + 12, f * 2.3); }
-    g.fillStyle = C.track; g.fillRect(x, y, w, bh); g.fillStyle = C.text; g.fillRect(x, y, w * u.ghost, bh); g.fillStyle = u.side ? C.red : C.blue; g.fillRect(x, y, w * Math.max(0, u.hp / u.max), bh); if (u.shield > 0) { g.fillStyle = C.holy; g.fillRect(x, y, w * Math.min(1, u.shield / u.max), bh * 0.42); }
-    text(u.short, x, y + bh + f * 0.92, f, C.text, 'left'); text(String(u.hp), x + w, y + bh + f * 0.92, f, C.text, 'right');
+    g.fillStyle = C.track; g.fillRect(x, y, w, bh); g.fillStyle = C.text; g.fillRect(x, y, w * u.ghost, bh); const low = u.alive && u.hp / u.max < 0.25; g.fillStyle = low ? C.burn : u.side ? C.red : C.blue; g.fillRect(x, y, w * Math.max(0, u.hp / u.max), bh); if (u.shield > 0) { g.fillStyle = C.holy; g.fillRect(x, y, w * Math.min(1, u.shield / u.max), bh * 0.42); }
+    text(u.short, x, y + bh + f * 0.92, f, C.text, 'left'); text(String(u.hp), x + w, y + bh + f * 0.92, f, low ? C.burn : C.text, 'right');
     const s = f * 0.42, py = y + bh + f * 1.22;
     for (let i = 0; i < 3; i++) {
       const a = x + i * (s + 5); g.fillStyle = i < u.rp ? C.regular : C.track; g.fillRect(a, py, s, s);

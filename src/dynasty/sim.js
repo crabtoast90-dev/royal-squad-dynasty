@@ -260,7 +260,7 @@ function buildCard(data, s, item) {
       const [a, b] = pairs[0];
       return card('growingclose', {
         subject: a.id, subject2: b.id, bond: bond(s, a.id, b.id), marryOdds: marryOdds(data, s, a, b), giftOdds: oddsByHouse(data, a, b),
-        options: [{ kind: 'together', label: 'Guide them together', text: data.real && s.year + 1 === s.years ? 'A child next year. The parent who raises it misses the boss fight.' : data.real ? 'A child next year, and one of them misses that fight to raise the child. Then they wed or part.' : 'A child next year; then they wed or part.' }, { kind: 'apart', label: 'Guide them apart', text: 'They will not be offered to each other again.' }],
+        options: [{ kind: 'together', label: 'Guide them together', text: data.real && s.year + 1 === s.years ? 'A child next year. The parent who raises it misses the boss fight.' : data.real ? 'A child next year, and one of them misses that fight to raise the child. Then they wed, or part and cannot share a squad for the next few fights.' : 'A child next year; then they wed or part.' }, { kind: 'apart', label: 'Guide them apart', text: 'They will not be offered to each other again.' }],
       });
     }
     case 'childborn': {

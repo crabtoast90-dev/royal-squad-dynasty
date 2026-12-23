@@ -278,6 +278,12 @@ Claude's calls, all *(my call)*:
   - Guiding a pair together says that one of them misses a fight. The child's gift is "one of theirs, most likely", because old blood can surface.
   - A lost fight is shown in grey, a death fades up out of the dark instead of sweeping in gold, and Victory or Defeat lands with weight.
   - Names, titles and tags are off people's faces on pair cards, the ending, the squad screen and the retirement card. Rating changes line up on every growth card, and stay readable once picked.
+- **After a sixth player, who judged Brian's two complaints (too noisy; not enough information for decisions): "mostly solved" for both, 4 out of 5 each.** Added from their list *(my call)*:
+  - The squad screen adds up both sides' Health.
+  - A growth card says which action a new one replaces in the order. The retirement card says who is married to whom.
+  - Guiding a pair together warns that a pair that parts cannot share a squad for the next few fights.
+  - In the fight, a Health bar and its number turn orange under a quarter. Nothing else about the battle's look changed.
+- **A proofread of every sentence in the era.** About twenty lines were made shorter or truer. Ability texts and the pitch's own words were left alone.
 - **The Rating was wrong, and is measured now.** Replaying thousands of fights showed it rated Warriors far too high and Mages far too low, and gave every unlock the same gain. It now follows what each class and each action really does to the win chance (`real.rating` in `era8.js`). A person's Rating matches their real worth about 0.8 instead of 0.6 (1 is perfect).
 - **A child you raised is worth fielding sooner.** At 16 they fight at 95% of their adult strength (80% before). About two in three of them now fight before the era ends.
 - **Corwin starts at 21, not 20**, so the boss year always has an action to unlock. Before, it only offered traits.

@@ -452,3 +452,4 @@ body.vesper:has(.card[data-dies]) .v-sweep { animation: none; } body.vesper:has(
 }
 @media (max-width: 899px) { .vesper .report .result { text-shadow: 0 2px 3px var(--deep), 0 0 18px var(--deep), 0 0 34px var(--deep); } }
 @media (max-width: 560px) { .vesper .su-hero .v-name .tag:nth-child(n+3) { display: none; } }
+.vesper .opt-text .opt-hurt { color: var(--foe); } .vesper .su-sum .foe { color: var(--foe); }

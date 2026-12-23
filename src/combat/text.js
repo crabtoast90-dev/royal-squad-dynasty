@@ -46,7 +46,7 @@ export function createText(start) {
     switch (e.t) {
       case 'round': return `Round ${e.n}`;
       case 'turn': return `Turn ${e.n}`;
-      case 'act': return `${n(e.u)}: ${AB[e.k].name}${e.replay ? ' (again)' : ''}${AB[e.k].healing && AB[e.k].damage ? `: heals every ally, hits ${e.targets.length === 1 ? n(e.targets[0]) : 'the front row'}` : e.targets.length === 1 ? ` on ${n(e.targets[0])}` : AB[e.k].hits === 'near' ? ` on ${n(e.targets[0])} and ${e.targets.length > 2 ? 'the enemies' : 'the enemy'} beside them` : AB[e.k].hits === 'chain' ? ` on ${e.targets.map(n).join(', then ')}` : e.area && AB[e.k].hits === 'front' ? ' on the front row' : e.area ? ' on all enemies' : ''}`;
+      case 'act': return `${n(e.u)}: ${AB[e.k].name}${e.replay ? ' (again)' : ''}${AB[e.k].healing && AB[e.k].damage ? `: heals every ally, hits ${e.targets.length === 1 ? n(e.targets[0]) : 'the front row'}` : AB[e.k].shots > 1 ? `: ${AB[e.k].shots} shots, each at a random enemy` : e.targets.length === 1 ? ` on ${n(e.targets[0])}` : AB[e.k].hits === 'near' ? ` on ${n(e.targets[0])} and ${e.targets.length > 2 ? 'the enemies' : 'the enemy'} beside them` : AB[e.k].hits === 'chain' ? ` on ${e.targets.map(n).join(', then ')}` : e.area && AB[e.k].hits === 'front' ? ' on the front row' : e.area ? ' on all enemies' : ''}`;
       case 'react': return `${n(e.u)}'s ${AB[e.k].name}: ${what(e)}. Why: ${why(e)}`;
       case 'hits': return e.hits.map((h) => hit({ ...h, burns: AB[e.k].burns && h.kind === 'hit' && h.left > 0 })).join(', ');
       case 'heal': return e.amount ? `${n(e.to)} +${e.amount} health` : `${n(e.to)} is already at full health`;

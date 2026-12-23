@@ -29,11 +29,17 @@ export function learnClass(data, p) {
 }
 // Learn one more. A new Regular Action goes straight into the order, and first, so it is seen in the next fight unless the
 // player moves it (the two that must be 3rd go 3rd): swapped = what it pushed out *(my call)*.
+// What a new Regular Action would push out of the order. null: nothing, a reaction needs no place.
+export function pushedOut(data, p, k) {
+  if (isReaction(data, k)) return null;
+  const lock = (x) => !!AB(data)[x].slot;
+  return lock(k) || !lock(p.order[2]) ? p.order[2] : p.order[1];
+}
 export function learn(data, p, k) {
   p.known.push(k);
   (p.fresh ??= []).push(k);
   if (isReaction(data, k)) return;
-  const lock = (x) => !!AB(data)[x].slot, out = lock(k) || !lock(p.order[2]) ? p.order[2] : p.order[1], rest = p.order.filter((x) => x !== out);
+  const lock = (x) => !!AB(data)[x].slot, out = pushedOut(data, p, k), rest = p.order.filter((x) => x !== out);
   p.swapped = { in: k, out };
   p.order = lock(k) ? [...rest, k] : [k, ...rest];
 }

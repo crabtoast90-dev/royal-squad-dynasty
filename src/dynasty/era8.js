@@ -5,7 +5,7 @@
 // ?tune=real.foes.power.8:120 tries one, `npm run sim` reports what it does.
 import { DYNASTY } from './data.js';
 import { COMBAT } from '../combat/data.js';
-import { IDENTITIES } from './identities.js';
+import { IDENTITIES, UNITS } from './identities.js';
 import * as CONTENT from './content.js';
 
 const D = CONTENT.DOMAINS;
@@ -102,7 +102,7 @@ export const ERA8 = {
       sword: { name: 'Hired sword', text: 'A strong mercenary can take a place in next year\'s squad. They leave after the fight', choices: 4, better: 3 },
       secondchance: { name: 'Second chance', text: 'One more growth moment next year, for a fighter you choose' },
     },
-    identities: IDENTITIES,
+    identities: IDENTITIES, units: UNITS, // the enemies' own sheets, by name
     quietAges: [4, 12], // no card at these ages for a child who cannot reach 16 in this era (empty: every card comes)
     unlockAges: [20, 24, 28], // one unlock each; at 32 and later a card still offers whatever is left
     maxGrowth: 4, // the most a growth card offers: every locked action, then the traits earned in battle
@@ -124,13 +124,13 @@ export const ERA8 = {
       // How many a side, drawn from this list each year: "fights of varying unit size ... as little as 2 or 3 ... some use all 6 slots. Boss fights will trend towards more" (Brian, 2026-12-23)
       sizes: { 1: [2, 3], 2: [3, 4], 3: [2, 3, 4, 5], 4: [3, 4, 5, 6], 5: [2, 4, 5, 6], 6: [3, 4, 5, 6], 7: [2, 3, 4, 5, 6], 8: [4, 5, 6, 6] },
       // the enemy squad's grade each year: the average Rating a squad needs to win half the time (npm run grade; Brian's difficulty rating)
-    grade: { 1: 75, 2: 82, 3: 83, 4: 85, 5: 84, 6: 88, 7: 87, 8: 95 },
+    grade: { 1: 84, 2: 90, 3: 93, 4: 96, 5: 98, 6: 101, 7: 104, 8: 108 },
     huge: 1.25, hugePower: { 2: 1.1, 3: 1.35, 4: 1.1, 5: 1.25, 6: 1.4 }, // a Champion: health for as many as they stand for, times this; power by how many you field
       ease: 1, // "Fights are too easy now, we can undo the 15% nerf to enemies" (Brian, 2026-12-23, after 0.85 the same day): health and power, the boss too
-      health: { 1: 141, 2: 160, 3: 204, 4: 221, 5: 257, 6: 280, 7: 291, 8: 288 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23). From year 3: harder since anyone can be retired (R6) *(my call)*
-      power: { 1: 119, 2: 126, 3: 108, 4: 106, 5: 101, 6: 108, 7: 104, 8: 89 },
+      health: { 1: 236, 2: 280, 3: 339, 4: 370, 5: 434, 6: 463, 7: 500, 8: 287 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23). From year 3: harder since anyone can be retired (R6) *(my call)*
+      power: { 1: 158, 2: 170, 3: 143, 4: 140, 5: 135, 6: 143, 7: 138, 8: 89 },
       reactions: { 1: 0.67, 2: 0.67, 3: 0.75, 4: 0.75, 5: 0.75, 6: 0.75, 7: 0.75, 8: 0.33 },
-      boss: { health: 1191, power: 123, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
+      boss: { health: 1186, power: 121, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
     },
 
     // The boss's guard, by how many a side. Every other year's enemy is in identities.js.
@@ -180,8 +180,9 @@ export const ERA8 = {
     bossWinSensible: { min: 50, max: 70 },
     bossWinRandom: { max: 25 },
     yearlyWin: { sensibleMin: 75, sensibleMax: 90 },
-    unlockRuns: 90, // % of eras in which every character gets at least one action unlock
-    eraMinutes: { min: 25, max: 40 },
+differentSquads: 33, // the simple answer (the strongest who can fight, one in front) is the best squad in at most this % of years
+    afterLoss: 65, answer: { min: 12, max: 28 }, bare: 30, shop: { min: 1.5, max: 2.5 }, doubles: { min: 1, max: 3.5 }, epic: 4, // % of wins after a loss; points an answer is worth; % of wins without one; pieces a visit; % of births; points an epic signature is worth
+    eraMinutes: { min: 30, max: 40 },
     reactions: { ally: 1.5, enemy: 0.5 }, // "about 1.5 per allied character per fight and .5 per enemy character on average"
   },
   ui: { ...DYNASTY.ui, beat: { ...DYNASTY.ui.beat, rite: 2.6, born: 9, inputHold: 0.6, burst: 0.35, burstMax: 1 }, rating: { per: 1 },
@@ -192,10 +193,10 @@ export const ERA8 = {
       stat: [['S+', 22], ['S', 20], ['S-', 18], ['A+', 16], ['A', 14], ['A-', 13], ['B+', 12], ['B', 11], ['B-', 10], ['C+', 9], ['C', 8], ['C-', 7], ['D+', 6], ['D', 5], ['D-', 0]],
       rating: [['S+', 118], ['S', 112], ['S-', 106], ['A+', 100], ['A', 94], ['A-', 88], ['B+', 82], ['B', 76], ['B-', 71], ['C+', 66], ['C', 62], ['C-', 58], ['D+', 54], ['D', 50], ['D-', 0]],
     }, time: { card: 10, noPick: 4, classCard: 25, reveal: 5, setup: 45, report: 15, fight: 8, act: 3.35, react: 3.2 } },
-  // Three sets for Brian to choose from: his -15% (2026-12-23) takes the sensible player's wins past the targets.
+  // Three sets for Brian to choose from: "different squads" is the one target the depth pass has not reached.
   candidates: {
-    'Easy start, harder end': 'real.foes.ease:1,real.foes.health.1:102,real.foes.health.2:107,real.foes.health.3:138,real.foes.health.4:158,real.foes.health.5:185,real.foes.health.6:203,real.foes.health.7:220,real.foes.health.8:228,real.foes.power.1:92,real.foes.power.2:94,real.foes.power.3:81,real.foes.power.4:82,real.foes.power.5:80,real.foes.power.6:88,real.foes.power.7:89,real.foes.power.8:78', // -15% in years 1 to 4, -10% in 5, -5% in 6, nothing off in 7 and for the boss
-    'Only 5% off': 'real.foes.ease:0.95',
-    '15% off health only': 'real.foes.ease:1,real.foes.health.1:102,real.foes.health.2:107,real.foes.health.3:138,real.foes.health.4:158,real.foes.health.5:174,real.foes.health.6:182,real.foes.health.7:187,real.foes.health.8:194,real.foes.boss.health:802',
+    'Harder years': 'real.foes.health.1:248,real.foes.power.1:163,real.foes.health.2:294,real.foes.power.2:175,real.foes.health.3:356,real.foes.power.3:147,real.foes.health.4:388,real.foes.power.4:144,real.foes.health.5:456,real.foes.power.5:139,real.foes.health.6:486,real.foes.power.6:147,real.foes.health.7:525,real.foes.power.7:142',
+    'Sharper enemies': 'real.units.shield.perk.plate:75,real.units.bulwark.perk.plate:75,real.units.cannon.perk.crowd:180,real.units.archer.perk.crowd:180,real.units.raider.perk.crowd:150,real.units.cutter.perk.crowd:150,real.units.slinger.perk.crowd:150,real.units.champion.perk.thick:80,real.units.titan.perk.thick:80,real.units.burner.perk.brittle:180,real.units.healer.perk.brittle:180,real.units.binder.perk.brittle:180,real.units.duelist.perk.crowd:150,real.units.fencer.perk.crowd:150,real.units.avenger.perk.crowd:150',
+    'Both, a little': 'real.foes.health.1:241,real.foes.power.1:161,real.foes.health.2:286,real.foes.power.2:173,real.foes.health.3:346,real.foes.power.3:146,real.foes.health.4:377,real.foes.power.4:143,real.foes.health.5:443,real.foes.power.5:138,real.foes.health.6:472,real.foes.power.6:146,real.foes.health.7:510,real.foes.power.7:141,real.units.shield.perk.plate:66,real.units.bulwark.perk.plate:66,real.units.cannon.perk.crowd:155,real.units.archer.perk.crowd:155,real.units.raider.perk.crowd:125,real.units.cutter.perk.crowd:125,real.units.slinger.perk.crowd:125,real.units.champion.perk.thick:75,real.units.titan.perk.thick:75,real.units.burner.perk.brittle:155,real.units.healer.perk.brittle:155,real.units.binder.perk.brittle:155,real.units.duelist.perk.crowd:125,real.units.fencer.perk.crowd:125,real.units.avenger.perk.crowd:125',
   },
 };

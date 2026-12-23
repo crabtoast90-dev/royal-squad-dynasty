@@ -1,7 +1,8 @@
 // npm run sim: the eight-year era, 1000 seeded eras per bot, against Brian's targets (era8.js), written to BALANCE.md.
 //   npm run sim -- --tune=real.foes.health.8:110   try numbers by name (prints only)
 //   npm run sim -- --old                           the 20-year prototype's report, in BALANCE-20-YEARS.md
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fingerprint } from './depth-key.mjs';
 import { ERA8 } from '../src/dynasty/era8.js';
 import { playEra, eraDigest } from '../src/dynasty/sim.js';
 import { BOTS } from '../src/dynasty/bots.js';
@@ -23,26 +24,36 @@ function run(data, bot) {
     size: Object.fromEntries([2, 3, 4, 5, 6].map((n) => { const f = M.flatMap((m) => m.squads.map((q, y) => ({ y, n: q.theirs, w: +m.wins[y] }))), of = f.filter((x) => x.n === n), b = of.filter((x) => x.y === 7); return [n, { share: of.length / f.length, win: avg(of.filter((x) => x.y > 1 && x.y < 7).map((x) => x.w)), boss: b.length ? avg(b.map((x) => x.w)) : null }]; })),
     all: avg(all.map(Number)), perEra: avg(M.map((m) => Object.values(m.unlocks).flat().filter((k) => k !== 'class').length)), fired: avg(fresh.map((x) => +x.fired)),
     coa: avg(M.map((m) => m.comingOfAge.length)), coaMin: Math.min(...M.map((m) => m.comingOfAge.length)), deaths: avg(M.map((m) => m.deaths.length)), cards: avg(M.flatMap((m) => m.cardsPerYear)),
+    afterLoss: avg(M.flatMap((m) => m.wins.slice(1, 7).filter((_, y) => !m.wins[y]).map(Number))), shop: avg(M.filter((m) => m.wins.slice(0, 5).filter(Boolean).length >= 3).map((m) => m.bought.length / data.real.economy.shopYears.length)),
+    ...(() => { const kids = eras.flatMap((s) => s.people.filter((p) => p.role === 'child' && p.age < s.years && p.parents?.length && s.year - p.age >= 1)); return { births: kids.length, doubles: kids.filter((p) => p.signs.length > 1).length / (kids.length || 1), rare: ['common', 'rare', 'epic'].map((r) => kids.filter((p) => p.signs.some((x) => data.combat.signs[x].rarity === r)).length / (kids.length || 1)) }; })(),
+    gold: avg(M.map((m) => m.gold.reduce((a, b) => a + b, 0))), pieces: avg(eras.map((s) => [...s.stash, ...s.people.flatMap((p) => p.gear ?? [])].length)), heir: avg(eras.map((s) => [...s.stash, ...s.people.flatMap((p) => p.gear ?? [])].filter((g) => g.heirloom).length)),
     fight: avg(fightSecs) / 60, minutes: (avg(fightSecs) + avg(cards) + 8 * (T.setup + T.report)) / 60,
     deeds: M.reduce((d, m) => { for (const [k, v] of Object.entries(m.deedsEarned)) d[k] = (d[k] ?? 0) + v / N; return d; }, {}),
   };
 }
-function targets(data, S, R) {
-  const t = data.targets, near = (x, a) => x >= a * 0.8 && x <= a * 1.2;
-  return [
+const DEEP = existsSync('balance-depth.json') ? JSON.parse(readFileSync('balance-depth.json', 'utf8')) : null, stale = DEEP && DEEP.key !== fingerprint();
+const plus = (x) => `${x >= 0 ? '+' : ''}${x.toFixed(1)}`;
+function targets(data, S, R, sq = DEEP?.sq) {
+  const t = data.targets, near = (x, a) => x >= a * 0.8 && x <= a * 1.2, inn = (x, r) => x >= r.min && x <= r.max, out = [];
+  if (sq) out.push([`Different squads: the simple answer ("the strongest who can fight, one in front") is best in at most one setup of three`, sq.same * 100 <= t.differentSquads, pc(sq.same)]);
+  if (DEEP) { const up = DEEP.epic.map((x) => x.alone.sign - x.alone.none), b = DEEP.epic.filter((x) => x.build).map((x) => x.build), more = b.filter((x) => x.both - x.none > x.sign - x.none + (x.kit - x.none)).length;
+    out.push(['An epic signature on a fielded adult is a clear step in win rate', avg(up) >= t.epic, `${plus(avg(up))} points on average (${plus(Math.min(...up))} to ${plus(Math.max(...up))})`]);
+    out.push(['A build around it is worth more than its parts', avg(b.map((x) => x.both - x.sign - x.kit + x.none)) > 0, `${plus(avg(b.map((x) => x.both - x.none)))} points together, ${plus(avg(b.map((x) => x.sign + x.kit - 2 * x.none)))} for the parts added up (more in ${more} of ${b.length} builds)`]); }
+  if (sq) { const f = Object.values(sq.foes).filter((x) => x.n), a = avg(f.map((x) => x.answer)), n = f.reduce((q, x) => q + x.bareN, 0), w = f.reduce((q, x) => q + (x.bare ?? 0) * x.bareN, 0) / n;
+    out.push(['Fielding the right answer (half the squad) is worth about 20 points', inn(a, t.answer), `${Math.round(a)} points on average`]);
+    out.push(['A family with no answer still wins at least 30% of those years', w >= t.bare, `${Math.round(w)}%`]); }
+  out.push(['A sensible player wins 65% or more of the years after a loss', S.afterLoss * 100 >= t.afterLoss, pc(S.afterLoss)],
+    ["A sensible player wins a normal year's fight 75% to 90% of the time", S.yearly * 100 >= t.yearlyWin.sensibleMin && S.yearly * 100 <= t.yearlyWin.sensibleMax, pc(S.yearly)],
     ['A sensible player beats the year-8 boss 50% to 70% of the time', S.boss * 100 >= t.bossWinSensible.min && S.boss * 100 <= t.bossWinSensible.max, pc(S.boss)],
     ['A random player beats it under 25% of the time', R.boss * 100 < t.bossWinRandom.max, pc(R.boss)],
-    ["A sensible player wins a normal year's fight 75% to 90% of the time", S.yearly * 100 >= t.yearlyWin.sensibleMin && S.yearly * 100 <= t.yearlyWin.sensibleMax, pc(S.yearly)],
-    ['Every character gets at least one action unlock, in at least 90% of runs', S.all * 100 >= t.unlockRuns, pc(S.all)],
-    ['An era takes 25 to 40 minutes', S.minutes >= t.eraMinutes.min && S.minutes <= t.eraMinutes.max, `about ${Math.round(S.minutes)} minutes`],
-    ['About 1.5 reactions for each of your fighters per fight (within 20%)', near(avg(S.ally), t.reactions.ally), avg(S.ally).toFixed(2)],
-    ['About 0.5 reactions for each enemy per fight (within 20%)', near(avg(S.enemy), t.reactions.enemy), avg(S.enemy).toFixed(2)],
-    ['At least two children come of age', S.coaMin >= 2, `${f1(S.coa)} on average, never fewer than ${S.coaMin}`],
-  ];
+    ['About two shop pieces a visit for a player who has won most years', inn(S.shop, t.shop), S.shop.toFixed(1)],
+    ['An era takes 30 to 40 minutes', Math.round(S.minutes) >= t.eraMinutes.min && S.minutes <= t.eraMinutes.max, `about ${Math.round(S.minutes)} minutes`],
+    ['About 2% of births have two signatures', inn(100 * S.doubles, t.doubles), `${(100 * S.doubles).toFixed(1)}% of ${S.births}`]);
+  return out;
 }
 const D = applyTune(ERA8, TUNE), S = run(D, 'sensible'), R = run(D, 'random'), T = targets(D, S, R), out = [], p = (...l) => out.push(...l);
 const same = [1, 2, 3].every((i) => eraDigest(playEra(D, i, BOTS.sensible)) === eraDigest(playEra(D, i, BOTS.sensible)));
-const sets = Object.entries(ERA8.candidates).map(([name, tune]) => { const d = applyTune(D, tune), s = run(d, 'sensible'), r = run(d, 'random'); return { name, tune, s, r, t: targets(d, s, r) }; });
+const sets = Object.entries(ERA8.candidates).map(([name, tune]) => { const d = applyTune(D, tune), s = run(d, 'sensible'), r = run(d, 'random'); return { name, tune, s, r, t: targets(d, s, r, DEEP?.sets[name]) }; });
 const head = `The current numbers pass ${T.filter((x) => x[1]).length} of ${T.length} targets. A sensible player beats the boss ${pc(S.boss)} of the time and a random one ${pc(R.boss)}; a sensible player wins ${pc(S.yearly)} of normal years.`;
 p('# Balance report: the eight-year era', '', `Written by \`npm run sim\` on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC from ${N} seeded eras per player${TUNE ? `, with --tune=${TUNE}` : ''}. Do not edit by hand. The 20-year prototype's report is in BALANCE-20-YEARS.md.`, '');
 p('"Sensible" is a simple scripted player that fields its strongest, puts them in the row their class wants and picks good unlocks. "Random" picks everything at random within the rules.', '');
@@ -52,8 +63,14 @@ const row = (n, a, f) => `| ${n} | ${a.map(f).join(' | ')} |`;
 p('## Year by year', '', '| | Year 1 | 2 | 3 | 4 | 5 | 6 | 7 | Boss |', '|---|---|---|---|---|---|---|---|---|', row('Fighters a side (any of)', years, (y) => [...new Set(D.real.foes.sizes[y + 1])].join(', ')), row('Sensible wins', S.win, pc), row('Random wins', R.win, pc), row('Reactions for each of your fighters', S.ally, f1), row('Reactions for each enemy', S.enemy, f1), row('Reactions that killed or saved someone (yours)', S.turned, f1), row('Your fighters who fell', S.fell, f1), '');
 p('Reactions have a 50% chance to trigger. The combat prototype, with the same 50%, averaged about 7 a fight at 3 against 3 and 16 at 6 against 6.', '');
 p('## By the size of the fight', '', '| Fighters a side | Fights (sensible) | Sensible wins, years 3 to 7 | Random wins, years 3 to 7 | Sensible beats the boss |', '|---|---|---|---|---|', ...[2, 3, 4, 5, 6].map((n) => `| ${n} | ${pc(S.size[n].share)} | ${pc(S.size[n].win)} | ${pc(R.size[n].win)} | ${S.size[n].boss === null ? '-' : pc(S.size[n].boss)} |`), '');
+if (DEEP) {
+  const F = Object.entries(DEEP.sq.foes);
+  p('## Identity: does the year ask for a different squad?', '', `Measured by \`npm run depth\` (${DEEP.sq.n} squad screens, every squad the family could send, up to 120 fights each)${stale ? '. **THE NUMBERS HAVE CHANGED SINCE: run it again**' : ''}. The simple answer wins ${pc(DEEP.sq.simple)}, the best squad ${pc(DEEP.sq.best)}; where another squad is better, it is better by ${Math.round(100 * DEEP.sq.gap)} points.`, '', '| Enemy | The simple answer is best | An answer in half the squad is worth | Best squad with no answer at all wins |', '|---|---|---|---|', ...F.map(([id, x]) => `| ${D.real.identities[id].name} | ${pc(x.same)} | ${plus(x.answer)} points | ${x.bare === null ? '-' : `${Math.round(x.bare)}% (${x.bareN} screens had one)`} |`), '');
+  p('## Signatures and builds', '', 'Win rate on the same fights without and with it, on one fielded adult. A build adds the matching actions and two pieces of equipment.', '', '| Epic signature | Without | With | Build: signature alone | Actions and equipment alone | Both |', '|---|---|---|---|---|---|', ...DEEP.epic.map((x) => `| ${D.combat.signs[x.id].name} | ${Math.round(x.alone.none)}% | ${plus(x.alone.sign - x.alone.none)} | ${x.build ? [x.build.sign, x.build.kit, x.build.both].map((v) => plus(v - x.build.none)).join(' | ') : '- | - | -'} |`), '');
+}
+p('## Gold and equipment', '', `- A sensible player earns ${Math.round(S.gold)} gold in an era and ends it with ${f1(S.pieces)} pieces, ${f1(S.heir)} of them heirlooms.`, `- Births: ${pc(S.rare[0])} carry a common signature, ${pc(S.rare[1])} a rare one, ${pc(S.rare[2])} an epic one; ${(100 * S.doubles).toFixed(1)}% carry two.`, '');
 p('## Growth', '', `- Actions unlocked on growth cards per era: ${f1(S.perEra)}. Children who come of age and get a class: ${f1(S.coa)}.`, `- When the owner of a new action fights that year, the action fires ${pc(S.fired)} of the time (sensible player).`, `- Fighters who die in an era: ${f1(S.deaths)} (sensible), ${f1(R.deaths)} (random). Cards per year: ${f1(S.cards)}.`, `- Deed traits earned per era (sensible): ${Object.entries(S.deeds).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${ERA8.content.TRAITS[k]?.name ?? k} ${f1(v)}`).join(', ')}.`, '');
 p('## How long an era takes', '', `About ${Math.round(S.minutes)} minutes: ${f1(S.fight)} minutes of watching the eight fights at normal speed (from the length measured on the real screen), and the rest an estimate: ${D.ui.time.setup} seconds a year on setup, ${D.ui.time.report} on the results, ${D.ui.time.card} a card and ${D.ui.time.classCard} on a class card.`, '');
-if (sets.length) p('## Candidate sets', '', 'Three ways to put the failing target right.', '', '| | Current | ' + sets.map((x) => x.name).join(' | ') + ' |', `|---|---|${sets.map(() => '---|').join('')}`, ...T.map((x, i) => `| ${x[0]} | ${x[2]}${x[1] ? '' : ' **NO**'} | ${sets.map((c) => `${c.t[i][2]}${c.t[i][1] ? '' : ' **NO**'}`).join(' | ')} |`), '');
+if (sets.length) p('## Candidate sets', '', 'Three ways to move the failing target.', '', '| | Current | ' + sets.map((x) => x.name).join(' | ') + ' |', `|---|---|${sets.map(() => '---|').join('')}`, ...T.map((x, i) => `| ${x[0]} | ${x[2]}${x[1] ? '' : ' **NO**'} | ${sets.map((c) => `${c.t[i][2]}${c.t[i][1] ? '' : ' **NO**'}`).join(' | ')} |`), '');
 if (!TUNE) writeFileSync('BALANCE.md', out.join('\n'));
 console.log(TUNE ? out.join('\n') : `${head}\n${T.map((x) => `${x[1] ? 'pass' : 'FAIL'}  ${x[0]}: ${x[2]}`).join('\n')}`);

@@ -63,13 +63,14 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 - [x] **R4. Brian's four notes on R3 (fun 4.4, tentative).** *Done 2026-12-23.* Ratings on growth cards and squad places, half the enemy health in years 1 and 2, no limit on Scarred. `DECISIONS.md` has the calls.
 - [x] **R5. The overnight polish Brian asked for.** *Done 2026-12-23.* Nine rounds of fresh players, fixes and reviews across play, screens, battle and sound. `DECISIONS.md`, "The overnight polish", has every call.
 - [x] **R6. Retire anyone (Brian's call).** *Done 2026-12-23.* `DECISIONS.md` has what it did to the odds.
+- [x] **R7. Test notes 1 to 8.** *Done 2026-12-23.*
+- [x] **R8. The depth pass (major).** *Done 2026-12-23.* Signatures, six Regular Actions and six Reactions a class plus gift actions, seven enemy identities, bond reactions, slower reveals, the enemy's grade; then gold, equipment, spoils, rally boons, the shop, intensive training and heirlooms. `DECISIONS.md` has every call.
 
 ## Next session starts here
-R7 is live: damage numbers, bond links, fights of 2 to 6, a new family every era, enemies 15% weaker, save and resume. Ask Brian for a firm fun score first, then:
-1. Difficulty. His -15% makes the scripted sensible player win 98% of normal years and 97% of boss fights (targets 75-90% and 50-70%). `BALANCE.md` has three sets; "Easy start, harder end" is the closest. His own play decides.
-2. What came out of the design chat about depth and agency (`docs/Depth_and_Agency_Brainstorm.md`): fight conditions and counters, or a pick each turn.
-3. Playing more than one era, his answer to children who never get to fight.
-4. Rows: he asked to keep an eye on them.
+R8 is live. Brian's fun score and his two answers (who he built around; whether the enemy changed his squad) come first, then:
+1. "Different squads" is the one target not reached: `BALANCE.md` has three sets.
+2. A child born during an era never comes of age in it, so an epic birth pays off only once there is more than one era.
+3. Training offers up to twenty actions at once; shorten the list if he finds it long.
 Later changes to what an era remembers can break old saves: raise `SHAPE` in `src/save.js` when they do.
 Known and left alone: his class sheet's weak reactions (Vengeance, Lay on Hands, Enrage, Protector, Stealth, Arcane Resonance), cut-ins that cover fighters, stand-in portraits that do not match a person's gift.
 The eight-year era lives in `src/dynasty/era8.js` (numbers and content), `src/dynasty/kit.js` (from people to fighters and back), `src/combat/` (the fight), `src/fight/` (the battle screen), `src/view/setup-view.js` and `aftermath-view.js`, and `src/vesper/` (the look). The 20-year items above (D2, D3, E1) are on hold: the eight-year era replaces that direction unless Brian says otherwise.

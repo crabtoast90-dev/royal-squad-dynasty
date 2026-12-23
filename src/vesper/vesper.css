@@ -554,3 +554,7 @@ body.vesper:has(.card[data-dies]) .v-sweep { animation: none; } body.vesper:has(
 @media (max-width: 899px) { .vesper .card:is([data-type='training'], [data-type='secondchance']) .option { min-height: 92px; } .vesper #year .v-gold { display: flex; justify-content: center; margin: -2px 0 0; line-height: 1; } .vesper .yearbar { line-height: 1.1; } }
 .su-slot .g-icons { z-index: 3; gap: 2px; bottom: 3px; } .su-slot .g-icons .g-i { width: 20px; height: 20px; }
 @media (max-width: 899px) { .vesper .card.no-subject .card-title h2 { font-size: 46px; } }
+@media (max-width: 899px) {
+  .vesper .card:is([data-type='training'], [data-type='secondchance']) .options li.has-who > .option { min-height: 104px; } .vesper .card:is([data-type='training'], [data-type='secondchance']) .options li.has-who .opt-big { position: absolute; right: 20px; top: 60px; bottom: auto; margin: 0; font-size: 30px; line-height: 1; transform: none; }
+  .su-slot .g-icons { left: 3px; right: auto; top: 32px; bottom: auto; }
+}

@@ -617,7 +617,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
   S.turn = S.endTurn ?? R.turnsPerRound;
   emit('end', { winner: S.winner, round: S.round, turn: S.turn });
   return { events, winner: S.winner, rounds: S.round, turn: S.turn, turns: S.turns, first, longest: S.longest, seed, fallen: [...new Set(S.fallen.map((x) => x.who))].filter((u) => !u.alive).map((u) => u.id),
-    units: units.map((u) => ({ id: u.id, side: u.side, cls: u.cls, name: u.name, hp: u.hp, max: u.max, alive: u.alive, tally: u.tally, ref: u.ref, gift: u.gift, boss: !!u.boss, deeds: u.deeds, base: u.base })) }; // (era) base: their own numbers, for the action texts
+    units: units.map((u) => ({ id: u.id, side: u.side, cls: u.cls, name: u.name, hp: u.hp, max: u.max, alive: u.alive, tally: u.tally, ref: u.ref, gift: u.gift, boss: !!u.boss, deeds: u.deeds, base: { ...u.base, ...(u.honed.length ? { honed: u.honed } : {}), ...(u.pk.reactDamage ? { reactDamage: u.pk.reactDamage } : {}), ...(u.pk.critDamage ? { critDamage: u.pk.critDamage } : {}) } })) }; // (era) base: their own numbers, for the action texts
 }
 
 // A short fingerprint of a fight, so the check can compare browser and Node in one line.

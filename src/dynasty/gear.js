@@ -13,7 +13,7 @@ export const pieceText = (data, g) => gearText(data, g.id, strength(data, g));
 // What it adds to the numbers the fight reads, each piece at its own strength.
 export const gearStats = (data, p) => (p.gear ?? []).map((g) => Object.fromEntries(Object.entries(data.combat.gear[g.id].stats ?? {}).map(([k, v]) => [k, v * strength(data, g)])));
 export const gearGuard = (data, p) => (p.gear ?? []).reduce((a, g) => a + (data.combat.gear[g.id].guard ?? 0) * strength(data, g), 0);
-export const gearWorth = (data, p) => (p.gear ?? []).reduce((a, g) => { const G = data.combat.gear[g.id]; return a + G.worth * strength(data, g) * (G.per ? p.react.filter((k) => G.per === 'reactions' || data.combat.abilities[k].damage).length : 1); }, 0);
+export const gearWorth = (data, p) => (p.gear ?? []).reduce((a, g) => { const G = data.combat.gear[g.id]; if (g.id === 'crown' && (p.signs ?? []).some((x) => data.combat.signs[x].fight?.react >= 50)) return a; return a + G.worth * strength(data, g) * (G.per ? p.react.filter((k) => G.per === 'reactions' || data.combat.abilities[k].damage).length : 1); }, 0);
 export const forFight = (data, p) => (p.gear ?? []).map((g) => ({ id: g.id, by: strength(data, g) }));
 
 export const newPiece = (s, id) => ({ n: (s.nextGear = (s.nextGear ?? 0) + 1), id, past: [] });
@@ -61,7 +61,7 @@ export function dealPieces(data, s, n) {
   const odds = data.real.economy.rarity, out = [];
   while (out.length < n) {
     let x = rand(s) * 100, r = 'common'; for (const k of ['common', 'rare', 'epic']) { if (x < odds[k]) { r = k; break; } x -= odds[k]; }
-    const list = ofRarity(data, r).filter((id) => !out.includes(id)); if (list.length) out.push(pick(s, list));
+    const list = ofRarity(data, r).filter((id) => !out.includes(id) && !(id === 'phoenix' && s.burned)); if (list.length) out.push(pick(s, list));
   }
   return out.sort((a, b) => data.real.economy.price[data.combat.gear[a].rarity] - data.real.economy.price[data.combat.gear[b].rarity]);
 }
@@ -77,13 +77,14 @@ export const boonSupplies = (data, s) => (boonOn(s, 'vengeance') ? { dmg: data.r
 const forget = (data, p, k) => {
   const same = p.known.filter((x) => isReaction(data, x) === isReaction(data, k)), used = isReaction(data, k) ? p.react : p.order, rest = same.filter((x) => !used.includes(x));
   const use = (x) => { const a = data.combat.abilities[x]; return data.combat.damage[a.damage] ?? data.combat.damage[a.healing] ?? (a.type === 'reaction' ? 40 : 0); };
-  return rest.length ? rest.reduce((m, x) => (use(x) < use(m) ? x : m)) : pushedOut(data, p, k); // something they know but are not using, if there is one
+  const out = rest.length ? rest.reduce((m, x) => (use(x) < use(m) ? x : m)) : pushedOut(data, p, k); return p.known.includes(out) ? out : null; // something they know but are not using, if there is one
 };
-export const canLearn = (data, p) => learnable(data, p).filter((k) => !p.known.includes(k)).sort((a, b) => isReaction(data, a) - isReaction(data, b)).map((k) => ({ k, out: forget(data, p, k) }));
+// Their own gift action is theirs for good: it can lose its place in the order, but is never forgotten.
+export const canLearn = (data, p) => learnable(data, p).filter((k) => !p.known.includes(k)).sort((a, b) => isReaction(data, a) - isReaction(data, b)).map((k) => ({ k, out: forget(data, p, k), place: pushedOut(data, p, k) }));
 export function trainAction(data, p, k) {
   const out = forget(data, p, k); learn(data, p, k);
   if (out) { p.known = p.known.filter((x) => x !== out); p.react = p.react.filter((x) => x !== out); p.fresh = (p.fresh ?? []).filter((x) => x !== out); p.honed = (p.honed ?? []).filter((x) => x !== out); }
 }
 const counts = (a) => a.type === 'reaction' || a.damage || a.healing || a.shield || a.alwaysCrit;
-export const canMaster = (data, p) => p.known.filter((k) => !(p.honed ?? []).includes(k) && counts(data.combat.abilities[k]) && !data.combat.abilities[k].sureFire);
+export const canMaster = (data, p) => [...p.known, ...(p.gifted ?? [])].filter((k) => !(p.honed ?? []).includes(k) && counts(data.combat.abilities[k]) && !data.combat.abilities[k].sureFire);
 export const trainees = (s) => fighters(s).filter((p) => p.known);

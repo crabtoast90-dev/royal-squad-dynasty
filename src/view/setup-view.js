@@ -5,8 +5,8 @@ import { esc, person, chip, rating, outWhy, downsNote, signHtml, reactChance, fo
 import { lineupBlockers, squadProblem } from '../dynasty/sim.js';
 import { bond, gifts } from '../dynasty/people.js';
 import { actionHtml } from '../dynasty/action-text.js';
-import { fromCompany, bondsIn, kinIn, regulars, reactions, freePlace, openingPlan, worth, fighterStats, answersIt } from '../dynasty/kit.js';
-import { gearHtml, storesHtml, gearTap, gearIcons } from './gear-view.js';
+import { fromCompany, bondsIn, kinIn, isReaction, regulars, reactions, freePlace, openingPlan, worth, fighterStats, answersIt } from '../dynasty/kit.js';
+import { gearHtml, gearTap, gearIcons, idleLine, closeGear } from './gear-view.js';
 import { face } from '../fight/art.js';
 import { figure, nameplate, figureSrc } from '../vesper/stage.js';
 
@@ -16,6 +16,7 @@ const arrow = (up) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
 // What the screen opens with: last year's squad in last year's places, and the strongest who can fight
 // standing in for anyone who cannot. notes: what is different from last year, in words.
 export function openSetup(data, s, q) {
+  closeGear();
   const strong = [...q.available].sort((a, b) => worth(data, person(s, b), s) - worth(data, person(s, a), s));
   const plan = openingPlan(data, s, q, () => []), ids = plan.map((u) => u.id), notes = [];
   const added = [];
@@ -27,7 +28,7 @@ export function openSetup(data, s, q) {
   const names = (l) => l.map((id) => person(s, id).name).join(', ').replace(/, ([^,]*)$/, ' and $1');
   if (s.lastSquad) {
     const gone = s.lastSquad.filter((id) => !q.available.includes(id));
-    const left = gone.map((id) => person(s, id)).filter((p) => p.role !== 'fighter').map((p) => `${p.name} ${p.role === 'dead' ? 'has died' : 'has stepped down'}.`); // the injured and the away have their own line (outs)
+    const left = gone.map((id) => person(s, id)).filter((p) => p.role !== 'fighter').map((p) => `${p.name} ${p.role === 'dead' ? 'has died' : p.sword ? 'was hired for one year, and has left' : 'has stepped down'}.`); // the injured and the away have their own line (outs)
     if (left.length) notes.push(left.join(' '));
     if (gone.length) notes.push([added.length ? `${names(added)} ${added.length > 1 ? 'stand' : 'stands'} in for ${names(gone)}.` : ''].filter(Boolean).join(' '));
     const back = s.people.filter((p) => p.role === 'fighter' && q.available.includes(p.id) && !ids.includes(p.id) && s.year > 1 && p.sitOutYear === s.year - 1).sort((a, b) => worth(data, b, s) - worth(data, a, s));
@@ -45,7 +46,7 @@ export function openSetup(data, s, q) {
     const kept = q.available.filter((id) => !plan.some((u) => u.id === id)).map((id) => [id, lineupBlockers(s, plan.map((u) => u.id), id)[0]?.id]).find(([, b]) => b);
     notes.unshift(kept ? `Only ${N[plan.length]} can fight together, against ${N[q.size]}: ${person(s, kept[0]).name} and ${person(s, kept[1]).name} parted.` : `You have only ${N[plan.length]} who can fight, against ${N[q.size]}.`);
   }
-  if (s.year === s.years - 1) notes.push('Next year is the boss. Anyone who falls now misses it.');
+  if (s.year === s.years - 1) notes.push(s.boons.some((b) => b.id === 'medics') ? 'Next year is the boss.' : 'Next year is the boss. Anyone who falls now misses it.');
   if (s.allHurt === s.year) notes.push('Nobody is fit to fight, so the injured fight this year.');
   for (const b of s.boons) { const B = data.real.boons[b.id], more = b.left > 1 ? 'this fight and the next' : 'this fight'; if (b.id === 'vengeance') notes.push(`${B.name}: your squad deals ${Math.round(B.dmg * 100)}% more damage, ${more}.`); else if (b.id === 'medics') notes.push(`${B.name}: nobody who falls misses a year, ${more}.`); }
   for (const p of s.people) if (p.role === 'hired') notes.push(`${p.name}, a hired ${data.content.DISCIPLINES[p.discipline].name} (Rating ${rating(data, s, p).value}), can fight for you this year only.`);
@@ -101,7 +102,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw, onGear }) {
   // Up to three Reactions stand ready; one tap swaps a spare one in.
   function reactHtml(p, u, own, tag) {
     const max = data.real.reactSlots, ready = u ? u.react : reactOf(p), spare = reactions(data, p).filter((k) => !ready.includes(k)), chance = reactChance(data, p);
-    return `<div class="reveal-label">Reactions: they fire by themselves</div><p class="su-line su-hint">${spare.length ? `Up to ${max} stand ready. ` : ''}When its moment comes, each has a ${chance}% chance to fire, at most once a round.</p>
+    return `<div class="reveal-label">Reactions: they fire by themselves</div><p class="su-line su-hint">${spare.length ? `Up to ${max} stand ready. ` : ''}When its moment comes, each fires ${chance}% of the time, at most once a round.${[...ready, ...spare].some((k) => p.honed?.includes(k)) ? ` A mastered one: ${reactChance(data, p, p.honed.find((k) => isReaction(data, k)))}%.` : ''}</p>
       ${ready.map((k) => `<div class="su-spare su-ready">${about(k, own, tag(k))}${u && spare.length ? `<button class="btn su-btn" type="button" data-rest="${k}"><span>Rest it</span></button>` : ''}</div>`).join('')}${ready.length ? '' : '<p class="su-line">None ready.</p>'}
       ${spare.length ? `<div class="reveal-label">Reactions resting</div>${spare.map((k) => `<div class="su-spare">${about(k, own, tag(k))}${u ? `<button class="btn su-btn" type="button" data-ready="${k}"><span>Use it${ready.length >= max ? `<small>replaces ${esc(AB[ready.at(-1)].name)}</small>` : ''}</span></button>` : ''}</div>`).join('')}` : ''}`;
   }
@@ -123,7 +124,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw, onGear }) {
     }
     const p = person(s, ui.sel.id); if (!p) return '<p>Tap a fighter.</p>';
     const u = mine(p.id), own = fighterStats(data, p, s, u ? ui.plan.map((x) => person(s, x.id)) : []), out = !q.available.includes(p.id), blockers = u || out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), p.id);
-    const fresh = newOnes(p), tag = (k) => (p.honed?.includes(k) ? ' <span class="tag su-honed">Mastered</span>' : '') + (fresh.includes(k) ? (AB[k].gift && p.mastery === 'signature' ? ' <span class="tag su-new">New: 50% stronger</span>' : `${AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : ''} ${pill}`) : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
+    const fresh = newOnes(p), tag = (k) => (p.honed?.includes(k) ? ` <span class="tag su-honed">Mastered${isReaction(data, k) ? `: fires ${reactChance(data, p, k)}%` : ''}</span>` : '') + (fresh.includes(k) ? (AB[k].gift && p.mastery === 'signature' ? ' <span class="tag su-new">New: 50% stronger</span>' : `${AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : ''} ${pill}`) : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
     const order = u ? u.order : orderOf(p), spare = regulars(data, p).filter((k) => !order.includes(k));
     const bonds = u ? ui.plan.filter((x) => x.id !== p.id).map((x) => [person(s, x.id), bond(s, p.id, x.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
     const wed = p.married && u && mine(p.partner) ? person(s, p.partner) : null;
@@ -131,7 +132,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw, onGear }) {
     const why = out ? `Cannot fight this year: ${gone?.text ?? 'away'}.${gone?.hurt ? ' Back next year.' : ''}` : blockers.length ? `${p.name} and ${ex} parted, and cannot be in the same squad ${Math.max(...blockers.map((b) => b.until)) >= s.years ? 'again this era' : `until year ${Math.max(...blockers.map((b) => b.until)) + 1}`}. ${blockers.length > 1 ? `Leave ${ex} out first.` : `${p.name} can take ${ex}'s place.`}` : '', risk = downsNote(data, p);
     return `<div class="su-hero" style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}">${figure(C, p)}${nameplate(p, [cls(p.id), `Age ${p.age}`, gifts(p).map((g) => C.DOMAINS[g].name).join(' and '), `Rating ${rating(data, s, p).value ?? '?'}`])}
         ${u ? `<span class="su-tools"><button class="btn su-btn" id="su-move" type="button" aria-pressed="${!!ui.moving}">${ui.moving ? 'Cancel' : 'Move'}</button><button class="btn su-btn" id="su-out" type="button">Leave out</button></span>` : ''}</div>
-      ${signHtml(data, p)}${gearHtml(data, s, p)}<p class="su-line su-own">Health ${own.health} · Agility ${own.agility} (the highest acts first)</p>${risk ? `<p class="v-hurt">${CROSS}${esc(risk)}</p>` : ''}${why ? `<p class="f-why">${esc(why)}</p>` : !u ? `<p class="su-line">${ui.plan.length < q.size ? 'Tap an empty place to add them.' : 'Tap a place on your side: they take it from whoever stands there.'}</p>` : ''}
+      ${signHtml(data, p)}${gearHtml(data, s, p, { stores: true })}<p class="su-line su-own">Health ${own.health} · Armor ${own.armor} · Agility ${own.agility} (the highest acts first)</p>${risk ? `<p class="v-hurt">${CROSS}${esc(risk)}</p>` : ''}${why ? `<p class="f-why">${esc(why)}</p>` : !u ? `<p class="su-line">${ui.plan.length < q.size ? 'Tap an empty place to add them.' : 'Tap a place on your side: they take it from whoever stands there.'}</p>` : ''}
       <div class="reveal-label">Regular Actions, in order: one each turn, three a round</div><p class="su-line su-hint">Damage is before the target's Armor${u && bonds.length ? ', with their bonds counted in' : ''}. ${own.crit}% of hits crit, for ${Math.round((data.combat.rules.critDamage + (own.critDamage ?? 0) - 1) * 100)}% more.</p>
       <ol class="su-order">${order.map((k, i) => { const lock = AB[k].slot, up = u && !lock && i > 0, down = u && !lock && i < 2 && !AB[order[i + 1]].slot;
         return `<li><span class="su-n"><span>${i + 1}</span></span>${about(k, own, tag(k))}${lock ? '<em>Always 3rd</em>' : u ? `<button class="btn su-ico" id="su-up-${i}" type="button" ${up ? '' : 'disabled'} aria-label="${esc(AB[k].name)} earlier">${arrow(true)}</button><button class="btn su-ico" id="su-down-${i}" type="button" ${down ? '' : 'disabled'} aria-label="${esc(AB[k].name)} later">${arrow(false)}</button>` : ''}</li>`; }).join('')}</ol>
@@ -142,7 +143,8 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw, onGear }) {
   }
 
   const answers = foes.id ? ui.plan.filter((u) => answersIt(data, foes.id, { ...person(s, u.id), order: u.order, react: u.react })).map((u) => person(s, u.id).name) : [];
-  const said = ui.notes.filter((n) => !/ stands? in for /.test(n) || ui.added.every(mine)).filter((n) => !/ with the new /.test(n) || ui.plan.some((u) => n.startsWith(`${person(s, u.id).name} `))); // no longer true once one of them is left out
+  const idle = idleLine(data, s, outs.map(([p]) => p));
+  const said = [...ui.notes, idle].filter(Boolean).filter((n) => !/ stands? in for /.test(n) || ui.added.every(mine)).filter((n) => !/ with the new /.test(n) || ui.plan.some((u) => n.startsWith(`${person(s, u.id).name} `))); // no longer true once one of them is left out
   const problem = squadProblem(data, s, q, ui.plan);
   root.innerHTML = `
   <section class="setup" data-type="lineup">
@@ -156,7 +158,6 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw, onGear }) {
         <p class="su-line su-sum">Total Health: <b>${ui.plan.reduce((n, u) => n + fighterStats(data, person(s, u.id), s).health, 0)}</b> against <b class="foe">${foes.units.reduce((n, u) => n + Math.round((u.stats?.health ?? data.combat.classes[u.cls].health)), 0)}</b></p>
         <p class="su-line" role="status">${ui.msg ? `<b class="su-msg">${esc(ui.msg)}</b> ` : ui.moving ? '<b class="su-go">Tap the place they should stand. Anyone there swaps with them.</b> ' : picking ? `<b class="su-go">Tap a lit place to put ${esc(person(s, picking).name)} there.</b> ` : s.year === 1 ? 'Drag a fighter to move or swap them. ' : ''} Enemies pick the front row more often.${s.year === 1 ? ' <b>Anyone who falls misses next year. A third fall is death.</b>' : ''} Tap an enemy to see what it does.</p></div>
       <div class="su-edit reveal">${editor()}</div>
-      ${storesHtml(data, s, ui.sel.team === 'mine' ? person(s, ui.sel.id) : null)}
       <div class="su-bench"><div class="ribbon pick-label"><span>Not fighting: tap one, then a place</span></div><ol class="roster">${bench.map((f) => { const out = !q.available.includes(f.id), on = ui.sel.team === 'mine' && ui.sel.id === f.id, bl = out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), f.id);
         return `<li><button class="fighter${on ? ' on' : ''}${out ? ' out' : ''}" type="button" data-bench="${f.id}"><span class="su-chip">${chip(C, f)}${out && outWhy(s, f)?.hurt ? CROSS : ''}</span><span class="f-body"><span class="f-line"><b class="f-name">${esc(f.name)}</b> ${f.age} <span class="f-class">${f.role === 'hired' ? 'Hired ' : ''}${cls(f.id)}</span>${gearIcons(data, f)}${isNew(f) ? ` ${pill}` : ''}</span><span class="f-line f-soft">${out ? `<b class="su-tag${outWhy(s, f)?.hurt ? ' hurt' : ''}">${outWhy(s, f)?.hurt ? 'Injured: out this fight' : `Out: ${esc(outWhy(s, f)?.text ?? 'away')}`}</b>` : `Rating <b class="f-rating">${rating(data, s, f).value ?? '?'}</b>${bl.length ? ` · not beside ${bl.map((b) => esc(person(s, b.id).name)).join(', ')}` : ''}${near(f)}${friends(f.id) ? `<span class="su-friend">${friends(f.id)}</span>` : ''}${kinWith(f).length ? `<span class="su-kinw">${esc(kinWith(f).join(', '))}</span>` : ''}`}</span></span></button></li>`; }).join('') || '<li class="su-line">Everyone is fighting.</li>'}</ol></div>
     </div>
@@ -207,7 +208,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw, onGear }) {
   root.querySelector('.setup').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled || dropped) return;
     const u = ui.sel.team === 'mine' ? mine(ui.sel.id) : null;
-    if (gearTap(b, { s, who: ui.sel.id, redraw, moved: () => { onGear?.(); redraw(); } })) return;
+    if (gearTap(b, { s, who: ui.sel.id, redraw, moved: () => { onGear?.(); redraw(); } })) { if (b.dataset.gslot !== undefined) root.querySelector('.g-own > .g-list')?.scrollIntoView({ block: 'center' }); return; }
     if (b.dataset.at) {
       const there = at(b.dataset.at), benched = ui.sel.team === 'mine' && !u && q.available.includes(ui.sel.id);
       if (ui.moving && u) { ui.moving = false; if (there === u) redraw(); else moveTo(u.id, b.dataset.at); }

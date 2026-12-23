@@ -2,7 +2,8 @@
 // The check uses it too (a losing fight needs a stronger foe); Node applies the same string.
 export function applyTune(data, spec) {
   if (!spec) return data;
-  const out = structuredClone(data);
+  const copy = (v) => (Array.isArray(v) ? v.map(copy) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copy(x)])) : v); // (the data holds a few small functions, which structuredClone refuses)
+  const out = copy(data);
   for (const pair of spec.split(',')) {
     const [path, value] = pair.split(':');
     const keys = path.split('.');

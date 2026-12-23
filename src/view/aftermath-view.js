@@ -2,7 +2,7 @@
 // results screen; this one is about who they are becoming: deeds, traits earned, who is hurt, and what their new actions did.
 // Also the end of the era. Only reads what the sim holds.
 import { gearChip } from './gear-view.js';
-import { esc, person, chip, rating, statGrade, signsOf, signChips } from './shared.js';
+import { esc, person, chip, rating, statGrade, signsOf, signChips, reactChance } from './shared.js';
 import { shownStats } from '../dynasty/people.js';
 import { firstFall, impact } from '../dynasty/kit.js';
 import { figure, astro } from '../vesper/stage.js';
@@ -44,7 +44,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   }
   function whyNot(f, k) {
     const fell = f.fellAt ? `${esc(f.name)} fell on turn ${f.fellAt[1]}${f.fellAt[0] > 1 ? ` of round ${f.fellAt[0]}` : ''}` : '';
-    if (AB[k].type === 'reaction') return f.missed[k] ? `its moment came ${times(f.missed[k])}, but the ${data.combat.reactions.chance}% roll failed` : f.denied[k] ? 'no reaction points were left' : k === 'counterspell' && !rep.fight.units.some((o) => o.side && ['mage', 'priest'].includes(o.cls)) ? 'the enemy had no Mage or Priest' : k === 'counterspell' && !f.fellAt && rep.fighters.some((o) => o.id !== f.id && o.uses[k]) ? 'another Mage\'s came first' : fell ? `${fell} before its moment came` : 'its moment never came';
+    if (AB[k].type === 'reaction') return f.missed[k] ? `its moment came ${times(f.missed[k])}, but the ${reactChance(data, person(s, f.id), k)}% roll failed` : f.denied[k] ? 'no reaction points were left' : k === 'counterspell' && !rep.fight.units.some((o) => o.side && ['mage', 'priest'].includes(o.cls)) ? 'the enemy had no Mage or Priest' : k === 'counterspell' && !f.fellAt && rep.fighters.some((o) => o.id !== f.id && o.uses[k]) ? 'another Mage\'s came first' : fell ? `${fell} before its moment came` : 'its moment never came';
     const i = f.order.indexOf(k);
     const place = ['first', 'second', 'third'][i], busy = rep.fight.events.some((e) => e.t === 'channel' && e.u === f.unit);
     if (i >= 0 && !fell && busy) return `it was ${place} in the order, and ${esc(f.name)} was busy with Resurrection`;
@@ -66,20 +66,23 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   const DID = { hardy: (n) => `${n} damage shrugged off`, warm: (n) => `${n} healed`, bloodthirsty: (n) => `${n} healed`, dawn: (n) => `${n} healed`, winter: (n) => `Shields of ${n} in all`, livingflame: (n) => `${n} damage and healing`, steadfast: (n) => `made ${n} ${n === 1 ? 'Reaction' : 'Reactions'} fire that would not have`, executioner: (n) => `${n} extra ${n === 1 ? 'action' : 'actions'}`, rimed: (n) => `slowed ${n} ${n === 1 ? 'enemy' : 'enemies'}` };
   // The same for equipment. Pieces that only change a number are worked out from the hits.
   const on = (f) => hits.flatMap((e) => (e.by === f.unit ? [] : e.hits)).filter((h) => h.to === f.unit && h.kind === 'hit'), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const by = (g) => (g.heirloom && !rep.heirlooms.includes(g.n) ? 1 + data.real.economy.heirloom : 1);
+  const NOTHING = { vial: 'not needed: never below half Health, or downed at once', axe: 'no hit on anyone below half Health', scope: 'no hit on the back row', phoenix: 'not needed', crown: 'no Reaction fired because of it', glove: 'no Reaction of theirs did damage', plate: 'nothing hit them', crest: 'nothing hit them', brand: 'nobody burned', venom: 'nobody was poisoned' };
   const GEAR_DID = {
     vial: (n) => (n ? `healed ${n}` : ''), phoenix: (n) => (n ? 'brought them back, and burned up' : ''), brand: (n) => (n ? `${n} damage from burning` : ''), venom: (n) => (n ? `${n} damage from poison` : ''),
+    boots: (n, f) => { const e = rep.fight.events.find((x) => x.t === 'turn'), at = (e?.order ?? []).indexOf(f.unit) + 1; return at ? `acted ${at === 1 ? 'first' : `${at}${['', '', 'nd', 'rd'][at] ?? 'th'}`} of ${e.order.length}` : ''; },
     crown: (n) => (n ? `made ${many(n, 'Reaction')} fire that would not have` : ''),
     fang: (n, f) => { const c = hits.filter((e) => e.by === f.unit).flatMap((e) => e.hits).filter((h) => h.crit).length; return c ? `${many(c, 'crit')}, healed ${n}` : 'no crits this fight'; },
     whetstone: (n, f) => { const c = hits.filter((e) => e.by === f.unit).flatMap((e) => e.hits).filter((h) => h.crit).length; return c ? `they landed ${many(c, 'crit')}` : 'no crits this fight'; },
-    plate: (n, f) => { const a = rep.fight.units.find((u) => u.id === f.unit).base.armor, x = Math.round(on(f).reduce((q, h) => q + (h.amount * data.combat.gear.plate.stats.armor) / (100 - a), 0)); return x ? `about ${x} damage kept off` : ''; },
-    crest: (n, f) => { const x = Math.min(data.combat.gear.crest.guard, on(f).reduce((q, h) => q + (h.soak ?? 0), 0)); return x ? `its Shield took ${Math.round(x)} damage` : ''; },
-    focus: (n, f) => { const x = Object.keys(f.uses).filter((k) => AB[k]?.gift).reduce((q, k) => q + (f.dealt[k] ?? 0) + (f.healed[k] ?? 0), 0), G = data.combat.gear.focus.stats.gift; return x ? `about ${Math.round((x * G) / (1 + G))} of what their gift actions did` : 'no gift action this fight'; },
+    plate: (n, f, g) => { const a = rep.fight.units.find((u) => u.id === f.unit).base.armor, x = Math.round(on(f).reduce((q, h) => q + (h.amount * data.combat.gear.plate.stats.armor * by(g)) / (100 - a), 0)); return x ? `about ${x} damage kept off` : ''; },
+    crest: (n, f, g) => { const x = Math.min(data.combat.gear.crest.guard * by(g), on(f).reduce((q, h) => q + (h.soak ?? 0), 0)); return x ? `its Shield took ${Math.round(x)} damage` : ''; },
+    focus: (n, f, g) => { const x = Object.keys(f.uses).filter((k) => AB[k]?.gift).reduce((q, k) => q + (f.dealt[k] ?? 0) + (f.healed[k] ?? 0), 0), G = data.combat.gear.focus.stats.gift * by(g); return x ? `about ${Math.round((x * G) / (1 + G))} of what their gift actions did` : 'no gift action this fight'; },
   };
   const added = (f, id) => { const n = Math.round(f.perks?.[id] ?? 0); return n > 0 ? (DID[id] ?? ((x) => `${x} more damage`))(n) : ''; };
   const lines = (f) => {
     const out = [];
     for (const g of signsOf(data, person(s, f.id))) if (added(f, g.id)) out.push(`<span class="sign-c ${g.rare}">${esc(g.name)}</span> ${added(f, g.id)}`);
-    for (const g of rep.gear?.[f.id] ?? []) { const n = Math.round(f.perks?.[g.id] ?? 0), G = data.combat.gear[g.id]; const w = GEAR_DID[g.id] ? GEAR_DID[g.id](n, f) : n > 0 ? `${n} more damage` : ''; if (w) out.push(`<span class="sign-c ${G.rarity}">${esc(G.name)}</span> ${w}`); if (rep.heirlooms.includes(g.n)) out.push(`<span class="sign-c epic">${esc(G.name)}</span> is an Heirloom now, carried by a second generation: 10% stronger for good`); }
+    for (const g of rep.gear?.[f.id] ?? []) { const n = Math.round(f.perks?.[g.id] ?? 0), G = data.combat.gear[g.id]; const twin = !n && G.fight && signsOf(data, person(s, f.id)).find((x) => Object.keys(G.fight).some((k) => x.fight?.[k])); const w = twin ? `is counted together with ${esc(twin.name)}` : (GEAR_DID[g.id] ? GEAR_DID[g.id](n, f, g) : n > 0 ? `${n} more damage` : '') || NOTHING[g.id] || 'made no difference this fight'; out.push(`<span class="sign-c ${G.rarity}">${esc(G.name)}</span> ${w}`); if (rep.heirlooms.includes(g.n)) out.push(`<span class="sign-c epic">${esc(G.name)}</span> is an Heirloom now, carried by a second generation: 10% stronger for good`); }
     for (const [k, n] of Object.entries(f.uses)) if (AB[k]?.type === 'bond') out.push(`<b>${esc(AB[k].name)}</b> (bond) fired ${times(n)}${f.dealt[k] ? `: ${f.dealt[k]} damage` : ''}`);
     for (const t of newTraits[f.id] ?? []) out.push(`<span class="tag su-new">New</span> ${traitDid(f, t)}`);
     for (const k of news[f.id] ?? []) if (f.uses[k] || !(person(s, f.id).waited?.[k] > 2)) out.push(`<span class="tag su-new">New</span> <b>${esc(AB[k].name)}</b> ${f.uses[k] ? did(f, k) : `did not fire: ${whyNot(f, k)}`}`);
@@ -112,7 +115,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   const row = (f) => {
     const p = person(s, f.id), l = lines(f);
     const got = (earned[f.id] ?? []).filter((t) => t !== 'scarred').map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span> ${esc(C.TRAITS[t]?.text ?? '')}${whenOf(p, t)}`).join('. ');
-    const hurt = f.downed ? (p.role === 'dead' || p.downs >= data.roster.deathOnDown ? 'Killed: their third time down' : over ? 'Fell' : `Injured: misses next year. Fall ${p.downs} of ${data.roster.deathOnDown}`) : '';
+    const hurt = f.downed ? (p.role === 'dead' || p.downs >= data.roster.deathOnDown ? 'Killed: their third time down' : over || p.role === 'hired' ? 'Fell' : rep.medics ? `Fell, but the field medics have them back next year. Fall ${p.downs} of ${data.roster.deathOnDown}` : p.sword ? 'Fell' : `Injured: misses next year. Fall ${p.downs} of ${data.roster.deathOnDown}`) : '';
     return `<li><button class="rep-fighter${f.downed ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">
       ${chip(C, p)}
       <span class="f-body">
@@ -120,7 +123,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
         <span class="f-line"><span class="rep-n">${f.kills}</span> ${f.kills === 1 ? 'kill' : 'kills'} · ${f.damage} damage${f.healing ? ` · ${f.healing} healed` : ''}${stops(f) ? ` · ${stops(f)} blocked` : ''}</span>
         ${f.downed && tooLate(f) ? `<span class="f-line f-soft">${esc(tooLate(f))}'s Resurrection was under way, but the fight ended first</span>` : ''}
         ${l.map((x) => `<span class="f-line f-soft">${x}</span>`).join('')}
-        ${(earned[f.id] ?? []).includes('scarred') && p.downs < data.roster.deathOnDown && !over ? '<span class="f-line f-soft"><b>Scarred:</b> +2 Vigor for good</span>' : ''}
+        ${(earned[f.id] ?? []).includes('scarred') && !p.sword && p.downs < data.roster.deathOnDown && !over ? '<span class="f-line f-soft"><b>Scarred:</b> +2 Vigor for good</span>' : ''}
         ${got ? `<span class="f-line rep-earned">Earned: ${got}</span>` : ''}
       </span>
       <span class="rep-more" aria-hidden="true">›</span>
@@ -136,7 +139,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Victory' : 'Defeat'}</div>
     <p class="v-best"><b>${esc(best.name)}</b> ${bestWords}</p></div>
     ${rep.win ? '' : `<p class="lineup-hint v-why">${why()}</p>`}
-    <p class="lineup-hint">${[s.year === 1 ? 'Damage counts only the Health really taken.' : '', down && !over ? `Anyone who falls and does not get up misses next year. The third fall is death.` : '', rep.gold ? `+${rep.gold} gold: you have ${s.gold} now.` : ''].filter(Boolean).join(' ')}</p>
+    <p class="lineup-hint">${[s.year === 1 ? 'Damage counts only the Health really taken.' : '', down && !over ? `${rep.medics ? 'Field medics: nobody misses next year.' : 'Anyone who falls and does not get up misses next year.'} The third fall is death.` : '', rep.gold ? `+${rep.gold} gold: you have ${s.gold} now.` : ''].filter(Boolean).join(' ')}</p>
     <ol class="rep-fighters">${rep.fighters.map(row).join('')}</ol>
     <div class="go-bar"><button id="continue" class="btn primary go" type="button">Continue</button></div>
   </section>`;

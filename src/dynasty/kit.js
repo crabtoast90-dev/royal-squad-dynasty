@@ -6,7 +6,6 @@ import { pick, shuffle, randInt } from './rng.js';
 import { byId, bond, stat, ageFactor, gifts } from './people.js';
 import { power } from './battle.js';
 import { learnable, dealKit, dealGrowth, dealGift } from './library.js';
-import { UNITS } from './identities.js';
 import { runFight, fightDigest } from '../combat/sim.js';
 import { SLOTS } from '../combat/data.js';
 
@@ -115,7 +114,7 @@ export function fighterStats(data, p, s, allies = []) {
   const age = ageFactor(data, p);
   const has = (t) => p.traits.includes(t);
   let together = allies.length ? fromCompany(data, p, s, allies).all : 0;
-  together += s?.supplies?.dmg ?? 0;
+  if (s?.supplies?.dmg) together = (1 + together) * (1 + s.supplies.dmg) - 1; // Vengeance: a full fifth more, whatever their bonds add
   const main = data.content.DISCIPLINES[p.discipline].main;
   const sg = [...(p.signs ?? []).map((x) => data.combat.signs[x].stats ?? {}), ...gearStats(data, p)], sum = (k) => sg.reduce((a, x) => a + (x[k] ?? 0), 0); // signatures
   return {
@@ -171,7 +170,7 @@ export function identityFoes(data, s, id, n) {
   const I = data.real.identities[id], F = data.real.foes, y = s.year, count = I.count?.(n) ?? n;
   const by = F.ease * I.sizes[n], knows = y <= 2 ? 1 : 9; // in the first two years each has only its first Reaction *(my call)*
   const units = parse(I.squads[count]).map(({ at, cls: key }) => {
-    const U = UNITS[key], c = data.combat.classes[U.cls], S = U.stats ?? {}, whole = U.huge ? (n / count) * F.huge : 1; // a Champion stands for several: health by how many you field
+    const U = data.real.units[key], c = data.combat.classes[U.cls], S = U.stats ?? {}, whole = U.huge ? (n / count) * F.huge : 1; // a Champion stands for several: health by how many you field
     return {
       cls: U.cls, at, order: [...U.order], reactions: U.reactions.slice(0, knows), ...(U.name ? { name: U.name } : {}), ...(U.huge ? { huge: true } : {}), ...(U.perk ? { perk: { ...U.perk } } : {}),
       stats: { health: Math.round(((data.real.healthUp * c.health * F.health[y]) / 100) * by * U.h * whole), power: Math.round(((c.power * F.power[y]) / 100) * by * U.p * (U.huge ? F.hugePower[n] : 1)), ...Object.fromEntries(Object.entries(S).map(([k, v]) => [k, c[k] + v])) },

@@ -29,22 +29,27 @@ function after(data, s, p, g, slot) {
   const gear = p.gear.filter((x, i) => x !== g && i !== slot); gear.push(g);
   return rating(data, s, { ...p, gear }).value;
 }
-export function gearHtml(data, s, p, { locked = false } = {}) {
+export function gearHtml(data, s, p, { locked = false, stores = false } = {}) {
   if (!data.real || !canCarry(p)) return '';
   const now = rating(data, s, p).value, on = open?.who === p.id ? open.slot : null;
   const place = (i) => { const g = p.gear[i]; return `<button class="g-slot${g ? '' : ' free'}${on === i ? ' on' : ''}" type="button" data-gslot="${i}" data-gwho="${p.id}"${locked ? ' disabled' : ''}>${g ? pieceHtml(data, s, g) : `<span class="g-i none">+</span><span class="g-body"><b>Empty place</b><span>${locked ? '' : 'Tap to give them something'}</span></span>`}</button>`; };
   let list = '';
   if (on !== null && !locked) {
-    const pick = [...s.stash.map((g) => [g, null]), ...s.people.filter((o) => o !== p && o.gear?.length).flatMap((o) => o.gear.map((g) => [g, o]))].filter(([g]) => !giveProblem(s, g.n, p.id, on));
+    const pick = [...s.stash.map((g) => [g, null]), ...s.people.filter((o) => o !== p && o.gear?.length).flatMap((o) => o.gear.map((g) => [g, o]))].filter(([g]) => !giveProblem(s, g.n, p.id, on) && !(p.gear[on]?.id === g.id && !g.heirloom)); // (not the same piece again)
     list = `<div class="g-list">${p.gear[on] ? `<button class="g-pick off" type="button" data-goff="${p.gear[on].n}">Take it off</button>` : ''}${pick.map(([g, o]) => { const to = after(data, s, p, g, on); return `<button class="g-pick" type="button" data-gpick="${g.n}">${pieceHtml(data, s, g, `<em>${o ? `${esc(o.name)} carries it now. ` : ''}${to === now ? `Rating stays ${now}` : `Rating ${now} → ${to}`}</em>`)}</button>`; }).join('') || '<p class="su-line">Nothing else to give: win fights or visit the shop.</p>'}</div>`;
   }
-  return `<div class="g-own" data-gear-of="${p.id}"><div class="reveal-label">Equipment: two pieces each</div><div class="g-slots">${Array.from({ length: SLOTS }, (_, i) => place(i)).join('')}</div>${list}</div>`;
+  return `<div class="g-own" data-gear-of="${p.id}"><div class="reveal-label">Equipment: two pieces each</div><div class="g-slots">${Array.from({ length: SLOTS }, (_, i) => place(i)).join('')}</div>${list || (stores ? storesHtml(data, s, p) : '')}</div>`;
 }
-// What is in nobody's hands (squad screen). who: the fighter who is open; one tap gives them the piece.
-export function storesHtml(data, s, who) {
+// What is in nobody's hands, right under the open fighter's two places (squad screen): one tap gives them the piece.
+function storesHtml(data, s, who) {
   if (!s.stash?.length) return '';
-  const free = who && canCarry(who) && who.gear.length < SLOTS;
-  return `<div class="g-stores"><div class="reveal-label">In the stores${free ? `: tap one to give it to ${esc(who.name)}` : who && canCarry(who) ? `: ${esc(who.name)} has both places full, so tap a place of theirs to swap` : ''}</div><div class="g-list">${s.stash.map((g) => `<button class="g-pick" type="button" data-gstore="${g.n}"${!free || giveProblem(s, g.n, who.id) ? ' disabled' : ''}>${pieceHtml(data, s, g)}</button>`).join('')}</div></div>`;
+  const free = who.gear.length < SLOTS, now = rating(data, s, who).value;
+  return `<div class="g-stores"><div class="reveal-label">In the stores${free ? `: tap one to give it to ${esc(who.name)}` : ': tap a place above to swap'}</div><div class="g-list">${s.stash.map((g) => { const no = giveProblem(s, g.n, who.id), to = no ? now : after(data, s, who, g, null); return `<button class="g-pick" type="button" data-gstore="${g.n}"${no ? ' disabled' : ''}>${pieceHtml(data, s, g, no ? (free ? `<em>${esc(no.replace(/^they/, who.name).replace('carry', 'carries'))}</em>` : '') : `<em>${to === now ? `Rating stays ${now}` : `Rating ${now} → ${to}`}</em>`)}</button>`; }).join('')}</div></div>`;
+}
+// One line at the top of the squad screen: what nobody is using this year.
+export function idleLine(data, s, outs) {
+  const n = s.stash?.length ?? 0, held = outs.filter((p) => p.gear?.length).map((p) => `${p.name} holds ${p.gear.map((g) => data.combat.gear[g.id].name).join(' and ')} but cannot fight`);
+  return [n ? `${n === 1 ? 'One piece of equipment lies' : `${n} pieces of equipment lie`} unused in the stores` : '', ...held].filter(Boolean).map((x) => `${x}.`).join(' ');
 }
 // A tap on any of the above. True when it was one of ours.
 export function gearTap(b, { s, who, redraw, moved }) {

@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "check": "node scripts/check.mjs",
     "sim": "node scripts/sim.mjs",
+    "depth": "node scripts/depth.mjs",
+    "grade": "node scripts/grade.mjs",
     "tune-search": "node scripts/tune-search.mjs",
     "log-time": "node scripts/log-time.mjs"
   },

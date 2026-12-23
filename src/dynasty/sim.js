@@ -348,7 +348,7 @@ function depthCard(data, s, item, p, card) {
     }
     case 'drillpick': {
       const kinds = (k) => (AB[k].type === 'reaction' ? 'Reaction' : 'Regular Action');
-      const o = item.how === 'learn' ? canLearn(data, p).map(({ k, out }) => ({ kind: 'learn', action: k, type: kinds(k), forgets: out, label: AB[k].name, text: AB[k].text }))
+      const o = item.how === 'learn' ? canLearn(data, p).map(({ k, out, place }) => ({ kind: 'learn', action: k, type: kinds(k), forgets: out, place, label: AB[k].name, text: AB[k].text }))
         : item.how === 'master' ? canMaster(data, p).map((k) => ({ kind: 'master', action: k, type: kinds(k), label: AB[k].name, text: AB[k].text }))
           : data.content.STATS.map((k) => ({ kind: 'stat', stat: k, label: data.content.STAT_NAMES[k], text: '' }));
       return card('drillpick', { subject: p.id, how: item.how, options: [...o, back] });
@@ -680,12 +680,13 @@ function fight(data, s, choice) {
   const rep = data.real ? realBattle(data, s, choice, { log: s.watch !== false }) : resolveBattle(data, s, squad, s.year, s.supplies);
   if (s.supplies.bond) for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) addBond(s, ids[i], ids[j], s.supplies.bond);
   s.supplies = {};
-  const medics = data.real && boonOn(s, 'medics');
+  const medics = data.real && boonOn(s, 'medics'); if (medics) rep.medics = true;
   if (data.real) {
     for (const b of s.boons) b.left--;
     s.boons = s.boons.filter((b) => b.left > 0); s.supplies = boonSupplies(data, s);
     rep.gold = rep.boss ? 0 : data.real.economy[rep.win ? 'win' : 'loss']; s.gold += rep.gold; s.metrics.gold.push(rep.gold);
     rep.gear = Object.fromEntries(squad.map((p) => [p.id, (p.gear ?? []).map((g) => ({ n: g.n, id: g.id, heirloom: !!g.heirloom }))])); // who carried what, for the page after the fight
+    if (rep.fighters.some((r) => r.perks?.phoenix)) s.burned = true; // one Phoenix Feather an era
     rep.heirlooms = squad.flatMap((p) => carried(s, p, rep.fighters.find((r) => r.id === p.id).perks));
   }
   s.lastBattle = rep;
@@ -726,6 +727,7 @@ function fight(data, s, choice) {
     earn('savior', d.saves >= N.savior);
     earn('avenger', r.avenged > 0);
     earn('laststanding', r.lastStanding);
+    if (r.downed && p.role === 'hired') { p.downs++; d.downs++; continue; } // their year is over anyway
     if (r.downed) {
       p.downs++; d.downs++;
       if (!p.traits.includes('scarred')) p.traits.push('scarred');

@@ -87,3 +87,5 @@ Brian, 2026-12-23: "the vesper hall UI yes, for the out of combat aspects". The 
 - **Motion:** a new person or screen sweeps in behind a gold edge; the same person's next panel only slides. Reduced motion turns all of it off.
 - **Children under 16** are a hooded figure with a lantern (`cloakSvg` in `src/view/portrait.js`), never a stand-in portrait.
 - **Phone:** the figure stands above the panel, and the name sits at their chest.
+
+**Rarity (R8).** `--rare`, `--epic` and their deep tones mark how rare a signature or a piece of equipment is, everywhere it is named; common wears the soft text color, and epic also gets a star in text. Equipment icons are one-line drawings in `src/view/gear-view.js`, in the rarity's color on its deep tone. Gold is `--color-gilt` with the coin. A mastered action wears a gilt "Mastered" tag.

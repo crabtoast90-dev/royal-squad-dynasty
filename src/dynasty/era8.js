@@ -2,7 +2,7 @@
 // prototype (data.js, content.js), which stays as it was. The fight's own numbers (damage tiers,
 // class sheet, abilities) are in src/combat/data.js; this file turns people into fighters and sets
 // the enemy. The rules that read it are in kit.js and sim.js. Change numbers here by name;
-// ?tune=era.foes.power.8:120 tries one, `npm run sim` reports what it does.
+// ?tune=real.foes.power.8:120 tries one, `npm run sim` reports what it does.
 import { DYNASTY } from './data.js';
 import { COMBAT } from '../combat/data.js';
 import * as CONTENT from './content.js';
@@ -14,6 +14,7 @@ const CLASS_NAMES = { warrior: 'Warrior', rogue: 'Rogue', mage: 'Mage', hunter: 
 const content = {
   cloaks: true, // under 16, a small hooded figure stands in for the portrait (portrait.js)
   ...CONTENT,
+  SPOILS: { ...CONTENT.SPOILS, banners: { name: 'New banners', text: 'Placeholder: +1 bond between every pair fielded next battle, and +5% damage', next: { bond: 1, dmg: 0.05 } } }, // bond alone did next to nothing
   // The gifts keep their names, hair and identity; their ability is now the gift's Regular Action.
   // The Fire gift's was called Fireball. The Mage has a Fireball of its own, so the gift's is Wildfire *(my call)*.
   DOMAINS: Object.fromEntries(Object.entries({ fire: 'wildfire', frost: 'icelance', storm: 'chainlight', light: 'holylight' })
@@ -29,7 +30,7 @@ const content = {
   },
   CLASSES: { fire: plain(CLASS_NAMES), frost: plain(CLASS_NAMES), storm: plain(CLASS_NAMES), light: plain(CLASS_NAMES) },
   // The same three bonuses, saying what they do in the real fight.
-  TRAITS: { ...CONTENT.TRAITS, scarred: { ...CONTENT.TRAITS.scarred, gained: 'Was Downed', text: '+2 Vigor. Each time they are Downed costs them the next fight; the third is death' } },
+  TRAITS: { ...CONTENT.TRAITS, tactician: { ...CONTENT.TRAITS.tactician, text: '+20% damage while fielded with a bonded ally' }, gifttouched: { ...CONTENT.TRAITS.gifttouched, text: 'The gift action is 30% stronger' }, scarred: { ...CONTENT.TRAITS.scarred, gained: 'Was Downed', text: '+2 Vigor. Each time they are Downed costs them the next fight; the third is death' } },
   CLASS_TAGS: {
     mentor: { name: "Mentor's class", short: 'class actions +10%', text: 'Class actions hit and heal 10% harder' },
     parent: { name: "Parent's class", short: '+2 to its main stat', text: "+2 to that class's main stat" },
@@ -55,6 +56,7 @@ export const ERA8 = {
   combat: COMBAT,
   era: { ...DYNASTY.era, years: 8, bossEvery: 8 },
   simEras: 1000,
+  aging: { ...DYNASTY.aging, youngFactor: 0.95 }, // strength at 16 (0.8 in the 20-year version): with eight years, a child you raised should be worth fielding soon *(my call)*
   roster: { ...DYNASTY.roster, squadSize: 4, downedCard: 'deaths' }, // downedCard: only a death gets a card; an injury is told on the after-fight page *(my call)*. 'all' brings the others back
   // "Lets lower it to 4 allies per fight, and also max of 4 enemies" (Brian, 2026-12-23)
 
@@ -72,6 +74,13 @@ export const ERA8 = {
     unlockAges: [20, 24, 28], // one unlock each; at 32 and later a card still offers whatever is left
 
     // ---- from a person to a fighter. A stat of 8 is the class sheet as written; each point above or below changes it by this.
+    // The Rating (and what the scripted players go by): how much a class's own actions are worth, and what each unlock adds.
+    // Measured by replaying fights with and without each (2026-12-23); the first guesses rated Warriors far too high and Mages too low.
+    rating: {
+      offence: { warrior: 0.55, rogue: 1.05, mage: 1.6, hunter: 1.45, priest: 0.95, paladin: 0.75 },
+      actions: { counterspell: 0.14, deadly: 0.14, momentous: 0.13, parry: 0.12, aura: 0.12, pack: 0.11, nova: 0.11, bless: 0.1, flamestrike: 0.1, layhands: 0.1, knives: 0.09, executor: 0.08, teamup: 0.08, resurrection: 0.06, enrage: 0.04, resonance: 0.04, stealth: 0.03, vengeance: 0.03 },
+    },
+    traits: { tactician: 0.2, gifttouched: 0.3 }, // the two general traits that were too weak to pick (0.1 and 0.15 before)
     stats: { par: 8, power: 0.03, gift: 0.04, health: 0.03, crit: 0.8, agility: 0.6, dodge: 0.3 },
     rankPower: 0.1, // Mentor's class: +10%
     shieldPerSupply: 1.5, // Field dressings: 10 x this = the Shield each fighter starts with
@@ -79,10 +88,10 @@ export const ERA8 = {
     // ---- the enemy, year by year. size: units. health and power: % of the class sheet. reactions: how many the whole squad knows between them (a boss's own are extra).
     foes: {
       size: { 1: 3, 2: 3, 3: 4, 4: 4, 5: 4, 6: 4, 7: 4 },
-      health: { 1: 120, 2: 126, 3: 115, 4: 140, 5: 162, 6: 172, 7: 154, 8: 225 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23)
-      power: { 1: 108, 2: 110, 3: 83, 4: 87, 5: 82, 6: 86, 7: 82, 8: 60 },
+      health: { 1: 120, 2: 126, 3: 130, 4: 165, 5: 188, 6: 194, 7: 194, 8: 215 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23)
+      power: { 1: 108, 2: 110, 3: 88, 4: 90, 5: 82, 6: 86, 7: 82, 8: 68 },
       reactions: { 1: 2, 2: 2, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 1 },
-      boss: { health: 760, power: 90, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
+      boss: { health: 860, power: 95, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
     },
 
     // The combat prototype's four squads. The 3s are its own; the 4s are made from its 3s and 6s *(my call)*.
@@ -117,7 +126,7 @@ export const ERA8 = {
     { key: 'a2', name: 'Osric', sex: 'm', age: 33, house: 'winterholt', gift: 'frost', discipline: 'paladin', role: 'fighter', partner: 'a4', missing: 'layhands', trait: 'swift' },
     { key: 'a4', name: 'Elinor', sex: 'f', age: 30, house: 'galewyn', gift: 'storm', discipline: 'hunter', role: 'fighter', partner: 'a2', missing: 'deadly', trait: 'keeneye' },
     { key: 'a6', name: 'Tamsin', sex: 'f', age: 22, house: 'winterholt', gift: 'frost', discipline: 'mage', role: 'fighter' },
-    { key: 'a7', name: 'Corwin', sex: 'm', age: 20, house: 'galewyn', gift: 'storm', discipline: 'rogue', role: 'fighter' },
+    { key: 'a7', name: 'Corwin', sex: 'm', age: 21, house: 'galewyn', gift: 'storm', discipline: 'rogue', role: 'fighter' },
     { key: 'a8', name: 'Wren', sex: 'f', age: 19, house: 'dawnmere', gift: 'light', discipline: 'warrior', role: 'fighter' },
     { key: 't1', name: 'Edmund', sex: 'm', age: 14, house: 'ashford', parents: ['a1'], role: 'child' },
     { key: 't2', name: 'Isolde', sex: 'f', age: 12, house: 'dawnmere', parents: ['a3', 'a5'], role: 'child' },

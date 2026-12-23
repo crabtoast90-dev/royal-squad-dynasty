@@ -67,7 +67,7 @@ body.v-riting #v-bg, body.v-riting .table { visibility: hidden; } /* the scene c
 .v-name .tag.g { color: var(--color-plate-ink); background: var(--color-gilt); }
 .v-name .plate-more { font: 600 15px var(--font-ui); color: var(--glow); opacity: 1; }
 
-.cloak { overflow: visible; } .cloak .lamp { opacity: 0.35; } .cloak .glow { opacity: 0; } .cloak.lit .lamp { opacity: calc(0.12 + var(--ignite, 1) * 0.88); } .cloak.lit .glow { opacity: calc(var(--ignite, 1) * 0.9); } .vesper .portrait-frame.small .cloak { width: 100%; height: 100%; }
+.cloak { overflow: visible; } .cloak .lamp { opacity: 0; } .cloak.lit .lamp { opacity: calc(0.12 + var(--ignite, 1) * 0.88); } .vesper .portrait-frame.small .cloak { width: 100%; height: 100%; }
 /* ---- cards ---- */
 .vesper .card-title { position: relative; z-index: 3; width: auto; margin: 0 0 6px 6px; text-align: left; }
 .vesper .card-title h2 { text-align: left; font: 700 18px var(--font-title); letter-spacing: 2.5px; color: var(--color-gilt); text-shadow: none; }
@@ -364,4 +364,5 @@ body.vesper[data-screen] #mute { right: 104px; }
 @media (min-width: 900px) { .vesper .card:not(.pair) .v-name .meta { max-width: 300px; } }
 @media (max-width: 899px) { .vesper .nu-soon { display: none; } .vesper .nu-chips { flex: 1; } .vesper .opt-text.su-stats { display: none; } }
 #v-rite .what { padding-bottom: 0.14em; }
-.vesper .su-bench .fighter { position: relative; } .vesper .su-bench .fighter .su-new { position: absolute; right: 8px; top: -7px; }
+.vesper .su-bench .fighter { position: relative; } .vesper .su-bench .fighter .su-new { position: absolute; right: 10px; top: 4px; font-size: 12px; padding: 1px 6px; }
+@media (min-width: 900px) { .vesper .report[data-type='over'] .lineup-hint { max-width: 330px; } }

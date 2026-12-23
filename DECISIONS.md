@@ -237,6 +237,14 @@ Claude's calls, all *(my call)*:
 - **Children who cannot fight this era say so**, on their cards and before a child is chosen. The end page lists the next generation.
 - **The battle screen's look is unchanged** (4.7). Added: a full band the first time a new Regular Action fires, when someone of yours falls, and when the boss arrives and falls; portraits on your name plates and on the turn order, because two of a class looked the same; "Taken" in the results; the winning banner is green and the losing one red. Enemies are "Enemy Mage" in the text, no longer "Red Mage".
 - **Sound.** Each moment outside the fight has its own sound, made from the files already here; learning no longer plays the victory sting. Twelve files opened with a stray tick, now skipped. The menu track carries on where it left off after a fight and sounds more muffled on cards than on the setup screen. *I measured these and cannot hear them: they need Brian's ear.*
+- **The hooded children are drawn now**, in the portraits' style (two drawings, under and over 10; $0.23 for four tries). The lantern's glass still lights in the gift's color when it wakes.
+- **The Rating was wrong, and is measured now.** Replaying thousands of fights showed it rated Warriors far too high and Mages far too low, and gave every unlock the same gain. It now follows what each class and each action really does to the win chance (`real.rating` in `era8.js`). A person's Rating matches their real worth about 0.8 instead of 0.6 (1 is perfect).
+- **A child you raised is worth fielding sooner.** At 16 they fight at 95% of their adult strength (80% before). About two in three of them now fight before the era ends.
+- **Corwin starts at 21, not 20**, so the boss year always has an action to unlock. Before, it only offered traits.
+- **Someone who steps down no longer gets a growth card the same year** (it happened in most eras). The boss year has no cards for children too young to fight in it.
+- **Two weak traits raised**: Tactician 10 to 20%, Gift-touched 15 to 30%. New banners also gives +5% damage: its bond alone did nothing. Stealth and Divine Vengeance are still worth almost nothing when learned, and I left them: abilities are his.
+- **Numbers set again after all that.** Years 1 and 2 are untouched. Enemy health in years 3 to 7 is 130, 165, 188, 194, 194% (115, 140, 162, 172, 154), the boss has 860 (760).
+- **For Brian to decide**: winning or losing years 1 to 7 barely changes the boss fight (56% against 43% even if you throw all seven). Tested: each year won takes 2% off the boss fight's health; good play gains about 10 points and throwing gains nothing. Not built.
 - **One word for one thing**: "Gift" is the stat and what a parent passes on, "gift action" is the ability.
 
 ## Ambiguities and contradictions in the pitch (for Brian)

@@ -1,0 +1,4 @@
+{"out": "small-1", "note": "hooded child, small, try 1", "usd": 0.045596942, "usage": {"input_tokens": 1329, "output_text_tokens": 422, "output_image_tokens": 1120, "cost": 0.045596942}, "secs": 13}
+{"out": "older-1", "note": "hooded child, older, try 1", "usd": 0.060329585, "usage": {"input_tokens": 1333, "output_text_tokens": 2091, "output_image_tokens": 1120, "cost": 0.060329585}, "secs": 21}
+{"out": "small-2", "note": "hooded child, small, try 2", "usd": 0.06294296, "usage": {"input_tokens": 1329, "output_text_tokens": 2388, "output_image_tokens": 1120, "cost": 0.06294296}, "secs": 21}
+{"out": "older-2", "note": "hooded child, older, try 2", "usd": 0.058423817, "usage": {"input_tokens": 1333, "output_text_tokens": 1875, "output_image_tokens": 1120, "cost": 0.058423817}, "secs": 21}

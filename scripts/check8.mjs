@@ -140,8 +140,8 @@ export async function era8(page, name, click, seed, T) {
     }
     if (a.wait) {
       const rite = await page.evaluate(() => document.querySelector('#v-rite .what')?.textContent ?? null); // the scene when someone learns something
-      if (rite && st.view === 'scene') { births++; const kid = ns.people.at(-1); if (rite !== kid.name || kid.age !== 0) bad(`year ${year}: the birth scene says ${rite}, the child is ${kid.name}`); if (once('born')) { await settle(page); await shot(page, name, 'era-born'); } }
-      else if (rite) { rites++; if (rite !== last) bad(`year ${year}: the scene says ${rite}, the pick was ${last}`); if (once('rite')) { await settle(page); await shot(page, name, 'era-learned'); } }
+      if (rite && st.view === 'scene') { births++; const kid = ns.people.at(-1); if (rite !== kid.name || kid.age !== 0) bad(`year ${year}: the birth scene says ${rite}, the child is ${kid.name}`); if (once('born')) { await settle(page); await page.waitForTimeout(900); await shot(page, name, 'era-born'); } }
+      else if (rite) { rites++; if (rite !== last) bad(`year ${year}: the scene says ${rite}, the pick was ${last}`); if (once('rite')) { await settle(page); await page.waitForTimeout(900); await shot(page, name, 'era-learned'); } }
       await advance(page, a.wait); continue;
     }
     if (['card', 'lineup', 'report'].includes(st.view) && st.battle.sound.want !== 'menu') bad(`year ${year}: no music on the ${st.view} screen`);

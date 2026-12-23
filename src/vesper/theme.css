@@ -16,7 +16,7 @@ body.vesper {
   --color-gilt-light: #ffe3a6; --color-gilt: #e9c47c; --color-gilt-dark: #8a6a34; --color-plate-ink: #1c1006; --color-on-accent: #1c1006;
   --color-good: #8fe0a0; --color-bad: #ff8f84; --color-shadow: #00000099; --texture-grain: none;
   --glass: #0e0b18d9; --glass-2: #1b1430cc; --row-a: #100c18e6; --row-b: #100c18a6; --foe: #ff7a6e; --white-line: #ffffff17;
-  --cloak-1: #6a5f92; --cloak-2: #1d1733; --cloak-3: #5b5179; --cloak-in: #0c0915; --cloak-face: #2b2338; --cloak-rim: #8d80b3; --lamp: #6d5a35; --lamp2: #6d5a35;
+  --lamp: #6d5a35; --lamp2: #6d5a35;
   /* one color owns each screen: main (light), deep (shadow), glow (accent type), tint (over the painting) */
   --main: #7c4ad8; --deep: #10061f; --glow: #e2c4ff; --tint: #5a2fae;
 }

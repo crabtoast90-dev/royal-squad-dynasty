@@ -50,27 +50,19 @@ export function portraitSvg({ child, hair = NO_GIFT_HAIR, streak = null, house =
 // Children of the eight-year era (content.cloaks): no stand-in portrait shows a child, so until 16 they are a small
 // hooded figure with a lantern, lit in their gift's color once it wakes. At 16 the hood comes off *(my call)*.
 export const cloaked = (C, p) => !!C.cloaks && p.age < 16;
+const KIDS = { small: { lamp: 735, crop: '130 24 380 556' }, older: { lamp: 652, crop: '150 24 340 498' } }; // drawn for this game (public/figures/child-*.webp); lamp: where the glass is
+export const kidArt = ['small', 'older'].flatMap((k) => [`${BASE}figures/child-${k}.webp`, `${BASE}figures/child-${k}-glass.webp`]);
 export function cloakSvg(p, colors = [], { small = false } = {}) {
-  const lit = colors[0] ? `--lamp:${colors[0]};--lamp2:${colors[1] ?? colors[0]}` : '', k = small ? 1 : Math.min(0.94, 0.6 + p.age * 0.024), id = `ck${String(p.id).replace(/\W/g, '')}${small ? 's' : ''}`;
-  return `<svg class="cloak${small ? ' portrait-img' : ''}${colors[0] ? ' lit' : ''}" style="${lit}" viewBox="${small ? '165 90 310 454' : '0 0 640 936'}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${String(p.name).replace(/[&<>"]/g, '')}, a hooded child with a lantern">
-  <defs><radialGradient id="${id}g"><stop offset="0" stop-color="var(--lamp)" stop-opacity=".95"/><stop offset=".25" stop-color="var(--lamp2)" stop-opacity=".45"/><stop offset="1" stop-color="var(--lamp2)" stop-opacity="0"/></radialGradient>
-  <linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--cloak-1)"/><stop offset="1" stop-color="var(--cloak-2)"/></linearGradient></defs>
+  const lit = colors[0] ? `--lamp:${colors[0]};--lamp2:${colors[1] ?? colors[0]}` : '', kind = p.age < 10 ? 'small' : 'older', K = KIDS[kind];
+  const k = small ? 1 : p.age < 10 ? 0.66 + p.age * 0.016 : 0.74 + (p.age - 10) * 0.034, id = `ck${String(p.id).replace(/\W/g, '')}${small ? 's' : ''}`;
+  const art = (part = '') => `<image href="${BASE}figures/child-${kind}${part}.webp" width="640" height="936"/>`;
+  return `<svg class="cloak${small ? ' portrait-img' : ''}${colors[0] ? ' lit' : ''}" style="${lit}" viewBox="${small ? K.crop : '0 0 640 936'}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${String(p.name).replace(/[&<>"]/g, '')}, a hooded child with a lantern">
+  <defs><radialGradient id="${id}g"><stop offset="0" stop-color="var(--lamp)" stop-opacity=".85"/><stop offset=".3" stop-color="var(--lamp2)" stop-opacity=".34"/><stop offset="1" stop-color="var(--lamp2)" stop-opacity="0"/></radialGradient>
+  <radialGradient id="${id}l" gradientUnits="userSpaceOnUse" cx="320" cy="${K.lamp + 14}" r="78"><stop offset="0" stop-color="var(--color-gilt-light)"/><stop offset=".45" stop-color="var(--lamp)"/><stop offset="1" stop-color="var(--lamp2)"/></radialGradient>
+  <mask id="${id}m" mask-type="alpha" style="mask-type:alpha">${art('-glass')}</mask></defs>
   <g transform="translate(320 936) scale(${k}) translate(-320 -936)">
-    <path d="M320 118C236 120 186 190 190 292c2 52-20 78-44 128C98 520 84 700 70 936h500c-14-236-28-416-76-516-24-50-46-76-44-128 4-102-46-172-130-174Z" fill="url(#${id}c)"/>
-    <path d="M320 118C236 120 186 190 190 292c2 52-20 78-44 128M320 118c84 2 134 72 130 174-2 52 20 78 44 128" fill="none" stroke="var(--cloak-rim)" stroke-width="5"/>
-    <path d="M320 168c-58 2-88 54-86 124 2 74 40 122 86 124 46-2 84-50 86-124 2-70-28-122-86-124Z" fill="var(--cloak-in)"/>
-    <path d="M262 300c2 62 28 98 58 100 30-2 56-38 58-100-8 26-12-8-34-22-30 30-60 14-82 22Z" fill="var(--cloak-face)"/>
-    <path d="M190 400c40 60 90 66 130 66s90-6 130-66c10 44-50 104-130 104S180 444 190 400Z" fill="var(--cloak-1)" stroke="var(--cloak-rim)" stroke-width="4"/>
-    <circle cx="320" cy="486" r="17" fill="var(--color-gilt)"/><path d="M320 474l12 12-12 12-12-12Z" fill="var(--cloak-2)"/>
-    <path d="M232 540c-30 120-50 250-56 396M408 540c30 120 50 250 56 396M320 510c-6 60-4 90 0 110" fill="none" stroke="var(--cloak-in)" stroke-width="7" opacity=".7"/>
-    <g transform="translate(0 -110)">
-    <path d="M176 610c40 60 80 84 128 84l4-34c-40-6-70-30-96-74ZM464 610c-40 60-80 84-128 84l-4-34c40-6 70-30 96-74Z" fill="var(--cloak-3)" stroke="var(--cloak-rim)" stroke-width="3"/>
-    <circle class="lamp" cx="320" cy="745" r="400" fill="url(#${id}g)"/>
-    <path d="M292 690c0-34 56-34 56 0" fill="none" stroke="var(--color-gilt)" stroke-width="7"/><path d="M280 700h80l-8 16h-64Z" fill="var(--color-gilt)"/>
-    <path class="lamp" d="M290 716h60v74h-60Z" fill="var(--lamp)"/><path class="lamp" d="M320 728c18 22 14 48 0 52-14-4-18-30 0-52Z" fill="var(--color-gilt-light)"/>
-    <path d="M288 716v74M320 716v74M352 716v74M278 790h84l6 14h-96Z" fill="var(--color-gilt)" stroke="var(--color-gilt)" stroke-width="5"/>
-    </g>
-    <ellipse class="lamp glow" cx="320" cy="392" rx="66" ry="84" fill="url(#${id}g)"/>
+    ${art()}
+    <g class="lamp"><circle cx="320" cy="${K.lamp}" r="330" fill="url(#${id}g)" style="mix-blend-mode:screen"/><rect width="640" height="936" fill="url(#${id}l)" mask="url(#${id}m)"/></g>
   </g></svg>`;
 }
 

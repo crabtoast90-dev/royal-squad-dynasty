@@ -27,9 +27,9 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     const dodged = hits.filter((e) => e.by !== f.unit).flatMap((e) => e.hits).filter((h) => h.to === f.unit && h.kind === 'dodge').length;
     const crits = hits.filter((e) => e.by === f.unit).flatMap((e) => e.hits).filter((h) => h.crit).length;
     const gift = Object.keys(f.uses).filter((k) => AB[k]?.gift).reduce((a, k) => a + (f.dealt[k] ?? 0) + (f.healed[k] ?? 0), 0);
-    const what = t === 'tactician' ? (f.bonded ? `about ${share(f.damage, 0.1)} of their damage` : 'no bonded ally in the squad, so it did nothing')
+    const what = t === 'tactician' ? (f.bonded ? `about ${share(f.damage, data.real.traits.tactician)} of their damage` : 'no bonded ally in the squad, so it did nothing')
       : t === 'swift' || t === 'untouched' ? `they dodged ${dodged} ${dodged === 1 ? 'hit' : 'hits'}` : t === 'keeneye' ? `they landed ${crits} ${crits === 1 ? 'crit' : 'crits'}`
-        : t === 'gifttouched' ? `about ${share(gift, 0.15)} of what their gift action did` : '';
+        : t === 'gifttouched' ? `about ${share(gift, data.real.traits.gifttouched)} of what their gift action did` : '';
     return `<b>${esc(T.name)}</b> ${esc(T.text)}${what ? `: ${what}` : ''}`;
   }
   const lines = (f) => {

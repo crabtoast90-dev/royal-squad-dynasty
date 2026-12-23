@@ -14,7 +14,7 @@ import { createSheet } from './character-view.js';
 import { openSetup, renderSetup } from './setup-view.js';
 import { renderAftermath, renderEraEnd } from './aftermath-view.js';
 import { realBattle } from '../dynasty/kit.js';
-import { portraitFile } from './portrait.js';
+import { portraitFile, kidArt } from './portrait.js';
 import { giftsShown } from './shared.js';
 import { tone, figureSrc } from '../vesper/stage.js';
 
@@ -51,7 +51,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     battle?.close();
     setup = null;
     s = era;
-    if (stage) setTimeout(() => { for (const p of era.people) if (p.age >= 15 || p.role !== 'child') new Image().src = figureSrc(data.content, p); }, 1200); // the large figures, ahead of time
+    if (stage) setTimeout(() => { for (const src of kidArt) new Image().src = src; for (const p of era.people) if (p.age >= 15 || p.role !== 'child') new Image().src = figureSrc(data.content, p); }, 1200); // the large figures, ahead of time
     report = null;
     sel = [];
     beat = null;

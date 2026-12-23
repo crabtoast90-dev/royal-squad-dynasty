@@ -143,7 +143,9 @@ function startYear(data, s) {
   for (const pr of s.pairs) if (pr.status === 'courting' && pr.birthYear === s.year) q.push({ type: 'childborn', pair: pr });
   for (const pr of s.pairs) if (pr.status === 'born' && pr.birthYear === s.year - 1) q.push({ type: 'wedorparted', pair: pr });
   const due = s.people.filter((p) => (p.role === 'child' || p.role === 'fighter') && p.age >= 4 && p.age % 4 === 0).sort((a, b) => a.age - b.age || (a.id < b.id ? -1 : 1));
-  for (const p of due) q.push({ type: milestoneFor(p.age), who: p.id, flex: p.age >= 20 });
+  const skip = (p) => data.real && s.year === s.years && p.age < 16; // the boss year has no cards for children who cannot fight in it: what the card would show is simply known
+  for (const p of due.filter(skip)) p.revealed[{ 4: 'first', 8: 'gift', 12: 'second' }[p.age]] = true;
+  for (const p of due) if (!skip(p)) q.push({ type: milestoneFor(p.age), who: p.id, flex: p.age >= 20 });
   for (const d of s.deferred ?? []) q.push({ ...d, flex: false }); // adult cards that waited a year
   s.deferred = [];
   // Children's milestones and due events first; adult cards can wait a year if the year is full.
@@ -180,6 +182,7 @@ function buildCard(data, s, item) {
   const C = data.content;
   const p = item.who ? byId(s, item.who) : null;
   if (p && !onRoster(p)) return null;
+  if (data.real && p?.role === 'elder' && (item.type === 'seasoned' || item.type === 'mastery')) return null; // stepped down earlier this year: nothing to grow for
   const card = (type, extra) => ({ type, title: (C.MILESTONES[type] ?? C.EVENTS[type]).name, year: s.year, ...extra });
   switch (item.type) {
     case 'firststeps': {

@@ -108,7 +108,7 @@ function optionHtml(data, s, card, o, i) {
 function unlockNote(data, k) {
   const A = data.combat.abilities[k];
   if (A.type === 'reaction') return ` <i>${data.combat.reactions.chance}% chance when its moment comes; at most once a round.</i>`;
-  return A.slot ? ' <i>It waits for the third turn, so it needs someone who lasts that long.</i>' : ' <i>Goes first in their order; you can move it.</i>';
+  return A.slot ? ' <i>It waits for the third turn, so it needs someone who lasts that long, and most fights in the first years end sooner.</i>' : ' <i>Goes first in their order; you can move it.</i>';
 }
 function classOption(data, s, card, o, i) {
   const C = data.content, AB = data.combat.abilities, of = (t) => o.learns.filter((k) => AB[k].type === t && !AB[k].gift).map((k) => AB[k].name).join(', ');

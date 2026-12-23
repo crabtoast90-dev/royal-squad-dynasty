@@ -66,13 +66,13 @@ export function fighterStats(data, p, s, allies = []) {
   const mates = allies.filter((o) => o.id !== p.id);
   let together = Math.min(P.bondBonusCap, mates.reduce((a, o) => a + bond(s, p.id, o.id), 0) * P.bondBonusPerPoint);
   if (p.married && mates.some((o) => o.id === p.partner)) together += P.marriedTogether;
-  if (has('tactician') && mates.some((o) => bond(s, p.id, o.id) >= P.bondThreshold)) together += 0.1;
+  if (has('tactician') && mates.some((o) => bond(s, p.id, o.id) >= P.bondThreshold)) together += data.real.traits.tactician;
   together += s?.supplies?.dmg ?? 0;
   const main = data.content.DISCIPLINES[p.discipline].main;
   return {
     health: Math.round(c.health * Math.max(0.5, 1 + K.health * over('vigor')) * age),
     power: Math.round(c.power * Math.max(0.5, 1 + K.power * over(main)) * age * (1 + p.ranks.discipline * data.real.rankPower) * (1 + together)),
-    giftPower: Math.round(100 * Math.max(0.5, 1 + K.gift * over('gift')) * age * (1 + p.unique) * (has('gifttouched') ? 1.15 : 1) * (1 + together)),
+    giftPower: Math.round(100 * Math.max(0.5, 1 + K.gift * over('gift')) * age * (1 + p.unique) * (has('gifttouched') ? 1 + data.real.traits.gifttouched : 1) * (1 + together)),
     crit: Math.max(0, Math.round(c.crit + K.crit * over('finesse') + (has('keeneye') ? 10 : 0))),
     dodge: Math.max(0, Math.round(c.dodge + K.dodge * over('finesse') + (has('swift') ? 10 : 0) + (has('untouched') ? 15 : 0))),
     armor: c.armor + (has('battlehardened') ? 10 : 0),
@@ -80,15 +80,14 @@ export function fighterStats(data, p, s, allies = []) {
     presence: c.presence,
   };
 }
-const OFFENCE = { warrior: 0.82, rogue: 1, mage: 1.05, hunter: 1.1, priest: 1.05, paladin: 0.98 }; // rough worth of a class's actions, for the Rating and the bots only
 
 // The Rating: how much this fighter is worth in a fight, roughly (the number on the character card, and what the bots go by).
 export function strength(data, p, s) {
   if (!p.discipline) return 0;
   const f = fighterStats(data, p, s), lasts = f.health / (1 - f.armor / 100) / (1 - f.dodge / 100) / 110;
-  const hits = (f.power / 100) * OFFENCE[p.discipline] * (1 + f.crit * 0.0075) * 0.7 + (f.giftPower / 100) * 0.3;
-  const extra = p.known.length - 3, perks = p.traits.filter((t) => ['giantslayer', 'savior', 'avenger', 'laststanding'].includes(t)).length + (p.mastery === 'secondwind' ? 1 : 0);
-  return 55 * Math.sqrt(hits * lasts) * (1 + 0.09 * extra + 0.04 * perks);
+  const hits = (f.power / 100) * data.real.rating.offence[p.discipline] * (1 + f.crit * 0.0075) * 0.7 + (f.giftPower / 100) * 0.3;
+  const W = data.real.rating.actions, extra = p.known.reduce((a, k) => a + (W[k] ?? 0), 0), perks = p.traits.filter((t) => ['giantslayer', 'savior', 'avenger', 'laststanding'].includes(t)).length + (p.mastery === 'secondwind' ? 1 : 0);
+  return 55 * Math.sqrt(hits * lasts) * (1 + extra + 0.04 * perks);
 }
 
 // ---------- the enemy ----------

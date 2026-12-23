@@ -273,7 +273,7 @@ Claude's calls, all *(my call)*:
   - Battle music carries on where it left off instead of starting over each fight. The after-fight page has a soft sound. Reactions thump a little less, because they come so often.
   - The M, Space and right-arrow keys did nothing outside test mode, because the closed feedback window blocked them. Fixed, and the check now presses M.
 - **After a fifth player (laptop, two eras, 4 out of 5: a second plan played out differently) and an art director's pass:**
-  - The after-fight page says what a new action achieved: whom it killed, what Counterspell cancelled, whom Ice Lance froze. "Kept from falling" became what really happened: took a killing blow, or healed them back from the edge.
+  - The after-fight page says what a new action achieved: whom it killed, what Counterspell cancelled, whom Ice Lance froze. "Kept from falling" became what really happened: stepped in front of a killing blow, or healed them back from the edge.
   - The last page shows whoever felled the boss, and names them. It no longer scrolls into an empty band.
   - Guiding a pair together says that one of them misses a fight. The child's gift is "one of theirs, most likely", because old blood can surface.
   - A lost fight is shown in grey, a death fades up out of the dark instead of sweeping in gold, and Victory or Defeat lands with weight.

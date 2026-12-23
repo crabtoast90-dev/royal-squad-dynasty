@@ -12,14 +12,15 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   // What a new action did, as a result and not a count.
   // who an action felled or stopped, read from the fight itself
   const E = rep.fight.events, foe = (id) => { const u = rep.fight.units.find((x) => x.id === id); return u?.boss ? 'the boss' : `the enemy ${u?.name.replace(/^Red /, '')}`; };
-  const list = (l) => esc([...new Set(l)].join(' and '));
+  const list = (l) => esc([...new Set(l)].join(', ').replace(/, ([^,]*)$/, ' and $1'));
   function ends(f, k) {
-    const killed = [], cancelled = [], stopped = []; let last = null, chill = null;
+    const killed = [], cancelled = [], stopped = []; let last = null, chill = null, stop = null;
     for (const e of E) {
       if (e.t === 'hits') { last = e; if (e.hits.some((h) => h.kind === 'hit')) chill = e; }
       else if (e.t === 'death' && e.by === f.unit && last?.by === f.unit && last.k === k && last.hits.some((h) => h.to === e.u)) killed.push(foe(e.u));
-      else if (e.t === 'react') last = { ...last, react: e };
-      else if (e.t === 'cancelled' && k === 'counterspell' && last?.react?.u === f.unit && last.react.k === k) cancelled.push(`${foe(e.u)}'s ${AB[e.k].name}`);
+      else if (e.t === 'react') { if (e.k === 'counterspell') stop = e; }
+      else if (e.t === 'burn') last = null; // a burn's kill has no single action behind it
+      else if (e.t === 'cancelled' && k === 'counterspell' && stop?.u === f.unit) cancelled.push(`${foe(e.u)}'s ${AB[e.k].name}`);
       else if (e.t === 'iced' && chill?.by === f.unit && chill.k === k) stopped.push(foe(e.u));
     }
     return [killed.length ? `killed ${list(killed)}` : '', cancelled.length ? `cancelled ${list(cancelled)}` : '', stopped.length ? `froze ${list(stopped)}` : ''].filter(Boolean).join(', ');
@@ -57,8 +58,9 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     const turned = {};
     for (const t of f.turned) (turned[`${t.k}|${t.did}`] ??= []).push(t.name);
     for (const [key, who] of Object.entries(turned)) {
+      if (key.endsWith('|killed') && (news[f.id] ?? []).includes(key.split('|')[0])) continue; // its own line has said so
       const [k, did] = key.split('|'), names = [...new Set(who.map((n) => n.replace(/^Red /, 'the enemy ')))].join(' and ');
-      out.push(did === 'killed' ? `<b>${esc(AB[k].name)}</b> killed ${esc(names)}` : did === 'saved' && k === 'resurrection' ? `<b>${esc(AB[k].name)}</b> brought ${esc(names)} back` : did === 'saved' && k === 'protector' ? `<b>${esc(AB[k].name)}</b> took a killing blow meant for ${esc(names)}` : did === 'saved' ? `<b>${esc(AB[k].name)}</b> healed ${esc(names)} back from the edge` : `<b>${esc(AB[k].name)}</b> kept them alive${who.length > 1 ? ` ${times(who.length)}` : ''}`);
+      out.push(did === 'killed' ? `<b>${esc(AB[k].name)}</b> killed ${esc(names)}` : did === 'saved' && k === 'resurrection' ? `<b>${esc(AB[k].name)}</b> brought ${esc(names)} back` : did === 'saved' && k === 'protector' ? `<b>${esc(AB[k].name)}</b> stepped in front of a killing blow meant for ${esc(names)}` : did === 'saved' ? `<b>${esc(AB[k].name)}</b> healed ${esc(names)} back from the edge` : `<b>${esc(AB[k].name)}</b> kept them alive${who.length > 1 ? ` ${times(who.length)}` : ''}`);
     }
     const bySaves = f.saves - f.turned.filter((t) => t.did === 'saved').length;
     if (bySaves > 0) out.push(`Healed an ally back from the edge${bySaves > 1 ? ` ${times(bySaves)}` : ''}`);

@@ -110,7 +110,7 @@ export function createField(canvas) {
     look(list, z = 1, shift = 0) {
       if (reduce || !list?.length) return Object.assign(cam, { tx: L.w / 2, ty: L.h / 2, tz: 1 });
       const P = list.map(chest), X = P.map((p) => p[0]), Y = P.map((p) => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y);
-      Object.assign(cam, { tx: (x0 + x1) / 2, ty: (y0 + y1) / 2 + shift * L.h, tz: Math.max(1, Math.min(L.near ? 1 + (z - 1) * L.near : z, L.w / (x1 - x0 + 300), L.h / (y1 - y0 + 420))) });
+      Object.assign(cam, { tx: (x0 + x1) / 2, ty: (y0 + y1) / 2 + shift * L.h, tz: Math.max(1, Math.min(L.near ? 1 + (z - 1) * L.near : z, L.w / (x1 - x0 + (L.near ? 300 : 380)), L.h / (y1 - y0 + 420))) });
     },
     bolt: (from, to, ms, kind, big) => bolts.push({ from: [from.x + dir(from) * 60, from.y - tall(from) * 0.5], to: chest(to), t: 0, ms, kind, big }),
     // lightning: from the caster to the first target, then on from one to the next

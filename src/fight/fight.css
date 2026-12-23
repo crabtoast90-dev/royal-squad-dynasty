@@ -36,7 +36,7 @@
 #fs-chain li { padding: var(--space-1) var(--space-2); border-left: 4px solid var(--team, var(--color-line)); background: var(--color-bg); border-radius: var(--radius); line-height: 1.25; }
 #fs-chain b, #fs-chain span { display: block; } #fs-chain span { font-size: var(--size-small); opacity: 0.9; } #fs-chain .react b { color: var(--color-reaction); } #fs-chain em { display: block; font-style: normal; font-weight: 700; font-size: var(--size-small); } #fs-chain .done b, #fs-chain .done span { opacity: 0.72; } #fs-chain .root { position: sticky; top: 0; z-index: 1; }
 #fs-log { flex: 1 1 0; min-height: 60px; overflow-y: auto; font-size: var(--size-small); line-height: 1.35; }
-#fs-log p { padding: 1px 0; } #fs-log .blue { color: var(--color-blue-soft); } #fs-log .red { color: var(--color-red-soft); } #fs-log .l-react { color: var(--color-reaction); } #fs-log .l-unlucky { opacity: 0.6; }
+#fs-log p { padding: 1px 0; } #fs-log .blue { color: var(--color-blue-soft); } #fs-log .red { color: var(--color-red-soft); } #fs-log .l-react { color: var(--color-reaction); } #fs-log :is(.l-unlucky, .l-spent) { opacity: 0.6; }
 #fs-log .l-round, #fs-log .l-turn { margin-top: var(--space-2); font-weight: 700; color: var(--color-accent); }
 #fs-bar { grid-area: bar; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-3) var(--space-2) 60px; } #fs-play { min-width: 84px; }
 .fight h2 small { font: 500 var(--size-small) var(--font-ui); opacity: 0.75; margin-left: 6px; } .fight .tip { display: none; margin-left: 8px; }

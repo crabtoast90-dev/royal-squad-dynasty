@@ -104,7 +104,8 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
     if (first) { cutIn(u, AB[e.k].name, u.gift && AB[e.k].gift && stronger.includes(u.ref) ? '50% stronger now' : `${u.short}'s first time`, null, PLAY.cutin, false, true); if (!instant) sound.cue('first'); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd('riser', u); snd('impact', u); at(PLAY.cutin - 170, () => look([u, ...e.targets.map((t) => U[t])], PLAY.camera.act)); return PLAY.cutin + PLAY.act * 0.35; }
     return PLAY.act;
   };
-  S.shot = (e) => { const u = U[e.u], head = `${AB[e.k].name}, shot ${e.n} of ${e.of}`; aim = [[u, U[e.target], C.accent]]; log(e, 1); chain.push({ kind: 'sub', depth: 1, head, sub: `${T.n(e.u)} on ${T.n(e.target)}`, side: side(u.side), state: 'now', k: e.k, u: e.u }); drawChain(); banner('act', head, `${T.n(e.u)} on ${T.n(e.target)}`, u); return PLAY.shot; };
+  S.shot = (e) => { for (const f of units()) if (f.id !== e.u) goHome(f); // whoever stepped in front of the last shot goes back first
+    const u = U[e.u], head = `${AB[e.k].name}, shot ${e.n} of ${e.of}`; aim = [[u, U[e.target], C.accent]]; log(e, 1); chain.push({ kind: 'sub', depth: 1, head, sub: `${T.n(e.u)} on ${T.n(e.target)}`, side: side(u.side), state: 'now', k: e.k, u: e.u }); drawChain(); banner('act', head, `${T.n(e.u)} on ${T.n(e.target)}`, u); return PLAY.shot; };
   // a reaction's own look, for the ones that are not a blow or a heal
   function flourish(e) {
     const m = MOVES[e.k], u = U[e.u], on = m.on === 'target' ? [U[e.target] ?? u] : m.on === 'squad' ? units().filter((f) => f.side === u.side && f.alive) : m.on ? [u] : [];
@@ -122,7 +123,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
     const first = isNew(u, e.k); banner('react', `${AB[e.k].name}: ${T.what(e)}`, `${T.n(e.u)} reacts. Why: ${T.why(e)}`, u, first);
     cutIn(u, AB[e.k].name, T.what(e), T.why(e), cutMs, small, first); if (first && !instant) sound.cue('first'); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd(small ? 'swing' : 'impact', u, small ? 0.6 : 0.75);
     if (m.anim && !m.strike && !['parry', 'protector', 'mending'].includes(e.k)) at(cutMs - 160, () => swing(u, e.k, 280, 760));
-    at(cutMs - 170, () => look([u, ...(e.target ? [U[e.target]] : [])], PLAY.camera.hit));
+    at(cutMs - 170, () => look([u, ...(e.target ? [U[e.target]] : []), ...(active ? [U[active]] : [])], PLAY.camera.hit)); // whose turn it is stays in the picture
     at(cutMs, () => { if (instant) return; const [x, y] = field.chest(u); fx.ring(x, y, 20, 96, C.reaction, 0.5, 9); pop(u, AB[e.k].name, C.reaction, 32); });
     if (m.on) at(cutMs + 120, () => flourish(e));
     return small ? PLAY.reactSmall : PLAY.react;
@@ -180,7 +181,8 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   S.iced = (e) => { const u = U[e.u]; u.slowed = false; u.iced = true; log(e, depthNow()); result(chain[0], T.line(e)); pop(u, 'Frozen', C.reaction, 36); snd('shimmer', u); if (!instant) field.show('ice', u, { size: 1.2, frames: [0, 5] }); return PLAY.small; };
   S.again = (e) => { const u = U[e.u]; u.rp++; log(e); banner('act', 'Second wind', `${u.short} acts again after a kill`, u); return PLAY.skip; };
   S.unstealth = (e) => { U[e.u].stealth = false; log(e); return 0; };
-  S.spent = (e) => { log(e, depthNow() + 1); missed(T.line(e)); return 0; };
+  const saidSpent = new Set(); // "already used": once a round for each, or it buries the results
+  S.spent = (e) => { const key = `${round}:${e.u}:${e.k}`; if (saidSpent.has(key)) return 0; saidSpent.add(key); log(e, depthNow() + 1); missed(T.line(e)); return 0; };
   S.fade = (e) => { const u = U[e.u]; if (e.k === 'iceblock') { u.frozen = false; if (!instant) field.show('ice', u, { size: 1.4, frames: [5, 8], ms: 90 }); snd('shimmer', u); } else u.immune = false; log(e); return 0; };
   S.channel = (e) => { const u = U[e.u]; u.channel = true; return PLAY.small; };
   S.cancelled = (e) => { log(e, 1); result(chain[0], 'Cancelled, and the point is spent'); aim = null; pop(U[e.u], 'Cancelled', C.reaction, 40); snd('counter', U[e.u]); if (!instant) field.shake(4); return PLAY.small * 2; };

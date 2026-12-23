@@ -282,7 +282,8 @@ Claude's calls, all *(my call)*:
   - The squad screen adds up both sides' Health.
   - A growth card says which action a new one replaces in the order. The retirement card says who is married to whom.
   - Guiding a pair together warns that a pair that parts cannot share a squad for the next few fights.
-  - In the fight, a Health bar and its number turn orange under a quarter. Nothing else about the battle's look changed.
+  - In the fight, a Health bar and its number turn orange under a quarter.
+- **Three small fight fixes** *(my call; the battle's look and its cut-ins are otherwise as Brian scored them)*: whoever's turn it is stays in the picture while others react; defenders step back between Magic Missile's shots, so nobody stands on top of anybody; "already used Parry this round" is said once a round, in grey.
 - **A proofread of every sentence in the era.** About twenty lines were made shorter or truer. Ability texts and the pitch's own words were left alone.
 - **The Rating was wrong, and is measured now.** Replaying thousands of fights showed it rated Warriors far too high and Mages far too low, and gave every unlock the same gain. It now follows what each class and each action really does to the win chance (`real.rating` in `era8.js`). A person's Rating matches their real worth about 0.8 instead of 0.6 (1 is perfect).
 - **A child you raised is worth fielding sooner.** At 16 they fight at 95% of their adult strength (80% before). About two in three of them now fight before the era ends.

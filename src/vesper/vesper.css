@@ -397,3 +397,14 @@ body.vesper:has(#nextup:not([hidden]) [aria-expanded='false']) > .fb-btn { posit
 .vesper .su-btn small { display: block; font: 600 12px/1.1 var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--color-text-soft); white-space: nowrap; }
 /* two figures stand lower in their pictures: bring their faces up on the squad plates */
 .vesper .su-slot .bust[src*="14_00015"] { top: -24%; } .vesper .su-slot .bust[src*="4_00033"] { top: -6%; } .vesper .su-hero .v-fig:has([src*="14_00015"]) { top: -34px; }
+/* short, small and in-between screens */
+@media (max-width: 899px) {
+  .vesper .card:not(.no-subject, .pair, [data-type='comingofage']) .card-left { height: clamp(250px, 33vh, 280px); } .vesper .card:is(.pair, [data-type='comingofage']) .card-left { height: clamp(290px, 46vh, 370px); }
+  .vesper .card .card-title h2 { white-space: nowrap; letter-spacing: 1.5px; } .vesper .yearbar { white-space: nowrap; }
+  .vesper .options li.has-who { display: block; position: relative; } .vesper .options li.has-who > .option { width: 100%; padding-right: 70px; } .vesper .options li.has-who > .who-info { position: absolute; right: 16px; top: 8px; margin: 0; }
+  .vesper .options li.has-who .opt-big { right: 18px; top: auto; bottom: 10px; transform: none; }
+}
+@media (max-width: 380px) { .vesper .yearbar { font-size: 14px; letter-spacing: 0; } }
+@media (min-width: 560px) and (max-width: 899px) { .vesper .card .v-astro, .vesper .rep-top .v-astro { right: 18%; } .vesper .card .v-fig { right: 0; width: 62%; } }
+@media (min-width: 900px) and (max-width: 1100px) { .vesper .su-slot .su-rate { bottom: auto; top: 6px; font-size: 22px; } .vesper .su-slot .su-near { top: 30px; } }
+@media (max-width: 899px) { .vesper .options li.has-who > .who-info { width: 44px; } .vesper .options li.has-who > .option { padding-right: 62px; padding-left: 6px; gap: 8px; } .vesper .options li.has-who .opt-big { margin: 26px -44px 0 6px; } }

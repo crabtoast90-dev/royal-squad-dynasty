@@ -29,7 +29,9 @@ export function openSetup(data, s, q) {
     if (left.length) notes.push(left.join(' '));
     if (gone.length) notes.push([added.length ? `${names(added)} ${added.length > 1 ? 'stand' : 'stands'} in for ${names(gone)}.` : ''].filter(Boolean).join(' '));
     const back = s.people.filter((p) => p.role === 'fighter' && q.available.includes(p.id) && !ids.includes(p.id) && s.year > 1 && p.sitOutYear === s.year - 1).sort((a, b) => worth(data, b, s) - worth(data, a, s));
-    if (back.length) notes.push(`${back.map((p) => `${p.name} (${rating(data, s, p).value ?? '?'})`).join(', ').replace(/, ([^,]*)$/, ' and $1')} can fight again. Tap them below, then a place, to bring them in.`);
+    const say = (p) => `${p.name} (${rating(data, s, p).value ?? '?'})`, ex = (p) => lineupBlockers(s, ids, p.id).map((b) => b.id), free = back.filter((p) => !ex(p).length);
+    if (free.length) notes.push(`${free.map(say).join(', ').replace(/, ([^,]*)$/, ' and $1')} can fight again. Tap them below, then a place, to bring them in.`);
+    for (const p of back) if (ex(p).length) notes.push(`${say(p)} can fight again, but not in the same squad as ${names(ex(p))}.`);
   } else notes.push(`Your ${['no', 'one', 'two', 'three', 'four', 'five', 'six'][plan.length]} strongest, to start with. Change anyone.`);
   for (const u of plan) {
     const p = person(s, u.id), A = data.combat.abilities;

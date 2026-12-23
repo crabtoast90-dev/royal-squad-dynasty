@@ -53,7 +53,7 @@
   #fs-watch { grid-template: auto auto minmax(0, 0.98fr) minmax(0, 0.62fr) auto / minmax(0, 1fr); grid-template-areas: 'top' 'strip' 'stage' 'side' 'bar'; }
   #fs-top { gap: var(--space-2); font-size: 16px; padding-inline: var(--space-2); } #fs-top b { padding: 0 6px; } #fs-seed { display: none; } #fs-strip { padding-inline: var(--space-2); }
   #fs-callout { padding: var(--space-1) var(--space-2); } #fs-callout b { font-size: 21px; } #fs-callout span { font-size: var(--size-small); display: block; line-height: 1.2; }
-  .fight aside h2 { display: none; } #fs-chain { max-height: 62%; min-height: 0; } #fs-bar { gap: var(--space-1); padding: var(--space-1) var(--space-2); } #fs-bar .btn { padding-inline: 9px; } .fight .key { width: 100%; padding-left: 48px; min-height: 34px; } .fight .tip { display: inline; } #fs-play { min-width: 64px; }
+  .fight aside h2 { display: none; } #fs-chain .root { position: static; } #fs-chain { max-height: 62%; min-height: 0; } #fs-bar { gap: var(--space-1); padding: var(--space-1) var(--space-2); } #fs-bar .btn { padding-inline: 9px; } .fight .key { width: 100%; padding-left: 48px; min-height: 34px; } .fight .tip { display: inline; } #fs-play { min-width: 64px; }
   .fight th, .fight td { padding: 3px 4px; } .fight td:nth-child(n + 2):nth-child(-n + 5) { width: 42px; } .fight th:first-child { width: 66px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {

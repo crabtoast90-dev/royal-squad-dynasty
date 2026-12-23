@@ -27,7 +27,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   const pop = (u, text, col, size = 34) => { if (!instant) fx.pop(u.x, u.y - field.tall(u) * 0.18, text, col, size * (field.layout.font / 21)); };
   const landed = [];                                          // for the check: was the hit frame showing when the blow landed?
   const seen = (u) => { const m = art.sheets[u.boss ? 'boss' : u.cls]?.[u.side]; if (!m || instant) return; const n = animOf(m, u.k), a = m.anims[n], f = frameAt(m, n, u.t, u.hit, u.total); landed.push({ cls: u.cls, k: u.k, ok: u.st === 'attack' && f === a.first + a.hit }); };
-  const back = [], look = (list, z, shift) => { if (!instant) field.look(list, z, shift); };
+  const back = [], look = (list, z, shift) => { if (!instant) field.look(list && !shift && active && U[active].alive && !list.some((u) => u.boss && !u.alive) ? [...list, U[active]] : list, z, shift); }; // whose turn it is stays in the picture, but for a cut-in and the boss's fall
   const snd = (id, u, level) => { if (!instant) sound.play(id, u ? (u.x / field.layout.w) * 2 - 1 : 0, level); };
   const charge = (u, c) => { if (instant) return; const [x, y] = field.chest(u); fx.ring(x, y, 92, 14, C[c], 0.42, 8); fx.spark(x + field.dir(u) * 30, y - 20, 18, C[c], 90, 0.5, -120); };
   // the portrait cut-in: a band across the field with the face, the reaction's name and why it fired. It runs on the fight's own clock.
@@ -123,7 +123,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
     const first = isNew(u, e.k); banner('react', `${AB[e.k].name}: ${T.what(e)}`, `${T.n(e.u)} reacts. Why: ${T.why(e)}`, u, first);
     cutIn(u, AB[e.k].name, T.what(e), T.why(e), cutMs, small, first); if (first && !instant) sound.cue('first'); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd(small ? 'swing' : 'impact', u, small ? 0.6 : 0.75);
     if (m.anim && !m.strike && !['parry', 'protector', 'mending'].includes(e.k)) at(cutMs - 160, () => swing(u, e.k, 280, 760));
-    at(cutMs - 170, () => look([u, ...(e.target ? [U[e.target]] : []), ...(active ? [U[active]] : [])], PLAY.camera.hit)); // whose turn it is stays in the picture
+    at(cutMs - 170, () => look([u, ...(e.target ? [U[e.target]] : [])], PLAY.camera.hit));
     at(cutMs, () => { if (instant) return; const [x, y] = field.chest(u); fx.ring(x, y, 20, 96, C.reaction, 0.5, 9); pop(u, AB[e.k].name, C.reaction, 32); });
     if (m.on) at(cutMs + 120, () => flourish(e));
     return small ? PLAY.reactSmall : PLAY.react;

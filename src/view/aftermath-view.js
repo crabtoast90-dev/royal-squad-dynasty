@@ -30,12 +30,13 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     const E = rep.fight.events, kinds = new Set(E.filter((e) => e.t === 'hits' && e.by === f.unit && e.k === k).flatMap((e) => e.hits.map((h) => h.kind)));
     if (kinds.size && !kinds.has('hit')) return `but the blow was ${list([kinds.has('parry') ? 'blocked' : '', kinds.has('dodge') ? 'dodged' : '', kinds.has('immune') ? 'stopped by Ice Block' : ''].filter(Boolean))}`;
     const heals = E.filter((e) => e.t === 'heal' && e.by === f.unit && e.k === k);
-    return heals.length && heals.every((e) => !e.amount) ? 'but nobody it reached needed healing' : '';
+    const fizzled = E.find((e) => e.t === 'fizzle' && e.u === f.unit && e.k === k);
+    return heals.length && heals.every((e) => !e.amount) ? 'but nobody it reached needed healing' : fizzled ? `but it fizzled: ${esc(fizzled.why)}` : '';
   }
   // Someone who fell while a Resurrection was on its way, but the fight ended first.
   const tooLate = (f) => { const E = rep.fight.events, c = E.filter((e) => e.t === 'channel' && e.target === f.unit).at(-1); return c && !E.slice(E.indexOf(c)).some((e) => e.t === 'revive' && e.u === f.unit) && !E.slice(E.indexOf(c)).some((e) => e.t === 'revivelost' && e.target === f.unit) ? rep.fighters.find((o) => o.unit === c.u)?.name : ''; };
   function did(f, k) {
-    const p = person(s, f.id), got = [f.dealt[k] ? `${f.dealt[k]} damage` : '', f.healed[k] ? `${f.healed[k]} healed` : '', f.stopped[k] ? `${f.stopped[k]} damage blocked` : ''].filter(Boolean).join(', ');
+    const p = person(s, f.id), shield = rep.fight.events.reduce((a, e) => a + (e.t === 'shield' && e.by === f.unit && e.k === k ? e.amount : 0), 0), got = [f.dealt[k] ? `${f.dealt[k]} damage` : '', f.healed[k] ? `${f.healed[k]} healed` : '', f.stopped[k] ? `${f.stopped[k]} damage blocked` : '', shield ? `a Shield of ${shield}` : ''].filter(Boolean).join(', ');
     const sig = AB[k].gift && p.mastery === 'signature' ? Math.round(((f.dealt[k] ?? 0) + (f.healed[k] ?? 0)) * data.growth.signature / (1 + p.unique)) : 0;
     const end = ends(f, k), none = !got && !end ? nothing(f, k) : '';
     return `fired ${times(f.uses[k])}${none ? `, ${none}` : ''}${got ? `: ${got}` : ''}${end ? `${got ? ', and ' : ': '}${end}` : ''}${sig ? `, about ${sig} of it from Signature` : ''}`;

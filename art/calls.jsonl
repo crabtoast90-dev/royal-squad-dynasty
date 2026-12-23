@@ -6,3 +6,5 @@
 {"out": "boss-1", "note": "battlefield, boss, try 1", "usd": 0.046708664, "usage": {"input_tokens": 1289, "output_text_tokens": 556, "output_image_tokens": 1120, "cost": 0.046708664}, "secs": 14}
 {"out": "night-1", "note": "battlefield, night, try 1", "usd": 0.055918112, "usage": {"input_tokens": 1288, "output_text_tokens": 1600, "output_image_tokens": 1120, "cost": 0.055918112}, "secs": 17}
 {"out": "hunt-1", "note": "battlefield, hunt, try 1", "usd": 0.04937675, "usage": {"input_tokens": 1271, "output_text_tokens": 862, "output_image_tokens": 1120, "cost": 0.04937675}, "secs": 17}
+{"out": "warlord-2", "note": "boss portrait, try 2", "usd": 0.050158478, "usage": {"input_tokens": 1254, "output_text_tokens": 954, "output_image_tokens": 1120, "cost": 0.050158478}, "secs": 13}
+{"out": "warlord-1", "note": "boss portrait, try 1", "usd": 0.051199592, "usage": {"input_tokens": 1254, "output_text_tokens": 1072, "output_image_tokens": 1120, "cost": 0.051199592}, "secs": 13}

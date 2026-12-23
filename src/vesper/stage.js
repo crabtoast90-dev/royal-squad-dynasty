@@ -28,7 +28,9 @@ export function createStage({ reducedMotion }) {
   bg.querySelector('i').style.backgroundImage = `url(${BASE}field/bg-far.webp)`;
   const edge = document.createElement('div'); edge.id = 'v-edge'; edge.setAttribute('aria-hidden', 'true');
   document.body.append(bg, edge);
-  let rite = null, last = '';
+  let rite = null, last = '', here = 'bg-far';
+  // the scenery behind the screens: where this year's fight will be, or the old meadow
+  const scene = (name = 'bg-far') => { if (name === here) return; here = name; bg.querySelector('i').style.backgroundImage = `url(${BASE}field/${name}.webp)`; };
 
   // drifting embers in the screen's own color: few, slow, and only while the page can be seen
   const c = bg.querySelector('canvas'), g = c.getContext('2d');
@@ -45,6 +47,7 @@ export function createStage({ reducedMotion }) {
   if (!reducedMotion()) requestAnimationFrame(motes);
 
   return {
+    scene,
     // key: what the screen is about. A new subject or kind sweeps in; the same person only swaps their panel.
     enter(root, key) {
       col = getComputedStyle(document.body).getPropertyValue('--glow').trim() || col;

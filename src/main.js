@@ -82,7 +82,7 @@ function leave() {
   game.stop();
   battle.music('menu'); battle.air('menu');
   screen = 'start';
-  dress(true);
+  dress(true); stage.scene();
   delete document.body.dataset.screen;
   $('start').hidden = false;
   $('table').hidden = true;

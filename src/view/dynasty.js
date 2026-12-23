@@ -17,6 +17,7 @@ import { realBattle } from '../dynasty/kit.js';
 import { portraitFile, kidArt } from './portrait.js';
 import { giftsShown } from './shared.js';
 import { tone, figureSrc } from '../vesper/stage.js';
+import { PLACES } from '../fight/art.js';
 
 // battle: the battle screen (src/fight/screen.js), for the eight-year era; null for the 20-year one.
 export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotion, battle = null, stage = null, onAgain = () => {} }) {
@@ -86,6 +87,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     if (stage) { // the screen's one color, and the cut between screens
       const p = v === 'card' && s.pending.subject ? s.people.find((x) => x.id === s.pending.subject) : null;
       tone(v === 'card' && s.pending.dies ? ['loss'] : v === 'card' ? (beat ? [] : p ? giftsShown(p) : s.pending.type === 'spoils' ? ['light'] : []) : v === 'lineup' ? ['fire'] : v === 'report' ? [report.rep.win ? 'light' : 'loss'] : v === 'over' ? [s.metrics.boss ? 'light' : 'loss'] : []);
+      stage.scene(data.real && ['lineup', 'report'].includes(v) ? PLACES[s.foes?.name] : undefined);
       stage.enter(root, v === 'card' && p ? p.id : `${v}${s.pending?.type ?? ''}`);
     }
     paintBeat();

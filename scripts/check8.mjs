@@ -213,7 +213,8 @@ export async function era8(page, name, click, seed, T) {
   { const b = await page.evaluate(() => window.__game.bot()); if (b.wait) await advance(page, b.wait); }
   for (let i = 0; i < 12 && (await state(page)).year === 1 && !(await page.evaluate(() => window.__game.state().begun)); i++) { const b = await page.evaluate(() => window.__game.bot()); if (b.wait) await advance(page, b.wait); else for (const q of b.clicks) await click(q); }
   await click('#back'); if ((await state(page)).screen === 'start') bad('Back lost an era under way without asking');
-  await click('#back'); await advance(page, 50); if ((await state(page)).screen !== 'start') bad('Back did not return to the start screen');
+  await click('#back'); if ((await state(page)).screen === 'start') bad('a double click on Back lost the era');
+  await page.waitForTimeout(600); await click('#back'); await advance(page, 50); if ((await state(page)).screen !== 'start') bad('Back did not return to the start screen');
 }
 
 // How long until it can be played, and what it downloads.

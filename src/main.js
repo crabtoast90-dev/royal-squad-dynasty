@@ -71,7 +71,7 @@ function enter(mode) {
   battle.music(mode === 'era' ? 'menu' : null); // the 20-year version stays as it was
   $('start').hidden = true;
   $('table').hidden = false;
-  $('back').hidden = false;
+  $('back').hidden = false; calm();
   $('nextup').hidden = false;
   document.body.dataset.screen = mode;
   game.start(startEra(mode));
@@ -92,10 +92,11 @@ function leave() {
 
 for (const b of document.querySelectorAll('.mode')) b.addEventListener('click', () => enter(b.dataset.mode));
 // Leaving loses the era (there is no save), so the eight-year era asks once more. The 20-year version leaves at once, as before.
-let asked = 0;
+let asked = 0, askedAt = 0;
 const calm = () => { clearTimeout(asked); asked = 0; $('back').textContent = '‹ Back'; $('back').classList.remove('ask'); };
 $('back').addEventListener('click', () => {
-  if (screen === 'era' && game.begun && !asked) { $('back').textContent = 'Lose this era?'; $('back').classList.add('ask'); asked = setTimeout(calm, 4000); return; }
+  if (screen === 'era' && game.begun && !asked) { $('back').textContent = 'Lose this era?'; $('back').classList.add('ask'); askedAt = performance.now(); asked = setTimeout(calm, 4000); return; }
+  if (asked && performance.now() - askedAt < 500) return; // the second half of a double click is not a yes
   calm(); leave();
 });
 addEventListener('beforeunload', (e) => { if (!TEST && screen === 'era' && game?.begun) e.preventDefault(); }); // the same for closing or reloading the page

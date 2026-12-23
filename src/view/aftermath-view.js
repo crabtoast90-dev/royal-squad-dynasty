@@ -64,7 +64,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   const lines = (f) => {
     const out = [];
     for (const t of newTraits[f.id] ?? []) out.push(`<span class="tag su-new">New</span> ${traitDid(f, t)}`);
-    for (const k of news[f.id] ?? []) out.push(`<span class="tag su-new">New</span> <b>${esc(AB[k].name)}</b> ${f.uses[k] ? did(f, k) : `did not fire: ${whyNot(f, k)}`}`);
+    for (const k of news[f.id] ?? []) if (f.uses[k] || !(person(s, f.id).waited?.[k] > 2)) out.push(`<span class="tag su-new">New</span> <b>${esc(AB[k].name)}</b> ${f.uses[k] ? did(f, k) : `did not fire: ${whyNot(f, k)}`}`);
     const turned = {};
     for (const t of f.turned) (turned[`${t.k}|${t.did}`] ??= []).push(t.name);
     for (const [key, who] of Object.entries(turned)) {

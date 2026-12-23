@@ -123,9 +123,10 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     card.style.setProperty('--deal', deal.toFixed(3));
     if (stage && t >= B.anticipation) tone(beat.card.type === 'giftwakes' || beat.card.type === 'comingofage' ? s.people.find((x) => x.id === beat.card.subject).genes.expressed : []);
     card.style.setProperty('--pulse', (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 1.2)).toFixed(3)); // the waiting frame breathes
-    if (t >= revealLength()) { beat = null; card.dataset.beat = 'done'; drawBoard(); }
+    if (t >= revealLength()) { beat = null; if (B.burst) dealt = now() - B.inputHold / 2; card.dataset.beat = 'done'; drawBoard(); }
   }
   function skipBeat() {
+    if (beat?.kind === 'reveal') early = now();
     if (beat?.kind === 'reveal' && now() - beat.start < B.anticipation + B.ignite) beat.start = now() - B.anticipation - B.ignite; // a tap jumps to the end of the ignite
   }
 
@@ -139,6 +140,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
 
   // ---- input: every pick enters the sim as data ----
   function onPick(i) {
+    if (beat?.kind === 'reveal') early = now();
     if (beat || view() !== 'card' || !settled()) return;
     const o = s.pending.options[i];
     picked = o.label === 'Continue' || !o.label ? 'Continue' : o.label;
@@ -182,10 +184,12 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     renderLineup(root, { data, s, q: s.pending, sel, onToggle, onGo });
   }
   // Not a motion: kept under reduced motion too. A run of clicks that began on the last screen (or in its scene) never picks on this one.
-  let early = -9;
+  // Someone who simply clicks fast is never kept waiting longer than burstMax.
+  let early = -9, dealt = -9;
   const settled = () => {
-    const ok = now() - shownAt >= B.inputHold && now() - early >= (B.burst ?? 0);
-    if (!ok) early = now();
+    const ready = Math.max(shownAt, dealt) + B.inputHold, t = now();
+    const ok = t >= ready && (!B.burst || t - early >= B.burst || t - ready >= B.burstMax);
+    if (!ok) early = t;
     return ok;
   };
   function onGo(ids) {
@@ -234,7 +238,8 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     const v = view();
     if (v === 'fight') { const b = battle.state(); return b.summary ? { view: v, clicks: ['#fs-continue'] } : b.watch && !b.watch.finished ? { view: v, clicks: ['#fs-skip'] } : { view: v, wait: 200 }; }
     if (sheet.isOpen()) return { view: v, clicks: ['#sheet-close'] }; // a card left open: close it first
-    if (now() - shownAt < B.inputHold) return { wait: Math.ceil((B.inputHold - (now() - shownAt)) * 1000) + 20, view: v };
+    const held = now() - Math.max(shownAt, dealt);
+    if (held < B.inputHold) return { wait: Math.ceil((B.inputHold - held) * 1000) + 20, view: v };
     if (beat) return { wait: Math.ceil(((beat.kind === 'reveal' ? revealLength() : beat.kind === 'rite' || beat.kind === 'born' ? B.rite : B.chosenHold) - (now() - beat.start)) * 1000) + 20, view: v };
     if (v === 'report') return { view: v, clicks: ['#continue'] };
     if (v === 'over' || v === 'none') return { view: v, clicks: [] };

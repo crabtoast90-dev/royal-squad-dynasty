@@ -151,7 +151,7 @@ export const ERA8 = {
     eraMinutes: { min: 25, max: 40 },
     reactions: { ally: 1.5, enemy: 0.5 }, // "about 1.5 per allied character per fight and .5 per enemy character on average"
   },
-  ui: { ...DYNASTY.ui, beat: { ...DYNASTY.ui.beat, rite: 2.6, inputHold: 0.6, burst: 0.35 }, rating: { per: 1 },
+  ui: { ...DYNASTY.ui, beat: { ...DYNASTY.ui.beat, rite: 2.6, inputHold: 0.6, burst: 0.35, burstMax: 1 }, rating: { per: 1 },
     // Letters instead of numbers (Brian, 2026-12-23). The lowest number that earns each, best first. A stat point is about one step.
     letters: {
       stat: [['S+', 22], ['S', 20], ['S-', 18], ['A+', 16], ['A', 14], ['A-', 13], ['B+', 12], ['B', 11], ['B-', 10], ['C+', 9], ['C', 8], ['C-', 7], ['D+', 6], ['D', 5], ['D-', 0]],

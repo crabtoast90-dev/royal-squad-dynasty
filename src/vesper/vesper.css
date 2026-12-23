@@ -458,3 +458,4 @@ body.vesper:has(.card[data-dies]) .v-sweep { animation: none; } body.vesper:has(
 @media (max-width: 420px) { .vesper .su-slot .su-new { top: auto; bottom: 40px; right: 0; font-size: 12px; padding: 0 6px; } } /* never over the Rating */
 @media (max-width: 420px) { .vesper .su-slot:has(.su-near) .su-new { bottom: 64px; } }
 .vesper #back.ask { color: var(--foe); box-shadow: inset 0 0 0 1px var(--foe); }
+@media (max-width: 480px) { body.vesper:has(#back.ask) .yearbar { visibility: hidden; } }

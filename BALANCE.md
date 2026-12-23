@@ -1,6 +1,6 @@
 # Balance report: the eight-year era
 
-Written by `npm run sim` on 2026-12-23 13:15 UTC from 1000 seeded eras per player. Do not edit by hand. The 20-year prototype's report is in BALANCE-20-YEARS.md.
+Written by `npm run sim` on 2026-12-23 13:20 UTC from 1000 seeded eras per player. Do not edit by hand. The 20-year prototype's report is in BALANCE-20-YEARS.md.
 
 "Sensible" is a simple scripted player that fields its strongest four, puts them in the row their class wants and picks good unlocks. "Random" picks everything at random within the rules.
 
@@ -18,7 +18,7 @@ Written by `npm run sim` on 2026-12-23 13:15 UTC from 1000 seeded eras per playe
 | A sensible player wins a normal year's fight 75% to 90% of the time | 87% | yes |
 | Every character gets at least one action unlock, in at least 90% of runs | 95% | yes |
 | An era takes 25 to 40 minutes | about 27 minutes | yes |
-| About 1.5 reactions for each of your fighters per fight (within 20%) | 1.33 | yes |
+| About 1.5 reactions for each of your fighters per fight (within 20%) | 1.34 | yes |
 | About 0.5 reactions for each enemy per fight (within 20%) | 0.50 | yes |
 | At least two children come of age | 3.0 on average, never fewer than 3 | yes |
 
@@ -27,22 +27,22 @@ Written by `npm run sim` on 2026-12-23 13:15 UTC from 1000 seeded eras per playe
 | | Year 1 | 2 | 3 | 4 | 5 | 6 | 7 | Boss |
 |---|---|---|---|---|---|---|---|---|
 | Enemies | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 4 |
-| Sensible wins | 99% | 99% | 95% | 87% | 78% | 76% | 77% | 56% |
-| Random wins | 96% | 97% | 80% | 66% | 57% | 58% | 49% | 23% |
-| Reactions for each of your fighters | 1.2 | 1.0 | 1.1 | 1.3 | 1.3 | 1.5 | 1.3 | 2.0 |
+| Sensible wins | 99% | 99% | 95% | 86% | 77% | 75% | 77% | 56% |
+| Random wins | 96% | 97% | 79% | 66% | 57% | 57% | 49% | 23% |
+| Reactions for each of your fighters | 1.2 | 1.1 | 1.2 | 1.3 | 1.3 | 1.5 | 1.3 | 2.0 |
 | Reactions for each enemy | 0.3 | 0.3 | 0.4 | 0.4 | 0.5 | 0.5 | 0.5 | 1.2 |
 | Reactions that killed or saved someone (yours) | 0.6 | 0.5 | 1.0 | 1.2 | 1.2 | 1.0 | 0.8 | 1.2 |
-| Your fighters who fell | 0.3 | 0.2 | 0.7 | 1.1 | 1.4 | 1.4 | 1.5 | 2.3 |
+| Your fighters who fell | 0.3 | 0.2 | 0.7 | 1.1 | 1.5 | 1.5 | 1.5 | 2.3 |
 
 Reactions have a 50% chance to trigger. The combat prototype, with the same 50%, averaged about 7 a fight at 3 against 3 and 16 at 6 against 6.
 
 ## Growth
 
-- Actions unlocked on growth cards per era: 11.0. Children who come of age and get a class: 3.0.
+- Actions unlocked on growth cards per era: 11.1. Children who come of age and get a class: 3.0.
 - When the owner of a new action fights that year, the action fires 71% of the time (sensible player).
 - Fighters who die in an era: 0.3 (sensible), 1.4 (random). Cards per year: 3.6.
-- Deed traits earned per era (sensible): Scarred 8.9, Veteran 6.0, Avenger 1.4, Savior 1.0, Giantslayer 0.6, Untouched 0.3, Last standing 0.2.
+- Deed traits earned per era (sensible): Scarred 9.0, Veteran 6.0, Avenger 1.4, Savior 1.0, Giantslayer 0.6, Untouched 0.3, Last standing 0.2.
 
 ## How long an era takes
 
-About 27 minutes: 11.8 minutes of watching the eight fights at normal speed (from the length measured on the real screen), and the rest an estimate: 45 seconds a year on setup, 15 on the results, 10 a card and 25 on a class card.
+About 27 minutes: 11.9 minutes of watching the eight fights at normal speed (from the length measured on the real screen), and the rest an estimate: 45 seconds a year on setup, 15 on the results, 10 a card and 25 on a class card.

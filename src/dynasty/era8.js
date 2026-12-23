@@ -14,7 +14,7 @@ const CLASS_NAMES = { warrior: 'Warrior', rogue: 'Rogue', mage: 'Mage', hunter: 
 const content = {
   cloaks: true, // under 16, a small hooded figure stands in for the portrait (portrait.js)
   ...CONTENT,
-  SPOILS: { ...CONTENT.SPOILS, banners: { name: 'New banners', text: 'Placeholder: +1 bond between every pair fielded next battle, and +10% damage', next: { bond: 1, dmg: 0.1 } }, bandages: { ...CONTENT.SPOILS.bandages, next: { shield: 7 } } }, // measured: the four are now worth about the same
+  SPOILS: { ...CONTENT.SPOILS, banners: { name: 'New banners', text: 'Placeholder: +1 bond between every pair fielded next battle, and +8% damage', next: { bond: 1, dmg: 0.08 } }, bandages: { ...CONTENT.SPOILS.bandages, next: { shield: 7 } } }, // measured: the four are now worth about the same
   // The gifts keep their names, hair and identity; their ability is now the gift's Regular Action.
   // The Fire gift's was called Fireball. The Mage has a Fireball of its own, so the gift's is Wildfire *(my call)*.
   DOMAINS: Object.fromEntries(Object.entries({ fire: 'wildfire', frost: 'icelance', storm: 'chainlight', light: 'holylight' })

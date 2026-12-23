@@ -13,7 +13,6 @@ import { impact } from '../dynasty/kit.js';
 import { createField } from './field.js';
 import { createWatch } from './watch.js';
 import { sound } from './sound.js';
-let quiet = 0; // the wait before the quiet track after a fight
 
 const HTML = `
 <div id="fs-wait">Loading the battlefield…</div>
@@ -51,13 +50,13 @@ export function createFightScreen({ data, isCovered = () => false }) {
     waiting = null; $('wait').hidden = true; $('summary').hidden = true; $('card').hidden = true; playing = true;
     field ??= createField(canvas); field.fit();
     $('foe-name').textContent = now.name; $('seed').textContent = `Year ${now.year}`;
-    clearTimeout(quiet); sound.music('battle');
+    sound.music('battle');
     watch = createWatch({ data: data.combat, fight: now.rep.fight, field, $, plain: false, speed, onDone: summary, faceOf: now.faceOf, stronger: now.stronger });
     buttons();
   }
   function summary() {
     const { rep } = now, fight = rep.fight, w = fight.winner;
-    const fresh = sound.sting(w === 0); clearTimeout(quiet); quiet = setTimeout(() => sound.music('menu'), fresh ? 2600 : 1300); // the sting, then the quiet track under the results
+    sound.sting(w === 0); // the sting, then the quiet track under the results
     const rows = (s) => fight.units.filter((u) => u.side === s).map((u) => { const r = Object.entries(u.tally.uses).filter(([k]) => AB[k]?.type === 'reaction'); return `<tr class="${u.alive ? '' : 'out'}"><th>${esc(u.name.replace(/^Red /, ''))}</th><td>${u.tally.damage}</td><td>${u.deeds.took}</td><td>${u.tally.healing}</td><td>${u.tally.kills}</td><td>${r.map(([k, n]) => AB[k].name + (n > 1 ? ` x${n}` : '')).join(', ') || 'none'}</td></tr>`; }).join('');
     const team = (s, n) => `<table class="${s ? 'red' : 'blue'}"><thead><tr><th>${esc(n)}</th><th>Damage</th><th>Taken</th><th>Healing</th><th>Kills</th><th>Reactions fired</th></tr></thead><tbody>${rows(s)}</tbody></table>`;
     const top = fight.units.filter((u) => !u.side).sort((a, b) => impact(b.tally) - impact(a.tally))[0], did = [[top.tally.damage, 'damage'], [top.tally.healing, 'healed'], [impact(top.tally) - top.tally.damage - top.tally.healing, 'blocked']].filter(([n]) => n).map(([n, x]) => `${n} ${x}`).join(', ');
@@ -87,6 +86,8 @@ export function createFightScreen({ data, isCovered = () => false }) {
   document.addEventListener('click', (e) => { if (e.target.closest?.('.mute')) { sound.mute(!sound.muted); muteText(); } });
   // Every button ticks. Heard on the way down (capture), before a redraw takes the button off the page. Growth picks, fighters' places and To battle have their own sound.
   addEventListener('click', (e) => { const b = e.target.closest?.('.fight button, .vesper button'); if (b) sound.cue(b.matches('.option:not(.continue)') ? 'pick' : b.id === 'to-battle' ? 'march' : b.matches('.su-slot.mine') ? 'place' : 'tap'); }, true);
+  // A clicked fight button lets go of the keyboard, so Space and the right arrow go on playing and stepping.
+  root.addEventListener('click', (e) => { if (e.detail) e.target.closest('button')?.blur(); });
   // hovering answers too, softly (the Vesper look)
   document.addEventListener('pointerover', (e) => { const b = e.pointerType === 'mouse' && e.target.closest?.('.vesper :is(.option, .su-slot, .fighter, .rep-fighter, .btn.go, .mode)'); if (b && !b.contains(e.relatedTarget)) sound.cue('hover'); });
   muteText();
@@ -96,7 +97,7 @@ export function createFightScreen({ data, isCovered = () => false }) {
     isOpen: () => !root.hidden,
     close: () => { if (now) now.onDone = null; if (!root.hidden) close(); },
     update: (dt, seen) => { if (!root.hidden && !isCovered()) watch?.update(dt * 1000, seen); },
-    music: (name) => { clearTimeout(quiet); sound.music(name); },
+    music: (name) => sound.music(name),
     play: (name) => sound.play(name), cue: (name) => sound.cue(name), air: (name) => sound.air(name),
     state: () => ({ ready, failed: failed?.message ?? null, open: !root.hidden, summary: !root.hidden && !!watch && !$('summary').hidden, playing, speed, watch: root.hidden ? null : watch?.state() ?? null, sound: sound.state(), portraits: Object.values(art.portraits).flat().length, drawn: art.drawn }),
   };

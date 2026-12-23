@@ -82,7 +82,7 @@ async function start(name) {
 export const sound = {
   play, cue,
   air(name) { if (air === name) return; air = name; if (ac) filter.frequency.setTargetAtTime(AIR[name], ac.currentTime, 0.4); },
-  sting(won) { if (stung) return false; stung = true; this.music(null); play(won ? 'win' : 'loss'); return true; }, // once a fight: at the last blow, or with the results when the end was skipped
+  sting(won) { if (stung) return false; stung = true; this.music(null); play(won ? 'win' : 'loss'); setTimeout(() => { if (want === null) this.music('menu'); }, 2600); return true; }, // once a fight: at the last blow, or with the results when the end was skipped; then the quiet track
   music(name) { if (name === 'battle') stung = false; if (want === name) return; want = name; if (ac) start(name); },                         // 'menu', 'battle' or null
   get muted() { return muted; },
   mute(m) { muted = m; try { localStorage.setItem('rsc-muted', m ? '1' : '0'); } catch { /* no storage here */ } if (ac) master.gain.setTargetAtTime(m ? 0 : MASTER, ac.currentTime, 0.02); },

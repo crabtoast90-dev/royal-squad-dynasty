@@ -273,7 +273,7 @@ function buildCard(data, s, item) {
     case 'wedorparted': {
       const pr = item.pair;
       const [a, b] = [byId(s, pr.a), byId(s, pr.b)];
-      if (!onRoster(a) || !onRoster(b)) { pr.status = 'ended'; return null; }
+      if (!onRoster(a) || !onRoster(b)) { pr.status = 'ended'; if (data.real) a.partner = b.partner = null; return null; } // one left the roster: the other is free again
       const odds = marryOdds(data, s, a, b);
       const wed = rand(s) < odds;
       settlePair(data, s, pr, wed);

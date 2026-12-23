@@ -256,6 +256,11 @@ Claude's calls, all *(my call)*:
   - Year 7 warns that anyone who falls misses the boss. The squad screen gives your own fighters' Health and Agility, as it does for enemies, and says what their bonds are worth.
   - Text that was sometimes untrue: enemy Health with a Scouts' report, who stands in for whom, why Counterspell stayed quiet, a trait from a fighter who has none.
   - Faces that sit low in their pictures come up on the squad plates.
+- **Which choices matter, measured** (one decision swapped at a time, 1,000 to 2,000 eras each). Heavy: growth picks, the order of actions, who fights, the rows, who retires. Close to nothing: childhood cards, the year off, another child, the Mastery. What I changed from it *(my call)*:
+  - The four Spoils are worth about the same: Field dressings give less Shield (7, was 10), New banners +10% damage (was +5%).
+  - A steadier climb: enemies in years 3 to 7 have a little more Health (150, 172, 190, 198, 204% of the class sheet). Years 1 and 2 stay at Brian's half.
+  - A married pair side by side hits 20% harder (was 10%), and the cards now say so. The boss has 890 Health (was 860) to match.
+  - Not changed, for Brian: one fighter in front and three behind is the best formation most of the time; childhood cards barely reach the boss fight; some reactions on the class sheet are weak (Vengeance, Lay on Hands, Enrage).
 - **The Rating was wrong, and is measured now.** Replaying thousands of fights showed it rated Warriors far too high and Mages far too low, and gave every unlock the same gain. It now follows what each class and each action really does to the win chance (`real.rating` in `era8.js`). A person's Rating matches their real worth about 0.8 instead of 0.6 (1 is perfect).
 - **A child you raised is worth fielding sooner.** At 16 they fight at 95% of their adult strength (80% before). About two in three of them now fight before the era ends.
 - **Corwin starts at 21, not 20**, so the boss year always has an action to unlock. Before, it only offered traits.

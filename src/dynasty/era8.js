@@ -14,7 +14,7 @@ const CLASS_NAMES = { warrior: 'Warrior', rogue: 'Rogue', mage: 'Mage', hunter: 
 const content = {
   cloaks: true, // under 16, a small hooded figure stands in for the portrait (portrait.js)
   ...CONTENT,
-  SPOILS: { ...CONTENT.SPOILS, banners: { name: 'New banners', text: 'Placeholder: +1 bond between every pair fielded next battle, and +5% damage', next: { bond: 1, dmg: 0.05 } } }, // bond alone did next to nothing
+  SPOILS: { ...CONTENT.SPOILS, banners: { name: 'New banners', text: 'Placeholder: +1 bond between every pair fielded next battle, and +10% damage', next: { bond: 1, dmg: 0.1 } }, bandages: { ...CONTENT.SPOILS.bandages, next: { shield: 7 } } }, // measured: the four are now worth about the same
   // The gifts keep their names, hair and identity; their ability is now the gift's Regular Action.
   // The Fire gift's was called Fireball. The Mage has a Fireball of its own, so the gift's is Wildfire *(my call)*.
   DOMAINS: Object.fromEntries(Object.entries({ fire: 'wildfire', frost: 'icelance', storm: 'chainlight', light: 'holylight' })
@@ -54,6 +54,7 @@ const content = {
 export const ERA8 = {
   ...DYNASTY,
   content,
+  pairing: { ...DYNASTY.pairing, marriedTogether: 0.2 }, // at 0.1 marrying two fighters was never worth it
   combat: COMBAT,
   era: { ...DYNASTY.era, years: 8, bossEvery: 8 },
   simEras: 1000,
@@ -86,15 +87,15 @@ export const ERA8 = {
     traits: { tactician: 0.2, gifttouched: 0.3 }, // the two general traits that were too weak to pick (0.1 and 0.15 before)
     stats: { par: 8, power: 0.03, gift: 0.04, health: 0.03, crit: 0.8, agility: 0.6, dodge: 0.3 },
     rankPower: 0.1, // Mentor's class: +10%
-    shieldPerSupply: 1.5, // Field dressings: 10 x this = the Shield each fighter starts with
+    shieldPerSupply: 1.5, // Field dressings: 7 x this = the Shield each fighter starts with
 
     // ---- the enemy, year by year. size: units. health and power: % of the class sheet. reactions: how many the whole squad knows between them (a boss's own are extra).
     foes: {
       size: { 1: 3, 2: 3, 3: 4, 4: 4, 5: 4, 6: 4, 7: 4 },
-      health: { 1: 120, 2: 126, 3: 130, 4: 165, 5: 188, 6: 194, 7: 194, 8: 215 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23)
+      health: { 1: 120, 2: 126, 3: 150, 4: 172, 5: 190, 6: 198, 7: 204, 8: 215 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23)
       power: { 1: 108, 2: 110, 3: 88, 4: 90, 5: 82, 6: 86, 7: 82, 8: 68 },
       reactions: { 1: 2, 2: 2, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 1 },
-      boss: { health: 860, power: 95, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
+      boss: { health: 890, power: 95, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
     },
 
     // The combat prototype's four squads. The 3s are its own; the 4s are made from its 3s and 6s *(my call)*.

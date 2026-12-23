@@ -38,7 +38,7 @@ export function openSetup(data, s, q) {
   if (s.supplies.dmg && !s.supplies.bond) notes.push('Whetstones: +10% damage this fight.');
   if (s.supplies.shield) notes.push('Field dressings: everyone starts with a small Shield.');
   if (s.supplies.foeHp) notes.push("Scouts' report: enemies have 10% less health.");
-  if (s.supplies.bond) notes.push('New banners: +1 bond between everyone in the squad, and +5% damage.');
+  if (s.supplies.bond) notes.push('New banners: +1 bond between everyone in the squad, and +10% damage.');
   return { plan, notes: notes.filter(Boolean), added, sel: { team: 'mine', id: plan[0]?.id ?? q.available[0] } };
 }
 

@@ -317,6 +317,9 @@ function growthAtCard(data, p) {
 }
 function addStats(p, add) { for (const [k, v] of Object.entries(add)) p.bonus[k] += v; }
 
+// The era as it would stand after a pick, for showing what the pick does to a Rating. Works on a copy; the era itself is untouched.
+export function afterPick(data, s, card, o) { const c = structuredClone(s); applyCard(data, c, card, o); return { s: c, p: byId(c, card.subject) }; }
+
 // Eight-year era: only the deed trait this card offered is used up; any others wait for the next card *(my call)*.
 const offered = (card, p) => { const t = card.options.filter((o) => o.kind === 'deed').map((o) => o.trait); p.pendingDeeds = p.pendingDeeds.filter((x) => !t.includes(x)); };
 
@@ -616,7 +619,7 @@ function fight(data, s, choice) {
       s.metrics.deedsEarned.scarred = (s.metrics.deedsEarned.scarred ?? 0) + 1;
       p.sitOutYear = s.year + 1;
       p.hurtUntil = s.year + 1; // injured, as opposed to raising a child
-      if (!last || p.downs >= data.roster.deathOnDown) after.push({ type: 'downed', who: p.id });
+      if (p.downs >= data.roster.deathOnDown || !(last || data.roster.downedCard === 'deaths')) after.push({ type: 'downed', who: p.id });
     }
   }
   if (rep.win && !last) after.push({ type: 'spoils' });

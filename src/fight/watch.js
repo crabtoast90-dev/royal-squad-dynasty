@@ -100,7 +100,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
     const first = isNew(u, e.k); drawChain(); banner('act', AB[e.k].name, line.replace(`: ${AB[e.k].name}`, '').replace(' (again)', '') , u, first); active = e.u;
     look([u, ...e.targets.map((t) => U[t])], PLAY.camera.act); aim = e.targets.map((t) => [e.area ? U[t] : u, U[t], U[t].side === u.side ? C.good : C.accent]);
     // the first time ever: the full portrait band, like a reaction's
-    if (first) { cutIn(u, AB[e.k].name, `${u.short}'s first time`, null, PLAY.cutin, false, true); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd('riser', u); snd('impact', u); at(PLAY.cutin - 170, () => look([u, ...e.targets.map((t) => U[t])], PLAY.camera.act)); return PLAY.cutin + PLAY.act * 0.35; }
+    if (first) { cutIn(u, AB[e.k].name, `${u.short}'s first time`, null, PLAY.cutin, false, true); if (!instant) sound.cue('first'); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd('riser', u); snd('impact', u); at(PLAY.cutin - 170, () => look([u, ...e.targets.map((t) => U[t])], PLAY.camera.act)); return PLAY.cutin + PLAY.act * 0.35; }
     return PLAY.act;
   };
   S.shot = (e) => { const u = U[e.u], head = `${AB[e.k].name}, shot ${e.n} of ${e.of}`; aim = [[u, U[e.target], C.accent]]; log(e, 1); chain.push({ kind: 'sub', depth: 1, head, sub: `${T.n(e.u)} on ${T.n(e.target)}`, side: side(u.side), state: 'now', k: e.k, u: e.u }); drawChain(); banner('act', head, `${T.n(e.u)} on ${T.n(e.target)}`, u); return PLAY.shot; };
@@ -119,7 +119,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
     const u = U[e.u], m = MOVES[e.k], small = e.k === 'bless' || e.cause.why === 'start', cutMs = small ? PLAY.cutinSmall : PLAY.cutin; reactor = u.id; aims.push(aim); if (e.target && e.target !== e.u) aim = [[u, U[e.target], C.reaction]]; u.xp = e.xp; u.used[e.k] = (u.used[e.k] ?? 0) + 1; log(e, e.depth);
     chain.push({ kind: 'react', depth: e.depth, head: `${AB[e.k].name}: ${T.what(e)}`, sub: `${T.n(e.u)}. ${T.why(e)}`, side: side(u.side), state: 'now', id: e.u + e.k, u: e.u, k: e.k, why: T.why(e) }); drawChain();
     const first = isNew(u, e.k); banner('react', `${AB[e.k].name}: ${T.what(e)}`, `${T.n(e.u)} reacts. Why: ${T.why(e)}`, u, first);
-    cutIn(u, AB[e.k].name, T.what(e), T.why(e), cutMs, small, first); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd(small ? 'swing' : 'impact', u, small ? 0.6 : 1);
+    cutIn(u, AB[e.k].name, T.what(e), T.why(e), cutMs, small, first); if (first && !instant) sound.cue('first'); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd(small ? 'swing' : 'impact', u, small ? 0.6 : 1);
     if (m.anim && !m.strike && !['parry', 'protector', 'mending'].includes(e.k)) at(cutMs - 160, () => swing(u, e.k, 280, 760));
     at(cutMs - 170, () => look([u, ...(e.target ? [U[e.target]] : [])], PLAY.camera.hit));
     at(cutMs, () => { if (instant) return; const [x, y] = field.chest(u); fx.ring(x, y, 20, 96, C.reaction, 0.5, 9); pop(u, AB[e.k].name, C.reaction, 32); });

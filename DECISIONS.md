@@ -229,6 +229,16 @@ Claude's calls, all *(my call)*:
 - *(my call)* The boss fight was set again to hold his targets: the boss and guards have more health (boss 600 to 760) and hit about a fifth softer, so it runs longer.
 - *(my call)* A child has no Rating until a class at 16, so their cards show "?" and say so. The class card shows the Rating each class would give.
 
+## The overnight polish (R5, 2026-12-23)
+- **Brian**: "I'd like you to spend the next 8 hours continuously polishing this prototype, you have permission to use your own judgment. Assess all aspects of the game: Gameplay, UI, Sound, Graphics." Every call below is mine *(my call)* unless it says otherwise, and any of them can be undone.
+- **Growth picks say what they are worth.** Each Seasoned and Mastery option shows "Rating D+ → C-", and the scene after the pick repeats it. Trait and mastery picks now get that scene too. A trait that helps others (Teacher, Inspiring, Tactician) says "Rating stays", because the Rating is one person's strength.
+- **No Downed card for an injury.** An era had about six Downed cards with nothing to pick, straight after a page that already said the same. The after-fight page now says "Injured: misses next year. Fall 1 of 3". A death still gets its card, now called Fallen, grey, with who they were and who they leave behind. *Downed is a card in his set: Brian to confirm.* To bring the others back: `roster.downedCard: 'all'`.
+- **Births and marriages.** A birth shows the child's name in a scene. "Wed or parted" is titled with what happened.
+- **Children who cannot fight this era say so**, on their cards and before a child is chosen. The end page lists the next generation.
+- **The battle screen's look is unchanged** (4.7). Added: a full band the first time a new Regular Action fires, when someone of yours falls, and when the boss arrives and falls; portraits on your name plates and on the turn order, because two of a class looked the same; "Taken" in the results; the winning banner is green and the losing one red. Enemies are "Enemy Mage" in the text, no longer "Red Mage".
+- **Sound.** Each moment outside the fight has its own sound, made from the files already here; learning no longer plays the victory sting. Twelve files opened with a stray tick, now skipped. The menu track carries on where it left off after a fight and sounds more muffled on cards than on the setup screen. *I measured these and cannot hear them: they need Brian's ear.*
+- **One word for one thing**: "Gift" is the stat and what a parent passes on, "gift action" is the ability.
+
 ## Ambiguities and contradictions in the pitch (for Brian)
 1. "Every card is a pick of one from three", but Coming of age shows six, Growing close and A child is born two, and Wed or parted and Downed have no pick. Built as the card set says.
 2. Main stats are used but never named (see above).

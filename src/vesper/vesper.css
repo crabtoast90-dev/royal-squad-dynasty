@@ -3,12 +3,11 @@ html:has(body.vesper) { background: var(--color-bg); }
 body.vesper { background: transparent; font: 400 var(--size-body)/1.32 var(--font-ui); font-variant-numeric: lining-nums tabular-nums; }
 /* ---- the world behind: the battlefield's own painting, graded into the screen's color ---- */
 #v-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--deep); transition: background var(--dur-medium); }
-#v-bg i { position: absolute; inset: -30px; background: 24% 100% / auto 118% no-repeat; filter: grayscale(0.75) brightness(0.5) contrast(1.15); animation: v-drift 40s ease-in-out infinite alternate; }
+#v-bg i { position: absolute; inset: -30px; background: 24% 100% / auto 118% no-repeat; filter: grayscale(0.75) brightness(0.5) contrast(1.15); }
 #v-bg::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--tint); mix-blend-mode: color; opacity: 0.85; transition: background 0.5s; }
 #v-bg::after { content: ''; position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse 46% 60% at 32% 44%, color-mix(in srgb, var(--main) 26%, transparent), transparent 72%), linear-gradient(90deg, color-mix(in srgb, var(--deep) 72%, transparent), color-mix(in srgb, var(--deep) 18%, transparent) 34%, color-mix(in srgb, var(--deep) 86%, transparent) 70%, var(--deep)); }
 #v-motes { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; }
-body.fighting #v-bg i, body.sheet-open #v-bg i { animation-play-state: paused; }
-@keyframes v-drift { to { transform: scale(1.06) translateX(-12px); } }
+body.v-riting #v-bg, body.v-riting .table { visibility: hidden; } /* the scene covers them: do not draw them */
 .vesper .table, .vesper .screen { background: none; }
 .vesper .yearbar { font-size: var(--size-body); letter-spacing: 3px; }
 
@@ -307,7 +306,7 @@ body.fighting #v-bg i, body.sheet-open #v-bg i { animation-play-state: paused; }
 }
 .vesper .plate-v .plate-more { padding: 2px 8px; background: var(--color-bg); }
 @media (max-width: 899px) {
-  .vesper .su-edit { order: 1; } .vesper .su-bench { order: 2; }
+  .vesper .su-bench { order: 1; } .vesper .su-edit { order: 2; }
   .vesper .su-hero { height: 172px; } .vesper .su-hero .v-fig { right: -26px; } .vesper .su-tools { left: 18px; right: auto; }
   .vesper .setup .go-bar, .vesper .report .go-bar { background: var(--deep); box-shadow: 0 24px 0 var(--deep), 0 -14px 14px var(--deep); }
 }
@@ -354,3 +353,15 @@ body.vesper[data-screen] #mute { right: 104px; }
 .vesper .opt-rate { margin-left: 10px; font: 700 17px/1 var(--font-ui); color: var(--color-gilt-light); }
 .vesper .reveal:has(.v-rating) { display: flow-root; }
 @media (max-width: 899px) { .vesper .su-slot .su-rate { top: 0; left: 0; padding: 5px 6px 4px 10px; font-size: 22px; background: color-mix(in srgb, var(--color-bg) 82%, transparent); } }
+
+/* ---- the overnight polish (2026-12-23): what a pick is worth, deaths, births, the years ahead ---- */
+.vesper .opt-disc:has(.opt-rate) { display: flex; justify-content: space-between; gap: 12px; } .vesper .opt-rate { white-space: nowrap; }
+.vesper .opt-big { float: right; margin: -26px 0 0 14px; font: 700 40px/1 var(--font-ui); color: var(--color-gilt-light); text-align: center; } .vesper .opt-big i { display: block; font: 600 13px/1 var(--font-ui); color: var(--color-gilt); }
+.vesper .card[data-dies] .v-fig { filter: grayscale(0.9) brightness(0.62); } .vesper .card[data-dies] .v-fig img { animation: none; } .vesper .card[data-dies] .v-astro { opacity: 0.25; }
+#v-rite .rate { margin-top: 8px; font: 600 24px var(--font-ui); color: var(--color-gilt); animation: v-up 0.4s 0.85s ease-out backwards; } #v-rite .rate b { font-size: 34px; color: var(--color-text); } #v-rite .rate .up { color: var(--color-gilt-light); }
+.vesper .nu-soon { flex: 0 1 auto; font: 600 16px var(--font-ui); color: var(--color-text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .vesper .nu-chips { flex: 0 1 auto; } .vesper .nu-arrow { margin-left: auto; }
+.vesper .rep-next { margin-top: 10px; font: 700 18px var(--font-title); letter-spacing: 2px; color: var(--color-gilt); }
+@media (min-width: 900px) { .vesper .card:not(.pair) .v-name .meta { max-width: 300px; } }
+@media (max-width: 899px) { .vesper .nu-soon { display: none; } .vesper .nu-chips { flex: 1; } .vesper .opt-text.su-stats { display: none; } }
+#v-rite .what { padding-bottom: 0.14em; }
+.vesper .su-bench .fighter { position: relative; } .vesper .su-bench .fighter .su-new { position: absolute; right: 8px; top: -7px; }

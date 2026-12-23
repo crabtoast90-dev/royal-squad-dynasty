@@ -31,9 +31,9 @@ const content = {
   // The same three bonuses, saying what they do in the real fight.
   TRAITS: { ...CONTENT.TRAITS, scarred: { ...CONTENT.TRAITS.scarred, gained: 'Was Downed', text: '+2 Vigor. Each time they are Downed costs them the next fight; the third is death' } },
   CLASS_TAGS: {
-    mentor: { name: "Mentor's class", text: 'Class actions hit and heal 10% harder' },
-    parent: { name: "Parent's class", text: "+2 to that class's main stat" },
-    fit: { name: 'Natural fit', text: 'The gift action is 10% stronger' },
+    mentor: { name: "Mentor's class", short: 'class actions +10%', text: 'Class actions hit and heal 10% harder' },
+    parent: { name: "Parent's class", short: '+2 to its main stat', text: "+2 to that class's main stat" },
+    fit: { name: 'Natural fit', short: 'gift action +10%', text: 'The gift action is 10% stronger' },
   },
   MASTERIES: {
     signature: { name: 'Signature', text: 'The gift action is 50% stronger' },
@@ -55,7 +55,8 @@ export const ERA8 = {
   combat: COMBAT,
   era: { ...DYNASTY.era, years: 8, bossEvery: 8 },
   simEras: 1000,
-  roster: { ...DYNASTY.roster, squadSize: 4 }, // "Lets lower it to 4 allies per fight, and also max of 4 enemies" (Brian, 2026-12-23)
+  roster: { ...DYNASTY.roster, squadSize: 4, downedCard: 'deaths' }, // downedCard: only a death gets a card; an injury is told on the after-fight page *(my call)*. 'all' brings the others back
+  // "Lets lower it to 4 allies per fight, and also max of 4 enemies" (Brian, 2026-12-23)
 
   real: {
     // ---- what a class starts with at 16: two Regular Actions and one Reaction *(my call)*.

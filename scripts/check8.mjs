@@ -5,10 +5,11 @@ import { ERA8 } from '../src/dynasty/era8.js';
 import { COMBAT } from '../src/combat/data.js';
 import { runFight, fightDigest, makeRng } from '../src/combat/sim.js';
 import { randomSquad } from '../src/combat/squads.js';
-import { playEra, eraDigest, newEra, choose, squadProblem } from '../src/dynasty/sim.js';
+import { playEra, eraDigest, newEra, choose, squadProblem, afterPick } from '../src/dynasty/sim.js';
 import { BOTS } from '../src/dynasty/bots.js';
 import { realBattle, allActions, isReaction, giftActions, worth } from '../src/dynasty/kit.js';
 import { applyTune } from '../src/tune.js';
+import { rating } from '../src/view/shared.js';
 import { letter, statLetter } from '../src/dynasty/people.js';
 
 const ORIGINAL = 'df0bbdbd'; // 200 plain fights in the untouched royal-squad-combat, with the era's changes undone
@@ -63,7 +64,7 @@ export async function era8(page, name, click, seed, T) {
   await click('.mode[data-mode="era"]');
   await page.waitForFunction(() => window.__game.state().battle.ready, null, { timeout: 60000 });
   const ns = newEra(ERA8, seed), seen = new Set(), once = (k) => (seen.has(k) ? false : (seen.add(k), true)), secs = [];
-  let year = 1, step = 0, unlocks = 0, locked = 0, called = 0, injured = 0, rites = 0, last = null;
+  let year = 1, step = 0, unlocks = 0, locked = 0, called = 0, injured = 0, rites = 0, births = 0, last = null;
 
   async function sheetOf(id, where) {
     const st = await state(page), p = ns.people.find((x) => x.id === id);
@@ -139,7 +140,8 @@ export async function era8(page, name, click, seed, T) {
     }
     if (a.wait) {
       const rite = await page.evaluate(() => document.querySelector('#v-rite .what')?.textContent ?? null); // the scene when someone learns something
-      if (rite) { rites++; if (rite !== last) bad(`year ${year}: the scene says ${rite}, the pick was ${last}`); if (once('rite')) { await settle(page); await shot(page, name, 'era-learned'); } }
+      if (rite && st.view === 'scene') { births++; const kid = ns.people.at(-1); if (rite !== kid.name || kid.age !== 0) bad(`year ${year}: the birth scene says ${rite}, the child is ${kid.name}`); if (once('born')) { await settle(page); await shot(page, name, 'era-born'); } }
+      else if (rite) { rites++; if (rite !== last) bad(`year ${year}: the scene says ${rite}, the pick was ${last}`); if (once('rite')) { await settle(page); await shot(page, name, 'era-learned'); } }
       await advance(page, a.wait); continue;
     }
     if (['card', 'lineup', 'report'].includes(st.view) && st.battle.sound.want !== 'menu') bad(`year ${year}: no music on the ${st.view} screen`);
@@ -171,6 +173,11 @@ export async function era8(page, name, click, seed, T) {
       const want = BOTS.sensible(ERA8, ns), o = ns.pending.options[want];
       if (JSON.stringify(a.pick) !== JSON.stringify(want)) { bad(`year ${year}: the browser bot picked ${a.pick}, Node ${want}`); break; }
       if (o?.kind === 'unlock') unlocks++;
+      if (['seasoned', 'mastery'].includes(st.card.type)) { // each pick says what it does to the Rating, and it is true
+        const p = ns.people.find((x) => x.id === st.card.subject), R = (z, q) => rating(ERA8, z, q).value, says = await page.$$eval('.options .opt-rate', (e) => e.map((x) => x.textContent));
+        const want = ns.pending.options.map((x) => { const n = afterPick(ERA8, ns, ns.pending, x), a = R(ns, p), b = R(n.s, n.p); return a === b ? `Rating stays ${a}` : `Rating ${a} → ${b}`; });
+        if (says.join() !== want.join()) bad(`${st.card.type}: the picks say ${says}, the sim ${want}`);
+      }
       last = o?.label;
       const kids = ns.people.filter((p) => p.age < 16).map((p) => p.id), faces = await page.$$eval('.chip', (e) => e.filter((x) => x.querySelector('img')).map((x) => x.dataset.id));
       if (faces.some((id) => kids.includes(id))) bad(`year ${year}: a child is shown with an adult portrait`);
@@ -184,6 +191,7 @@ export async function era8(page, name, click, seed, T) {
     for (const c of a.clicks) await click(c);
   }
   const st = await state(page), boss = !!ns.metrics.boss;
+  if (st.battle.sound.unknown.length) bad(`sounds asked for that do not exist: ${st.battle.sound.unknown}`);
   if (st.view !== 'over' || !ns.over) return bad(`the era did not reach its end (year ${st.year}, ${st.view})`);
   if (st.digest !== eraDigest(ns)) bad(`the finished era differs from Node (${st.digest}, Node ${eraDigest(ns)})`);
   const end = await page.$eval('.report', (e) => e.dataset.result); if (end !== (boss ? 'won' : 'lost')) bad(`the end screen says ${end}`);

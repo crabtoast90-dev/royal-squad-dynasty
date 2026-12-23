@@ -1,7 +1,8 @@
 // After a real fight (eight-year era): what it did to your people. The numbers of the fight itself are on the battle's own
 // results screen; this one is about who they are becoming: deeds, traits earned, who is hurt, and what their new actions did.
 // Also the end of the era. Only reads what the sim holds.
-import { esc, person, chip, rating } from './shared.js';
+import { esc, person, chip, rating, statGrade } from './shared.js';
+import { shownStats } from '../dynasty/people.js';
 import { figure, astro } from '../vesper/stage.js';
 
 const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
@@ -49,17 +50,19 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     if (f.untouched) out.push('Took no damage');
     return out;
   };
+  // when a trait earned here is offered: their next growth moment
+  const whenOf = (p) => { const y = Math.ceil((p.age + 1) / 4) * 4 - p.age; return s.over || p.role !== 'fighter' ? '' : `. Offered ${y === 1 ? 'next year' : `in ${y} years`}`; };
   const row = (f) => {
     const p = person(s, f.id), l = lines(f);
-    const got = (earned[f.id] ?? []).filter((t) => t !== 'scarred').map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span>`).join(' ');
-    const hurt = f.downed ? (p.role === 'dead' || p.downs >= data.roster.deathOnDown ? 'Killed: their third time down' : s.over ? 'Downed' : 'Injured: cannot fight next year') : '';
+    const got = (earned[f.id] ?? []).filter((t) => t !== 'scarred').map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span> ${esc(C.TRAITS[t]?.text ?? '')}${whenOf(p)}`).join(' ');
+    const hurt = f.downed ? (p.role === 'dead' || p.downs >= data.roster.deathOnDown ? 'Killed: their third time down' : s.over ? 'Fell' : `Injured: misses next year. Fall ${p.downs} of ${data.roster.deathOnDown}`) : '';
     return `<li><button class="rep-fighter${f.downed ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">
       ${chip(C, p)}
       <span class="f-body">
         <span class="f-line"><b class="f-name">${esc(f.name)}</b> <span class="f-class">${esc(f.cls)}</span>${hurt ? ` · <span class="rep-down">${hurt}</span>` : ''}</span>
         <span class="f-line"><span class="rep-n">${f.kills}</span> ${f.kills === 1 ? 'kill' : 'kills'} · ${f.damage} damage${f.healing ? ` · ${f.healing} healed` : ''}</span>
         ${l.map((x) => `<span class="f-line f-soft">${x}</span>`).join('')}
-        ${(earned[f.id] ?? []).includes('scarred') && p.downs < data.roster.deathOnDown ? `<span class="f-line f-soft"><b>Scarred:</b> ${esc(C.TRAITS.scarred.text)}</span>` : ''}
+        ${(earned[f.id] ?? []).includes('scarred') && p.downs < data.roster.deathOnDown && !s.over ? '<span class="f-line f-soft"><b>Scarred:</b> +2 Vigor for good</span>' : ''}
         ${got ? `<span class="f-line rep-earned">Earned: ${got}</span>` : ''}
       </span>
       <span class="rep-more" aria-hidden="true">›</span>
@@ -68,13 +71,13 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   // the figure on this page: whoever shaped the fight most (kills, saves and turned moments first, then damage and healing)
   const best = [...rep.fighters].sort((a, b) => b.kills * 2 + b.saves * 2 + b.turned.length - a.kills * 2 - a.saves * 2 - a.turned.length || b.damage + b.healing - a.damage - a.healing)[0];
   const bestWords = [best.kills ? `${best.kills} ${best.kills === 1 ? 'kill' : 'kills'}` : '', best.saves ? `${best.saves} saved` : '', `${best.damage} damage`].filter(Boolean).join(', ');
-  const anyTrait = Object.values(earned).flat().some((t) => t !== 'scarred'), down = rep.fighters.some((f) => f.downed);
+  const down = rep.fighters.some((f) => f.downed);
   root.innerHTML = `
   <section class="report" data-type="report" data-result="${rep.win ? 'won' : 'lost'}">
     <div class="rep-top">${astro()}${figure(C, person(s, best.id))}<header class="card-title"><h2>${rep.boss ? 'The boss fight' : `Year ${year}, after the fight`}</h2></header>
     <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Victory' : 'Defeat'}</div>
     <p class="v-best"><b>${esc(best.name)}</b> ${bestWords}</p></div>
-    <p class="lineup-hint">${[anyTrait ? 'A trait earned in battle is offered at their next growth moment.' : '', down ? `Anyone who falls and does not get up is injured${s.over ? '' : ': Scarred, and out of next year\'s fight'}.` : '', !rep.win && !s.over ? 'A lost fight brings no Spoils.' : ''].filter(Boolean).join(' ')}</p>
+    <p class="lineup-hint">${[down && !s.over ? `Anyone who falls and does not get up misses next year. The third fall is death.` : '', !rep.win && !s.over ? 'A lost fight brings no Spoils.' : ''].filter(Boolean).join(' ')}</p>
     <ol class="rep-fighters">${rep.fighters.map(row).join('')}</ol>
     <div class="go-bar"><button id="continue" class="btn primary go" type="button">Continue</button></div>
   </section>`;
@@ -87,6 +90,10 @@ export function renderEraEnd(root, { data, s, onAgain }) {
   const known = (p) => (s.metrics.unlocks[p.id] ?? []).filter((k) => k !== 'class').map((k) => AB[k].name);
   const words = { fighter: 'still fighting', elder: 'a mentor now', gone: 'left the roster', dead: 'died in battle' };
   const all = s.people.filter((p) => p.discipline && (p.deeds.kills || p.deeds.saves || s.metrics.unlocks[p.id])).sort((a, b) => b.deeds.kills + b.deeds.saves - a.deeds.kills - a.deeds.saves);
+  // the children the era leaves behind: what the pairings and the childhood picks were for
+  const kids = s.people.filter((p) => p.role === 'child').sort((a, b) => b.age - a.age);
+  const kid = (p) => `<li><button class="rep-fighter" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body"><span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.HOUSES[p.house]?.name ?? '')}</span></span>
+      <span class="f-line f-soft">${[p.revealed.gift ? `${p.genes.expressed.map((g) => C.DOMAINS[g].name).join(' and ')} gift` : 'Gift still asleep', ...shownStats(data, p).map((k) => `${C.STAT_NAMES[k]} ${statGrade(data, p, k)}`)].map(esc).join(' · ')}</span></span><span class="rep-more" aria-hidden="true">›</span></button></li>`;
   root.innerHTML = `
   <section class="report" data-type="over" data-result="${won ? 'won' : 'lost'}">
     <div class="rep-top">${astro()}${all[0] ? figure(C, all[0]) : ''}<header class="card-title"><h2>The era ends</h2></header>
@@ -98,7 +105,7 @@ export function renderEraEnd(root, { data, s, onAgain }) {
       <span class="f-line"><span class="rep-n">${p.deeds.kills}</span> ${p.deeds.kills === 1 ? 'kill' : 'kills'}${p.deeds.saves ? ` · ${p.deeds.saves} saved` : ''}${p.downs ? ` · downed ${times(p.downs)}` : ''} · Rating ${rating(data, s, p).value ?? '?'}</span>
       ${known(p).length ? `<span class="f-line f-soft">Learned ${known(p).map(esc).join(', ')}</span>` : ''}
       ${p.traits.filter((t) => C.TRAITS[t]?.deed).length ? `<span class="f-line rep-earned">${p.traits.filter((t) => C.TRAITS[t]?.deed).map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</span>` : ''}
-    </span><span class="rep-more" aria-hidden="true">›</span></button></li>`).join('')}</ol>
+    </span><span class="rep-more" aria-hidden="true">›</span></button></li>`).join('')}${kids.length ? `<li class="rep-next">The next generation</li>${kids.map(kid).join('')}` : ''}</ol>
     <div class="go-bar"><button id="again" class="btn primary go" type="button">Play another era</button></div>
   </section>`;
   root.querySelector('#again').addEventListener('click', onAgain);

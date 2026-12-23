@@ -82,9 +82,11 @@ export function createFightScreen({ data, isCovered = () => false }) {
   addEventListener('resize', () => { if (watch) { field.fit(); watch.resize(); } });
   // Sound: every .mute button in the game, and a click on any button in the setup or the fight.
   function muteText() { for (const b of document.querySelectorAll('.mute')) { const w = sound.muted ? 'Sound: off' : 'Sound: on'; if (b.id === 'mute') b.setAttribute('aria-label', w); else b.textContent = w; b.setAttribute('aria-pressed', String(!sound.muted)); } }
-  document.addEventListener('click', (e) => { if (e.target.closest?.('.mute')) { sound.mute(!sound.muted); muteText(); } if (e.target.closest?.('.fight button, .vesper button')) sound.play('button'); });
+  document.addEventListener('click', (e) => { if (e.target.closest?.('.mute')) { sound.mute(!sound.muted); muteText(); } });
+  // Every button ticks. Heard on the way down (capture), before a redraw takes the button off the page. Growth picks, fighters' places and To battle have their own sound.
+  addEventListener('click', (e) => { const b = e.target.closest?.('.fight button, .vesper button'); if (b) sound.cue(b.matches('.option:not(.continue)') ? 'pick' : b.id === 'to-battle' ? 'march' : b.matches('.su-slot.mine') ? 'place' : 'tap'); }, true);
   // hovering answers too, softly (the Vesper look)
-  document.addEventListener('pointerover', (e) => { const b = e.pointerType === 'mouse' && e.target.closest?.('.vesper :is(.option, .su-slot, .fighter, .rep-fighter, .btn.go, .mode)'); if (b && !b.contains(e.relatedTarget)) sound.play('hover', 0.4); });
+  document.addEventListener('pointerover', (e) => { const b = e.pointerType === 'mouse' && e.target.closest?.('.vesper :is(.option, .su-slot, .fighter, .rep-fighter, .btn.go, .mode)'); if (b && !b.contains(e.relatedTarget)) sound.cue('hover'); });
   muteText();
 
   return {
@@ -93,7 +95,7 @@ export function createFightScreen({ data, isCovered = () => false }) {
     close: () => { if (now) now.onDone = null; if (!root.hidden) close(); },
     update: (dt, seen) => { if (!root.hidden && !isCovered()) watch?.update(dt * 1000, seen); },
     music: (name) => { clearTimeout(quiet); sound.music(name); },
-    play: (name) => sound.play(name),
+    play: (name) => sound.play(name), cue: (name) => sound.cue(name), air: (name) => sound.air(name),
     state: () => ({ ready, failed: failed?.message ?? null, open: !root.hidden, summary: !root.hidden && !!watch && !$('summary').hidden, playing, speed, watch: root.hidden ? null : watch?.state() ?? null, sound: sound.state(), portraits: Object.values(art.portraits).flat().length, drawn: art.drawn }),
   };
 }

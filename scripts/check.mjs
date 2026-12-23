@@ -778,7 +778,7 @@ const T8 = { lengths: [], failures, summaries, state, advance, shot, settle, lay
 if (!ONLY || 'load'.includes(ONLY)) await loadTime(browser, base, T8);
 // Three walks at once, each on its own page: the eight-year era on a laptop, the same on a phone, and the 20-year version on both.
 const era = async (name, [opts, input]) => {
-  await run(`${name}-era8`, opts, (page) => era8(page, `${name}-era8`, input(page), name === 'phone' ? WINS : LOSES, T8), `&seed=${name === 'phone' ? WINS : LOSES}`);
+  await run(`${name}-era8`, opts, (page) => era8(page, `${name}-era8`, input(page), name === 'phone' ? WINS : LOSES, { ...T8 }), `&seed=${name === 'phone' ? WINS : LOSES}`);
 };
 const old = async () => {
   for (const [name, [opts, input]] of Object.entries(DEVICES)) {

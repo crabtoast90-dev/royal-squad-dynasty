@@ -76,10 +76,10 @@ export const ERA8 = {
     // ---- the enemy, year by year. size: units. health and power: % of the class sheet. reactions: how many each knows.
     foes: {
       size: { 1: 3, 2: 3, 3: 4, 4: 4, 5: 5, 6: 5, 7: 6 },
-      health: { 1: 195, 2: 200, 3: 156, 4: 155, 5: 122, 6: 110, 7: 80, 8: 100 },
-      power: { 1: 126, 2: 130, 3: 114, 4: 113, 5: 100, 6: 93, 7: 78, 8: 89 },
-      reactions: { 1: 1, 2: 1, 3: 2, 4: 2, 5: 2, 6: 3, 7: 3, 8: 2 },
-      boss: { health: 420, power: 120, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
+      health: { 1: 280, 2: 295, 3: 215, 4: 212, 5: 155, 6: 146, 7: 114, 8: 120 },
+      power: { 1: 108, 2: 112, 3: 95, 4: 96, 5: 83, 6: 80, 7: 68, 8: 78 },
+      reactions: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2, 7: 2, 8: 1 },
+      boss: { health: 500, power: 110, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
     },
 
     // The combat prototype's four squads, at each size. The 3s and 6s are its own; the 4s and 5s are made from them *(my call)*.
@@ -120,9 +120,9 @@ export const ERA8 = {
   start: [
     { key: 'e1', name: 'Agnes', sex: 'f', age: 66, house: 'ashford', gift: 'fire', discipline: 'mage', role: 'elder' },
     { key: 'e2', name: 'Ulric', sex: 'm', age: 63, house: 'dawnmere', gift: 'light', discipline: 'paladin', role: 'elder' },
-    { key: 'a1', name: 'Garrick', sex: 'm', age: 40, house: 'ashford', gift: 'fire', discipline: 'warrior', role: 'fighter', missing: 'momentous', trait: 'battlehardened' },
+    { key: 'a1', name: 'Garrick', sex: 'm', age: 40, house: 'ashford', gift: 'fire', discipline: 'warrior', role: 'fighter', missing: 'parry', trait: 'battlehardened' },
     { key: 'a5', name: 'Roderick', sex: 'm', age: 39, house: 'ashford', gift: 'fire', discipline: 'mage', role: 'fighter', partner: 'a3', missing: 'flamestrike', trait: 'gifttouched' },
-    { key: 'a3', name: 'Maud', sex: 'f', age: 35, house: 'dawnmere', gift: 'light', discipline: 'priest', role: 'fighter', partner: 'a5', missing: 'resurrection', trait: 'inspiring' },
+    { key: 'a3', name: 'Maud', sex: 'f', age: 35, house: 'dawnmere', gift: 'light', discipline: 'priest', role: 'fighter', partner: 'a5', missing: 'nova', trait: 'inspiring' },
     { key: 'a2', name: 'Osric', sex: 'm', age: 33, house: 'winterholt', gift: 'frost', discipline: 'paladin', role: 'fighter', partner: 'a4', missing: 'layhands', trait: 'swift' },
     { key: 'a4', name: 'Elinor', sex: 'f', age: 30, house: 'galewyn', gift: 'storm', discipline: 'hunter', role: 'fighter', partner: 'a2', missing: 'deadly', trait: 'keeneye' },
     { key: 'a6', name: 'Tamsin', sex: 'f', age: 22, house: 'winterholt', gift: 'frost', discipline: 'mage', role: 'fighter' },

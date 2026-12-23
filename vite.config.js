@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { execSync } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
 
 // The build's git commit, shown in feedback notes ("unknown" when there is no git history).
 function commit() {
@@ -11,9 +12,12 @@ function commit() {
   }
 }
 
+// The battle's sprite sheets that exist: a class without one is drawn as a plain unit.
+const sprites = existsSync('public/sprites') ? readdirSync('public/sprites').filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5)) : [];
+
 // Relative base so the build works at https://<user>.github.io/<repo>/
 export default defineConfig({
   base: './',
-  define: { __BUILD_COMMIT__: JSON.stringify(commit()) },
+  define: { __BUILD_COMMIT__: JSON.stringify(commit()), __SPRITES__: JSON.stringify(sprites) },
   build: { chunkSizeWarningLimit: 1500 },
 });

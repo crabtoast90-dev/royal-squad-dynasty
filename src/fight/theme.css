@@ -1,0 +1,55 @@
+/* The battle screen's own look: royal-squad-combat's navy theme, unchanged, and only inside .fight.
+   The rest of the game uses src/theme.css (parchment and gilt). DESIGN.md, "The battle screen". */
+.fight {
+  --color-bg: #10133a;
+  --color-bg-glow: #232b7a;
+  --color-panel: #171b4c;
+  --color-text: #ffffff;
+  --color-accent: #ffd34d;
+  --color-line: #3d478f;
+  --color-good: #6fe07a;
+  --color-bad: #ff7d72;
+  --color-track: #33386b;
+  --color-shadow: #0a0c24;
+  --color-on-accent: #0a0c24;
+  --color-scrim: #05061acc;
+  --color-ink: #0a0c24;
+  --color-blue: #4f86f5;
+  --color-red: #e0443f;
+  --color-blue-soft: #a9c4ff;
+  --color-red-soft: #ffaea8;
+  --color-regular: #ffd34d;
+  --color-reaction: #5fe3f2;
+  --color-burn: #ff9a3d;
+  --color-mark: #ff8f8f;
+  --color-magic: #c79bff;
+  --color-holy: #fff0a8;
+  --font-ui: "Barlow", system-ui, sans-serif;
+  --font-title: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-mono: ui-monospace, monospace;
+  --size-small: 13px;
+  --size-body: 15px;
+  --size-heading: 22px;
+  --size-result: 44px;
+  --size-title: 32px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --line-width: 1px;
+  --line-width-strong: 2px;
+  --dur-fast: 120ms;
+  --dur-medium: 240ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  font: 500 var(--size-body)/1.35 var(--font-ui); color: var(--color-text); background: var(--color-bg);
+}
+.fight .panel { background: var(--color-panel); border: var(--line-width) solid var(--color-line); border-radius: var(--radius); padding: var(--space-2) var(--space-3); }
+.fight .btn { min-height: 40px; padding: var(--space-1) var(--space-3); color: var(--color-text); background: var(--color-panel); border: var(--line-width) solid var(--color-line); border-radius: var(--radius); font: inherit; letter-spacing: 0; text-transform: none; box-shadow: none; transition: border-color var(--dur-fast) var(--ease); }
+.fight .btn:not(:disabled):hover { border-color: var(--color-accent); }
+.fight .btn:disabled { opacity: 0.45; }
+.fight .btn[aria-pressed='true'], .fight .btn.primary { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent); font-weight: 700; }
+.fight :focus-visible { outline: var(--line-width-strong) solid var(--color-accent); outline-offset: 2px; }
+.fight .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

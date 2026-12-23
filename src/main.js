@@ -9,28 +9,38 @@ import { createClock, STEP } from './clock.js';
 import { createDebugOverlay } from './debug.js';
 import { applyTune } from './tune.js';
 import { DYNASTY as DATA } from './dynasty/data.js';
+import { ERA8 } from './dynasty/era8.js';
 import { eraDigest, newEra, choose } from './dynasty/sim.js';
 import { sensibleBot } from './dynasty/bots.js';
 import { sampleEra } from './dynasty/sample.js';
 import { createDynasty } from './view/dynasty.js';
 import { drawSnapshot } from './view/snapshot.js';
+import { createFightScreen } from './fight/screen.js';
 
 // Start screen picks a mode. Rules live in the sim (src/dynasty/); the view only shows what it holds.
-//   ?mode=dynasty   play the era on rails, year by year (the start screen's main entry)
+//   ?mode=era       the eight-year era with real fights (the start screen's main entry)
+//   ?mode=dynasty   the 20-year prototype before it: simulated battles
 //   ?mode=sample    the same, starting at the first "The gift wakes" card (the sensible bot plays up to it)
-//   ?year=N         with ?mode=dynasty: the sensible bot plays years 1 to N-1 first (a test hook)
+//   ?year=N         with ?mode=era or dynasty: the sensible bot plays years 1 to N-1 first (a test hook)
 const params = new URLSearchParams(location.search);
 const TEST = params.has('test'); // ?test: the clock only moves when the check calls advance()
-const seed = Number(params.get('seed') ?? 1); // ?seed=N picks the era
-const DYNASTY = applyTune(DATA, params.get('tune')); // ?tune=pairing.bondThreshold:5 tries numbers by name
-const MODES = ['dynasty', 'sample'];
+let seed = Number(params.get('seed') ?? 0) || (TEST ? 1 : 1 + Math.floor(Math.random() * 99999)); // ?seed=N picks the era; without it every visit is a new one
+// Each mode has its own numbers and content; a ?tune name that only one of them has is ignored by the other.
+const tuned = (d) => { try { return applyTune(d, params.get('tune')); } catch (e) { if (d === (params.get('mode') === 'dynasty' || params.get('mode') === 'sample' ? DATA : ERA8)) throw e; return d; } };
+const OLD = tuned(DATA), NEW = tuned(ERA8);
+let DYNASTY = NEW; // ?tune=pairing.bondThreshold:5 tries numbers by name
+const MODES = ['era', 'dynasty', 'sample'];
 const GAME_NAME = document.title;
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
 
 const clock = createClock({ manual: TEST });
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const game = createDynasty({ data: DYNASTY, root: $('card-root'), boardRoot: $('nextup'), yearEl: $('year'), now: () => clock.time, reducedMotion: () => reduced.matches });
+const covered = () => !!document.querySelector('.sheet:not([hidden])');
+const battle = createFightScreen({ data: NEW, isCovered: covered });
+const parts = { root: $('card-root'), boardRoot: $('nextup'), yearEl: $('year'), now: () => clock.time, reducedMotion: () => reduced.matches };
+const games = { era: createDynasty({ data: NEW, battle, onAgain: () => { seed += 1; enter('era'); }, ...parts }) };
+let game = games.era;
 
 let screen = 'start';
 
@@ -44,6 +54,8 @@ function startEra(mode) {
 }
 
 function enter(mode) {
+  game.sheet.close();
+  if (mode === 'era') { game = games.era; DYNASTY = NEW; } else { game = games.old ??= createDynasty({ data: OLD, ...parts }); DYNASTY = OLD; }
   screen = mode;
   $('start').hidden = true;
   $('table').hidden = false;
@@ -55,6 +67,7 @@ function enter(mode) {
 
 function leave() {
   game.sheet.close();
+  game.stop();
   screen = 'start';
   delete document.body.dataset.screen;
   $('start').hidden = false;
@@ -71,7 +84,7 @@ let paused = false; // the feedback window pauses everything that runs through s
 function step(dt) {
   if (paused) return;
   clock.tick(dt);
-  if (screen !== 'start') game.tick();
+  if (screen !== 'start') { game.tick(); battle.update(dt); }
 }
 
 function summaryLines() {
@@ -84,7 +97,8 @@ function summaryLines() {
     const p = s.people.find((x) => x.id === i.card.subject);
     lines.push(i.card.title, p ? `${p.name}, age ${p.age}, ${DYNASTY.content.HOUSES[p.house]?.name}` : '', `Options: ${i.card.options.join(' / ')}`);
   } else if (i.lineup) lines.push('The lineup', `Picked so far: ${i.lineup.picked.map((id) => s.people.find((x) => x.id === id)?.name).join(', ') || 'nobody'}`);
-  else if (i.report) lines.push(`The battle: ${i.report.win ? 'won' : 'lost'} (placeholder)`);
+  else if (i.report) lines.push(`The battle: ${i.report.win ? 'won' : 'lost'}`);
+  else if (i.view === 'fight') lines.push(`Watching the fight: ${battle.state().watch?.callout ?? ''}`);
   if (i.picked) lines.push(`Last picked: ${i.picked}`);
   if (i.sheet) lines.push(i.sheet.kind === 'family' ? 'Open: the family view' : `Open: the character card of ${s.people.find((x) => x.id === i.sheet.id)?.name ?? 'a recruit'}`);
   lines.push(`Fighters: ${fighters}`);
@@ -98,7 +112,7 @@ function getFeedbackState() {
   const i = game.info();
   const p = i.card ? s.people.find((x) => x.id === i.card.subject) : null;
   const counts = ['fighter', 'child', 'elder'].map((r) => s.people.filter((x) => x.role === r).length);
-  const what = i.card ? `card ${i.card.title}${p ? ` (${p.name}, ${p.age})` : ''}` : i.view === 'lineup' ? 'the lineup' : i.view === 'report' ? `battle report (${i.report.win ? 'won' : 'lost'})` : i.view;
+  const what = i.card ? `card ${i.card.title}${p ? ` (${p.name}, ${p.age})` : ''}` : i.view === 'lineup' ? 'the lineup' : i.view === 'fight' ? `the fight: ${battle.state().watch?.callout ?? ''}` : i.view === 'report' ? `battle report (${i.report.win ? 'won' : 'lost'})` : i.view;
   return {
     gameTime: `year ${s.year} of ${s.years}`,
     summary: `screen ${screen}; ${what}${i.picked ? `, last picked ${i.picked}` : ''}; roster ${counts[0]} fighters, ${counts[1]} children, ${counts[2]} elders`.slice(0, 160),
@@ -112,7 +126,10 @@ const feedback = createFeedback({
   game: GAME_NAME,
   enabled: !TEST || params.has('feedbacktest'),
   getFeedbackState,
-  beforeCapture: () => drawSnapshot(canvas, summaryLines().filter(Boolean)),
+  beforeCapture: () => {
+    if (!battle.isOpen()) return drawSnapshot(canvas, summaryLines().filter(Boolean));
+    const f = battle.canvas; canvas.width = 960; canvas.height = Math.round((960 * f.height) / f.width) || 540; canvas.getContext('2d').drawImage(f, 0, 0, canvas.width, canvas.height); // in a fight: the field itself
+  },
   pause: () => {
     const was = paused;
     paused = true;
@@ -134,16 +151,18 @@ window.__game = {
       screen, loaded: true, seed, paused, time: clock.time,
       view: i.view ?? null, beat: i.beat ?? null, card: i.card ?? null, lineup: i.lineup ?? null, report: i.report ?? null,
       year: s?.year ?? null, picked: i.picked ?? null, digest: s ? eraDigest(s) : null,
+      battle: battle.state(), known: s?.people.filter((x) => x.known).map((x) => [x.name, x.known, x.fresh ?? [], x.order, x.at]) ?? null,
       sheet: i.sheet ?? null, // the character card or family view laid over the screen (A3): { kind, id, depth }
       roster: s ? s.people.filter((x) => ['fighter', 'child', 'elder'].includes(x.role)).map((x) => `${x.name} ${x.age} ${x.role}`) : null,
     };
   },
   stateText,
   feedback,
+  setPlan: (plan) => game.setPlan(plan),
   enter,
   leave,
   // The sensible bot's next step on this screen: { wait: ms } during a beat, else the buttons to press.
-  bot: () => (screen === 'start' ? { clicks: [`.mode[data-mode="dynasty"]`] } : game.bot()),
+  bot: () => (screen === 'start' ? { clicks: [`.mode[data-mode="era"]`] } : game.bot()),
   // Test clock: advance simulated time in fixed steps.
   advance(ms) {
     for (let t = 0; t < ms / 1000 - 1e-9; t += STEP) step(STEP);

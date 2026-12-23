@@ -3,13 +3,13 @@ import { createFx } from './fx.js';
 import { art, animOf, frameAt, drawFrame } from './art.js';
 import { PLAY } from '../combat/playback.js';
 
-const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const LAYOUT = {   // places for the blue side; red mirrors them. The height follows the screen. sprite: field pixels per art pixel
   wide: { w: 1440, minH: 700, maxH: 900, front: 480, back: 215, top: 326, foot: 66, lean: [40, 0, -40], sprite: 2, font: 22, strike: 112, tags: 'side' },
   tall: { w: 900, minH: 780, maxH: 1040, front: 318, back: 108, top: 330, foot: 72, lean: [0, 0, 0], sprite: 2, font: 26, strike: 96, tags: 'top' },
 };
 export function createField(canvas) {
   const g = canvas.getContext('2d'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, fx = createFx(g, reduce);
+  const css = (v) => getComputedStyle(canvas.closest('.fight')).getPropertyValue(v).trim();   // the battle's own colours (theme.css beside this file)
   const C = Object.fromEntries(['ink', 'blue', 'red', 'text', 'good', 'regular', 'reaction', 'burn', 'mark', 'magic', 'holy', 'accent', 'track'].map((k) => [k, css(`--color-${k}`)]));
   const scratch = document.createElement('canvas'), sg = scratch.getContext('2d');
   let L = { ...LAYOUT.wide, h: 850, lanes: [326, 555, 784] }, K = 1, shake = 0, clock = 0;
@@ -22,14 +22,16 @@ export function createField(canvas) {
     const W = Math.round(L.w * K), H = Math.round(L.h * K); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   }
   const home = (u) => { const lane = u.slot % 3, x = (u.slot < 3 ? L.front : L.back) + L.lean[lane]; return [u.side ? L.w - x : x, L.lanes[lane]]; };
-  const px = () => Math.max(1, Math.round(L.sprite * K));
-  const tall = (u) => ((art.sheets[u.cls]?.[0].stand ?? 74) * px()) / K;
+  const BOSS = 1.6;                                         // the boss is drawn this much larger
+  const px = (u) => Math.max(1, Math.round(L.sprite * K * (u?.boss ? BOSS : 1)));
+  const sheet = (u) => art.sheets[u.boss ? 'boss' : u.cls];
+  const tall = (u) => ((sheet(u)?.[0].stand ?? 74) * px(u)) / K;
   const chest = (u) => [u.x, u.y - tall(u) * 0.5];
   const dir = (u) => (u.side ? -1 : 1);
 
   function anim(u) {
     if (!u.alive) return ['defeat', u.t];
-    if (u.st === 'attack') return [animOf(art.sheets[u.cls]?.[0], u.k), u.t, u.hit, u.total];
+    if (u.st === 'attack') return [animOf(sheet(u)?.[0], u.k), u.t, u.hit, u.total];
     if (u.st === 'flinch') return ['flinch', u.t];
     return ['idle', clock + u.seat * 310];
   }
@@ -63,10 +65,10 @@ export function createField(canvas) {
     G.font = `700 ${23 * k}px "Barlow Condensed", sans-serif`; G.fillText(u.short, 0, -h * 0.27); G.restore();
   }
   function body(u, plain) {
-    const s = art.sheets[u.cls]?.[u.side], sprite = s && !plain;
-    const put = (G, X, Y) => (sprite ? drawFrame(G, s, frameAt(s, ...anim(u)), X, Y, px(), u.side) : token(G, u, X, Y, K));
+    const s = sheet(u)?.[u.side], sprite = s && !plain;
+    const put = (G, X, Y) => (sprite ? drawFrame(G, s, frameAt(s, ...anim(u)), X, Y, px(u), u.side) : token(G, u, X, Y, K));
     if (u.flash > 0.05) {
-      const R = Math.ceil(190 * K); if (scratch.width !== R * 2) scratch.width = scratch.height = R * 2;
+      const R = Math.ceil((u.boss ? 300 : 190) * K); if (scratch.width !== R * 2) scratch.width = scratch.height = R * 2;
       sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, R * 2, R * 2); put(sg, R, R * 1.7); sg.globalCompositeOperation = 'source-atop'; sg.globalAlpha = u.flash * 0.8; sg.fillStyle = C.text; sg.fillRect(0, 0, R * 2, R * 2); sg.globalAlpha = 1;
       g.drawImage(scratch, Math.round(u.x * K) - R, Math.round(u.y * K) - Math.round(R * 1.7));
     } else put(g, u.x * K, u.y * K);
@@ -76,7 +78,7 @@ export function createField(canvas) {
     g.globalAlpha = u.alive ? 1 : 0.45;
     g.fillStyle = C.ink; g.globalAlpha *= 0.92; g.fillRect(x - 6, y - 5, w + 12, f * 2.3); g.globalAlpha = u.alive ? 1 : 0.45;
     if (now || reacting) { g.strokeStyle = reacting ? C.reaction : C.accent; g.lineWidth = reacting ? 5 : 3; g.strokeRect(x - 6, y - 5, w + 12, f * 2.3); }
-    g.fillStyle = C.track; g.fillRect(x, y, w, bh); g.fillStyle = C.text; g.fillRect(x, y, w * u.ghost, bh); g.fillStyle = u.side ? C.red : C.blue; g.fillRect(x, y, w * Math.max(0, u.hp / u.max), bh);
+    g.fillStyle = C.track; g.fillRect(x, y, w, bh); g.fillStyle = C.text; g.fillRect(x, y, w * u.ghost, bh); g.fillStyle = u.side ? C.red : C.blue; g.fillRect(x, y, w * Math.max(0, u.hp / u.max), bh); if (u.shield > 0) { g.fillStyle = C.holy; g.fillRect(x, y, w * Math.min(1, u.shield / u.max), bh * 0.42); }
     text(u.short, x, y + bh + f * 0.92, f, C.text, 'left'); text(String(u.hp), x + w, y + bh + f * 0.92, f, C.text, 'right');
     const s = f * 0.42, py = y + bh + f * 1.22;
     for (let i = 0; i < 3; i++) {
@@ -88,6 +90,7 @@ export function createField(canvas) {
   function tags(u) {
     if (!u.alive) return; const l = [];
     if (u.channel) l.push([u.channel === 'done' ? 'Busy this round' : 'Channeling', C.holy]); if (u.frozen) l.push(['Ice Block', C.reaction]); if (u.immune) l.push(['Immune', C.holy]); if (u.stealth) l.push(['Stealth', C.text]);
+    if (u.iced) l.push(['Frozen', C.reaction]); if (u.slowed) l.push(['Slowed', C.reaction]); if (u.shield > 0) l.push([`Shield ${u.shield}`, C.holy]);
     if (u.marked) l.push(['Marked', C.mark]); if (u.burn) l.push([`Burn ${u.burn}`, C.burn]); if (u.rage) l.push([`Enraged${u.rage > 1 ? ' x' + u.rage : ''}`, C.mark]); if (u.vengeance) l.push(['Double damage', C.mark]); if (u.bless) l.push(['Blessed', C.holy]);
     const z = L.font, d = dir(u);
     l.slice(0, 4).forEach(([t, c], i) => (L.tags === 'side' ? text(t, u.x - d * 54, u.y - tall(u) + 26 + i * z * 1.05, z, c, d > 0 ? 'right' : 'left') : text(t, u.x, u.y - 2 - i * z, z, c)));
@@ -106,6 +109,8 @@ export function createField(canvas) {
       Object.assign(cam, { tx: (x0 + x1) / 2, ty: (y0 + y1) / 2 + shift * L.h, tz: Math.max(1, Math.min(z, L.w / (x1 - x0 + 300), L.h / (y1 - y0 + 420))) });
     },
     bolt: (from, to, ms, kind, big) => bolts.push({ from: [from.x + dir(from) * 60, from.y - tall(from) * 0.5], to: chest(to), t: 0, ms, kind, big }),
+    // lightning: from the caster to the first target, then on from one to the next
+    arc(from, list, ms) { let a = [from.x + dir(from) * 50, from.y - tall(from) * 0.6]; list.forEach((f, i) => { const b = chest(f); bolts.push({ from: a, to: b, t: -i * 45, ms: ms + 220 - i * 45, kind: 'storm' }); a = b; }); },
     // arrows shot up out of the picture, then down on every target
     sky(u, targets, ms) {
       const [x, y] = chest(u); for (let i = 0; i < 3; i++) bolts.push({ from: [x + dir(u) * 40, y - 50], to: [x + dir(u) * (240 + i * 60), -160], t: -i * 25, ms: ms * 0.45, kind: 'arrow' });
@@ -122,8 +127,8 @@ export function createField(canvas) {
       g.setTransform(K, 0, 0, K, jx * K, 0);
       const order = Object.values(units).sort((a, b) => a.alive - b.alive || a.y - b.y);
       for (const u of order) {
-        const s = art.sheets[u.cls]?.[u.side]; let x = u.x, y = u.y, w = 42;
-        if (s && !plain && s.shadow) { const z = px() / K, [sx, sw, sy] = s.shadow[frameAt(s, ...anim(u))]; x += sx * z * dir(u); w = sw * z; y += sy * z; }
+        const s = sheet(u)?.[u.side]; let x = u.x, y = u.y, w = 42;
+        if (s && !plain && s.shadow) { const z = px(u) / K, [sx, sw, sy] = s.shadow[frameAt(s, ...anim(u))]; x += sx * z * dir(u); w = sw * z; y += sy * z; }
         g.globalAlpha = u.alive ? 0.42 : 0.25; g.fillStyle = C.ink; g.beginPath(); g.ellipse(x, y, w, w * 0.24, 0, 0, 6.283); g.fill();
         if ((u.id === active || u.id === reactor) && u.alive) { g.globalAlpha = 0.95; g.strokeStyle = u.id === reactor ? C.reaction : C.accent; g.lineWidth = 4; g.beginPath(); g.ellipse(u.x, u.y, 58, 16, 0, 0, 6.283); g.stroke(); }
       }
@@ -141,6 +146,8 @@ export function createField(canvas) {
         const b = bolts[i]; b.t += dt; if (b.t < 0) continue; const p = Math.min(1, b.t / b.ms), a = Math.atan2(b.to[1] - b.from[1], b.to[0] - b.from[0]), x = b.from[0] + (b.to[0] - b.from[0]) * p, y = b.from[1] + (b.to[1] - b.from[1]) * p - Math.sin(p * 3.14) * 30;
         if (b.kind === 'arrow') arrow(x, y, a, b.big ? 1.6 : 1, b.big ? C.accent : C.text);
         else if (b.kind === 'knife') { g.save(); g.translate(x, y); g.rotate(a + b.t / 40); g.fillStyle = C.text; g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath(); g.moveTo(20, 0); g.lineTo(-4, -7); g.lineTo(-4, 7); g.closePath(); g.fill(); g.stroke(); g.fillStyle = C.ink; g.fillRect(-20, -4, 16, 8); g.restore(); }
+        else if (b.kind === 'ice') { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = C.reaction; g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath(); g.moveTo(46, 0); g.lineTo(-14, -11); g.lineTo(-34, 0); g.lineTo(-14, 11); g.closePath(); g.fill(); g.stroke(); g.fillStyle = C.text; g.fillRect(-10, -2, 40, 4); g.restore(); }
+        else if (b.kind === 'storm') { g.lineJoin = 'round'; const seed = Math.floor(b.t / 45), n = 9; for (const [col, lw] of [[C.ink, 15], [C.magic, 9], [C.text, 4]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(...b.from); for (let j = 1; j < n; j++) { const q = j / n, o = Math.sin(j * 12.9 + seed * 78.2) * 26; g.lineTo(b.from[0] + (b.to[0] - b.from[0]) * q + o * Math.sin(a), b.from[1] + (b.to[1] - b.from[1]) * q + o * Math.cos(a)); } g.lineTo(...b.to); g.stroke(); } }
         else strip('bolts', { fire: 0, arcane: 4, holy: 8 }[b.kind] + (Math.floor(b.t / 60) % 4), x, y, b.kind === 'arcane' ? 1 : 1.3, false, a);
         if (p >= 1) bolts.splice(i, 1);
       }

@@ -9,12 +9,13 @@ import { createText } from '../combat/text.js';
 const AB = COMBAT.abilities, side = (s) => (s ? 'red' : 'blue');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-export function createWatch({ data, fight, field, $, plain, speed, onDone }) {
+// faceOf(unit): the character's own portrait (an address), or null for the class's. first: { unit id: actions they have just unlocked }
+export function createWatch({ data, fight, field, $, plain, speed, onDone, faceOf = () => null }) {
   const start = fight.events[0], T = createText(start), U = {}, F = fight.events;
   const totals = {}; for (const u of start.units) totals[u.side + u.cls] = (totals[u.side + u.cls] ?? 0) + 1;
   start.units.forEach((u, i) => {
     U[u.id] = { ...u, seat: i, short: u.name.replace(/^(Blue|Red) /, ''), hp: u.max, ghost: 1, alive: true, rp: data.rules.regularPoints, xp: data.rules.reactionPoints, next: 0, st: 'idle', t: 0, flash: 0, used: {},
-      burn: 0, marked: false, stealth: false, frozen: false, immune: false, channel: false, rage: 0, vengeance: false, bless: 0, x: 0, y: 0, move: null };
+      burn: 0, marked: false, stealth: false, frozen: false, immune: false, channel: false, slowed: false, iced: false, shield: u.shield ?? 0, rage: 0, vengeance: false, bless: 0, x: 0, y: 0, move: null };
   });
   let aims = [], reactor = null, i = 0, beat = null, playing = true, stepping = false, ended = false, active = null, aim = null, isPlain = plain, rate = speed, round = 0, turn = 0, card = null, lastSwing = null, chain = [], strip = [], instant = false, finished = false;
   const fx = field.fx, C = field.colors, units = () => Object.values(U);
@@ -24,15 +25,17 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone }) {
   const goHome = (u) => { const [x, y] = field.home(u); if (Math.abs(u.x - x) + Math.abs(u.y - y) > 2) go(u, x, y); };
   const pop = (u, text, col, size = 34) => { if (!instant) fx.pop(u.x, u.y - field.tall(u) * 0.18, text, col, size * (field.layout.font / 21)); };
   const landed = [];                                          // for the check: was the hit frame showing when the blow landed?
-  const seen = (u) => { const m = art.sheets[u.cls]?.[u.side]; if (!m || instant) return; const n = animOf(m, u.k), a = m.anims[n], f = frameAt(m, n, u.t, u.hit, u.total); landed.push({ cls: u.cls, k: u.k, ok: u.st === 'attack' && f === a.first + a.hit }); };
+  const seen = (u) => { const m = art.sheets[u.boss ? 'boss' : u.cls]?.[u.side]; if (!m || instant) return; const n = animOf(m, u.k), a = m.anims[n], f = frameAt(m, n, u.t, u.hit, u.total); landed.push({ cls: u.cls, k: u.k, ok: u.st === 'attack' && f === a.first + a.hit }); };
   const back = [], look = (list, z, shift) => { if (!instant) field.look(list, z, shift); };
   const snd = (id, u, level) => { if (!instant) sound.play(id, u ? (u.x / field.layout.w) * 2 - 1 : 0, level); };
   const charge = (u, c) => { if (instant) return; const [x, y] = field.chest(u); fx.ring(x, y, 92, 14, C[c], 0.42, 8); fx.spark(x + field.dir(u) * 30, y - 20, 18, C[c], 90, 0.5, -120); };
   // the portrait cut-in: a band across the field with the face, the reaction's name and why it fired. It runs on the fight's own clock.
   let cut = null; const cuts = [], cutEl = $('cutin'), cutImg = cutEl.querySelector('img');
-  function cutIn(u, name, what, why, ms, small) {
-    cuts.push(u.cls); if (instant) return; const im = art.portraits[u.cls]?.[u.side];
-    cut = { t: 0, ms }; cutEl.className = `${side(u.side)}${small ? ' small' : ''}${u.slot % 3 ? ' high' : ''}`; cutImg.hidden = !im; if (im) cutImg.src = im.src;
+  // an action unlocked since the last fight is called out the first time it fires
+  const fresh = [], isNew = (u, k) => { if (!u.fresh?.includes(k) || fresh.some((f) => f.u === u.id && f.k === k)) return false; fresh.push({ u: u.id, k }); return true; };
+  function cutIn(u, name, what, why, ms, small, isNew) {
+    cuts.push(u.cls); if (instant) return; const own = faceOf(u), im = own ? { src: own } : art.portraits[u.cls]?.[u.side];
+    cut = { t: 0, ms }; cutEl.className = `${side(u.side)}${small ? ' small' : ''}${u.slot % 3 ? ' high' : ''}${own ? ' own' : ''}${u.boss ? ' boss' : ''}${isNew ? ' new' : ''}`; cutImg.hidden = !im; if (im) cutImg.src = im.src;
     cutEl.querySelector('b').textContent = name; cutEl.querySelector('em').textContent = what; cutEl.querySelector('span').textContent = `Why: ${why}`; $('callout').hidden = true; cutEl.hidden = false; cutStyle();
   }
   function cutStyle() {
@@ -51,10 +54,10 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone }) {
     logEl.append(p); if (!instant) logEl.scrollTop = logEl.scrollHeight;
   }
   let shown = '';
-  function banner(kind, head, sub, who) {
+  function banner(kind, head, sub, who, isNew) {
     shown = head;
     if (instant) return;
-    const b = $('callout'); b.className = `${kind} ${who ? side(who.side) : ''}`;
+    const b = $('callout'); b.className = `${kind} ${who ? side(who.side) : ''}${isNew ? ' new' : ''}`;
     b.innerHTML = `<b>${esc(head)}</b><span>${esc(sub)}</span>`; b.hidden = !!cut; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
   }
   function drawChain() {
@@ -75,9 +78,9 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone }) {
   const setStrip = (id, state) => { for (const c of strip) { if (c.state === 'now' && c.id !== id) c.state = 'done'; if (c.id === id) c.state = state; } drawStrip(); };
   function drawCard() {
     const el = $('card'); el.hidden = !card; if (!card) return; const u = U[card];
-    const row = (k, note, off) => `<li class="${off ? 'off' : ''}"><b>${AB[k].name}</b> <em>${note}</em><span>${esc(AB[k].text)}</span></li>`;
-    const reactions = Object.keys(AB).filter((k) => AB[k].cls === u.cls && AB[k].type === 'reaction');
-    el.innerHTML = `<div class="${side(u.side)}"><b>${esc(u.name)}</b> ${u.hp}/${u.max} health<button class="btn" id="card-x" aria-label="Close">Close</button></div><ol>${u.order.map((k, j) => row(k, j === u.next ? 'next' : '', false)).join('')}</ol><ul>${reactions.map((k) => { const m = k === 'mending' ? data.reactions.mendingCharges : 1, left = m - (u.used[k] ?? 0); return row(k, left > 0 ? 'ready' : 'used this round', left <= 0); }).join('')}</ul>`;
+    const row = (k, note, off) => `<li class="${off ? 'off' : ''}"><b>${AB[k].name}</b>${u.fresh?.includes(k) ? ' <i class="pill">New</i>' : ''} <em>${note}</em><span>${esc(AB[k].text)}</span></li>`;
+    const reactions = Object.keys(AB).filter((k) => (u.reactions ? u.reactions.includes(k) : AB[k].cls === u.cls && AB[k].type === 'reaction'));
+    el.innerHTML = `<div class="${side(u.side)}"><b>${esc(u.name)}</b> ${u.hp}/${u.max} health<button class="btn" id="fs-card-x" aria-label="Close">Close</button>${u.ref ? `<button class="btn" type="button" data-person="${esc(u.ref)}">Character card</button>` : ''}</div><ol>${u.order.map((k, j) => row(k, j === u.next ? 'next' : '', false)).join('')}</ol><ul>${reactions.map((k) => { const m = k === 'mending' ? data.reactions.mendingCharges : 1, left = m - (u.used[k] ?? 0); return row(k, left > 0 ? 'ready' : 'used this round', left <= 0); }).join('')}</ul>`;
     $('card-x').onclick = () => { card = null; drawCard(); };
   }
 
@@ -85,7 +88,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone }) {
   const S = {};
   const run = (e, at) => S[e.t]?.(e, at) ?? 0;
   const depthNow = () => chain.filter((c) => c.kind === 'react' && c.state === 'now').length;
-  S.round = (e) => { look(); round = e.n; for (const u of units()) { u.rp = data.rules.regularPoints; u.xp = data.rules.reactionPoints; u.used = {}; u.bless = 0; if (u.frozen) u.frozen = false; } log(e); $('when').textContent = `Round ${round}`; banner('big', `Round ${e.n}`, e.n > 1 ? 'All points and abilities are restored' : `${fight.first ? 'Red' : 'Blue'} goes first when Agility is tied`); root(e.n > 1 ? `Round ${e.n} begins` : 'Combat starts', 'Points and abilities are full'); { const t = F.slice(i).find((x) => x.t === 'turn'); if (t) line1(t); } return PLAY.round; };
+  S.round = (e) => { look(); round = e.n; for (const u of units()) { u.rp = data.rules.regularPoints; u.xp = data.rules.reactionPoints; u.used = {}; u.bless = 0; if (u.frozen) u.frozen = false; } log(e); $('when').textContent = `Round ${round}`; banner('big', `Round ${e.n}`, e.n > 1 ? 'All points and abilities are restored' : `${T.team(fight.first)} goes first when Agility is tied`); root(e.n > 1 ? `Round ${e.n} begins` : 'Combat starts', 'Points and abilities are full'); { const t = F.slice(i).find((x) => x.t === 'turn'); if (t) line1(t); } return PLAY.round; };
   const line1 = (e) => { strip = e.order.map((id) => { const u = U[id]; return { id, state: 'wait', text: u.channel ? 'busy this round' : u.frozen ? 'in Ice Block' : u.rp > 0 ? AB[u.order[u.next]].name : 'no points' }; }); drawStrip(); };
   S.turn = (e) => { turn = e.n; $('when').textContent = `Round ${round}, turn ${turn} of ${data.rules.turnsPerRound}`; log(e); line1(e); banner('small', `Turn ${e.n}`, `${T.n(e.order[0])} is first: highest Agility`); return PLAY.turn; };
   S.next = (e) => { reactor = null; active = e.u; aim = null; aims = []; lastSwing = null; look([U[e.u]], PLAY.camera.act); for (const u of units()) goHome(u); setStrip(e.u, 'now'); return 0; };
@@ -93,7 +96,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone }) {
   S.act = (e) => {
     const u = U[e.u]; u.rp = e.rp; if (!e.replay) u.next = e.next; const line = T.line(e); log(e, e.replay ? 1 : 0);
     if (e.replay) chain.push({ kind: 'sub', depth: 1, head: AB[e.k].name, sub: line, side: side(u.side), state: 'now', k: e.k, u: u.id }); else root(AB[e.k].name, line, u, e.k);
-    drawChain(); banner('act', AB[e.k].name, line.replace(`: ${AB[e.k].name}`, '').replace(' (again)', '') , u); active = e.u;
+    drawChain(); banner('act', AB[e.k].name, line.replace(`: ${AB[e.k].name}`, '').replace(' (again)', '') , u, isNew(u, e.k)); active = e.u;
     look([u, ...e.targets.map((t) => U[t])], PLAY.camera.act); aim = e.targets.map((t) => [e.area ? U[t] : u, U[t], U[t].side === u.side ? C.good : C.accent]); return PLAY.act;
   };
   S.shot = (e) => { const u = U[e.u], head = `${AB[e.k].name}, shot ${e.n} of ${e.of}`; aim = [[u, U[e.target], C.accent]]; log(e, 1); chain.push({ kind: 'sub', depth: 1, head, sub: `${T.n(e.u)} on ${T.n(e.target)}`, side: side(u.side), state: 'now', k: e.k, u: e.u }); drawChain(); banner('act', head, `${T.n(e.u)} on ${T.n(e.target)}`, u); return PLAY.shot; };
@@ -111,8 +114,8 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone }) {
   S.react = (e, at) => {
     const u = U[e.u], m = MOVES[e.k], small = e.k === 'bless' || e.cause.why === 'start', cutMs = small ? PLAY.cutinSmall : PLAY.cutin; reactor = u.id; aims.push(aim); if (e.target && e.target !== e.u) aim = [[u, U[e.target], C.reaction]]; u.xp = e.xp; u.used[e.k] = (u.used[e.k] ?? 0) + 1; log(e, e.depth);
     chain.push({ kind: 'react', depth: e.depth, head: `${AB[e.k].name}: ${T.what(e)}`, sub: `${T.n(e.u)}. ${T.why(e)}`, side: side(u.side), state: 'now', id: e.u + e.k, u: e.u, k: e.k, why: T.why(e) }); drawChain();
-    banner('react', `${AB[e.k].name}: ${T.what(e)}`, `${T.n(e.u)} reacts. Why: ${T.why(e)}`, u);
-    cutIn(u, AB[e.k].name, T.what(e), T.why(e), cutMs, small); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd(small ? 'swing' : 'impact', u, small ? 0.6 : 1);
+    const first = isNew(u, e.k); banner('react', `${AB[e.k].name}: ${T.what(e)}`, `${T.n(e.u)} reacts. Why: ${T.why(e)}`, u, first);
+    cutIn(u, AB[e.k].name, T.what(e), T.why(e), cutMs, small, first); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd(small ? 'swing' : 'impact', u, small ? 0.6 : 1);
     if (m.anim && !m.strike && !['parry', 'protector', 'mending'].includes(e.k)) at(cutMs - 160, () => swing(u, e.k, 280, 760));
     at(cutMs - 170, () => look([u, ...(e.target ? [U[e.target]] : [])], PLAY.camera.hit));
     at(cutMs, () => { if (instant) return; const [x, y] = field.chest(u); fx.ring(x, y, 20, 96, C.reaction, 0.5, 9); pop(u, AB[e.k].name, C.reaction, 32); });
@@ -131,7 +134,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone }) {
       const f = T0[0], x = one ? f.x - field.dir(u) * field.layout.strike : u.x + field.dir(u) * 110, y = one ? f.y + 1 : u.y;
       if (m.blink && !instant) { field.show('smoke', u, { size: 0.8, ms: 55 }); at(130, () => { u.move = null; u.x = x; u.y = y; field.show('smoke', u, { size: 0.6, ms: 45 }); }); } else go(u, x, y);
     }
-    at(wind, () => { seen(u); snd(m.snd[1], u); if (instant) return; if (m.bolt) for (const f of T0) field.bolt(u, f, PLAY.flight, m.bolt, m.big); if (m.sky) field.sky(u, T0, PLAY.area); });
+    at(wind, () => { seen(u); snd(m.snd[1], u); if (instant) return; if (m.bolt === 'storm') field.arc(u, T0, PLAY.flight); else if (m.bolt) for (const f of T0) field.bolt(u, f, PLAY.flight, m.bolt, m.big); if (m.sky) field.sky(u, T0, PLAY.area); });
     if (lead) at(Math.max(0, land - lead), () => { if (!instant) for (const h of e.hits) if (h.kind === 'hit') field.show(m.hit, U[h.to], { size: m.size * (h.crit ? 1.3 : 1), flip: u.side, dx: m.hit === 'slash' ? -field.dir(u) * 14 : 0 }); });
     for (const h of e.hits) if (h.kind === 'parry') at(Math.max(0, land - 130), () => { swing(U[h.to], 'parry', 130, 620); if (!instant) field.show('shield', U[h.to], { size: 1, dx: field.dir(U[h.to]) * 34 }); });
     at(land, () => {
@@ -141,8 +144,9 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone }) {
         if (h.kind === 'dodge') { pop(f, 'Dodge', C.text, 30); snd('swing', f, 0.7); if (!instant && !f.move) { go(f, f.x - field.dir(f) * 46, f.y, 110); back.push(f); } continue; }
         if (h.kind === 'parry') { pop(f, 'Blocked', C.reaction, 36); snd('guard_block', f); if (!instant) { fx.ring(x, y, 10, 90, C.text, 0.4, 10); fx.spark(x, y, 40, C.text, 320, 0.45, 300); field.shake(3); } continue; }
         if (h.kind === 'immune') { pop(f, 'Immune', C.holy, 32); snd('shield_up', f); if (!instant) fx.ring(x, y, 20, 90, C.holy, 0.35, 8); continue; }
-        f.hp = h.left; f.flash = 1; if (f.hp > 0) { f.st = 'flinch'; f.t = 0; } else { f.alive = false; f.t = 0; }
+        if (h.soak) f.shield = Math.max(0, f.shield - h.soak); f.hp = h.left; f.flash = 1; if (f.hp > 0) { f.st = 'flinch'; f.t = 0; } else { f.alive = false; f.t = 0; }
         pop(f, h.execute ? 'Executed' : `${h.amount}${h.crit ? '!' : ''}`, h.crit || h.execute ? C.accent : C.text, h.crit || h.execute ? 54 : 40);
+        if (h.survived) pop(f, 'Last standing', C.holy, 34);
         if (instant) continue;
         if (h.crit) snd('impact', f); fx.burst(x, y, h.crit ? C.accent : C.text, h.crit ? 14 : 8, h.crit ? 60 : 36); fx.spark(x, y, h.crit ? 60 : 28, m.bolt === 'fire' || m.hit === 'pillar' ? C.burn : m.bolt === 'arcane' ? C.magic : C.text, h.crit ? 380 : 260, 0.5, 300);
         if (m.stars) fx.spark(x, y - 40, 26, C.regular, 150, 0.8, 60);
@@ -166,22 +170,26 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone }) {
   S.burning = (e) => { U[e.u].burn = data.rules.burnTurns; return 0; };
   S.marked = (e) => { U[e.u].marked = true; if (!instant) { const [x, y] = field.chest(U[e.u]); fx.ring(x, y, 90, 24, C.mark, 0.5, 9); } return 0; };
   S.buff = (e) => { const u = U[e.u]; if (e.k === 'enrage') u.rage = e.n; if (e.k === 'stealth') u.stealth = true; if (e.k === 'iceblock') u.frozen = true; if (e.k === 'vengeance') { u.vengeance = true; u.immune = true; } if (e.k === 'bless') u.bless = e.n; return 0; };
+  S.shield = (e) => { const u = U[e.u]; u.shield = e.total; log(e, depthNow()); result(cause(e.k, e.by), T.line(e)); pop(u, `Shield ${e.total}`, C.holy, 32); snd('shield_up', u, 0.7); if (!instant) { const [x, y] = field.chest(u); fx.ring(x, y, 20, 90, C.holy, 0.4, 8); } return PLAY.small; };
+  S.slowed = (e) => { const u = U[e.u]; u.slowed = true; log(e, depthNow()); result(chain[0], T.line(e)); pop(u, 'Slowed', C.reaction, 30); return PLAY.small; };
+  S.iced = (e) => { const u = U[e.u]; u.slowed = false; u.iced = true; log(e, depthNow()); result(chain[0], T.line(e)); pop(u, 'Frozen', C.reaction, 36); snd('shimmer', u); if (!instant) field.show('ice', u, { size: 1.2, frames: [0, 5] }); return PLAY.small; };
+  S.again = (e) => { const u = U[e.u]; u.rp++; log(e); banner('act', 'Second wind', `${u.short} acts again after a kill`, u); return PLAY.skip; };
   S.unstealth = (e) => { U[e.u].stealth = false; log(e); return 0; };
   S.spent = (e) => { log(e, depthNow() + 1); const c = chain.findLast((x) => x.state === 'now') ?? chain[0]; result(c, T.line(e)); return 0; };
   S.fade = (e) => { const u = U[e.u]; if (e.k === 'iceblock') { u.frozen = false; if (!instant) field.show('ice', u, { size: 1.4, frames: [5, 8], ms: 90 }); snd('shimmer', u); } else u.immune = false; log(e); return 0; };
   S.channel = (e) => { const u = U[e.u]; u.channel = true; return PLAY.small; };
   S.cancelled = (e) => { log(e, 1); result(chain[0], 'Cancelled, and the point is spent'); aim = null; pop(U[e.u], 'Cancelled', C.reaction, 40); snd('counter', U[e.u]); if (!instant) field.shake(4); return PLAY.small * 2; };
   S.fizzle = (e) => { log(e, 1); banner('act', `${AB[e.k].name} fizzles`, `${T.n(e.u)}: ${e.why}`, U[e.u]); return PLAY.skip; };
-  S.skip = (e) => { log(e); const u = U[e.u]; root('Skipped', T.line(e), u); banner('act', `${u.short} cannot act`, T.line(e).replace(/^.*: /, '').replace(/^./, (c) => c.toUpperCase()), u); return PLAY.skip; };
+  S.skip = (e) => { log(e); const u = U[e.u]; if (e.why === 'iced') { u.iced = false; u.rp = e.rp; } root('Skipped', T.line(e), u); banner('act', `${u.short} cannot act`, T.line(e).replace(/^.*: /, '').replace(/^./, (c) => c.toUpperCase()), u); return PLAY.skip; };
   // a reaction that rolled badly: never a pause. The panel names only the ones a player waits for; the log has them all.
   S.unlucky = (e) => { log(e, depthNow() + 1); if (e.told) result(chain.findLast((x) => x.state === 'now') ?? chain[0], T.line(e)); return 0; };
   S.denied = (e) => { log(e, depthNow() + 1); result(chain.at(-1), T.line(e)); pop(U[e.u], 'No Reaction points', C.reaction, 26); return PLAY.small; };
   S.note = (e) => { log(e, 1); banner('act', 'Ice Block did not answer', `${AB[e.k].name} hits an area. Area actions target no one`, U[e.u]); return PLAY.note; };
-  S.death = (e) => { const u = U[e.u]; if (u.alive) { u.alive = false; u.t = 0; } u.hp = 0; u.st = 'idle'; Object.assign(u, { burn: 0, marked: false, stealth: false, frozen: false, immune: false, bless: 0, channel: false }); log(e, depthNow()); drawStrip(); pop(u, 'Defeated', C.mark, 34); snd('knockout', u); look([u], PLAY.camera.hit); goHome(u); return F[i + 1]?.t === 'death' ? 0 : PLAY.death; };
+  S.death = (e) => { const u = U[e.u]; if (u.alive) { u.alive = false; u.t = 0; } u.hp = 0; u.st = 'idle'; Object.assign(u, { burn: 0, marked: false, stealth: false, frozen: false, immune: false, bless: 0, channel: false, slowed: false, iced: false, shield: 0 }); log(e, depthNow()); drawStrip(); pop(u, 'Defeated', C.mark, 34); snd('knockout', u); look([u], PLAY.camera.hit); goHome(u); return F[i + 1]?.t === 'death' ? 0 : PLAY.death; };
   S.revive = (e) => { const u = U[e.u]; u.alive = true; u.hp = e.left; u.st = 'idle'; if (turn === data.rules.turnsPerRound || F[i - 1]?.t === 'round') U[e.by].channel = false; else if (U[e.by].channel) U[e.by].channel = 'done'; log(e); root('Resurrection completes', T.line(e), u); banner('react', 'Resurrection completes', T.line(e), u); if (!instant) { const [x, y] = field.chest(u); field.show('holy', u, { size: 1.5, ms: 85 }); snd('choir', u); look([u], PLAY.camera.react); fx.ring(x, y, 20, 140, C.holy, 0.7, 12); fx.spark(x, y, 50, C.holy, 260, 0.7, -60); } return PLAY.revive; };
   S.revivelost = (e) => { log(e, 1); pop(U[e.u], 'Revive lost', C.mark, 32); return PLAY.small; };
   S.burn = (e) => { look(); snd('fire', null, 0.7); banner('burn', 'Burn', 'End of the turn: every burning unit takes damage'); const all = [e]; while (F[i + 1]?.t === 'burn') all.push(F[++i]); for (const b of all) { const u = U[b.u]; u.hp = b.left; u.burn = b.turns; u.flash = 0.7; log(b); pop(u, String(b.amount), C.burn, 32); if (b.left <= 0) { u.alive = false; u.t = 0; } if (!instant) { const [x, y] = field.chest(u); field.show('pillar', u, { size: 0.6, ms: 60 }); fx.spark(x, y, 24, C.burn, 160, 0.6, -120); } } return PLAY.burn; };
-  S.end = (e) => { look(); log(e); active = null; aim = null; ended = true; const w = e.winner; banner('big', w === null ? 'Nobody can win' : `${w ? 'Red' : 'Blue'} wins`, w === null ? `Stopped after ${data.rules.maxRounds} rounds` : `Round ${e.round}, turn ${e.turn}`); return PLAY.end; };
+  S.end = (e) => { look(); log(e); active = null; aim = null; ended = true; const w = e.winner; banner('big', w === null ? 'Nobody can win' : `${T.team(w)} wins`, w === null ? `Stopped after ${data.rules.maxRounds} rounds` : `Round ${e.round}, turn ${e.turn}`); return PLAY.end; };
   const MAJOR = new Set(['act', 'react', 'hits', 'heal', 'burn', 'skip', 'death', 'revive', 'note', 'turn', 'round', 'fizzle', 'cancelled', 'end']);
 
   function begin() {
@@ -220,6 +228,6 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone }) {
     skip() { cutEnd(); instant = true; if (beat) { for (const m of beat.marks) m.fn(); beat = null; } begin(); instant = false; for (const u of units()) { u.move = null; u.st = 'idle'; } place(); field.clear(); logEl.scrollTop = logEl.scrollHeight; drawStrip(); drawChain(); },
     setSpeed(v) { rate = v; }, setPlain(v) { isPlain = v; }, resize() { for (const u of units()) u.move = null; place(); },
     tap(x, y) { const u = units().map((v) => { const [hx, hy] = field.home(v); return [Math.hypot(hx - x, (hy - 60 - y) * 0.8), v]; }).sort((a, b) => a[0] - b[0])[0]; card = u && u[0] < 110 && card !== u[1].id ? u[1].id : null; drawCard(); },
-    state: () => ({ landed, cuts, cutin: !!cut, effects: field.effects(), zoom: field.zoom, field: [field.layout.w, field.layout.h], applied: i, of: F.length, playing, stepping, ended, finished, round, turn, callout: $('callout').textContent, units: units().map((u) => ({ id: u.id, name: u.name, hp: u.hp, alive: u.alive, rp: u.rp, xp: u.xp, st: u.st, home: field.home(u), x: Math.round(u.x) })) }),
+    state: () => ({ landed, fresh, cuts, cutin: !!cut, effects: field.effects(), zoom: field.zoom, field: [field.layout.w, field.layout.h], applied: i, of: F.length, playing, stepping, ended, finished, round, turn, callout: $('callout').textContent, units: units().map((u) => ({ id: u.id, name: u.name, ref: u.ref ?? null, boss: !!u.boss, shield: u.shield, hp: u.hp, alive: u.alive, rp: u.rp, xp: u.xp, st: u.st, home: field.home(u), x: Math.round(u.x) })) }),
   };
 }

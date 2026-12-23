@@ -8,9 +8,10 @@ import { portraitImg, shieldSvg } from './portrait.js';
 import { esc, giftsShown, giftColors, giftNames, grade, chip, rating } from './shared.js';
 import { shownStats, stat } from '../dynasty/people.js';
 import { className } from '../dynasty/sim.js';
+import { allActions, isReaction, fighterStats } from '../dynasty/kit.js';
 
 const ROLE = { child: 'Child', fighter: 'Fighter', elder: 'Elder (mentor)', gone: 'Left the roster', dead: 'Died', recruit: 'Recruit (not yet joined)' };
-const DEEDS = [['battles', 'battles'], ['kills', 'kills'], ['downs', 'times downed'], ['saves', 'allies kept from falling'], ['untouched', 'battles untouched'], ['avenged', 'allies avenged'], ['bossKills', 'boss kills'], ['lastStanding', 'last one standing']];
+const DEEDS = [['battles', 'battles'], ['kills', 'kills'], ['downs', 'times downed'], ['saves', 'allies kept from falling'], ['untouched', 'battles untouched'], ['avenged', 'allies avenged'], ['bossKills', 'boss kills'], ['lastStanding', 'last one standing'], ['turned', 'reactions that turned a fight']];
 
 export function createSheet({ data, getEra, canOpen }) {
   const C = data.content;
@@ -24,7 +25,7 @@ export function createSheet({ data, getEra, canOpen }) {
   document.body.append(el);
   let stack = []; // [{ kind: 'person', id } | { kind: 'family' }]
   // The game behind the sheet: inert while it is open, so Tab cannot reach options, rows or Back.
-  const behind = () => ['table', 'nextup', 'back'].map((id) => document.getElementById(id)).filter(Boolean);
+  const behind = () => ['table', 'nextup', 'back', 'fight'].map((id) => document.getElementById(id)).filter(Boolean);
   let opener = null;
 
   const find = (s, id) => s.people.find((x) => x.id === id) ?? s.pending?.candidates?.find((x) => x.id === id) ?? null;
@@ -126,7 +127,10 @@ export function createSheet({ data, getEra, canOpen }) {
       }).join('')
       : `<p class="cs-unknown" data-gift="none">? <span>The gift wakes at 8.</span></p>`;
 
-    const classHtml = disc
+    const actions = data.real && disc ? actionsHtml(p) : '';
+    const classHtml = disc && data.real
+      ? `<div class="cs-class-name">${esc(disc.name)}</div><p class="cs-note">${esc(disc.identity)}. ${esc(C.STAT_NAMES[disc.main])} makes its actions stronger.</p>${p.ranks.discipline ? `<div class="cs-ability"><b>Mentored</b> Class actions hit and heal ${Math.round(p.ranks.discipline * data.real.rankPower * 100)}% harder</div>` : ''}${p.mastery ? `<div class="cs-ability"><b>Mastery: ${esc(C.MASTERIES[p.mastery].name)}</b> ${esc(C.MASTERIES[p.mastery].text)}</div>` : ''}${fightHtml(s, p)}`
+      : disc
       ? `<div class="cs-class-name">${esc(cls)}</div><div class="opt-disc">${esc(disc.name)} · leans on ${esc(disc.leansOn)}</div>
         <div class="cs-ability"><b>${esc(disc.ability.name)}</b>${p.ranks.discipline ? ` <span class="tag">Rank +${p.ranks.discipline}</span>` : ''} ${esc(disc.ability.text)}</div>
         ${gifts(p).map((g) => { const u = C.CLASSES[g][p.discipline]; return `<div class="cs-ability"><b>${esc(u.name)}</b>${p.unique ? ` <span class="tag">+${pct(p.unique)}</span>` : ''} ${esc(u.text)}</div>`; }).join('')}
@@ -178,6 +182,7 @@ export function createSheet({ data, getEra, canOpen }) {
       </div>
       <div class="cs-right">
         <section class="reveal cs-sec"><div class="reveal-label">Class</div>${classHtml}</section>
+        ${actions}
         <section class="reveal cs-sec"><div class="reveal-label">Stats</div><div class="cs-stats">${stats}</div>${all ? '' : '<p class="cs-note">"?": not revealed yet. Two grades show at 4, the Gift at 8, the rest at 12.</p>'}</section>
         <section class="reveal cs-sec"><div class="reveal-label">The gift</div>${gift}</section>
         <section class="reveal cs-sec cs-traits"><div class="reveal-label">Traits</div>${traits}</section>
@@ -187,6 +192,21 @@ export function createSheet({ data, getEra, canOpen }) {
         ${story.length ? `<section class="reveal cs-sec cs-story"><div class="reveal-label">Their story</div><ul>${story.join('')}</ul></section>` : ''}
       </div>
     </article>`;
+  }
+
+  // Eight-year era: every action the class has, and the gift's. The ones not learned yet are shown, locked, with when they can be.
+  function actionsHtml(p) {
+    const AB = data.combat.abilities, li = (k, on, note = '') => `<li class="cs-act${on ? '' : ' locked'}" data-action="${k}" data-known="${on ? 1 : 0}"><b>${on ? '' : '<span class="cs-lock" aria-hidden="true"></span>'}${esc(AB[k].name)}</b>${note}<span>${esc(AB[k].text)}</span></li>`;
+    const all = allActions(data, p), gift = p.genes.expressed.map((g) => C.DOMAINS[g].action), nth = (k) => (p.order.includes(k) ? ` <span class="tag">${['1st', '2nd', '3rd'][p.order.indexOf(k)]}</span>` : '');
+    const part = (react) => all.filter((k) => isReaction(data, k) === react).sort((a, b) => p.known.includes(b) - p.known.includes(a)).map((k) => li(k, p.known.includes(k), p.known.includes(k) ? nth(k) : ' <span class="cs-locked">Locked</span>')).join('');
+    const next = p.role === 'fighter' && all.some((k) => !p.known.includes(k)) ? p.age + (4 - (p.age % 4)) : 0;
+    return `<section class="reveal cs-sec cs-actions"><div class="reveal-label">Regular Actions: three in order, each round</div><ul>${gift.map((k) => li(k, true, ` <span class="tag su-gift">Gift</span>${nth(k)}`)).join('')}${part(false)}</ul>
+      <div class="reveal-label">Reactions: they fire by themselves</div><ul>${part(true)}</ul>${next ? `<p class="cs-note">Next growth moment at ${next}: one more can be learned.</p>` : ''}</section>`;
+  }
+  // The numbers the fight will use, from stats, age, traits and class (bonds are added by who stands beside them).
+  function fightHtml(s, p) {
+    const f = fighterStats(data, p, s);
+    return `<div class="cs-fight">${[['Health', f.health], ['Class power', `${f.power}%`], ['Gift power', `${f.giftPower}%`], ['Agility', f.agility], ['Crit', `${f.crit}%`], ['Dodge', `${f.dodge}%`], ['Armor', f.armor]].map(([n, v]) => `<span class="stat"><b>${n}</b> ${v}</span>`).join('')}</div>`;
   }
 
   // A tappable person: small framed portrait, name, age and role.

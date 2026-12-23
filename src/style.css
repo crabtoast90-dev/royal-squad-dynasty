@@ -340,3 +340,79 @@ body.sheet-open { overflow: hidden; }
   .cs-portrait .portrait-frame { width: 280px; }
   .fam-houses { grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-5); }
 }
+
+/* ---------- The eight-year era: setup before a real fight, what it did, the era's end ---------- */
+.mode.old b { font-size: var(--size-body); }
+.mode.old { opacity: 0.85; }
+.setup { width: 100%; max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-3); }
+.setup .card-title { margin-bottom: 0; }
+.su-notes { text-align: center; font-style: italic; color: var(--color-gilt-light); }
+.su-notes p { margin: 0; }
+.su-main { display: grid; gap: var(--space-3); }
+.su-main .reveal { margin: 0; text-align: left; }
+.su-main .reveal-label { margin-top: var(--space-2); text-align: left; }
+.su-heads { display: flex; justify-content: space-between; font: 700 var(--size-body) var(--font-title); }
+.su-heads .foe { color: var(--color-heraldic); }
+.su-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); }
+.su-row { font: 600 var(--size-tiny) var(--font-title); text-align: center; color: var(--color-heraldic-2); }
+.su-row.foe { color: var(--color-heraldic); }
+.su-slot { position: relative; height: 112px; min-width: 0; padding: var(--space-1) 2px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; line-height: 1.1; color: var(--color-ink); border: var(--line-width-strong) solid var(--color-heraldic-2); border-radius: var(--radius); background: color-mix(in srgb, var(--color-heraldic-2) 14%, transparent); }
+.su-slot b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--size-small)/1.15 var(--font-title); }
+.su-slot i { font-size: var(--size-small); }
+.su-slot em { margin: auto; color: var(--color-ink-soft); }
+.su-slot.free { border-style: dashed; background: none; }
+.su-slot.foe { border-color: var(--color-heraldic); background: color-mix(in srgb, var(--color-heraldic) 14%, transparent); }
+.su-slot.foe.free { opacity: 0.35; }
+.su-slot.foe img { width: 88px; height: 88px; image-rendering: pixelated; pointer-events: none; }
+.su-slot.foe.boss img { transform: scale(1.35); transform-origin: 50% 100%; }
+.su-slot.foe.boss b { position: relative; background: var(--color-parchment); padding: 0 var(--space-1); border-radius: var(--radius); }
+.su-slot.sel { box-shadow: 0 0 0 3px var(--color-gilt), 0 0 10px var(--color-gilt); }
+.su-slot.mine:not(.free) { touch-action: none; cursor: grab; }
+.su-slot .chip { pointer-events: none; }
+.su-slot .su-new { position: absolute; top: 2px; right: 2px; }
+.drag { z-index: 8; opacity: 0.92; cursor: grabbing; }
+.tag.su-new { margin: 0; color: var(--color-plate-ink); background: var(--color-gilt); font-weight: 700; }
+.tag.su-gift { margin: 0; background: var(--color-heraldic-2); }
+.su-line { margin: var(--space-1) 0 0; font-size: var(--size-text-small); color: var(--color-ink-soft); }
+.su-bench .su-line { color: var(--color-text-soft); }
+.su-name { margin: 0; font: 700 var(--size-heading) var(--font-title); }
+.su-who { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.su-who .who { flex: 1; min-width: 0; }
+.su-who .plate-more { margin-left: auto; }
+.su-order { list-style: none; margin: 0; padding: 0; }
+.su-order li, .su-spare { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) 0; border-top: var(--line-width) solid var(--color-parchment-edge); }
+.su-order li:first-child { border-top: 0; }
+.su-order em { font-size: var(--size-small); white-space: nowrap; }
+.su-n { flex: 0 0 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; font: 700 var(--size-small) var(--font-title); color: var(--color-gilt-light); background: var(--color-heraldic); }
+.su-act { flex: 1; min-width: 0; font-size: var(--size-text-small); line-height: 1.25; }
+.su-act > span:last-child { display: block; color: var(--color-ink-soft); }
+.su-ico { flex: 0 0 42px; height: 42px; padding: 0; display: grid; place-items: center; }
+.su-btn { flex: 0 0 auto; min-height: 42px; padding: var(--space-1) var(--space-3); }
+.su-bench .fighter { touch-action: pan-y; }
+.setup .go-bar { gap: var(--space-2); }
+.rep-earned { font-weight: 600; }
+.rep-fighter .tag { margin-top: 0; }
+.era-years { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
+.era-years li { min-width: 68px; padding: var(--space-1) var(--space-2); text-align: center; border: var(--line-width) solid var(--color-line); border-radius: var(--radius); background: var(--color-panel); }
+.era-years b, .era-years span { display: block; }
+.era-years b { font: 600 var(--size-tiny) var(--font-title); }
+.era-years .won span { color: var(--color-good); }
+.era-years .lost span { color: var(--color-text-soft); }
+/* the character card's actions */
+.cs-actions ul { list-style: none; margin: 0; padding: 0; }
+.cs-act { padding: 3px 0; font-size: var(--size-text-small); line-height: 1.25; border-top: var(--line-width) solid var(--color-parchment-edge); }
+.cs-act:first-child { border-top: 0; }
+.cs-act > span:last-child { display: block; color: var(--color-ink-soft); }
+.cs-act .tag { margin-top: 0; }
+.cs-act.locked { opacity: 0.62; }
+.cs-locked { font: 600 var(--size-tiny) var(--font-title); text-transform: uppercase; color: var(--color-heraldic); }
+.cs-lock { display: inline-block; width: 11px; height: 9px; margin-right: 7px; border-radius: 2px; background: var(--color-ink-soft); box-shadow: 0 -5px 0 -2px var(--color-parchment), 0 -6px 0 -1px var(--color-ink-soft); }
+.cs-fight { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-3); margin-top: var(--space-1); }
+body.fighting { overflow: hidden; }
+
+@media (min-width: 900px) {
+  .su-main { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+  .su-edit { grid-row: 1 / span 2; grid-column: 2; }
+  .su-slot { height: 124px; }
+  .su-bench .roster { display: grid; grid-template-columns: 1fr 1fr; }
+}

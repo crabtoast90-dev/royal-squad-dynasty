@@ -27,14 +27,15 @@ export function learnClass(data, p) {
   p.order = [giftActions(p)[0], a, b];
   p.at = null;
 }
-// Learn one more. A new Regular Action goes straight into the order (3rd, where the locked ones must be), so it shows in the
-// next fight unless the player moves it: swapped = what it pushed out *(my call)*.
+// Learn one more. A new Regular Action goes straight into the order, and first, so it is seen in the next fight unless the
+// player moves it (the two that must be 3rd go 3rd): swapped = what it pushed out *(my call)*.
 export function learn(data, p, k) {
   p.known.push(k);
   (p.fresh ??= []).push(k);
   if (isReaction(data, k)) return;
-  p.swapped = { in: k, out: p.order[2] };
-  p.order = [...p.order.slice(0, 2), k];
+  const lock = (x) => !!AB(data)[x].slot, out = lock(k) || !lock(p.order[2]) ? p.order[2] : p.order[1], rest = p.order.filter((x) => x !== out);
+  p.swapped = { in: k, out };
+  p.order = lock(k) ? [...rest, k] : [k, ...rest];
 }
 // What a person of this age already knows: one unlock for each growth moment passed.
 export function learnForAge(data, p, { missing, trait } = {}) {

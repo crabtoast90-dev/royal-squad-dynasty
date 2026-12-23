@@ -1,0 +1,92 @@
+// The battle screen: royal-squad-combat's watch screen (its main.js and index.html), as a layer over the year.
+// It shows a finished fight (kit.js realBattle) and decides nothing. open(rep, ...) plays it, then the results;
+// "Continue" hands back to the year.
+import '@fontsource/barlow/latin-500.css';
+import '@fontsource/barlow/latin-700.css';
+import '@fontsource/barlow-condensed/latin-700.css';
+import '@fontsource/barlow-condensed/latin-800.css';
+import './theme.css';
+import './fight.css';
+import { PLAY } from '../combat/playback.js';
+import { art, loadArt } from './art.js';
+import { createField } from './field.js';
+import { createWatch } from './watch.js';
+import { sound } from './sound.js';
+
+const HTML = `
+<div id="fs-wait">Loading the battlefield…</div>
+<main id="fs-watch">
+  <div id="fs-top"><b class="blue">Your squad</b><span id="fs-when"></span><b class="red" id="fs-foe-name"></b><span id="fs-seed"></span></div>
+  <ol id="fs-strip" aria-label="Turn order"></ol>
+  <div id="fs-stage"><canvas id="fs-game"></canvas><div id="fs-cutin" aria-hidden="true" hidden><i></i><div><img alt="" /></div><p><b></b><em></em><span></span></p></div><div id="fs-callout" role="status" hidden></div></div>
+  <aside><div id="fs-card" hidden></div><h2>What is happening <small>Click a unit for its abilities</small></h2><ol id="fs-chain"></ol><h2>Log</h2><div id="fs-log" tabindex="0"></div></aside>
+  <div id="fs-bar"><button id="fs-play" class="btn primary">Pause</button><button id="fs-step" class="btn">Step</button><span id="fs-speeds" class="seg" role="group" aria-label="Speed"></span><button id="fs-skip" class="btn">To the end</button><button class="btn mute"></button><span class="key"><i class="sq"></i>Regular <i class="di"></i>Reaction points<span class="tip">Tap a unit for details</span></span></div>
+  <div id="fs-summary" hidden><div class="panel"><h2 id="fs-result"></h2><p id="fs-story"></p><div id="fs-tables"></div><div class="acts"><button id="fs-again" class="btn">Watch it again</button><button id="fs-see-log" class="btn">Look at the field and log</button><button id="fs-continue" class="btn primary">Continue</button></div></div></div>
+</main>`;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+export function createFightScreen({ data, isCovered = () => false }) {
+  const AB = data.combat.abilities;
+  const root = document.createElement('div');
+  root.id = 'fight'; root.className = 'fight'; root.hidden = true; root.innerHTML = HTML;
+  document.body.append(root);
+  const $ = (id) => root.querySelector(`#fs-${id}`);
+  const canvas = $('game');
+  let field = null, watch = null, now = null, speed = 1, playing = true, ready = false, failed = null, waiting = null;
+  // The art loads behind the first cards, so the page opens fast; a fight that comes sooner waits for it.
+  const loading = loadArt().then(() => Promise.all(['500 15px Barlow', '800 30px "Barlow Condensed"'].map((f) => document.fonts.load(f)))).then(() => { ready = true; waiting?.(); }).catch((e) => { failed = e; console.error(e.message); });
+
+  function open(rep, { name, year, faceOf, onDone }) {
+    now = { rep, name, year, faceOf, onDone };
+    root.hidden = false; document.body.classList.add('fighting');
+    $('wait').hidden = ready;
+    waiting = begin; if (ready) begin();
+  }
+  function begin() {
+    waiting = null; $('wait').hidden = true; $('summary').hidden = true; $('card').hidden = true; playing = true;
+    field ??= createField(canvas); field.fit();
+    $('foe-name').textContent = now.name; $('seed').textContent = `Year ${now.year}`;
+    sound.music('battle');
+    watch = createWatch({ data: data.combat, fight: now.rep.fight, field, $, plain: false, speed, onDone: summary, faceOf: now.faceOf });
+    buttons();
+  }
+  function summary() {
+    const { rep } = now, fight = rep.fight, w = fight.winner;
+    sound.music(null); sound.play(w === 0 ? 'win' : 'loss');
+    const rows = (s) => fight.units.filter((u) => u.side === s).map((u) => { const r = Object.entries(u.tally.uses).filter(([k]) => AB[k]?.type === 'reaction'); return `<tr class="${u.alive ? '' : 'out'}"><th>${esc(u.name.replace(/^Red /, ''))}</th><td>${u.tally.damage}</td><td>${u.tally.healing}</td><td>${u.tally.kills}</td><td>${r.map(([k, n]) => AB[k].name + (n > 1 ? ` x${n}` : '')).join(', ') || 'none'}</td></tr>`; }).join('');
+    const team = (s, n) => `<table class="${s ? 'red' : 'blue'}"><thead><tr><th>${esc(n)}</th><th>Damage</th><th>Healing</th><th>Kills</th><th>Reactions fired</th></tr></thead><tbody>${rows(s)}</tbody></table>`;
+    const top = [...fight.units].sort((a, b) => b.tally.damage - a.tally.damage)[0];
+    $('result').textContent = w === 0 ? 'Victory' : 'Defeat'; $('result').className = w === 0 ? 'good' : 'bad';
+    $('story').textContent = `${w === null ? `Nobody could win, and it was stopped after ${fight.rounds} rounds: that counts as a loss.` : `${w ? now.name : 'Your squad'} won in round ${fight.rounds}, turn ${fight.turn}.`} Most damage: ${top.name}, ${top.tally.damage}.`;
+    $('tables').innerHTML = team(0, 'Your squad') + team(1, now.name);
+    $('summary').hidden = false; buttons();
+  }
+  function close() { const done = now?.onDone; watch = null; now = null; field?.clear(); root.hidden = true; document.body.classList.remove('fighting'); sound.music(null); done?.(); }
+  function buttons() {
+    const over = !!watch?.state().finished; $('play').textContent = over ? 'Results' : playing ? 'Pause' : 'Play'; $('step').disabled = $('skip').disabled = over;
+    for (const b of $('speeds').children) b.setAttribute('aria-pressed', String(+b.dataset.x === speed));
+  }
+  $('speeds').innerHTML = PLAY.speeds.map((x) => `<button class="btn" data-x="${x}">${x}x</button>`).join('');
+  $('speeds').onclick = (e) => { const x = +e.target.dataset?.x; if (x) { speed = x; watch?.setSpeed(x); buttons(); } };
+  const live = () => !root.hidden && !!watch && !isCovered();
+  const toggle = () => { if (!live()) return; if (watch.state().finished) { $('summary').hidden = false; return; } playing = !playing; watch.play(playing); buttons(); };
+  const step = () => { if (!live() || watch.state().finished) return; playing = false; watch.step(); buttons(); };
+  $('play').onclick = toggle; $('step').onclick = step; $('skip').onclick = () => { watch?.skip(); buttons(); };
+  $('again').onclick = begin; $('see-log').onclick = () => { $('summary').hidden = true; }; $('continue').onclick = close;
+  canvas.addEventListener('click', (e) => { const r = canvas.getBoundingClientRect(); watch?.tap(((e.clientX - r.left) / r.width) * field.layout.w, ((e.clientY - r.top) / r.height) * field.layout.h); });
+  addEventListener('keydown', (e) => { if (!live() || document.querySelector('#fb-window') || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName)) return; if (e.key === ' ') { e.preventDefault(); toggle(); } if (e.key === 'ArrowRight') step(); if (e.key === 'm') { sound.mute(!sound.muted); muteText(); } });
+  addEventListener('resize', () => { if (watch) { field.fit(); watch.resize(); } });
+  // Sound: every .mute button in the game, and a click on any button in the setup or the fight.
+  function muteText() { for (const b of document.querySelectorAll('.mute')) { b.textContent = sound.muted ? 'Sound: off' : 'Sound: on'; b.setAttribute('aria-pressed', String(!sound.muted)); } }
+  document.addEventListener('click', (e) => { if (e.target.closest?.('.mute')) { sound.mute(!sound.muted); muteText(); } if (e.target.closest?.('.fight button, .setup button')) sound.play('button'); });
+  muteText();
+
+  return {
+    open, muteText, loading, canvas,
+    isOpen: () => !root.hidden,
+    close: () => { if (now) now.onDone = null; if (!root.hidden) close(); },
+    update: (dt) => { if (!root.hidden && !isCovered()) watch?.update(dt * 1000); },
+    music: (name) => sound.music(name),
+    state: () => ({ ready, failed: failed?.message ?? null, open: !root.hidden, summary: !root.hidden && !!watch && !$('summary').hidden, playing, speed, watch: root.hidden ? null : watch?.state() ?? null, sound: sound.state(), portraits: Object.values(art.portraits).flat().length, drawn: art.drawn }),
+  };
+}

@@ -6,6 +6,7 @@ export function createText(start) {
   const N = Object.fromEntries(start.units.map((u) => [u.id, u.name]));
   const n = (id) => N[id] ?? '?';
   const O = Object.fromEntries(start.units.map((u) => [u.id, u.order]));
+  const own = start.units.some((u) => u.ref), team = (w) => (own ? (w ? 'The enemy' : 'Your squad') : w ? 'Red' : 'Blue');   // (era) your squad has names
   const act = (c) => (c.k ? AB[c.k].name + (c.shot ? ` shot ${c.shot}` : '') : '');
   const list = (ids) => (ids.length > 2 ? `${ids.length} units` : ids.map(n).join(' and '));
   // why a reaction fired
@@ -39,23 +40,27 @@ export function createText(start) {
       aura: `squad gains ${COMBAT.reactions.auraArmor} Armor`, vengeance: 'double damage and immune', retribution: `strikes back at ${n(e.target)}`,
     }[e.k];
   }
-  const hit = (h) => (h.kind === 'dodge' ? `${n(h.to)} dodged` : h.kind === 'parry' ? `${n(h.to)} blocked it` : h.kind === 'immune' ? `${n(h.to)} is immune` : h.execute ? `${n(h.to)} executed` : `${n(h.to)} −${h.amount}${h.crit ? ' crit' : ''}${h.burns ? ' and burns' : ''}`);
+  const hit = (h) => (h.kind === 'dodge' ? `${n(h.to)} dodged` : h.kind === 'parry' ? `${n(h.to)} blocked it` : h.kind === 'immune' ? `${n(h.to)} is immune` : h.execute ? `${n(h.to)} executed` : `${n(h.to)} −${h.amount}${h.crit ? ' crit' : ''}${h.soak ? ` (Shield took ${Math.min(h.soak, h.amount)})` : ''}${h.survived ? ', and survives it: Last standing' : ''}${h.burns ? ' and burns' : ''}`);
   // one log line per event worth telling (null = nothing to say)
   function line(e) {
     switch (e.t) {
       case 'round': return `Round ${e.n}`;
       case 'turn': return `Turn ${e.n}`;
-      case 'act': return `${n(e.u)}: ${AB[e.k].name}${e.replay ? ' (again)' : ''}${e.targets.length === 1 ? ` on ${n(e.targets[0])}` : AB[e.k].healing && AB[e.k].damage ? ': heals every ally, hits every enemy' : e.area && AB[e.k].hits === 'front' ? ' on the front row' : e.area ? ' on all enemies' : ''}`;
+      case 'act': return `${n(e.u)}: ${AB[e.k].name}${e.replay ? ' (again)' : ''}${e.targets.length === 1 ? ` on ${n(e.targets[0])}` : AB[e.k].healing && AB[e.k].damage ? ': heals every ally, hits every enemy' : AB[e.k].hits === 'near' ? ` on ${n(e.targets[0])} and ${e.targets.length > 2 ? 'the enemies' : 'the enemy'} beside them` : AB[e.k].hits === 'chain' ? ` on ${e.targets.map(n).join(', then ')}` : e.area && AB[e.k].hits === 'front' ? ' on the front row' : e.area ? ' on all enemies' : ''}`;
       case 'react': return `${AB[e.k].name}: ${what(e)} (${n(e.u)}). Why: ${why(e)}`;
       case 'hits': return e.hits.map((h) => hit({ ...h, burns: AB[e.k].burns && h.kind === 'hit' && h.left > 0 })).join(', ');
       case 'heal': return e.amount ? `${n(e.to)} +${e.amount} health` : `${n(e.to)} is already at full health`;
+      case 'shield': return `${n(e.u)} gains a Shield of ${e.amount}`;
+      case 'slowed': return `${n(e.u)} is Slowed: acts last from the next turn`;
+      case 'iced': return `${n(e.u)} is Frozen: misses the next turn`;
+      case 'again': return `Second wind: ${n(e.u)} acts again after a kill`;
       case 'unstealth': return `${n(e.u)} leaves Stealth to act`;
       case 'shot': return `Shot ${e.n} of ${e.of} on ${n(e.target)}`;
       case 'spent': return `${n(e.u)} already used ${AB[e.k].name}${e.k === 'mending' ? ' twice' : ''} this round`;
       case 'point': return e.had ? `${n(e.u)} loses a ${e.type === 'regular' ? 'Regular' : 'Reaction'} point` : `${n(e.u)} had no ${e.type === 'regular' ? 'Regular' : 'Reaction'} point to lose`;
       case 'cancelled': return `${AB[e.k].name} is cancelled. The point is spent`;
       case 'fizzle': return `${AB[e.k].name} fizzles: ${e.why}`;
-      case 'skip': return `${n(e.u)} cannot act: ${{ iceblock: 'inside Ice Block', channel: 'Resurrection takes the Priest until the round ends', points: 'no Regular points left' }[e.why]}`;
+      case 'skip': return `${n(e.u)} cannot act: ${{ iced: 'Frozen by Ice Lance', iceblock: 'inside Ice Block', channel: 'Resurrection takes the Priest until the round ends', points: 'no Regular points left' }[e.why]}`;
       case 'unlucky': return `${n(e.u)}'s ${AB[e.k].name} did not trigger`;
       case 'denied': return `${n(e.u)} wanted ${AB[e.k].name}, but has no Reaction points left`;
       case 'note': return `Ice Block did not answer: ${AB[e.k].name} is an area action. It hits without targeting anyone, so only Parry, dodge or a Counterspell help`;
@@ -64,9 +69,9 @@ export function createText(start) {
       case 'revivelost': return `${n(e.u)} died while channeling: the revive of ${n(e.target)} is lost`;
       case 'burn': return `${n(e.u)} burns −${e.amount}`;
       case 'fade': return `${AB[e.k].name} ends on ${n(e.u)}`;
-      case 'end': return e.winner === null ? 'Nobody can win: stopped' : `${e.winner ? 'Red' : 'Blue'} wins in round ${e.round}, turn ${e.turn}`;
+      case 'end': return e.winner === null ? 'Nobody can win: stopped' : `${team(e.winner)} wins in round ${e.round}, turn ${e.turn}`;
       default: return null;
     }
   }
-  return { n, why, what, line };
+  return { n, why, what, line, team };
 }

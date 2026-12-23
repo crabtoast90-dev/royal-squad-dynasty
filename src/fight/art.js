@@ -5,6 +5,13 @@ const SHEETS = { warrior: 'knight-drawn', rogue: 'rogue', mage: 'mage', hunter: 
 const READY = __SPRITES__;                                  // the sheets that exist, listed at build time
 const loadImage = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('picture failed to load: ' + src)); im.src = src; });
 
+// The boss: the red Warrior's own drawing, its reds turned to violet and darkened, drawn larger on the field. No new art.
+function dusk(im) {
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const [r, G, b] = [a[i], a[i + 1], a[i + 2]]; if (r > 60 && r > G * 1.5 && r > b * 1.4) { a[i] = r * 0.52; a[i + 1] = G * 0.45; a[i + 2] = Math.min(255, r * 0.82); } else { a[i] = r * 0.72; a[i + 1] = G * 0.68; a[i + 2] = b * 0.82; } }
+  g.putImageData(d, 0, 0); return c;
+}
 export const art = { sheets: {}, fx: {}, portraits: {}, field: null, drawn: Object.keys(COMBAT.classes).filter((c) => READY.includes(`${SHEETS[c]}-pixel-blue`)) };
 export async function loadArt() {
   const jobs = art.drawn.flatMap((c) => ['blue', 'red'].map(async (t, side) => {
@@ -16,6 +23,7 @@ export async function loadArt() {
   jobs.push(Promise.all([loadImage('field/bg-far.webp'), loadImage('field/bg-ground.webp')]).then(([far, ground]) => { art.field = { far, ground }; }));
   jobs.push(fetch('fx/fx.json').then((r) => r.json()).then((m) => Promise.all(Object.entries(m).map(async ([k, v]) => { art.fx[k] = { ...v, im: await loadImage(`fx/${k}.webp`) }; }))));
   await Promise.all(jobs);
+  if (art.sheets.warrior) art.sheets.boss = art.sheets.warrior.map((m) => ({ ...m, im: dusk(m.im) }));
   // the portraits come right after, so the page opens sooner; a cut-in that is not here yet shows its words alone
   for (const c of Object.keys(COMBAT.classes)) ['blue', 'red'].forEach((t, i) => loadImage(`cutins/${c}-${t}.webp`).then((im) => { (art.portraits[c] ??= [])[i] = im; }).catch((e) => console.warn(e.message)));
 }
@@ -33,3 +41,14 @@ export function drawFrame(g, s, n, x, y, k, flip) {          // k: canvas pixels
   g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1); g.imageSmoothingEnabled = false;
   g.drawImage(s.im, (n % s.cols) * s.w, Math.floor(n / s.cols) * s.h, s.w, s.h, -Math.round(s.anchorX) * k, -Math.round(s.groundY) * k, s.w * k, s.h * k); g.restore();
 }
+
+// a unit's picture for the setup screen: its idle frame
+export function face(cls, side, size = 92) {
+  const m = art.sheets[cls]?.[side]; if (!m) return '';
+  const key = `${cls}${side}${size}`; if (faces[key]) return faces[key];
+  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  if (side) { g.translate(size, 0); g.scale(-1, 1); }
+  g.drawImage(m.im, 0, 0, m.w, m.h, Math.round(size / 2 - m.anchorX), Math.round(size - 4 - m.groundY), m.w, m.h);
+  return (faces[key] = c.toDataURL());
+}
+const faces = {};

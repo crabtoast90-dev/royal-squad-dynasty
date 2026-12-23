@@ -1,6 +1,6 @@
 // Small helpers every screen uses. Only reading the sim's state, never changing it.
 import { portraitImg } from './portrait.js';
-import { power } from '../dynasty/battle.js';
+import { worth as power } from '../dynasty/kit.js';
 
 export const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const person = (s, id) => s.people.find((x) => x.id === id);

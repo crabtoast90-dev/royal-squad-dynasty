@@ -1,0 +1,71 @@
+/* The battle screen, from royal-squad-combat's src/style.css: the same rules, with every selector kept inside the battle (.fight and #fs-...).
+   At the end: what the eight-year era adds. Colors come from theme.css beside this file. */
+.fight { position: fixed; inset: 0; z-index: 15; overflow: hidden; }
+.fight *, .fight *::before { min-width: 0; }
+.fight h2, .fight h3, .fight p, .fight ol, .fight ul { margin: 0; padding: 0; list-style: none; }
+.fight h2 { font: 700 var(--size-heading)/1.1 var(--font-title); letter-spacing: 0; }
+.fight .seg { display: inline-flex; gap: var(--space-1); }
+.fight .blue { --team: var(--color-blue); --soft: var(--color-blue-soft); }
+.fight .red { --team: var(--color-red); --soft: var(--color-red-soft); }
+/* watch */
+#fs-watch { height: 100%; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) 330px; grid-template-areas: 'top top' 'strip strip' 'stage side' 'bar side'; }
+#fs-top { grid-area: top; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-3); font: 700 var(--size-heading) var(--font-title); }
+#fs-top b { padding: 0 var(--space-3); background: var(--team); border-radius: var(--radius); }
+#fs-top .btn, #fs-seed { font: 500 var(--size-body) var(--font-ui); } #fs-when { flex: 1; text-align: center; } #fs-top .blue { margin-left: auto; } #fs-top .blue, #fs-top .red { white-space: nowrap; } #fs-seed { opacity: 0.75; }
+#fs-strip { grid-area: strip; display: flex; gap: var(--space-1); padding: 0 var(--space-3) var(--space-2); overflow-x: auto; min-height: 56px; }
+#fs-strip li { flex: 1 0 86px; max-width: 150px; padding: 3px var(--space-2); background: color-mix(in srgb, var(--team) 38%, var(--color-panel)); border-top: 5px solid var(--team); border-radius: var(--radius); line-height: 1.2; }
+#fs-strip b, #fs-strip span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #fs-strip span { font-size: var(--size-small); opacity: 0.85; }
+#fs-strip .now { background: var(--color-accent); color: var(--color-on-accent); } #fs-strip .done { opacity: 0.5; } #fs-strip .out { opacity: 0.3; text-decoration: line-through; }
+#fs-stage { grid-area: stage; position: relative; overflow: hidden; background: var(--color-ink); display: grid; place-items: center; }
+#fs-game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; transform-origin: 0 0; }
+#fs-callout { position: absolute; top: var(--space-2); left: 50%; translate: -50% 0; width: max-content; max-width: calc(100% - 16px); padding: var(--space-2) var(--space-4); text-align: center; background: var(--color-ink); border: var(--line-width-strong) solid var(--team, var(--color-line)); border-radius: var(--radius-lg); pointer-events: none; animation: pop var(--dur-medium) var(--ease); }
+#fs-callout b { display: block; font: 800 30px/1.05 var(--font-title); } #fs-callout span { font-size: var(--size-body); }
+#fs-callout.react { border-color: var(--color-reaction); } #fs-callout.react b { color: var(--color-reaction); } #fs-callout.burn { border-color: var(--color-burn); } #fs-callout.burn b { color: var(--color-burn); } #fs-callout.big b { font-size: 44px; color: var(--color-accent); }
+/* the portrait cut-in. --in 0 to 1 as it arrives, --drift 0 to 1 over its life, --out 0 to 1 as it leaves; red comes from the right */
+#fs-cutin { --dir: 1; position: absolute; left: 0; right: 0; bottom: 5%; height: 46%; opacity: calc(1 - var(--out)); pointer-events: none; overflow: visible; z-index: 2; } #fs-cutin.high { bottom: auto; top: 15%; } #fs-cutin.small { height: 34%; } #fs-cutin.red { --dir: -1; }
+#fs-cutin i { position: absolute; inset: 0; transform: scaleY(var(--in)); clip-path: polygon(0 12%, 100% 0, 100% 88%, 0 100%); background: repeating-linear-gradient(178deg, transparent 0 13px, color-mix(in srgb, var(--color-text) 22%, transparent) 13px 15px, transparent 15px 34px) calc(var(--drift) * var(--dir) * 260px) 0 / 300% 100%, linear-gradient(calc(90deg * var(--dir)), var(--team), color-mix(in srgb, var(--team) 30%, var(--color-ink)) 75%); border-block: 4px solid var(--color-reaction); }
+#fs-cutin div { position: absolute; inset: -34% 0 4% 0; clip-path: inset(0 0 0 0); } #fs-cutin img { mask-image: linear-gradient(to right, black 90%, transparent); position: absolute; bottom: -34%; height: 142%; left: 2%; transform: translateX(calc((var(--in) - 1) * 70% + var(--drift) * 5%)); }
+#fs-cutin.red img { left: auto; right: 2%; transform: translateX(calc((1 - var(--in)) * 70% - var(--drift) * 5%)) scaleX(-1); }
+#fs-cutin p { position: absolute; top: 50%; right: 3%; width: 50%; transform: translate(calc((1 - var(--in)) * 60%), -50%); text-align: left; text-shadow: 0 2px 0 var(--color-ink), 0 0 6px var(--color-ink); } #fs-cutin.red p { right: auto; left: 3%; transform: translate(calc((var(--in) - 1) * 60%), -50%); }
+#fs-cutin b, #fs-cutin em, #fs-cutin span { display: block; } #fs-cutin b { font: italic 800 52px/0.95 var(--font-title); color: var(--color-reaction); } #fs-cutin em { font: 700 24px/1.1 var(--font-title); } #fs-cutin span { font-size: var(--size-body); line-height: 1.25; margin-top: 4px; } #fs-cutin.small b { font-size: 38px; }
+@media (max-width: 900px) { #fs-cutin b { font-size: 32px; } #fs-cutin.small b { font-size: 26px; } #fs-cutin em { font-size: 17px; } #fs-cutin span { font-size: var(--size-small); } #fs-cutin p { width: 55%; } #fs-cutin { height: 40%; } #fs-cutin.small { height: 32%; } #fs-cutin img { left: -20%; } #fs-cutin.red img { right: -20%; } }
+@media (prefers-reduced-motion: reduce) { #fs-cutin { --in: 1 !important; --drift: 0 !important; } }
+@keyframes pop { from { opacity: 0; transform: scale(1.12); } }
+.fight aside { grid-area: side; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-3); min-height: 0; background: var(--color-panel); position: relative; }
+#fs-chain { flex: 0 1 auto; max-height: 48%; min-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-1); }
+#fs-chain li { padding: var(--space-1) var(--space-2); border-left: 4px solid var(--team, var(--color-line)); background: var(--color-bg); border-radius: var(--radius); line-height: 1.25; }
+#fs-chain b, #fs-chain span { display: block; } #fs-chain span { font-size: var(--size-small); opacity: 0.9; } #fs-chain .react b { color: var(--color-reaction); } #fs-chain em { display: block; font-style: normal; font-weight: 700; font-size: var(--size-small); } #fs-chain .done b, #fs-chain .done span { opacity: 0.72; } #fs-chain .root { position: sticky; top: 0; z-index: 1; }
+#fs-log { flex: 1 1 0; min-height: 60px; overflow-y: auto; font-size: var(--size-small); line-height: 1.35; }
+#fs-log p { padding: 1px 0; } #fs-log .blue { color: var(--color-blue-soft); } #fs-log .red { color: var(--color-red-soft); } #fs-log .l-react { color: var(--color-reaction); } #fs-log .l-unlucky { opacity: 0.6; }
+#fs-log .l-round, #fs-log .l-turn { margin-top: var(--space-2); font-weight: 700; color: var(--color-accent); }
+#fs-bar { grid-area: bar; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-3) var(--space-2) 60px; } #fs-play { min-width: 84px; }
+.fight h2 small { font: 500 var(--size-small) var(--font-ui); opacity: 0.75; margin-left: 6px; } .fight .tip { display: none; margin-left: 8px; }
+.fight .key { white-space: nowrap; font-size: var(--size-small); display: inline-flex; align-items: center; gap: 6px; } .fight .sq { width: 10px; height: 10px; background: var(--color-regular); } .fight .di { width: 9px; height: 9px; rotate: 45deg; background: var(--color-reaction); margin-left: 6px; }
+#fs-card { position: absolute; inset: 0; z-index: 4; overflow-y: auto; padding: var(--space-3); background: var(--color-panel); border-top: 5px solid var(--color-accent); }
+#fs-card div { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; color: var(--soft); } #fs-card .btn { margin-left: auto; } #fs-card li { padding: var(--space-1) 0; } #fs-card ul b { color: var(--color-reaction); } #fs-card em { font-style: normal; font-size: var(--size-small); color: var(--color-accent); } #fs-card .off { opacity: 0.55; } #fs-card ol { border-bottom: var(--line-width) solid var(--color-line); }
+#fs-summary { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: var(--space-3); background: var(--color-scrim); overflow-y: auto; }
+#fs-summary .panel { width: 100%; max-width: 820px; padding: var(--space-4); display: grid; gap: var(--space-3); }
+#fs-result { font: 800 var(--size-result)/1 var(--font-title); } #fs-result.good { color: var(--color-good); } #fs-result.bad { color: var(--color-bad); }
+.fight table { width: 100%; border-collapse: collapse; margin-bottom: var(--space-3); font-size: var(--size-small); } .fight th, .fight td { padding: 4px 6px; text-align: left; vertical-align: top; } .fight thead { background: var(--team); } .fight td:nth-child(n + 2):nth-child(-n + 4) { width: 62px; } .fight th:first-child { width: 88px; } .fight tbody tr { border-bottom: var(--line-width) solid var(--color-line); } .fight tr.out th { opacity: 0.55; text-decoration: line-through; }
+.fight .acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+@media (max-width: 900px) and (orientation: portrait) {
+  #fs-watch { grid-template: auto auto minmax(0, 0.98fr) minmax(0, 0.62fr) auto / minmax(0, 1fr); grid-template-areas: 'top' 'strip' 'stage' 'side' 'bar'; }
+  #fs-top { gap: var(--space-2); font-size: 16px; padding-inline: var(--space-2); } #fs-top b { padding: 0 6px; } #fs-seed { display: none; } #fs-strip { padding-inline: var(--space-2); }
+  #fs-callout { padding: var(--space-1) var(--space-2); } #fs-callout b { font-size: 21px; } #fs-callout span { font-size: var(--size-small); display: block; line-height: 1.2; }
+  .fight aside h2 { display: none; } #fs-chain { max-height: 62%; min-height: 0; } #fs-bar { gap: var(--space-1); padding: var(--space-1) var(--space-2); } #fs-bar .btn { padding-inline: 9px; } .fight .key { width: 100%; padding-left: 48px; min-height: 34px; } .fight .tip { display: inline; } #fs-play { min-width: 64px; }
+  .fight th, .fight td { padding: 3px 4px; } .fight td:nth-child(n + 2):nth-child(-n + 4) { width: 50px; } .fight th:first-child { width: 72px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #fs-watch { grid-template-columns: minmax(0, 1fr) 250px; grid-template-areas: 'top side' 'strip side' 'stage side' 'bar side'; } #fs-strip { min-height: 40px; } #fs-strip span, .fight .key, #fs-seed, .fight h2 small { display: none; } #fs-strip li { flex-basis: 60px; font-size: var(--size-small); } #fs-callout b { font-size: 20px; } #fs-callout span { font-size: var(--size-small); } #fs-bar { flex-wrap: nowrap; gap: 4px; padding-right: 4px; } #fs-bar .btn { min-height: 34px; padding-inline: 7px; font-size: var(--size-small); white-space: nowrap; } #fs-play { min-width: 56px; }
+}
+
+/* added for the eight-year era */
+#fs-wait { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--color-bg); font: 700 var(--size-heading) var(--font-title); }
+#fs-callout.new b::before, #fs-cutin.new b::before { content: 'NEW'; display: inline-block; margin-right: 8px; padding: 0 7px; font: 800 0.6em/1.35 var(--font-title); vertical-align: 0.14em; color: var(--color-on-accent); background: var(--color-accent); border-radius: var(--radius); text-shadow: none; }
+.fight .pill { display: inline-block; padding: 0 6px; font: 800 var(--size-small)/1.4 var(--font-title); font-style: normal; text-transform: uppercase; color: var(--color-on-accent); background: var(--color-accent); border-radius: var(--radius); }
+/* your fighters' cut-ins show their own portrait, which has a background: fade its edges into the band */
+#fs-cutin.own img { height: 190%; bottom: -96%; mask-image: linear-gradient(to right, transparent, black 16%, black 74%, transparent); }
+#fs-cutin.boss img { filter: hue-rotate(-75deg) brightness(0.8); }
+#fs-card .btn + .btn { margin-left: 0; }
+@media (max-width: 900px) { #fs-cutin.own img { height: 170%; bottom: -78%; left: -6%; } }

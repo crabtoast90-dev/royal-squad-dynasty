@@ -1,6 +1,6 @@
 // How every ability looks and sounds. Nothing here changes who wins.
 //   anim   which drawing the unit uses: 'attack', 'cast' (Mage, Priest) or 'special' (shield up, knife fan, shot at the sky, hammer raised)
-//   bolt   what flies to the target: 'fire', 'arcane', 'holy', 'arrow', 'knife'.   sky: arrows go up and rain down.
+//   bolt   what flies to the target: 'fire', 'arcane', 'holy', 'arrow', 'knife', 'ice', 'storm' (lightning, from one target to the next).   sky: arrows go up and rain down.
 //   hit    the effect on whoever is hit (public/fx).   size: how big it is drawn.   on: where a reaction's own effect shows
 //   snd    [as the wind-up starts, as it is let go, as it lands]
 export const MOVES = {
@@ -45,6 +45,12 @@ export const MOVES = {
   aura:         { anim: 'special', on: 'squad', effect: 'shield', size: 0.8, snd: [null, null, 'shield_up'] },
   vengeance:    { anim: 'special', on: 'self', effect: 'holy', size: 1.7, big: true, snd: [null, null, 'choir'] },
   retribution:  { anim: 'attack', hit: 'holy', size: 1, strike: true, big: true, snd: ['swing', null, 'finisher'] },
+
+  // the gift actions (the eight-year era)
+  wildfire:     { anim: 'cast', charge: 'burn', bolt: 'fire', hit: 'fire', size: 1.3, big: true, snd: ['spell_windup', 'spell_cast', 'fire'] },
+  icelance:     { anim: 'cast', charge: 'reaction', bolt: 'ice', hit: 'ice', size: 1.1, snd: ['spell_windup', 'spell_cast', 'shimmer'] },
+  chainlight:   { anim: 'cast', charge: 'text', bolt: 'storm', hit: 'arcane', size: 1.1, snd: ['spell_windup', 'beam', 'spell_hit'] },
+  holylight:    { anim: 'cast', charge: 'holy', hit: 'heal', size: 1.2, snd: ['choir', 'bell', 'shimmer'] },
 };
 // milliseconds before the blow that each effect starts, so its brightest frame is the hit
 export const LEAD = { slash: 70, stab: 110, fire: 60, pillar: 170, arcane: 70, holy: 170, quake: 90, heal: 100, shield: 100 };

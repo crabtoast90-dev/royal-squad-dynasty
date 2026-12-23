@@ -11,13 +11,20 @@ import { renderLineup } from './lineup-view.js';
 import { renderReport } from './report-view.js';
 import { renderBoard } from './board-view.js';
 import { createSheet } from './character-view.js';
+import { openSetup, renderSetup } from './setup-view.js';
+import { renderAftermath, renderEraEnd } from './aftermath-view.js';
+import { realBattle } from '../dynasty/kit.js';
+import { portraitFile } from './portrait.js';
 
-export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotion }) {
+// battle: the battle screen (src/fight/screen.js), for the eight-year era; null for the 20-year one.
+export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotion, battle = null, onAgain = () => {} }) {
   const B = data.ui.beat;
   const dur = (x) => (reducedMotion() ? 0 : x);
   let s = null;
   let report = null; // { rep, year, earned } while the battle report is on screen
   let sel = []; // the lineup being picked
+  let setup = null; // eight-year era: the setup on screen { q, plan, notes, sel }
+  let fighting = null; // ...and the fight being watched { plan, rep }: the sim hears of it when it is over
   let beat = null; // { kind: 'reveal' | 'chosen', start, ... }
   let boardOpen = false;
   let picked = null; // the last option picked (for the feedback note)
@@ -32,10 +39,14 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   familyBtn.type = 'button';
   familyBtn.dataset.family = '';
   familyBtn.textContent = 'Family';
-  yearEl.parentElement.append(familyBtn);
 
   function start(era) {
+    document.getElementById('family-open')?.remove();
+    yearEl.parentElement.append(familyBtn);
     sheet.close();
+    fighting = null;
+    battle?.close();
+    setup = null;
     s = era;
     report = null;
     sel = [];
@@ -44,14 +55,20 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     show();
   }
 
-  const view = () => (!s ? 'none' : report ? 'report' : s.over ? 'over' : s.pending?.type === 'lineup' ? 'lineup' : 'card');
+  function stop() { fighting = null; battle?.close(); battle?.music(null); s = null; }
+
+  const view = () => (!s ? 'none' : fighting ? 'fight' : report ? 'report' : s.over ? 'over' : s.pending?.type === 'lineup' ? 'lineup' : 'card');
 
   function show() {
     shownAt = now();
     const v = view();
     root.dataset.view = v;
     yearEl.textContent = `Year ${report ? report.year : s.year} of ${s.years}`;
-    if (v === 'report') renderReport(root, { data, s, rep: report.rep, earned: report.earned, onContinue });
+    battle?.music(v === 'lineup' ? 'menu' : null);
+    if (v === 'report' && data.real) renderAftermath(root, { data, s, rep: report.rep, earned: report.earned, news: report.news, onContinue });
+    else if (v === 'over' && data.real) renderEraEnd(root, { data, s, onAgain });
+    else if (v === 'lineup' && data.real) { setup = { q: s.pending, ...openSetup(data, s, s.pending) }; drawSetup(); }
+    else if (v === 'report') renderReport(root, { data, s, rep: report.rep, earned: report.earned, onContinue });
     else if (v === 'lineup') renderLineup(root, { data, s, q: s.pending, sel, onToggle, onGo });
     else if (v === 'over') root.innerHTML = '<section class="report"><header class="ribbon card-title"><h2>The era ends</h2></header><p class="placeholder-flag">The boss and the end-of-era summary come in the next build (A2).</p></section>';
     else {
@@ -63,6 +80,11 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     paintBeat();
     drawBoard();
     window.scrollTo(0, 0);
+  }
+
+  function drawSetup() {
+    renderSetup(root, { data, s, q: s.pending, ui: setup, redraw: drawSetup, onGo: onFight });
+    battle.muteText();
   }
 
   function drawBoard() {
@@ -132,6 +154,25 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     report = { rep: s.lastBattle, year, earned };
     show();
   }
+  // Eight-year era: work the fight out, watch it, and only then tell the sim, so nothing on a character card gives the result away.
+  function onFight(plan) {
+    if (!settled() || fighting) return;
+    const rep = realBattle(data, s, plan), faces = Object.fromEntries(plan.map((u) => [u.id, `${import.meta.env?.BASE_URL ?? '/'}portraits/${portraitFile(data.content, s.people.find((p) => p.id === u.id))}.webp`]));
+    fighting = { plan, rep };
+    battle.open(rep, { name: s.foes.name, year: s.year, faceOf: (u) => faces[u.ref] ?? null, onDone: afterFight });
+  }
+  function afterFight() {
+    const { plan } = fighting, year = s.year, news = {}, had = {};
+    for (const u of plan) { const p = s.people.find((x) => x.id === u.id); news[u.id] = [...(p.fresh ?? [])]; had[u.id] = [...p.traits]; }
+    fighting = null;
+    choose(data, s, plan);
+    picked = `a squad of ${plan.length}`;
+    const earned = {};
+    for (const f of s.lastBattle.fighters) earned[f.id] = [...(f.earned ?? []), ...s.people.find((x) => x.id === f.id).traits.filter((t) => t === 'scarred' && !had[f.id].includes(t))];
+    setup = null;
+    report = { rep: s.lastBattle, year, earned, news };
+    show();
+  }
   function onContinue() {
     if (!settled()) return;
     report = null;
@@ -141,6 +182,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   // ---- for the check: the sensible bot's next step, as buttons to press ----
   function bot() {
     const v = view();
+    if (v === 'fight') { const b = battle.state(); return b.summary ? { view: v, clicks: ['#fs-continue'] } : b.watch && !b.watch.finished ? { view: v, clicks: ['#fs-skip'] } : { view: v, wait: 200 }; }
     if (sheet.isOpen()) return { view: v, clicks: ['#sheet-close'] }; // a card left open: close it first
     if (!settled()) return { wait: Math.ceil((B.inputHold - (now() - shownAt)) * 1000) + 20, view: v };
     if (beat) return { wait: Math.ceil(((beat.kind === 'reveal' ? revealLength() : B.chosenHold) - (now() - beat.start)) * 1000) + 20, view: v };
@@ -149,6 +191,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     const q = s.pending;
     if (!botCache.has(q)) botCache.set(q, sensibleBot(data, s));
     const pick = botCache.get(q);
+    if (v === 'lineup' && data.real) return { view: v, pick, plan: true, clicks: ['#to-battle'] };
     if (v === 'lineup') {
       const clicks = [...sel.filter((id) => !pick.includes(id)), ...pick.filter((id) => !sel.includes(id))].map((id) => `.fighter[data-id="${id}"]`);
       return { view: v, pick, need: lineupNeed(q), clicks: [...clicks, '#to-battle'] };
@@ -163,12 +206,15 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
       beat: beat?.kind ?? null,
       year: s?.year ?? null,
       card: view() === 'card' ? { type: c.type, title: c.title, subject: c.subject ?? null, options: c.options.map((o) => o.label) } : null,
-      lineup: view() === 'lineup' ? { available: c.available, picked: [...sel] } : null,
+      lineup: view() === 'lineup' && data.real ? { available: s.pending.available, picked: setup.plan.map((u) => u.id), plan: setup.plan, notes: setup.notes, sel: setup.sel } : view() === 'lineup' ? { available: c.available, picked: [...sel] } : null,
       report: report ? { year: report.year, win: report.rep.win } : null,
       picked,
       sheet: sheet.info(),
     };
   }
 
-  return { start, tick, bot, info, sheet, get era() { return s; }, show };
+  // for the check: put a whole plan on the setup screen at once
+  function setPlan(plan) { if (setup && view() === 'lineup') { setup.plan = structuredClone(plan); setup.sel = { team: 'mine', id: plan[0].id }; drawSetup(); } }
+
+  return { setPlan, stop, start, tick, bot, info, sheet, get era() { return s; }, show };
 }

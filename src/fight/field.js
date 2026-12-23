@@ -5,7 +5,7 @@ import { PLAY } from '../combat/playback.js';
 
 const LAYOUT = {   // places for the blue side; red mirrors them. The height follows the screen. sprite: field pixels per art pixel
   wide: { w: 1440, minH: 700, maxH: 900, front: 480, back: 215, boss: 170, plate: 1.8, pic: 2.3, top: 326, foot: 66, lean: [40, 0, -40], sprite: 2, font: 22, strike: 112, tags: 'side' },
-  tall: { w: 900, minH: 780, maxH: 1040, front: 318, back: 108, boss: 96, plate: 1.1, pic: 1.65, top: 330, foot: 72, lean: [0, 0, 0], sprite: 2, font: 26, strike: 96, tags: 'top' },
+  tall: { w: 900, minH: 780, maxH: 1040, front: 318, back: 108, boss: 96, plate: 1.1, pic: 1.45, top: 330, foot: 72, lean: [0, 0, 0], sprite: 2, font: 26, strike: 96, tags: 'top' },
 };
 export function createField(canvas) {
   const g = canvas.getContext('2d'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, fx = createFx(g, reduce);

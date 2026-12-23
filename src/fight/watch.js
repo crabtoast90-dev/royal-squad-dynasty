@@ -73,7 +73,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   const reshow = (c) => { if (c?.kind === 'react' && shown !== c.head) banner('react', c.head, `${T.n(c.u)} reacts. Why: ${c.why}`, U[c.u]); };   // back to this reaction after a Bless answered it
   function drawStrip() {
     if (instant) return;
-    $('strip').innerHTML = strip.map((c) => { const u = U[c.id]; return `<li class="${side(u.side)} ${c.state} ${u.alive ? '' : 'out'}" data-id="${u.id}">${u.pic || face(u.boss ? 'boss' : u.cls, u.side) ? `<img src="${u.pic?.src ?? face(u.boss ? 'boss' : u.cls, u.side, 60)}" alt="">` : ''}<b>${esc(u.short)}</b><span>${esc(c.text)}</span></li>`; }).join('');
+    $('strip').innerHTML = strip.map((c) => { const u = U[c.id]; return `<li class="${side(u.side)} ${c.state} ${u.alive ? '' : 'out'}" data-id="${u.id}">${u.pic || face(u.boss ? 'boss' : u.cls, u.side) ? `<img src="${u.pic?.src ?? face(u.boss ? 'boss' : u.cls, u.side, 60)}" alt="">` : ''}<b>${esc(u.boss ? "Boss" : u.short)}</b><span>${esc(c.text)}</span></li>`; }).join('');
     $('strip').querySelector('.now')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   const setStrip = (id, state) => { for (const c of strip) { if (c.state === 'now' && c.id !== id) c.state = 'done'; if (c.id === id) c.state = state; } drawStrip(); };

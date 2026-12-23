@@ -8,7 +8,7 @@ import { identityFoes, realBattle, worth } from '../src/dynasty/kit.js';
 import { sensiblePlan } from '../src/dynasty/bots.js';
 import { pick, shuffle } from '../src/dynasty/rng.js';
 
-const D = structuredClone({ ...BASE, real: { ...BASE.real, identities: null } }); D.real.identities = BASE.real.identities; D.real.foes.ease *= +(process.env.EASE ?? 0.92);
+const D = structuredClone({ ...BASE, real: { ...BASE.real, identities: null } }); D.real.identities = BASE.real.identities; D.real.foes.ease *= +(process.env.EASE ?? 0.97);
 export const BUILDS = {
   echo: { cls: 'mage', order: ['fireball', 'missile', 'pyroblast'], gear: ['twinned', 'crown'] },
   executioner: { cls: 'rogue', order: ['eviscerate', 'stab', 'twinstrike'], react: ['executor'], gear: ['axe', 'whetstone'] },

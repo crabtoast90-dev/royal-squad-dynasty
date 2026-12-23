@@ -35,7 +35,7 @@ export function simplest(data, eras, from = 1) {
         const top = all.sort((a, b) => b.w - a.w).slice(0, 8); for (const c of top) c.w = rate(c.plan, 120, 500009);
         const mine = rate(simple, 120, 500009), best = Math.max(...top.map((c) => c.w), mine);
         for (const [p, g] of held) p.gear = g; s.stash = stash;
-        out.push({ fit, bare: bare ? rate(bare.plan, 60, 900001) : null, h: has({ plan: simple }), year: s.year, id: s.foes.id ?? 'boss', simple: mine, best, same: best - mine <= 0.02 });
+        out.push({ size: q.size, able: q.available.length, fit, bare: bare ? rate(bare.plan, 60, 900001) : null, h: has({ plan: simple }), year: s.year, id: s.foes.id ?? 'boss', simple: mine, best, same: best - mine <= 0.02 });
       }
       choose(data, s, sensibleBot(data, s));
     }

@@ -154,7 +154,7 @@ export async function era8(page, name, click, seed, T) {
   await click('.mode[data-mode="era"]');
   await page.waitForFunction(() => window.__game.state().battle.ready, null, { timeout: 60000 });
   const ns = newEra(ERA8, seed), seen = new Set(), once = (k) => (seen.has(k) ? false : (seen.add(k), true)), secs = [];
-  let year = 1, step = 0, unlocks = 0, locked = 0, called = 0, links = 0, injured = 0, rites = 0, births = 0, kins = 0, geared = 0, last = null;
+  let year = 1, step = 0, unlocks = 0, locked = 0, called = 0, links = 0, injured = 0, rites = 0, births = 0, weddings = 0, kins = 0, geared = 0, last = null;
 
   async function sheetOf(id, where) {
     const st = await state(page), p = ns.people.find((x) => x.id === id);
@@ -246,6 +246,12 @@ export async function era8(page, name, click, seed, T) {
       choose(ERA8, ns, T.last);
       continue;
     }
+    if (st.view === 'wedding') { // the ceremony stands in for the card: the right pair, and one Continue
+      const pd = ns.pending, says = await page.$$eval('#v-rite .what span', (e) => e.map((x) => x.textContent)), want = [pd.subject, pd.subject2].map((id) => ns.people.find((p) => p.id === id).name);
+      if (pd.type !== 'wedorparted' || pd.result !== 'wed' || says.join() !== want.join()) bad(`year ${year}: the wedding shows ${says}, the sim ${want} (${pd.type})`);
+      if (once('wedding')) { await page.waitForTimeout(4200); await shot(page, name, 'era-wedding'); await layoutCheck(page, name, 'the wedding'); }
+      await advance(page, a.wait); if ((await state(page)).view !== 'wedding') { weddings++; choose(ERA8, ns, 0); } continue;
+    }
     if (a.wait) {
       const rite = await page.evaluate(() => document.querySelector('#v-rite .what')?.textContent ?? null); // the scene when someone learns something
       if (rite && st.view === 'scene') { births++; const kid = ns.people.at(-1); if (rite !== kid.name || kid.age !== 0) bad(`year ${year}: the birth scene says ${rite}, the child is ${kid.name}`); const sg = await page.$$eval('#v-rite [data-sign]', (e) => e.map((x) => x.dataset.sign)); if (sg.join() !== kid.signs.join()) bad(`year ${year}: the birth shows the signatures ${sg}, the sim ${kid.signs}`); if (once('born')) { await settle(page); await page.waitForTimeout(900); await shot(page, name, 'era-born'); } }
@@ -336,7 +342,7 @@ export async function era8(page, name, click, seed, T) {
   if (!called) bad('no new action was called out in any fight');
   if (rites < unlocks) bad(`${unlocks} actions were learned on cards but only ${rites} scenes played`);
   if (!locked) bad('no action left to learn was seen on a character card');
-  summaries.push(`[${name}] seed ${seed}: all eight years through the buttons, boss ${boss ? 'beaten' : 'not beaten'}, every card and year the same as Node (${st.digest}); ${unlocks} actions unlocked on growth cards; ${injured} times someone sat out injured, marked each time; the fights took ${secs.map((x) => Math.round(x)).join(', ')} s to watch at 1x (${(secs.reduce((x, y) => x + y, 0) / 60).toFixed(1)} minutes)`);
+  summaries.push(`[${name}] seed ${seed}: all eight years through the buttons, boss ${boss ? 'beaten' : 'not beaten'}, every card and year the same as Node (${st.digest}); ${unlocks} actions unlocked on growth cards; ${weddings} weddings held; ${injured} times someone sat out injured, marked each time; the fights took ${secs.map((x) => Math.round(x)).join(', ')} s to watch at 1x (${(secs.reduce((x, y) => x + y, 0) / 60).toFixed(1)} minutes)`);
   await click('#again'); await advance(page, 100);
   const nx = await state(page); if (nx.year !== 1 || nx.seed !== seed + 1) bad('Play another era did not start a new one');
   { const b = await page.evaluate(() => window.__game.bot()); if (b.wait) await advance(page, b.wait); }

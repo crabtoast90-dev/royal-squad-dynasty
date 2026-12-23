@@ -8,7 +8,7 @@ export function createText(start) {
   const O = Object.fromEntries(start.units.map((u) => [u.id, u.order]));
   const own = start.units.some((u) => u.ref), team = (w) => (own ? (w ? 'The enemy' : 'Your squad') : w ? 'Red' : 'Blue');   // (era) your squad has names
   const X = COMBAT.reactions, R = COMBAT.rules;
-  const named = (id) => COMBAT.signs[id]?.name ?? COMBAT.gear?.[id]?.name ?? 'Their identity';   // a signature or a piece of equipment
+  const named = (id) => COMBAT.signs[id]?.name ?? COMBAT.gear?.[id]?.name ?? 'the enemy\'s weakness';   // a signature or a piece of equipment
   const act = (c) => (c.k ? AB[c.k].name + (c.shot ? ` shot ${c.shot}` : '') : '');
   const list = (ids) => (ids.length > 2 ? `${ids.length} units` : ids.map(n).join(' and '));
   // why a reaction fired
@@ -60,7 +60,7 @@ export function createText(start) {
     switch (e.t) {
       case 'round': return `Round ${e.n}`;
       case 'turn': return `Turn ${e.n}`;
-      case 'act': return `${n(e.u)}: ${AB[e.k].name}${e.replay ? ' (again)' : ''}${AB[e.k].healing && AB[e.k].damage ? `: heals every ally, hits ${e.targets.length === 1 ? n(e.targets[0]) : 'the front row'}` : AB[e.k].shots > 1 && !AB[e.k].same ? `: ${AB[e.k].shots} shots, each at a random enemy` : e.targets.length === 1 ? ` on ${n(e.targets[0])}` : AB[e.k].hits === 'near' ? ` on ${n(e.targets[0])} and ${e.targets.length > 2 ? 'the enemies' : 'the enemy'} beside them` : AB[e.k].hits === 'chain' ? ` on ${e.targets.map(n).join(', then ')}` : e.area && AB[e.k].hits === 'front' ? ' on the front row' : e.area && AB[e.k].hits === 'back' ? ' on the back row' : AB[e.k].healing || AB[e.k].shield ? ` on ${e.targets.length === 1 ? n(e.targets[0]) : 'allies'}` : e.area ? ' on all enemies' : ''}`;
+      case 'act': return `${n(e.u)}: ${AB[e.k].name}${e.replay ? ' (again)' : ''}${AB[e.k].healing && AB[e.k].damage ? `: heals every ally, hits ${e.targets.length === 1 ? n(e.targets[0]) : 'the front row'}` : AB[e.k].shots > 1 && !AB[e.k].same ? `: ${AB[e.k].shots} shots, each at a random enemy` : e.targets.length === 1 ? ` on ${n(e.targets[0])}` : AB[e.k].hits === 'near' ? ` on ${n(e.targets[0])} and ${e.targets.length > 2 ? 'the enemies' : 'the enemy'} beside them` : AB[e.k].hits === 'chain' ? ` on ${e.targets.map(n).join(', then ')}` : e.area && AB[e.k].hits === 'front' ? ' on the front row' : e.area && AB[e.k].hits === 'back' ? (e.targets.every((id) => start.units.find((u) => u.id === id)?.slot < 3) ? ' on the front row, the back row being empty' : ' on the back row') : AB[e.k].healing || AB[e.k].shield ? ` on ${e.targets.length === 1 ? n(e.targets[0]) : 'allies'}` : e.area ? ' on all enemies' : ''}`;
       case 'react': return `${n(e.u)}'s ${AB[e.k].name}: ${what(e)}. Why: ${why(e)}`;
       case 'hits': return e.hits.map((h) => hit({ ...h, burns: AB[e.k].burns && h.kind === 'hit' && h.left > 0 })).join(', ');
       case 'heal': return e.from ? `${named(e.from)}: ${n(e.to)} +${e.amount} health` : e.amount ? `${e.k === 'renew' ? 'Renew: ' : ''}${n(e.to)} +${e.amount} health` : `${n(e.to)} is already at full health`;

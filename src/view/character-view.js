@@ -5,6 +5,7 @@
 // changes it (no sim call here but pure reads). Only what the sim has revealed is shown:
 // stats by shownStats(), the gift from revealed.gift, innate traits from 16 (revealed.all).
 import { gearHtml, gearTap } from './gear-view.js';
+const dying = (s, p) => !!s?.stash && !!s.pending?.dies && s.pending.subject === p.id; // their Fallen page is showing: they have died
 import { portraitImg, shieldSvg } from './portrait.js';
 import { esc, giftsShown, giftColors, giftNames, statGrade, chip, rating, outWhy, downsNote, nextGrowth, signHtml, reactChance } from './shared.js';
 import { shownStats, stat } from '../dynasty/people.js';
@@ -184,13 +185,13 @@ export function createSheet({ data, getEra, canOpen, canGive = () => false, onGe
     const statsHtml = `<section class="reveal cs-sec cs-top"><div class="reveal-label">Stats</div><div class="cs-stats">${stats}</div>${all ? '' : `<p class="cs-note">"?": not revealed yet. ${data.real ? 'One grade shows at 4, the Gift at 8, one more at 12, and everything at 16.' : 'Two grades show at 4, the Gift at 8, the rest at 12.'}</p>`}</section>`;
     return `<article class="cs" data-person-card="${esc(p.id)}" data-role="${esc(p.role)}">
       <div class="cs-left">
-        ${data.real ? `<header class="card-title"><h2>${esc(ROLE[p.role] ?? p.role)}</h2></header>${astro()}${figure(C, p)}${nameplate(p, tags(C, p), { more: false })}` : `<header class="ribbon card-title"><h2>${esc(ROLE[p.role] ?? p.role)}</h2></header>
+        ${data.real ? `<header class="card-title"><h2>${esc(roleOf(p))}</h2></header>${astro()}${figure(C, p)}${nameplate(p, tags(C, p), { more: false })}` : `<header class="ribbon card-title"><h2>${esc(roleOf(p))}</h2></header>
         <figure class="portrait cs-portrait">${portraitImg(C, p, giftColors(C, gs), giftNames(C, gs))}<figcaption>Stand-in portrait</figcaption></figure>
         <div class="plate"><div class="name">${esc(p.name)}</div><div class="meta">Age ${p.age} · ${shieldSvg(house?.color ?? 'var(--color-line)')} ${esc(house?.name ?? '')}</div></div>`}
         <div class="cs-rating" data-rating="${r.value ?? '?'}"><span class="cs-rating-n">${r.value ?? '?'}</span><span class="cs-rating-l">Rating</span>${r.why ? `<span class="cs-rating-why">${esc(r.why)}</span>` : data.real ? '<span class="cs-rating-why">How much they add to a fight</span>' : ''}</div>
       </div>
       <div class="cs-right">
-        ${data.real ? `${health(s, p)}<section class="cs-signs">${signHtml(data, p)}${gearHtml(data, s, p, { locked: !canGive() })}</section>${statsHtml}` : ''}
+        ${data.real ? `${health(s, p)}<section class="cs-signs">${signHtml(data, p)}${dying(s, p) ? '' : gearHtml(data, s, p, { locked: !canGive() })}</section>${statsHtml}` : ''}
         <section class="reveal cs-sec"><div class="reveal-label">Class</div>${classHtml}</section>
         ${actions}
         ${data.real ? '' : statsHtml}
@@ -225,8 +226,9 @@ export function createSheet({ data, getEra, canOpen, canGive = () => false, onGe
   }
 
   // A tappable person: small framed portrait, name, age and role.
+  function roleOf(o) { return dying(getEra(), o) ? ROLE.dead : ROLE[o.role] ?? o.role; }
   function whoBtn(o) {
-    return `<button class="who" type="button" data-person="${esc(o.id)}">${chip(C, o)}<span class="who-body"><b>${esc(o.name)}</b><span>${o.age} · ${esc(ROLE[o.role] ?? o.role)}</span></span></button>`;
+    return `<button class="who" type="button" data-person="${esc(o.id)}">${chip(C, o)}<span class="who-body"><b>${esc(o.name)}</b><span>${o.age} · ${esc(roleOf(o))}</span></span></button>`;
   }
 
   function pairWords(x, o) {

@@ -41,14 +41,14 @@ export function openSetup(data, s, q) {
     if (p.swapped && p.fresh?.includes(p.swapped.in) && !p.tried?.includes(p.swapped.in) && u.order[A[p.swapped.in].slot ? 2 : 0] === p.swapped.in) notes.push(`${p.name} opens with the new ${A[p.swapped.in].name}, in ${A[p.swapped.out].name}'s place.`.replace('opens with', A[p.swapped.in].slot ? 'ends the round with' : 'opens with'));
   }
   const was = s.lastSquad ? s.sizes[s.year - 1] : null, N = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
-  if (was && was !== q.size) notes.unshift(`${N[q.size].replace(/^./, (c) => c.toUpperCase())} fighters this year${was > q.size ? `: your ${N[plan.length]} strongest from last year's squad stand ready` : ''}.`);
+  if (was && was !== q.size) notes.unshift(`${N[q.size].replace(/^./, (c) => c.toUpperCase())} fighters this year${was > q.size && plan.every((u) => s.lastSquad.includes(u.id)) ? `: your ${N[plan.length]} strongest from last year's squad stand ready` : ''}.`);
   if (plan.length < q.size) {
     const kept = q.available.filter((id) => !plan.some((u) => u.id === id)).map((id) => [id, lineupBlockers(s, plan.map((u) => u.id), id)[0]?.id]).find(([, b]) => b);
     notes.unshift(kept ? `Only ${N[plan.length]} can fight together, against ${N[q.size]}: ${person(s, kept[0]).name} and ${person(s, kept[1]).name} parted.` : `You have only ${N[plan.length]} who can fight, against ${N[q.size]}.`);
   }
   if (s.year === s.years - 1) notes.push(s.boons.some((b) => b.id === 'medics') ? 'Next year is the boss.' : 'Next year is the boss. Anyone who falls now misses it.');
   if (s.allHurt === s.year) notes.push('Nobody is fit to fight, so the injured fight this year.');
-  for (const b of s.boons) { const B = data.real.boons[b.id], more = b.left > 1 ? 'this fight and the next' : 'this fight'; if (b.id === 'vengeance') notes.push(`${B.name}: your squad deals ${Math.round(B.dmg * 100)}% more damage, ${more}.`); else if (b.id === 'medics') notes.push(`${B.name}: nobody who falls misses a year, ${more}.`); }
+  for (const b of s.boons) { const B = data.real.boons[b.id], more = b.left > 1 && s.year < s.years ? 'this fight and the next' : 'this fight'; if (b.id === 'vengeance') notes.push(`${B.name}: your squad deals ${Math.round(B.dmg * 100)}% more damage, ${more}.`); else if (b.id === 'medics' && s.year < s.years) notes.push(`${B.name}: nobody who falls misses a year, ${more}.`); }
   for (const p of s.people) if (p.role === 'hired') notes.push(`${p.name}, a hired ${data.content.DISCIPLINES[p.discipline].name} (Rating ${rating(data, s, p).value}), can fight for you this year only.`);
   return { plan, notes: notes.filter(Boolean), added, sel: { team: 'mine', id: plan[0]?.id ?? q.available[0] } };
 }
@@ -153,7 +153,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw, onGear }) {
     ${said.length ? `<div class="su-notes">${said.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
     <div class="su-main">
       <div class="su-field reveal"><div class="su-heads"><b>Your squad</b><i class="su-size">${ui.plan.length} against ${foes.units.length}</i><b class="foe">${esc(foes.name)}</b></div>
-        <div class="su-grade" data-foe="${foeGrade(data, s.year)}"><span><b>${squadGrade(data, s, ui.plan.map((u) => person(s, u.id)), q.size)}</b><i>your average</i></span><em>${esc(odds(data, s, ui.plan.map((u) => person(s, u.id)), q.size))}</em><span class="foe"><i>their grade</i><b>${foeGrade(data, s.year)}</b></span></div>
+        <div class="su-grade" data-foe="${foeGrade(data, s.year)}"><span><b>${squadGrade(data, s, ui.plan.map((u) => person(s, u.id)), q.size)}</b><i>your average${ui.plan.length < q.size ? `, ${q.size - ui.plan.length} short` : ''}</i></span><em>${esc(odds(data, s, ui.plan.map((u) => person(s, u.id)), q.size))}</em><span class="foe"><i>their grade</i><b>${foeGrade(data, s.year)}</b></span></div>
         <p class="su-line su-idea"><b>${esc(foes.name)}.</b> ${esc(foes.idea)}${answers.length ? ` <span class="su-answers">In your squad, ${esc(answers.join(', ').replace(/, ([^,]*)$/, ' and $1'))} ${answers.length > 1 ? 'bring' : 'brings'} an answer.</span>` : foes.id ? ' <span class="su-answers none">Nobody in your squad has an answer to them.</span>' : ''}</p>${board}${kinHtml}
         <p class="su-line su-sum">Total Health: <b>${ui.plan.reduce((n, u) => n + fighterStats(data, person(s, u.id), s).health, 0)}</b> against <b class="foe">${foes.units.reduce((n, u) => n + Math.round((u.stats?.health ?? data.combat.classes[u.cls].health)), 0)}</b></p>
         <p class="su-line" role="status">${ui.msg ? `<b class="su-msg">${esc(ui.msg)}</b> ` : ui.moving ? '<b class="su-go">Tap the place they should stand. Anyone there swaps with them.</b> ' : picking ? `<b class="su-go">Tap a lit place to put ${esc(person(s, picking).name)} there.</b> ` : s.year === 1 ? 'Drag a fighter to move or swap them. ' : ''} Enemies pick the front row more often.${s.year === 1 ? ' <b>Anyone who falls misses next year. A third fall is death.</b>' : ''} Tap an enemy to see what it does.</p></div>

@@ -169,10 +169,10 @@ export function makeFoes(data, s) {
 export function identityFoes(data, s, id, n) {
   const I = data.real.identities[id], F = data.real.foes, y = s.year, count = I.count?.(n) ?? n;
   const by = F.ease * I.sizes[n], knows = y <= 2 ? 1 : 9; // in the first two years each has only its first Reaction *(my call)*
-  const units = parse(I.squads[count]).map(({ at, cls: key }) => {
+  const list = parse(I.squads[count]), alike = (n) => list.filter((x) => data.real.units[x.cls].name === n).length, units = list.map(({ at, cls: key }, i) => {
     const U = data.real.units[key], c = data.combat.classes[U.cls], S = U.stats ?? {}, whole = U.huge ? (n / count) * F.huge : 1; // a Champion stands for several: health by how many you field
     return {
-      cls: U.cls, at, order: [...U.order], reactions: U.reactions.slice(0, knows), ...(U.name ? { name: U.name } : {}), ...(U.huge ? { huge: true } : {}), ...(U.perk ? { perk: { ...U.perk } } : {}),
+      cls: U.cls, at, order: [...U.order], reactions: U.reactions.slice(0, knows), ...(U.name ? { name: alike(U.name) > 1 ? `${U.name} ${i + 1}` : U.name } : {}), ...(U.huge ? { huge: true } : {}), ...(U.perk ? { perk: { ...U.perk } } : {}),
       stats: { health: Math.round(((data.real.healthUp * c.health * F.health[y]) / 100) * by * U.h * whole), power: Math.round(((c.power * F.power[y]) / 100) * by * U.p * (U.huge ? F.hugePower[n] : 1)), ...Object.fromEntries(Object.entries(S).map(([k, v]) => [k, c[k] + v])) },
     };
   });

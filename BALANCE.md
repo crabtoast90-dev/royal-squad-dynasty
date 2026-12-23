@@ -1,25 +1,25 @@
 # Balance report: the eight-year era
 
-Written by `npm run sim` on 2026-12-23 22:55 UTC from 1000 seeded eras per player. Do not edit by hand. The 20-year prototype's report is in BALANCE-20-YEARS.md.
+Written by `npm run sim` on 2026-12-23 23:16 UTC from 1000 seeded eras per player. Do not edit by hand. The 20-year prototype's report is in BALANCE-20-YEARS.md.
 
 "Sensible" is a simple scripted player that fields its strongest, puts them in the row their class wants and picks good unlocks. "Random" picks everything at random within the rules.
 
 ## Headline
 
 - **The current numbers pass 10 of 12 targets. A sensible player beats the boss 58% of the time and a random one 3%; a sensible player wins 80% of normal years.**
-- Fails: Different squads: the simple answer ("the strongest who can fight, one in front") is best in at most one setup of three (38%).
-- Fails: A build around it is worth more than its parts (+20.0 points together, +21.2 for the parts added up (more in 2 of 8 builds)).
+- Fails: Different squads: the simple answer ("the strongest who can fight, one in front") is best in at most one setup of three (35%).
+- Fails: A build around it is worth more than its parts (+21.2 points together, +21.5 for the parts added up (more in 4 of 8 builds)).
 - Same seed and same picks give the same era: yes.
 
 ## The targets
 
 | Target | Result | Pass |
 |---|---|---|
-| Different squads: the simple answer ("the strongest who can fight, one in front") is best in at most one setup of three | 38% | **NO** |
-| An epic signature on a fielded adult is a clear step in win rate | +7.3 points on average (+4.0 to +11.2) | yes |
-| A build around it is worth more than its parts | +20.0 points together, +21.2 for the parts added up (more in 2 of 8 builds) | **NO** |
-| Fielding the right answer (half the squad) is worth about 20 points | 17 points on average | yes |
-| A family with no answer still wins at least 30% of those years | 39% | yes |
+| Different squads: the simple answer ("the strongest who can fight, one in front") is best in at most one setup of three | 35% | **NO** |
+| An epic signature on a fielded adult is a clear step in win rate | +7.6 points on average (+4.0 to +11.6) | yes |
+| A build around it is worth more than its parts | +21.2 points together, +21.5 for the parts added up (more in 4 of 8 builds) | **NO** |
+| Fielding the right answer (half the squad) is worth about 20 points | 18 points on average | yes |
+| A family with no answer still wins at least 30% of those years | 37% | yes |
 | A sensible player wins 65% or more of the years after a loss | 70% | yes |
 | A sensible player wins a normal year's fight 75% to 90% of the time | 80% | yes |
 | A sensible player beats the year-8 boss 50% to 70% of the time | 58% | yes |
@@ -54,17 +54,17 @@ Reactions have a 50% chance to trigger. The combat prototype, with the same 50%,
 
 ## Identity: does the year ask for a different squad?
 
-Measured by `npm run depth` (280 squad screens, every squad the family could send, up to 120 fights each). The simple answer wins 75%, the best squad 84%; where another squad is better, it is better by 14 points.
+Measured by `npm run depth` (392 squad screens, every squad the family could send, up to 120 fights each). The simple answer wins 74%, the best squad 84%; where another squad is better, it is better by 15 points.
 
 | Enemy | The simple answer is best | An answer in half the squad is worth | Best squad with no answer at all wins |
 |---|---|---|---|
-| Shield wall | 50% | +17.2 points | 3% (3 screens had one) |
-| Glass cannons | 37% | +8.4 points | 46% (9 screens had one) |
-| Swarm | 33% | +19.3 points | 11% (7 screens had one) |
-| Champion | 31% | +9.5 points | 59% (12 screens had one) |
-| Casters and healers | 33% | +16.3 points | 45% (20 screens had one) |
-| Dodgers and fliers | 37% | +30.5 points | 38% (23 screens had one) |
-| Duelists | 55% | +18.7 points | 26% (9 screens had one) |
+| Shield wall | 42% | +18.0 points | 3% (3 screens had one) |
+| Glass cannons | 35% | +9.3 points | 39% (12 screens had one) |
+| Swarm | 30% | +18.5 points | 11% (9 screens had one) |
+| Champion | 31% | +9.4 points | 51% (16 screens had one) |
+| Casters and healers | 32% | +16.7 points | 46% (30 screens had one) |
+| Dodgers and fliers | 32% | +33.1 points | 35% (31 screens had one) |
+| Duelists | 53% | +19.1 points | 22% (11 screens had one) |
 
 ## Signatures and builds
 
@@ -72,16 +72,16 @@ Win rate on the same fights without and with it, on one fielded adult. A build a
 
 | Epic signature | Without | With | Build: signature alone | Actions and equipment alone | Both |
 |---|---|---|---|---|---|
-| Titan's Blood | 49% | +6.4 | +8.0 | +11.8 | +20.7 |
-| Heart of Winter | 50% | +11.2 | +11.2 | +15.9 | +24.5 |
-| Echo | 49% | +4.0 | +5.1 | +11.7 | +15.2 |
-| Ageless | 51% | +6.7 | - | - | - |
-| Eye of the Storm | 49% | +8.0 | +8.0 | +17.1 | +23.2 |
-| Executioner | 49% | +5.2 | +7.0 | +6.4 | +12.7 |
-| Prodigy | 47% | +6.2 | - | - | - |
-| Dawn | 51% | +10.2 | +10.2 | +20.8 | +28.4 |
-| Living Flame | 48% | +10.5 | +10.5 | +8.6 | +19.4 |
-| Unshakable | 49% | +4.7 | +4.8 | +12.1 | +16.1 |
+| Titan's Blood | 38% | +8.2 | +7.8 | +11.6 | +21.2 |
+| Heart of Winter | 40% | +11.6 | +11.6 | +15.8 | +26.3 |
+| Echo | 38% | +4.0 | +5.3 | +13.9 | +17.3 |
+| Ageless | 39% | +7.3 | - | - | - |
+| Eye of the Storm | 39% | +8.1 | +8.1 | +18.4 | +23.9 |
+| Executioner | 38% | +5.3 | +6.6 | +6.7 | +13.6 |
+| Prodigy | 36% | +6.8 | - | - | - |
+| Dawn | 40% | +9.4 | +9.4 | +21.7 | +31.7 |
+| Living Flame | 38% | +10.0 | +10.0 | +8.1 | +18.6 |
+| Unshakable | 38% | +4.9 | +4.4 | +12.3 | +16.6 |
 
 ## Gold and equipment
 
@@ -105,11 +105,11 @@ Three ways to move the failing target.
 
 | | Current | Harder years | Sharper enemies | Both, a little |
 |---|---|---|---|---|
-| Different squads: the simple answer ("the strongest who can fight, one in front") is best in at most one setup of three | 38% **NO** | 42% **NO** | 46% **NO** | 43% **NO** |
-| An epic signature on a fielded adult is a clear step in win rate | +7.3 points on average (+4.0 to +11.2) | +7.3 points on average (+4.0 to +11.2) | +7.3 points on average (+4.0 to +11.2) | +7.3 points on average (+4.0 to +11.2) |
-| A build around it is worth more than its parts | +20.0 points together, +21.2 for the parts added up (more in 2 of 8 builds) **NO** | +20.0 points together, +21.2 for the parts added up (more in 2 of 8 builds) **NO** | +20.0 points together, +21.2 for the parts added up (more in 2 of 8 builds) **NO** | +20.0 points together, +21.2 for the parts added up (more in 2 of 8 builds) **NO** |
-| Fielding the right answer (half the squad) is worth about 20 points | 17 points on average | 18 points on average | 20 points on average | 20 points on average |
-| A family with no answer still wins at least 30% of those years | 39% | 33% | 38% | 35% |
+| Different squads: the simple answer ("the strongest who can fight, one in front") is best in at most one setup of three | 35% **NO** | 42% **NO** | 46% **NO** | 43% **NO** |
+| An epic signature on a fielded adult is a clear step in win rate | +7.6 points on average (+4.0 to +11.6) | +7.6 points on average (+4.0 to +11.6) | +7.6 points on average (+4.0 to +11.6) | +7.6 points on average (+4.0 to +11.6) |
+| A build around it is worth more than its parts | +21.2 points together, +21.5 for the parts added up (more in 4 of 8 builds) **NO** | +21.2 points together, +21.5 for the parts added up (more in 4 of 8 builds) **NO** | +21.2 points together, +21.5 for the parts added up (more in 4 of 8 builds) **NO** | +21.2 points together, +21.5 for the parts added up (more in 4 of 8 builds) **NO** |
+| Fielding the right answer (half the squad) is worth about 20 points | 18 points on average | 18 points on average | 20 points on average | 20 points on average |
+| A family with no answer still wins at least 30% of those years | 37% | 33% | 38% | 35% |
 | A sensible player wins 65% or more of the years after a loss | 70% | 66% | 73% | 69% |
 | A sensible player wins a normal year's fight 75% to 90% of the time | 80% | 74% **NO** | 81% | 78% |
 | A sensible player beats the year-8 boss 50% to 70% of the time | 58% | 57% | 60% | 60% |

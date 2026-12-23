@@ -13,6 +13,7 @@ const CUES = {
   learn: [['riser', 1, 0.25, 0, 1.5], ['taiko', 2, 0.6, 0.28], ['bell', 1, 0.4, 0.28], ['shimmer', 1, 0.8, 0.4]],
   wait: [['riser', 1, 0.3]], fire: [['choir', 1, 0.4], ['beam', 1, 0.4, 0.1]], frost: [['choir', 1, 0.4], ['shimmer', 1, 0.9, 0.1]], storm: [['choir', 1, 0.4], ['spell_cast', 2, 0.4, 0.1]], light: [['choir', 1, 0.4], ['bell', 2, 0.3, 0.1]],
   comingofage: [['taiko', 1, 0.5], ['shield_up', 2, 0.4, 0.15]], born: [['bell', 1, 0.25], ['bell', 2, 0.2, 0.18], ['shimmer', 2, 0.6, 0.1]], wed: [['bell', 1, 0.25], ['bell', 2, 0.25], ['choir', 1, 0.2]],
+  wedding: [['choir', 1, 0.4], ['bell', 1, 0.3, 0.5], ['bell', 2, 0.4, 1.45], ['shimmer', 2, 0.6, 1.5], ['choir', 1, 0.45, 1.5], ['bell', 1, 0.3, 2.1], ['bell', 2, 0.28, 2.7], ['bell', 1, 0.22, 3.4]], // the rings meet at 1.45
   rare: [['shimmer', 1, 0.7, 0.35], ['bell', 1, 0.4, 0.35]], epic: [['riser', 1, 0.3], ['taiko', 2, 0.7, 0.45], ['crash', 1, 0.35, 0.45], ['choir', 1, 0.5, 0.5], ['bell', 1, 0.45, 0.5]],   // a high roll at birth
   parted: [['bell', 1, 0.3, 0, 0.5, 1000]], stepsdown: [['taiko', 2, 0.4, 0, 0.8], ['bell', 1, 0.2, 0.3, 0.5]], fallen: DEEP, place: [['guard_block', 2, 0.15, 0, 0.8, 1200]],
   march: [['taiko', 1, 0.7], ['taiko', 2, 0.7, 0.2], ['crash', 1, 0.25, 0.2]], won: [['win', 1, 0.55], ['choir', 1, 0.45, 0.1], ['crash', 1, 0.3, 0.3]], lost: [['loss', 1, 0.6, 0, 0.85], ...DEEP.map(([a, b, c, d, ...r]) => [a, b, c, d + 1.2, ...r])],

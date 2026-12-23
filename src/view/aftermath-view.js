@@ -48,6 +48,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     const i = f.order.indexOf(k);
     const place = ['first', 'second', 'third'][i], busy = rep.fight.events.some((e) => e.t === 'channel' && e.u === f.unit);
     if (i >= 0 && !fell && busy) return `it was ${place} in the order, and ${esc(f.name)} was busy with Resurrection`;
+    if (i >= 0 && !(fell && f.fellAt[1] <= i + 1 && f.fellAt[0] === 1) && rep.fight.events.some((e) => e.t === 'skip' && e.u === f.unit && e.why === 'points')) return `it was ${place} in the order, and ${esc(f.name)} had no Regular points left`;
     return i < 0 ? 'it was not in the order' : fell ? `${fell}, and it was ${['first', 'second', 'third'][i]} in the order` : `it was ${['first', 'second', 'third'][i]} in the order, and the fight ended first`;
   }
   // What a new trait did. Shares are worked back from the totals, so they say "about".
@@ -67,7 +68,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   // The same for equipment. Pieces that only change a number are worked out from the hits.
   const on = (f) => hits.flatMap((e) => (e.by === f.unit ? [] : e.hits)).filter((h) => h.to === f.unit && h.kind === 'hit'), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const by = (g) => (g.heirloom && !rep.heirlooms.includes(g.n) ? 1 + data.real.economy.heirloom : 1);
-  const NOTHING = { vial: 'not needed: never below half Health, or downed at once', axe: 'no hit on anyone below half Health', scope: 'no hit on the back row', phoenix: 'not needed', crown: 'no Reaction fired because of it', glove: 'no Reaction of theirs did damage', plate: 'nothing hit them', crest: 'nothing hit them', brand: 'nobody burned', venom: 'nobody was poisoned' };
+  const NOTHING = { vial: 'not needed: never below half Health, or downed at once', axe: 'no hit on anyone below half Health', scope: 'none of their attacks landed on the back row', phoenix: 'not needed', crown: 'no Reaction fired because of it', glove: 'no Reaction of theirs did damage', plate: 'nothing hit them', crest: 'nothing hit them', brand: 'nobody burned', venom: 'nobody was poisoned' };
   const GEAR_DID = {
     vial: (n) => (n ? `healed ${n}` : ''), phoenix: (n) => (n ? 'brought them back, and burned up' : ''), brand: (n) => (n ? `${n} damage from burning` : ''), venom: (n) => (n ? `${n} damage from poison` : ''),
     boots: (n, f) => { const e = rep.fight.events.find((x) => x.t === 'turn'), at = (e?.order ?? []).indexOf(f.unit) + 1; return at ? `acted ${at === 1 ? 'first' : `${at}${['', '', 'nd', 'rd'][at] ?? 'th'}`} of ${e.order.length}` : ''; },
@@ -83,7 +84,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     const out = [];
     for (const g of signsOf(data, person(s, f.id))) if (added(f, g.id)) out.push(`<span class="sign-c ${g.rare}">${esc(g.name)}</span> ${added(f, g.id)}`);
     for (const g of rep.gear?.[f.id] ?? []) { const n = Math.round(f.perks?.[g.id] ?? 0), G = data.combat.gear[g.id]; const twin = !n && G.fight && signsOf(data, person(s, f.id)).find((x) => Object.keys(G.fight).some((k) => x.fight?.[k])); const w = twin ? `is counted together with ${esc(twin.name)}` : (GEAR_DID[g.id] ? GEAR_DID[g.id](n, f, g) : n > 0 ? `${n} more damage` : '') || NOTHING[g.id] || 'made no difference this fight'; out.push(`<span class="sign-c ${G.rarity}">${esc(G.name)}</span> ${w}`); if (rep.heirlooms.includes(g.n)) out.push(`<span class="sign-c epic">${esc(G.name)}</span> is an Heirloom now, carried by a second generation: 10% stronger for good`); }
-    for (const [k, n] of Object.entries(f.uses)) if (AB[k]?.type === 'bond') out.push(`<b>${esc(AB[k].name)}</b> (bond) fired ${times(n)}${f.dealt[k] ? `: ${f.dealt[k]} damage` : ''}`);
+    for (const [k, n] of Object.entries(f.uses)) if (AB[k]?.type === 'bond') out.push(`<b>${esc(AB[k].name)}</b> (bond) ${did(f, k)}`);
     for (const t of newTraits[f.id] ?? []) out.push(`<span class="tag su-new">New</span> ${traitDid(f, t)}`);
     for (const k of news[f.id] ?? []) if (f.uses[k] || !(person(s, f.id).waited?.[k] > 2)) out.push(`<span class="tag su-new">New</span> <b>${esc(AB[k].name)}</b> ${f.uses[k] ? did(f, k) : `did not fire: ${whyNot(f, k)}`}`);
     const turned = {};
@@ -114,7 +115,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     return over || p.role !== 'fighter' || p.traits.includes(t) ? '' : year + y > s.years ? '. Too late to learn in this era' : `. Offered ${y === 1 ? 'next year' : `in ${y} years`}`; };
   const row = (f) => {
     const p = person(s, f.id), l = lines(f);
-    const got = (earned[f.id] ?? []).filter((t) => t !== 'scarred').map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span> ${esc(C.TRAITS[t]?.text ?? '')}${whenOf(p, t)}`).join('. ');
+    const got = (p.role === 'dead' || (f.downed && p.downs >= data.roster.deathOnDown) ? [] : earned[f.id] ?? []).filter((t) => t !== 'scarred').map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span> ${esc(C.TRAITS[t]?.text ?? '')}${whenOf(p, t)}`).join('. ');
     const hurt = f.downed ? (p.role === 'dead' || p.downs >= data.roster.deathOnDown ? 'Killed: their third time down' : over || p.role === 'hired' ? 'Fell' : rep.medics ? `Fell, but the field medics have them back next year. Fall ${p.downs} of ${data.roster.deathOnDown}` : p.sword ? 'Fell' : `Injured: misses next year. Fall ${p.downs} of ${data.roster.deathOnDown}`) : '';
     return `<li><button class="rep-fighter${f.downed ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">
       ${chip(C, p)}
@@ -139,7 +140,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Victory' : 'Defeat'}</div>
     <p class="v-best"><b>${esc(best.name)}</b> ${bestWords}</p></div>
     ${rep.win ? '' : `<p class="lineup-hint v-why">${why()}</p>`}
-    <p class="lineup-hint">${[s.year === 1 ? 'Damage counts only the Health really taken.' : '', down && !over ? `${rep.medics ? 'Field medics: nobody misses next year.' : 'Anyone who falls and does not get up misses next year.'} The third fall is death.` : '', rep.gold ? `+${rep.gold} gold: you have ${s.gold} now.` : ''].filter(Boolean).join(' ')}</p>
+    <p class="lineup-hint">${[s.year === 1 ? 'Damage counts only the Health really taken.' : '', down && !over ? `${rep.medics ? 'Field medics: nobody misses next year.' : 'Anyone who falls and does not get up misses next year.'} The third fall is death.` : '', rep.vengeance ? `Vengeance: the whole squad dealt ${Math.round(rep.vengeance * 100)}% more damage.` : '', rep.gold ? `+${rep.gold} gold: you have ${s.gold} now.` : ''].filter(Boolean).join(' ')}</p>
     <ol class="rep-fighters">${rep.fighters.map(row).join('')}</ol>
     <div class="go-bar"><button id="continue" class="btn primary go" type="button">Continue</button></div>
   </section>`;
@@ -149,7 +150,8 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
 // The end of the era: beaten or not, the eight fights, and what became of everyone who fought.
 export function renderEraEnd(root, { data, s, onAgain }) {
   const C = data.content, AB = data.combat.abilities, wins = s.metrics.wins, won = !!s.metrics.boss;
-  const known = (p) => (s.metrics.unlocks[p.id] ?? []).filter((k) => k !== 'class').map((k) => AB[k].name);
+  const drilled = (p) => s.metrics.trained.filter((x) => x.id === p.id && x.action && x.kind === 'learn').map((x) => x.action);
+  const known = (p) => [...new Set([...(s.metrics.unlocks[p.id] ?? []), ...drilled(p)])].filter((k) => k !== 'class').map((k) => AB[k].name + (p.honed?.includes(k) ? ' (mastered)' : '')).concat((p.honed ?? []).filter((k) => ![...(s.metrics.unlocks[p.id] ?? []), ...drilled(p)].includes(k)).map((k) => `${AB[k].name} (mastered)`));
   const words = { fighter: 'still fighting', elder: 'a mentor now', gone: 'left the roster', dead: 'died in battle', hired: 'a hired sword' };
   const all = s.people.filter((p) => p.discipline && !p.startElder).sort((a, b) => b.deeds.kills + b.deeds.saves - a.deeds.kills - a.deeds.saves);
   const hero = won ? all.find((p) => p.deeds.bossKills) : null; // whoever felled the boss stands on the last page

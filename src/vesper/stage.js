@@ -71,6 +71,20 @@ export function createStage({ reducedMotion }) {
       document.body.append(rite); const mine = rite; setTimeout(() => { if (rite === mine) document.body.classList.add('v-riting'); }, 250); // the page behind stops being drawn once it is covered
       return rite;
     },
+    // A wedding: the two walk in from either side, two rings join between them, bells and petals. gives: what the marriage does, ready-made.
+    wedding(C, a, b, { lead, line, gives }) {
+      this.endRite();
+      rite = document.createElement('div'); rite.id = 'v-rite'; rite.className = 'wed'; tone(['light']);
+      const col = (p) => (p.revealed?.gift ? C.DOMAINS[p.genes.expressed[0]].hairColor : 'transparent');
+      rite.style.setProperty('--ga', col(a)); rite.style.setProperty('--gb', col(b));
+      const petals = Array.from({ length: 46 }, (_, i) => `<s class="petal" style="--px:${((i * 61.8) % 100).toFixed(1)}vw;--sway:${((i % 7) - 3) * 3}vw;--dl:${(1.5 + (i % 23) * 0.27).toFixed(2)}s;--fall:${(5 + (i % 5) * 0.9).toFixed(1)}s;--sz:${8 + (i % 4) * 3}px"></s>`).join('');
+      const sparks = Array.from({ length: 36 }, (_, i) => { const q = (i / 36) * 6.2832, d = 20 + (i % 5) * 9; return `<s style="--x:${(Math.cos(q) * d).toFixed(1)}vmax;--y:${(Math.sin(q) * d).toFixed(1)}vmax"></s>`; }).join('');
+      rite.innerHTML = `<div class="sides"></div><div class="rays"></div>${astro()}<div class="w-a">${figure(C, a)}</div><div class="w-b">${figure(C, b)}</div>${petals}${sparks}
+        <svg class="rings" viewBox="-100 -60 200 120" aria-hidden="true"><g class="r-a"><circle cx="-24" r="38"/><circle class="in" cx="-24" r="33"/></g><g class="r-b"><circle cx="24" r="38"/><circle class="in" cx="24" r="33"/></g><g class="r-a"><path d="M9.500-18.200A38 38 0 0 1 14 0"/></g></svg>
+        <div class="words"><div class="lead">${esc(lead)}</div><div class="what"><span>${esc(a.name)}</span> <em>&amp;</em> <span>${esc(b.name)}</span></div><div class="does">${esc(line)}</div><div class="gives">${gives}</div><div class="born-go">Tap to go on</div></div><div class="flash"></div>`;
+      document.body.append(rite); const mine = rite; setTimeout(() => { if (rite === mine) document.body.classList.add('v-riting'); }, 250);
+      return rite;
+    },
     endRite() { rite?.remove(); rite = null; document.body.classList.remove('v-riting'); },
   };
 }

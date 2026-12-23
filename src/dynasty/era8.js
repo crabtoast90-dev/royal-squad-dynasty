@@ -97,15 +97,15 @@ export const ERA8 = {
     },
     // Rally boons: one of three after a loss.
     boons: {
-      vengeance: { name: 'Vengeance', text: 'The whole squad deals 20% more damage for the next two fights', fights: 2, dmg: 0.2 },
-      medics: { name: 'Field medics', text: 'The injured are healed and can fight next year, and for two fights nobody who falls misses a year', fights: 2 },
+      vengeance: { name: 'Vengeance', text: 'The whole squad deals 20% more damage for the next two fights', last: 'The whole squad deals 20% more damage against the boss', fights: 2, dmg: 0.2 },
+      medics: { name: 'Field medics', text: 'The injured are healed and can fight next year, and for two fights nobody who falls misses a year', last: 'The injured are healed and can fight the boss', fights: 2 },
       sword: { name: 'Hired sword', text: 'A strong mercenary can take a place in next year\'s squad. They leave after the fight', choices: 4, better: 3 },
       secondchance: { name: 'Second chance', text: 'One more growth moment next year, for a fighter you choose' },
     },
     identities: IDENTITIES, units: UNITS, // the enemies' own sheets, by name
     quietAges: [4, 12], // no card at these ages for a child who cannot reach 16 in this era (empty: every card comes)
     unlockAges: [20, 24, 28], // one unlock each; at 32 and later a card still offers whatever is left
-    maxGrowth: 4, // the most a growth card offers: every locked action, then the traits earned in battle
+    maxGrowth: 6, // the most a growth card offers: every locked action, then the traits earned in battle
 
     // ---- from a person to a fighter. A stat of 8 is the class sheet as written; each point above or below changes it by this.
     // The Rating (and what the scripted players go by): how much a class's own actions are worth, and what each unlock adds.
@@ -185,7 +185,7 @@ differentSquads: 33, // the simple answer (the strongest who can fight, one in f
     eraMinutes: { min: 30, max: 40 },
     reactions: { ally: 1.5, enemy: 0.5 }, // "about 1.5 per allied character per fight and .5 per enemy character on average"
   },
-  ui: { ...DYNASTY.ui, beat: { ...DYNASTY.ui.beat, rite: 2.6, born: 9, inputHold: 0.6, burst: 0.35, burstMax: 1 }, rating: { per: 1 },
+  ui: { ...DYNASTY.ui, beat: { ...DYNASTY.ui.beat, rite: 2.6, born: 9, wed: 12, inputHold: 0.6, burst: 0.35, burstMax: 1 }, rating: { per: 1 },
     // how a squad's average Rating stands against the enemy's grade, in words: from this many points above it (scripts/grade.mjs: 6 points is about 75%, 18 is 95%)
     odds: [[15, 'an easy one: room for the young'], [6, 'you are favoured'], [-3, 'an even fight'], [-10, 'they are favoured'], [-999, 'a very hard one']],
     // Letters instead of numbers (Brian, 2026-12-23). The lowest number that earns each, best first. A stat point is about one step.
@@ -196,7 +196,7 @@ differentSquads: 33, // the simple answer (the strongest who can fight, one in f
   // Three sets for Brian to choose from: "different squads" is the one target the depth pass has not reached.
   candidates: {
     'Harder years': 'real.foes.health.1:248,real.foes.power.1:163,real.foes.health.2:294,real.foes.power.2:175,real.foes.health.3:356,real.foes.power.3:147,real.foes.health.4:388,real.foes.power.4:144,real.foes.health.5:456,real.foes.power.5:139,real.foes.health.6:486,real.foes.power.6:147,real.foes.health.7:525,real.foes.power.7:142',
-    'Sharper enemies': 'real.units.shield.perk.plate:75,real.units.bulwark.perk.plate:75,real.units.cannon.perk.crowd:180,real.units.archer.perk.crowd:180,real.units.raider.perk.crowd:150,real.units.cutter.perk.crowd:150,real.units.slinger.perk.crowd:150,real.units.champion.perk.thick:80,real.units.titan.perk.thick:80,real.units.burner.perk.brittle:180,real.units.healer.perk.brittle:180,real.units.binder.perk.brittle:180,real.units.duelist.perk.crowd:150,real.units.fencer.perk.crowd:150,real.units.avenger.perk.crowd:150',
-    'Both, a little': 'real.foes.health.1:241,real.foes.power.1:161,real.foes.health.2:286,real.foes.power.2:173,real.foes.health.3:346,real.foes.power.3:146,real.foes.health.4:377,real.foes.power.4:143,real.foes.health.5:443,real.foes.power.5:138,real.foes.health.6:472,real.foes.power.6:146,real.foes.health.7:510,real.foes.power.7:141,real.units.shield.perk.plate:66,real.units.bulwark.perk.plate:66,real.units.cannon.perk.crowd:155,real.units.archer.perk.crowd:155,real.units.raider.perk.crowd:125,real.units.cutter.perk.crowd:125,real.units.slinger.perk.crowd:125,real.units.champion.perk.thick:75,real.units.titan.perk.thick:75,real.units.burner.perk.brittle:155,real.units.healer.perk.brittle:155,real.units.binder.perk.brittle:155,real.units.duelist.perk.crowd:125,real.units.fencer.perk.crowd:125,real.units.avenger.perk.crowd:125',
+    'Shorter fights': 'real.foes.health.1:189,real.foes.power.1:186,real.foes.health.2:224,real.foes.power.2:201,real.foes.health.3:271,real.foes.power.3:169,real.foes.health.4:296,real.foes.power.4:165,real.foes.health.5:347,real.foes.power.5:159,real.foes.health.6:370,real.foes.power.6:169,real.foes.health.7:400,real.foes.power.7:163,real.foes.health.8:230,real.foes.power.8:105',
+    'Shorter and harder': 'real.foes.health.1:194,real.foes.power.1:196,real.foes.health.2:230,real.foes.power.2:211,real.foes.health.3:278,real.foes.power.3:177,real.foes.health.4:303,real.foes.power.4:174,real.foes.health.5:356,real.foes.power.5:167,real.foes.health.6:380,real.foes.power.6:177,real.foes.health.7:410,real.foes.power.7:171,real.foes.health.8:230,real.foes.power.8:105',
   },
 };

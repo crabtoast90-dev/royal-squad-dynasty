@@ -558,3 +558,24 @@ body.vesper:has(.card[data-dies]) .v-sweep { animation: none; } body.vesper:has(
   .vesper .card:is([data-type='training'], [data-type='secondchance']) .options li.has-who > .option { min-height: 104px; } .vesper .card:is([data-type='training'], [data-type='secondchance']) .options li.has-who .opt-big { position: absolute; right: 20px; top: 60px; bottom: auto; margin: 0; font-size: 30px; line-height: 1; transform: none; }
   .su-slot .g-icons { left: 3px; right: auto; top: 32px; bottom: auto; }
 }
+.vesper .more-below { position: fixed; z-index: 20; right: 24px; bottom: 10px; min-height: 40px; padding: 0 16px; border: 1px solid var(--color-gilt); background: var(--color-bg); color: var(--color-gilt-light); font: 700 16px/1 var(--font-ui); } .vesper .more-below::after { content: ' \2193'; } .vesper .more-below[hidden] { display: none; }
+@media (max-width: 899px) { .vesper .more-below { display: none; } } /* a phone page plainly goes on */
+/* the wedding: two walk in, the rings join, petals fall */
+#v-rite.wed { background: radial-gradient(ellipse at 50% 36%, var(--epic-2), var(--main) 38%, var(--deep) 82%); }
+#v-rite.wed .sides { position: absolute; inset: 0; opacity: 0.45; background: radial-gradient(ellipse at 8% 60%, var(--ga), transparent 46%), radial-gradient(ellipse at 92% 60%, var(--gb), transparent 46%); }
+#v-rite.wed .rays { opacity: 0.8; animation-duration: 70s; }
+#v-rite.wed .v-astro { width: 92vmin; height: 92vmin; margin: -46vmin; top: 40%; }
+#v-rite.wed .w-a, #v-rite.wed .w-b { position: absolute; bottom: 0; width: 50vw; height: 94vh; } #v-rite.wed .w-a { left: 2vw; animation: v-from-l 1.4s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; } #v-rite.wed .w-b { right: 2vw; animation: v-from-r 1.4s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+#v-rite.wed .v-fig { left: 0; width: 100%; height: 100%; margin: 0; } #v-rite.wed .v-fig img { animation: v-breathe 4.3s ease-in-out infinite; }
+#v-rite.wed .rings { position: absolute; left: 50%; top: 27%; width: min(36vmin, 300px); transform: translate(-50%, -50%); overflow: visible; filter: drop-shadow(0 0 22px var(--color-gilt)); }
+#v-rite.wed .rings circle, #v-rite.wed .rings path { fill: none; stroke: var(--color-gilt-light); stroke-width: 6; } #v-rite.wed .rings .in { stroke: var(--color-gilt); stroke-width: 1.5; }
+#v-rite.wed .r-a { animation: v-ring-l 1.45s cubic-bezier(0.6, 0, 0.3, 1) backwards; } #v-rite.wed .r-b { animation: v-ring-r 1.45s cubic-bezier(0.6, 0, 0.3, 1) backwards; }
+#v-rite.wed .flash { animation: v-flash 1s 1.4s ease-out; } #v-rite.wed s { top: 27%; animation-delay: 1.45s; animation-duration: 2s; }
+#v-rite.wed .petal { left: var(--px); top: -4vh; width: var(--sz); height: calc(var(--sz) * 1.5); border-radius: 80% 10% 80% 10%; background: linear-gradient(135deg, var(--color-text), var(--color-gilt-light)); animation: v-petal var(--fall) var(--dl) linear infinite backwards; }
+#v-rite.wed .words { padding-top: 160px; } #v-rite.wed .lead { text-shadow: 0 0 10px var(--color-bg), 0 1px 3px var(--color-bg); font-size: 22px; animation-delay: 1.5s; } #v-rite.wed .what { font-size: clamp(48px, 9vw, 124px); animation-delay: 1.6s; animation-duration: 0.7s; } #v-rite.wed .what em { font-weight: 400; color: var(--color-gilt); }
+#v-rite.wed .does { animation-delay: 2.1s; } #v-rite.wed .born-go { animation-delay: 3.2s; }
+#v-rite.wed .gives { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 14px auto 0; max-width: 900px; animation: v-up 0.5s 2.5s ease-out backwards; } #v-rite.wed .gives div { flex: 0 1 420px; padding: 8px 18px 10px; background: var(--row-a); box-shadow: inset 0 2px 0 var(--color-gilt); } #v-rite.wed .gives b { display: block; font: italic 700 30px/1.1 var(--font-name); color: var(--color-gilt-light); } #v-rite.wed .gives span { font-size: 17px; }
+@media (max-width: 899px) { #v-rite.wed .w-a, #v-rite.wed .w-b { width: 72vw; height: 66vh; bottom: 29vh; } #v-rite.wed .v-astro { top: 34%; } #v-rite.wed .words { padding-top: 90px; } #v-rite.wed .lead { font-size: 18px; letter-spacing: 1px; } #v-rite.wed .w-a { left: -16vw; } #v-rite.wed .w-b { right: -16vw; } #v-rite.wed .rings { top: 13%; } #v-rite.wed s:not(.petal) { top: 13%; } #v-rite.wed .what { font-size: clamp(44px, 14vw, 72px); } #v-rite.wed .gives { gap: 8px; } #v-rite.wed .gives div { flex-basis: 100%; } }
+@keyframes v-from-l { from { transform: translateX(-60vw); opacity: 0; } } @keyframes v-from-r { from { transform: translateX(60vw); opacity: 0; } }
+@keyframes v-ring-l { from { transform: translateX(-150px); opacity: 0; } } @keyframes v-ring-r { from { transform: translateX(150px); opacity: 0; } }
+@keyframes v-petal { from { transform: translate(0, 0) rotate(0); opacity: 0.95; } 50% { transform: translate(var(--sway), 54vh) rotate(260deg); } to { transform: translate(0, 110vh) rotate(520deg); opacity: 0.6; } }

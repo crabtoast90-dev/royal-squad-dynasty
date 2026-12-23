@@ -335,7 +335,7 @@ function depthCard(data, s, item, p, card) {
   const AB = data.combat.abilities, E = data.real.economy, who = (list) => list.sort((a, b) => worth(data, b, s) - worth(data, a, s)).map((f) => ({ kind: 'fighter', fighter: f.id, label: f.name, text: '' }));
   const back = { kind: 'back', label: 'Back', text: '' };
   switch (item.type) {
-    case 'rally': return card('rally', { gold: item.gold, options: dealBoons(data, s).map((k) => ({ kind: k, label: data.real.boons[k].name, text: data.real.boons[k].text })) });
+    case 'rally': return card('rally', { gold: item.gold, options: dealBoons(data, s).map((k) => ({ kind: k, label: data.real.boons[k].name, text: s.year === s.years - 1 ? data.real.boons[k].last ?? data.real.boons[k].text : data.real.boons[k].text })) });
     case 'shop': return card('shop', { stock: [...item.stock], bought: item.bought ?? [], options: [...item.stock.map((id) => ({ ...pieceOption(data, id), price: priceOf(data, id), dear: priceOf(data, id) > s.gold })), { kind: 'leave', label: 'Leave the shop', text: '' }] });
     case 'secondchance': return card('secondchance', { options: who(trainees(s)) });
     case 'training': return card('training', { options: who(trainees(s)) });
@@ -460,7 +460,7 @@ function applyCard(data, s, card, o) {
       if (o.kind === 'learn') trainAction(data, p, o.action);
       else if (o.kind === 'master') (p.honed ??= []).push(o.action);
       else p.bonus[o.stat] += data.real.economy.trainStat;
-      p.history.push(`${s.year}: Intensive training: ${o.label}`); s.metrics.trained.push({ year: s.year, how: o.kind });
+      p.history.push(`${s.year}: Intensive training: ${o.label}`); s.metrics.trained.push({ year: s.year, kind: o.kind, id: p.id, action: o.action });
       break;
     }
     case 'rally': rally(data, s, o.kind); break;
@@ -680,7 +680,7 @@ function fight(data, s, choice) {
   const rep = data.real ? realBattle(data, s, choice, { log: s.watch !== false }) : resolveBattle(data, s, squad, s.year, s.supplies);
   if (s.supplies.bond) for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) addBond(s, ids[i], ids[j], s.supplies.bond);
   s.supplies = {};
-  const medics = data.real && boonOn(s, 'medics'); if (medics) rep.medics = true;
+  const medics = data.real && boonOn(s, 'medics'); if (medics) rep.medics = true; if (data.real && boonOn(s, 'vengeance')) rep.vengeance = data.real.boons.vengeance.dmg;
   if (data.real) {
     for (const b of s.boons) b.left--;
     s.boons = s.boons.filter((b) => b.left > 0); s.supplies = boonSupplies(data, s);

@@ -68,12 +68,13 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
 
   function stop() { stage?.endRite(); sheet.close(); sheet.mount(false); beat = null; fighting = null; battle?.close(); s = null; }
 
-  const view = () => (!s ? 'none' : beat?.kind === 'born' ? 'scene' : fighting ? 'fight' : report ? 'report' : s.over ? 'over' : s.pending?.type === 'lineup' ? 'lineup' : 'card');
+  const view = () => (!s ? 'none' : beat?.kind === 'born' ? 'scene' : beat?.kind === 'wed' ? 'wedding' : fighting ? 'fight' : report ? 'report' : s.over ? 'over' : s.pending?.type === 'lineup' ? 'lineup' : 'card');
 
   function show() {
     shownAt = now();
     const v = view();
     root.dataset.view = v;
+    const wedding = v === 'card' && data.real && stage && dur(1) && s.pending.type === 'wedorparted' && s.pending.result === 'wed';
     yearEl.textContent = `Year ${report ? report.year : s.year} of ${s.years}`; if (data.real) yearEl.insertAdjacentHTML('beforeend', goldHtml(s.gold));
     battle?.music('menu'); battle?.air('soft'); // every screen outside the fight (Brian, 2026-12-23: "some screens with no music, lets fix that")
     if (v === 'report' && data.real) battle?.cue('card');
@@ -88,8 +89,9 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
       if (BEAT_CARDS.has(s.pending.type) && dur(1)) beat = { kind: 'reveal', start: now(), card: s.pending };
       else beat = null;
       const c = s.pending, own = { stepsdown: 'stepsdown', wedorparted: c.result, downed: c.dies && 'fallen' }[c.type];
-      if (data.real) { battle?.cue(beat ? 'wait' : own || 'card'); if (beat || c.dies) battle?.air('dark'); }
+      if (data.real && !wedding) { battle?.cue(beat ? 'wait' : own || 'card'); if (beat || c.dies) battle?.air('dark'); }
       root.querySelector('.card')?.addEventListener('click', skipBeat);
+      if (data.real) moreBelow(root);
     }
     if (stage) { // the screen's one color, and the cut between screens
       const p = v === 'card' && s.pending.subject ? s.people.find((x) => x.id === s.pending.subject) : null;
@@ -101,6 +103,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     drawBoard();
     window.scrollTo(0, 0);
     keep();
+    if (wedding) wed();
   }
 
   function drawSetup() {
@@ -142,6 +145,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     if (beat?.kind === 'reveal') paintBeat();
     else if (beat?.kind === 'chosen' && now() - beat.start >= dur(B.chosenHold)) { const i = beat.i; beat = null; if (!startRite(i)) commit(i); }
     else if (beat?.kind === 'born' && now() - beat.start >= B.born) { beat = null; stage.endRite(); show(); }
+    else if (beat?.kind === 'wed' && now() - beat.start >= B.wed) { beat = null; picked = 'Continue'; stage.endRite(); commit(0); }
     else if (beat?.kind === 'rite' && now() - beat.start >= B.rite) { const i = beat.i; beat = null; stage.endRite(); commit(i); }
   }
 
@@ -176,6 +180,17 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     beat = { kind: 'rite', start: now(), i };
     el.addEventListener('click', () => { if (beat?.kind === 'rite' && now() - beat.start > 0.4) beat.start = -1e6; });
     battle?.cue('stepsdown'); return true;
+  }
+  // A wedding is a scene of its own, in place of its card (Brian: "Lets add some ceremony to the wedding moment"). It waits for a tap (or a good
+  // while) and says what the marriage gives them.
+  function wed() {
+    const [a, b] = [s.pending.subject, s.pending.subject2].map((id) => s.people.find((p) => p.id === id)), H = data.content.HOUSES, both = [a, b].every((p) => p.role === 'fighter');
+    const kids = s.people.filter((p) => p.parents.includes(a.id) && p.parents.includes(b.id) && p.role !== 'dead').map((p) => p.name).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    const V = data.combat.bonds.vow, give = (t, x) => `<div><b>${t}</b><span>${x}</span></div>`;
+    const el = stage.wedding(data.content, a, b, { lead: a.house === b.house ? `A wedding in ${H[a.house].name}` : `${H[a.house].name} and ${H[b.house].name}`, line: `Married in year ${s.year}${kids ? `, with ${kids} beside them` : ''}`,
+      gives: both ? give('Side by side', `In the same squad, both hit ${Math.round(data.pairing.marriedTogether * 100)}% harder`) + give(V.name, `${V.text}. It always fires, once a round`) : '' });
+    beat = { kind: 'wed', start: now() }; battle?.cue('wedding');
+    el.addEventListener('click', () => { if (beat?.kind === 'wed' && now() - beat.start > 1.2) beat.start = -1e6; });
   }
   function commit(i) {
     const had = data.real ? new Set(s.people.map((p) => p.id)) : null;
@@ -255,7 +270,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     if (sheet.isOpen()) return { view: v, clicks: ['#sheet-close'] }; // a card left open: close it first
     const held = now() - Math.max(shownAt, dealt);
     if (held < B.inputHold) return { wait: Math.ceil((B.inputHold - held) * 1000) + 20, view: v };
-    if (beat) return { wait: Math.ceil(((beat.kind === 'reveal' ? revealLength() : beat.kind === 'rite' ? B.rite : beat.kind === 'born' ? B.born : B.chosenHold) - (now() - beat.start)) * 1000) + 20, view: v };
+    if (beat) return { wait: Math.ceil(((beat.kind === 'reveal' ? revealLength() : beat.kind === 'rite' ? B.rite : beat.kind === 'born' ? B.born : beat.kind === 'wed' ? B.wed : B.chosenHold) - (now() - beat.start)) * 1000) + 20, view: v };
     if (v === 'report') return { view: v, clicks: ['#continue'] };
     if (v === 'over' || v === 'none') return { view: v, clicks: [] };
     const q = s.pending;
@@ -287,4 +302,14 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   function setPlan(plan) { if (setup && view() === 'lineup') { if (plan.some((u) => u.gear)) handOut(s, plan); setup.plan = structuredClone(plan); for (const u of setup.plan) delete u.gear; setup.sel = { team: 'mine', id: plan[0].id }; drawSetup(); } }
 
   return { setPlan, stop, start, tick, bot, info, sheet, get era() { return s; }, get begun() { return !!s && !s.over && Object.keys(s.metrics.picks).length > 0; }, show };
+}
+
+// Choices that sit below the edge of the screen: a small pill says how many, and a tap brings them up (eight-year era).
+function moreBelow(root) {
+  const pill = document.createElement('button'), list = [...root.querySelectorAll('.option')]; pill.type = 'button'; pill.className = 'more-below'; root.append(pill);
+  const paint = () => { if (!pill.isConnected) { for (const e of ['scroll', 'resize']) window.removeEventListener(e, paint); return; }
+    const n = list.filter((o) => o.getBoundingClientRect().top > innerHeight - 30).length; pill.hidden = !n; pill.textContent = n === 1 ? '1 more choice below' : `${n} more choices below`; };
+  pill.addEventListener('click', (e) => { e.stopPropagation(); list.at(-1).scrollIntoView({ block: 'end', behavior: 'smooth' }); });
+  for (const e of ['scroll', 'resize']) window.addEventListener(e, paint, { passive: true });
+  paint();
 }

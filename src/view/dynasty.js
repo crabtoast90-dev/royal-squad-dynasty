@@ -69,7 +69,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     root.dataset.view = v;
     yearEl.textContent = `Year ${report ? report.year : s.year} of ${s.years}`;
     battle?.music(v === 'lineup' ? 'menu' : null);
-    if (v === 'report' && data.real) renderAftermath(root, { data, s, rep: report.rep, year: report.year, earned: report.earned, news: report.news, onContinue });
+    if (v === 'report' && data.real) renderAftermath(root, { data, s, rep: report.rep, year: report.year, earned: report.earned, news: report.news, newTraits: report.newTraits, onContinue });
     else if (v === 'over' && data.real) renderEraEnd(root, { data, s, onAgain });
     else if (v === 'lineup' && data.real) { setup = { q: s.pending, ...openSetup(data, s, s.pending) }; drawSetup(); }
     else if (v === 'report') renderReport(root, { data, s, rep: report.rep, earned: report.earned, onContinue });
@@ -184,15 +184,15 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     battle.open(rep, { name: s.foes.name, year: s.year, faceOf: (u) => faces[u.ref] ?? null, onDone: afterFight });
   }
   function afterFight() {
-    const { plan } = fighting, year = s.year, news = {}, had = {};
-    for (const u of plan) { const p = s.people.find((x) => x.id === u.id); news[u.id] = [...(p.fresh ?? [])]; had[u.id] = [...p.traits]; }
+    const { plan } = fighting, year = s.year, news = {}, newTraits = {}, had = {};
+    for (const u of plan) { const p = s.people.find((x) => x.id === u.id); news[u.id] = [...(p.fresh ?? [])]; newTraits[u.id] = [...(p.freshTraits ?? [])]; had[u.id] = [...p.traits]; }
     fighting = null;
     choose(data, s, plan);
     picked = `a squad of ${plan.length}`;
     const earned = {};
     for (const f of s.lastBattle.fighters) earned[f.id] = [...(f.earned ?? []), ...s.people.find((x) => x.id === f.id).traits.filter((t) => t === 'scarred' && !had[f.id].includes(t))];
     setup = null;
-    report = { rep: s.lastBattle, year, earned, news };
+    report = { rep: s.lastBattle, year, earned, news, newTraits };
     show();
   }
   function onContinue() {

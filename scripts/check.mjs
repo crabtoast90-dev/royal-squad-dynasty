@@ -246,7 +246,8 @@ async function checkSample(page, name, data) {
   if (!pic.loaded) failures.push(`[${name}] portrait image did not load (${pic.src})`);
   // The framed-portrait look: nothing on the card spills off, the portrait is big, the stand-in flag shows,
   // the gilt frame image really loads, small text stays readable, and on a phone the first option starts on screen.
-  const look = await page.evaluate(async () => {
+  const look = await page.evaluate(async () => { for (const a of document.getAnimations()) if (a.effect?.getTiming().iterations !== Infinity) a.finish(); // measure where things land, not mid-slide
+   
     const W = innerWidth;
     const spill = [...document.querySelectorAll('.card, .card *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > W + 1); }).map((e) => e.className.baseVal ?? e.className).slice(0, 5);
     const gilt = getComputedStyle(document.querySelector('.portrait-gilt')).backgroundImage.match(/url\("([^"]+)"\)/)?.[1];

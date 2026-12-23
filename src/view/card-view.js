@@ -129,7 +129,7 @@ function revealHtml(data, s, card, p, p2) {
     }
     case 'seasoned': case 'mastery': {
       const d = card.type === 'seasoned' ? r.deeds : r.career;
-      const parts = [['battles', 'battles'], ['kills', 'kills'], ['downs', 'times downed'], ['saves', 'saves'], ['untouched', 'battles untouched'], ['avenged', 'avenged'], ['bossKills', 'boss kills'], ['lastStanding', 'last standing'], ['turned', 'reactions that turned a fight']].filter(([k]) => d?.[k]).map(([k, w]) => `<span class="stat"><b>${d[k]}</b> ${w}</span>`);
+      const parts = [['battles', 'battles'], ['kills', 'kills'], ['downs', 'times downed'], ['saves', 'saves'], ['untouched', 'battles untouched'], ['avenged', 'avenged'], ['bossKills', 'boss kills'], ['lastStanding', 'last standing'], ['turned', 'reactions that turned a fight']].filter(([k]) => d?.[k]).map(([k, w]) => `<span class="stat"><b>${d[k]}</b> ${data.real && d[k] === 1 ? w.replace(/^(battle|kill|time|save|boss kill|reaction)s\b/, '$1') : w}</span>`);
       const cls = p.discipline ? `<div class="reveal-sub">${esc([...new Set(p.genes.expressed.map((g) => C.CLASSES[g][p.discipline].name))].join(' / '))}</div>` : '';
       return `${label(card.type === 'seasoned' ? 'Deeds so far' : C.MILESTONES.mastery.reveal)}${cls}<div class="stats">${parts.join('') || '<span class="stat">No battles yet</span>'}</div>${data.real ? knowsHtml(data, p) : ''}`;
     }

@@ -72,7 +72,8 @@ export async function era8(page, name, click, seed, T) {
     locked += ui.filter((x) => !x[1]).length;
     const rating = await page.$eval('#sheet [data-rating]', (e) => e.dataset.rating);
     if (rating !== String(Math.max(1, Math.round(worth(ERA8, p, ns) / ERA8.ui.rating.per)))) bad(`${where}: ${p.name}'s Rating is ${rating}`);
-    const spill = await page.evaluate(() => [...document.querySelectorAll('#sheet *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && !e.closest('.v-fig, .v-astro') && (r.left < -1 || r.right > innerWidth + 1); }).length);
+    const spill = await page.evaluate(() => [...document.querySelectorAll('#sheet *')].filter((e) => { for (const a of document.getAnimations()) if (a.effect?.getTiming().iterations !== Infinity) a.finish(); // measure where things land, not mid-slide
+    const r = e.getBoundingClientRect(); return r.width && !e.closest('.v-fig, .v-astro') && (r.left < -1 || r.right > innerWidth + 1); }).length);
     if (spill) bad(`${where}: ${spill} parts of the character card spill off`);
     await shot(page, name, `era-sheet-${where.replace(/\W+/g, '-')}`);
     await click('#sheet-close');

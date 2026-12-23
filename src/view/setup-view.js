@@ -45,7 +45,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   const mine = (id) => ui.plan.find((u) => u.id === id);
   const fighters = s.people.filter((x) => x.role === 'fighter');
   const bench = fighters.filter((f) => !mine(f.id)).sort((a, b) => q.available.includes(b.id) - q.available.includes(a.id) || worth(data, b, s) - worth(data, a, s));
-  const isNew = (p) => (p.fresh ?? []).length > 0;
+  const isNew = (p) => (p.fresh ?? []).length + (p.freshTraits ?? []).length > 0, orderOf = (p) => ui.kept?.[p.id] ?? p.order;
   const pill = '<span class="tag su-new">New</span>';
 
   const mySlot = (place) => {
@@ -72,7 +72,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     const p = person(s, ui.sel.id); if (!p) return '<p>Tap a fighter.</p>';
     const u = mine(p.id), out = !q.available.includes(p.id), blockers = u || out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), p.id);
     const fresh = p.fresh ?? [], tag = (k) => (fresh.includes(k) ? (AB[k].gift && p.mastery === 'signature' ? ' <span class="tag su-new">New: 50% stronger</span>' : ` ${pill}`) : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
-    const order = u ? u.order : p.order, spare = regulars(data, p).filter((k) => !order.includes(k));
+    const order = u ? u.order : orderOf(p), spare = regulars(data, p).filter((k) => !order.includes(k));
     const bonds = u ? ui.plan.filter((x) => x.id !== p.id).map((x) => [person(s, x.id), bond(s, p.id, x.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
     const why = out ? 'Sits out this year.' : blockers.length ? `Kept apart from ${blockers.map((b) => person(s, b.id).name).join(' and ')}: they parted.` : '';
     return `<div class="su-hero" style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}">${figure(C, p)}${nameplate(p, [cls(p.id), gifts(p).map((g) => C.DOMAINS[g].name).join(' and '), `Rating ${rating(data, s, p).value}`])}
@@ -83,6 +83,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
         return `<li><span class="su-n"><span>${i + 1}</span></span>${about(k, tag(k))}${lock ? '<em>Always 3rd</em>' : u ? `<button class="btn su-ico" id="su-up-${i}" type="button" ${up ? '' : 'disabled'} aria-label="${esc(AB[k].name)} earlier">${arrow(true)}</button><button class="btn su-ico" id="su-down-${i}" type="button" ${down ? '' : 'disabled'} aria-label="${esc(AB[k].name)} later">${arrow(false)}</button>` : ''}</li>`; }).join('')}</ol>
       ${spare.length ? `<div class="reveal-label">Knows, but not using</div>${spare.map((k) => `<div class="su-spare">${about(k, tag(k))}${u ? `<button class="btn su-btn" type="button" data-use="${k}">Use it</button>` : ''}</div>`).join('')}` : ''}
       <div class="reveal-label">Reactions: they fire by themselves</div><p class="su-line">Each fires the first time its moment comes in a round, and costs 1 of 3 reaction points.</p>${reactions(data, p).map((k) => about(k, tag(k))).join('')}
+      ${p.traits.length ? `<div class="reveal-label">Traits</div><p class="su-line su-traits">${p.traits.map((t) => `<b>${esc(C.TRAITS[t].name)}</b>${(p.freshTraits ?? []).includes(t) ? ` ${pill}` : ''} ${esc(C.TRAITS[t].text)}`).join('<br>')}</p>` : ''}
       ${bonds.length ? `<p class="su-line">Bonds in this squad: ${bonds.map(([o, v]) => `${esc(o.name)} ${fmt(v)}`).join(', ')}</p>` : ''}`;
   }
 
@@ -94,7 +95,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     <div class="su-main">
       <div class="su-field reveal"><div class="su-heads"><b>Your squad</b><b class="foe">${esc(foes.name)}</b></div>${board}
         <p class="su-line"><b>${esc(foes.name)}:</b> ${esc(foes.idea)}</p>
-        <p class="su-line">${ui.moving ? '<b class="su-go">Tap the place they should stand. Anyone there swaps with them.</b> ' : 'Drag a fighter to move or swap them. '} The front row draws half as many attacks again. Tap an enemy to see what it does.</p></div>
+        <p class="su-line">${ui.moving ? '<b class="su-go">Tap the place they should stand. Anyone there swaps with them.</b> ' : 'Drag a fighter to move or swap them. '} Enemies pick the front row more often. Tap an enemy to see what it does.</p></div>
       <div class="su-edit reveal">${editor()}</div>
       <div class="su-bench"><div class="ribbon pick-label"><span>Not fighting</span></div><ol class="roster">${bench.map((f) => { const out = !q.available.includes(f.id), on = ui.sel.team === 'mine' && ui.sel.id === f.id, bl = out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), f.id);
         return `<li><button class="fighter${on ? ' on' : ''}${out ? ' out' : ''}" type="button" data-bench="${f.id}">${chip(C, f)}<span class="f-body"><span class="f-line"><b class="f-name">${esc(f.name)}</b> ${f.age} <span class="f-class">${cls(f.id)}</span>${isNew(f) ? ` ${pill}` : ''}</span><span class="f-line f-soft">Rating <b class="f-rating">${rating(data, s, f).value}</b>${out ? ' · sits out this year' : bl.length ? ` · kept apart from ${bl.map((b) => esc(person(s, b.id).name)).join(', ')}` : ''}</span></span></button></li>`; }).join('') || '<li class="su-line">Everyone is fighting.</li>'}</ol></div>
@@ -102,8 +103,16 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     <div class="go-bar"><button class="btn mute" type="button">Sound: on</button><button id="to-battle" class="btn primary go" type="button"${problem ? ' disabled' : ''}>Fight with ${ui.plan.length} of ${q.size}</button></div>
   </section>`;
 
+  if (ui.look && matchMedia('(max-width: 899px)').matches) {
+    const el = root.querySelector(ui.look);
+    window.scrollBy(0, el.getBoundingClientRect().top - (ui.look === '.su-edit' ? innerHeight * 0.36 : 96));
+  }
+  ui.look = null;
+
   // ---- changes. Every one goes through here, and the screen is drawn again from the plan.
   const select = (team, id) => { ui.moving = false; ui.sel = { team, id }; redraw(); };
+  const show = (team, id) => { ui.look = '.su-edit'; select(team, id); }; // on a phone the details are under the board: bring them into view
+  const keep = (x) => { (ui.kept ??= {})[x.id] = x.order; }; // an order the player set survives being left out
   function moveTo(id, place) { // someone in the squad moves (swapping), someone from the bench steps in (taking the place)
     const u = mine(id), there = at(place);
     if (u) { if (there === u) return; if (there) there.at = u.at; u.at = place; }
@@ -111,7 +120,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
       if (!q.available.includes(id)) return select('mine', id);
       const rest = ui.plan.filter((x) => x !== there);
       if (lineupBlockers(s, rest.map((x) => x.id), id).length || (!there && ui.plan.length >= q.size)) return select('mine', id);
-      ui.plan = [...rest, { id, at: place, order: [...person(s, id).order] }];
+      ui.plan = [...rest, { id, at: place, order: [...orderOf(person(s, id))] }]; if (there) keep(there);
     }
     select('mine', id);
   }
@@ -124,12 +133,12 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
       const there = at(b.dataset.at), benched = ui.sel.team === 'mine' && !u && q.available.includes(ui.sel.id);
       if (ui.moving && u) { ui.moving = false; if (there === u) redraw(); else moveTo(u.id, b.dataset.at); }
       else if (benched) moveTo(ui.sel.id, b.dataset.at);
-      else if (there) select('mine', there.id);
+      else if (there) show('mine', there.id);
       else if (u) moveTo(u.id, b.dataset.at);
-    } else if (b.dataset.foe) select('foe', +b.dataset.foe);
-    else if (b.dataset.bench) select('mine', b.dataset.bench);
-    else if (b.id === 'su-move') { ui.moving = !ui.moving; redraw(); }
-    else if (b.id === 'su-out') { ui.moving = false; ui.plan = ui.plan.filter((x) => x !== u); redraw(); }
+    } else if (b.dataset.foe) show('foe', +b.dataset.foe);
+    else if (b.dataset.bench) show('mine', b.dataset.bench);
+    else if (b.id === 'su-move') { ui.moving = !ui.moving; ui.look = ui.moving ? '.su-board' : null; redraw(); }
+    else if (b.id === 'su-out') { ui.moving = false; keep(u); ui.plan = ui.plan.filter((x) => x !== u); redraw(); }
     else if (b.dataset.use && u) { // it takes the 3rd place; if a locked action holds that, the 2nd. A locked one always goes 3rd
       const k = b.dataset.use, i = AB[k].slot ? 2 : AB[u.order[2]].slot ? 1 : 2; u.order = u.order.map((x, j) => (j === i ? k : x)); reordered(u.id); redraw();
     } else if (/^su-(up|down)-/.test(b.id) && u) {

@@ -368,7 +368,7 @@ function applyCard(data, s, card, o) {
       break;
     }
     case 'seasoned': {
-      if (o.kind === 'deed' || o.kind === 'general') p.traits.push(o.trait);
+      if (o.kind === 'deed' || o.kind === 'general') { p.traits.push(o.trait); if (data.real) (p.freshTraits ??= []).push(o.trait); } // new until they next fight
       else if (o.kind === 'training') p.bonus[o.stat] += G.training;
       else if (o.kind === 'rank') p.ranks[o.which]++;
       if (data.real) offered(card, p); else p.pendingDeeds = []; // deeds are offered at the next card only *(my call)*
@@ -574,7 +574,7 @@ function fight(data, s, choice) {
     s.metrics.turned.push(rep.fighters.reduce((a, r) => a + r.turned.length, 0));
     s.metrics.squads.push({ mine: ids.length, theirs: rep.foes.units.length, rounds: rep.rounds, turn: rep.turn, fell: rep.fighters.filter((r) => r.fell).length, acts: rep.acts });
     for (const p of squad) for (const k of p.fresh ?? []) s.metrics.fresh.push({ k, fired: !!rep.fighters.find((r) => r.id === p.id).uses[k], first: p.known.length === 3 });
-    for (const p of squad) p.fresh = []; // their new actions have been in a fight now
+    for (const p of squad) { p.fresh = []; p.freshTraits = []; } // their new actions have been in a fight now
   }
   const N = data.real?.deeds ?? { veteran: 10, untouched: 3, savior: 3 };
   const last = data.real && s.year === s.years;

@@ -5,7 +5,7 @@ import { esc, person, chip, rating } from './shared.js';
 import { figure, astro } from '../vesper/stage.js';
 
 const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
-export function renderAftermath(root, { data, s, rep, year, earned, news, onContinue }) {
+export function renderAftermath(root, { data, s, rep, year, earned, news, newTraits = {}, onContinue }) {
   const C = data.content, AB = data.combat.abilities;
   // What a new action did, as a result and not a count.
   function did(f, k) {
@@ -19,14 +19,27 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, onCont
     const i = f.order.indexOf(k);
     return i < 0 ? 'it was not in the order' : fell ? `${fell}, and it was ${['first', 'second', 'third'][i]} in the order` : `it was ${['first', 'second', 'third'][i]} in the order, and the fight ended first`;
   }
+  // What a new trait did. Shares are worked back from the totals, so they say "about".
+  const hits = rep.fight.events.filter((e) => e.t === 'hits');
+  function traitDid(f, t) {
+    const share = (n, x) => Math.round((n * x) / (1 + x)), T = C.TRAITS[t];
+    const dodged = hits.filter((e) => e.by !== f.unit).flatMap((e) => e.hits).filter((h) => h.to === f.unit && h.kind === 'dodge').length;
+    const crits = hits.filter((e) => e.by === f.unit).flatMap((e) => e.hits).filter((h) => h.crit).length;
+    const gift = Object.keys(f.uses).filter((k) => AB[k]?.gift).reduce((a, k) => a + (f.dealt[k] ?? 0) + (f.healed[k] ?? 0), 0);
+    const what = t === 'tactician' ? (f.bonded ? `about ${share(f.damage, 0.1)} of their damage` : 'no bonded ally in the squad, so it did nothing')
+      : t === 'swift' || t === 'untouched' ? `they dodged ${dodged} ${dodged === 1 ? 'hit' : 'hits'}` : t === 'keeneye' ? `they landed ${crits} ${crits === 1 ? 'crit' : 'crits'}`
+        : t === 'gifttouched' ? `about ${share(gift, 0.15)} of what their gift action did` : '';
+    return `<b>${esc(T.name)}</b> ${esc(T.text)}${what ? `: ${what}` : ''}`;
+  }
   const lines = (f) => {
     const out = [];
+    for (const t of newTraits[f.id] ?? []) out.push(`<span class="tag su-new">New</span> ${traitDid(f, t)}`);
     for (const k of news[f.id] ?? []) out.push(`<span class="tag su-new">New</span> <b>${esc(AB[k].name)}</b> ${f.uses[k] ? did(f, k) : `did not fire: ${whyNot(f, k)}`}`);
     const turned = {};
     for (const t of f.turned) (turned[`${t.k}|${t.did}`] ??= []).push(t.name);
     for (const [key, who] of Object.entries(turned)) {
       const [k, did] = key.split('|'), names = [...new Set(who.map((n) => n.replace(/^Red /, 'the enemy ')))].join(' and ');
-      out.push(did === 'killed' ? `<b>${esc(AB[k].name)}</b> killed ${esc(names)}` : did === 'saved' ? `<b>${esc(AB[k].name)}</b> kept ${esc(names)} from falling` : `<b>${esc(AB[k].name)}</b> kept them alive${who.length > 1 ? ` ${times(who.length)}` : ''}`);
+      out.push(did === 'killed' ? `<b>${esc(AB[k].name)}</b> killed ${esc(names)}` : did === 'saved' && k === 'resurrection' ? `<b>${esc(AB[k].name)}</b> brought ${esc(names)} back` : did === 'saved' ? `<b>${esc(AB[k].name)}</b> kept ${esc(names)} from falling` : `<b>${esc(AB[k].name)}</b> kept them alive${who.length > 1 ? ` ${times(who.length)}` : ''}`);
     }
     const bySaves = f.saves - f.turned.filter((t) => t.did === 'saved').length;
     if (bySaves > 0) out.push(`Healed an ally back from the edge${bySaves > 1 ? ` ${times(bySaves)}` : ''}`);
@@ -38,7 +51,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, onCont
   };
   const row = (f) => {
     const p = person(s, f.id), l = lines(f);
-    const got = (earned[f.id] ?? []).map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span>`).join(' ');
+    const got = (earned[f.id] ?? []).filter((t) => t !== 'scarred').map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span>`).join(' ');
     const hurt = f.downed ? (p.role === 'dead' ? 'Dead' : 'Downed') : f.fell ? 'Fell, but will be back next year' : '';
     return `<li><button class="rep-fighter${f.downed ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">
       ${chip(C, p)}
@@ -46,6 +59,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, onCont
         <span class="f-line"><b class="f-name">${esc(f.name)}</b> <span class="f-class">${esc(f.cls)}</span>${hurt ? ` · <span class="rep-down">${hurt}</span>` : ''}</span>
         <span class="f-line"><span class="rep-n">${f.kills}</span> ${f.kills === 1 ? 'kill' : 'kills'} · ${f.damage} damage${f.healing ? ` · ${f.healing} healed` : ''}</span>
         ${l.map((x) => `<span class="f-line f-soft">${x}</span>`).join('')}
+        ${(earned[f.id] ?? []).includes('scarred') ? `<span class="f-line f-soft"><b>Scarred:</b> ${esc(C.TRAITS.scarred.text)}</span>` : ''}
         ${got ? `<span class="f-line rep-earned">Earned: ${got}</span>` : ''}
       </span>
       <span class="rep-more" aria-hidden="true">›</span>

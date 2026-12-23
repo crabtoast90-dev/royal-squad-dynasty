@@ -204,6 +204,7 @@ Claude's calls, all *(my call)*:
 - **"The rite":** learning an action plays its own short scene (2.6 seconds, a tap skips it), because the feel target is unlocking an action and then watching it fire.
 - Screen colors: red for setup, the gift's own color for a person's card, violet before the gift is known, gold for a win, grey for a loss.
 - Told on the cards now, after the test: a Reaction fires once a round and costs one of three points; a full roster means someone retires when a child comes of age. After a fight each new action shows what it did, or why it did not fire.
+- After a second fresh tester (phone and laptop, on the new look, 4 out of 5 for it): on a phone, tapping a fighter brings their details up under the board, and Move brings the board back; an action order survives being left out; new traits are listed in setup and the report says what each did ("about 27 of their damage"); figures fade at the sides; a scar says what it does. Left alone, because the battle screen stays as it scored: units cropped by the fight camera, and sprites that do not resemble the portraits.
 - Reactions at three enemies average well above the "about 7" target. The numbers stay; three candidate sets are in `BALANCE.md` for Brian to pick from.
 
 ## Ambiguities and contradictions in the pitch (for Brian)

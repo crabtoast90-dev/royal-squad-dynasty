@@ -30,7 +30,7 @@ const content = {
   },
   CLASSES: { fire: plain(CLASS_NAMES), frost: plain(CLASS_NAMES), storm: plain(CLASS_NAMES), light: plain(CLASS_NAMES) },
   // The same three bonuses, saying what they do in the real fight.
-  TRAITS: { ...CONTENT.TRAITS, tactician: { ...CONTENT.TRAITS.tactician, text: '+20% damage while fielded with someone they share a bond of 4 or more with' }, gifttouched: { ...CONTENT.TRAITS.gifttouched, text: 'The gift action is 30% stronger' }, scarred: { ...CONTENT.TRAITS.scarred, gained: 'Was Downed', text: '+2 Vigor. Each time they are Downed costs them the next fight; the third is death' } },
+  TRAITS: { ...CONTENT.TRAITS, tactician: { ...CONTENT.TRAITS.tactician, text: '+20% damage beside an ally they have a bond of 4 or more with' }, gifttouched: { ...CONTENT.TRAITS.gifttouched, text: 'The gift action is 30% stronger' }, scarred: { ...CONTENT.TRAITS.scarred, gained: 'Was Downed', text: '+2 Vigor. Each time they are Downed costs them the next fight; the third is death' } },
   CLASS_TAGS: {
     mentor: { name: "Mentor's class", short: 'class actions +10%', text: 'A mentor or the fighter they squired under has this class: its actions hit and heal 10% harder' },
     parent: { name: "Parent's class", short: '+2 to its main stat', text: "+2 to that class's main stat" },

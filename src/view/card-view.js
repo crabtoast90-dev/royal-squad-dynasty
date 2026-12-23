@@ -144,7 +144,7 @@ function parentsTable(data, s, a, b, born = 0) { // born: the year the child wou
   const child = (k) => { if (!known.every((l) => l.includes(k))) return '<td>?</td>'; const m = Math.round((a.genes.stats[k] + b.genes.stats[k]) / 2), to = (g) => L(Math.min(5, Math.max(1, g))); return `<td class="kid"><b>${L(m)}</b> <span>${to(m - 1)} to ${to(m + 1)}</span></td>`; };
   const passes = (x) => (x.revealed?.all ? x.genes.innate.filter((t) => C.TRAITS[t]?.inherited).map((t) => `<b>${esc(C.TRAITS[t].name)}</b>: ${esc(C.TRAITS[t].text)}`).join('<br>') || 'None' : '?');
   return `<table class="kin-t"><thead><tr><th></th>${both.map((x) => `<th>${esc(x.name)}</th>`).join('')}<th>The child</th></tr></thead><tbody>
-    <tr data-row="domain"><th>Gift</th>${both.map((x) => `<td>${x.genes.expressed.map((g) => giftSpan(C, g)).join(' ')}</td>`).join('')}<td class="kid"><span>either</span></td></tr>
+    <tr data-row="domain"><th>Gift</th>${both.map((x) => `<td>${x.genes.expressed.map((g) => giftSpan(C, g)).join(' ')}</td>`).join('')}<td class="kid"><span>one of theirs, most likely</span></td></tr>
     ${C.STATS.map((k) => `<tr><th>${esc(C.STAT_NAMES[k])}</th>${both.map((x, i) => cell(x, i, k)).join('')}${child(k)}</tr>`).join('')}
     <tr class="tr"><th>Traits</th>${both.map((x) => `<td>${passes(x)}</td>`).join('')}<td class="kid"><span>${pct(G.traitPassChance)} chance of each</span></td></tr></tbody></table>
     <p class="v-small">Born grades, before any training: that is what a child takes after. Bold is likeliest.${card ? ` ${card}` : ''}</p>`;

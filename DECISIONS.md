@@ -261,6 +261,12 @@ Claude's calls, all *(my call)*:
   - A steadier climb: enemies in years 3 to 7 have a little more Health (150, 172, 190, 198, 204% of the class sheet). Years 1 and 2 stay at Brian's half.
   - A married pair side by side hits 20% harder (was 10%), and the cards now say so. The boss has 890 Health (was 860) to match.
   - Not changed, for Brian: one fighter in front and three behind is the best formation most of the time; childhood cards barely reach the boss fight; some reactions on the class sheet are weak (Vengeance, Lay on Hands, Enrage).
+- **After a fourth player (phone, 4 out of 5; fights 4.5, boss 5):**
+  - The ending lists everyone who could fight, not only those with a kill, a save or a lesson learned.
+  - The squad screen shows a fighter's Mastery, and says when bonds have reached the most they give.
+  - The retirement card says how often each has fallen, and in year 7 that the boss is next. The boss countdown now shows on phones too.
+  - Counterspell explains itself when the enemy had no Mage or Priest. The boss's reactions speak of the boss, not of a Warrior or a Paladin.
+  - Phone: two enemies of the same class keep their number in the turn order.
 - **The Rating was wrong, and is measured now.** Replaying thousands of fights showed it rated Warriors far too high and Mages far too low, and gave every unlock the same gain. It now follows what each class and each action really does to the win chance (`real.rating` in `era8.js`). A person's Rating matches their real worth about 0.8 instead of 0.6 (1 is perfect).
 - **A child you raised is worth fielding sooner.** At 16 they fight at 95% of their adult strength (80% before). About two in three of them now fight before the era ends.
 - **Corwin starts at 21, not 20**, so the boss year always has an action to unlock. Before, it only offered traits.

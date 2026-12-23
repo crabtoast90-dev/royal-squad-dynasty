@@ -74,13 +74,13 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   const reshow = (c) => { if (c?.kind === 'react' && shown !== c.head) banner('react', c.head, `${T.n(c.u)} reacts. Why: ${c.why}`, U[c.u]); };   // back to this reaction after a Bless answered it
   function drawStrip() {
     if (instant) return;
-    $('strip').innerHTML = strip.map((c) => { const u = U[c.id]; return `<li class="${side(u.side)} ${c.state} ${u.alive ? '' : 'out'}" data-id="${u.id}">${u.pic || face(u.boss ? 'boss' : u.cls, u.side) ? `<img src="${u.pic?.src ?? face(u.boss ? 'boss' : u.cls, u.side, 60)}" alt="">` : ''}<b>${esc(u.boss ? "Boss" : u.short)}</b><span>${esc(c.text)}</span></li>`; }).join('');
+    $('strip').innerHTML = strip.map((c) => { const u = U[c.id]; return `<li class="${side(u.side)} ${c.state} ${u.alive ? '' : 'out'}" data-id="${u.id}">${u.pic || face(u.boss ? 'boss' : u.cls, u.side) ? `<img src="${u.pic?.src ?? face(u.boss ? 'boss' : u.cls, u.side, 60)}" alt="">` : ''}<b>${u.boss ? 'Boss' : esc(u.short).replace(/ (\d)$/, '<i> $1</i>')}</b><span>${esc(c.text)}</span></li>`; }).join('');
     $('strip').querySelector('.now')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   const setStrip = (id, state) => { for (const c of strip) { if (c.state === 'now' && c.id !== id) c.state = 'done'; if (c.id === id) c.state = state; } drawStrip(); };
   function drawCard() {
     const el = $('card'); el.hidden = !card; if (!card) return; const u = U[card];
-    const row = (k, note, off) => `<li class="${off ? 'off' : ''}"><b>${AB[k].name}</b>${u.fresh?.includes(k) ? ' <i class="pill">New</i>' : ''} <em>${note}</em><span>${esc(AB[k].text)}</span></li>`;
+    const row = (k, note, off) => `<li class="${off ? 'off' : ''}"><b>${AB[k].name}</b>${u.fresh?.includes(k) ? ' <i class="pill">New</i>' : ''} <em>${note}</em><span>${esc(u.boss ? AB[k].text.replace(/the (Warrior|Paladin)\b/, 'the boss') : AB[k].text)}</span></li>`;
     const reactions = Object.keys(AB).filter((k) => (u.reactions ? u.reactions.includes(k) : AB[k].cls === u.cls && AB[k].type === 'reaction'));
     el.innerHTML = `<div class="${side(u.side)}"><b>${esc(u.name)}</b> ${u.hp}/${u.max} health<button class="btn" id="fs-card-x" aria-label="Close">Close</button>${u.ref ? `<button class="btn" type="button" data-person="${esc(u.ref)}">Character card</button>` : ''}</div><ol>${u.order.map((k, j) => row(k, j === u.next ? 'next' : '', false)).join('')}</ol><ul>${reactions.map((k) => { const m = k === 'mending' ? data.reactions.mendingCharges : 1, left = m - (u.used[k] ?? 0); return row(k, left > 0 ? 'ready' : 'used this round', left <= 0); }).join('')}</ul>`;
     $('card-x').onclick = () => { card = null; drawCard(); };

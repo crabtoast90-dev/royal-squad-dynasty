@@ -8,7 +8,7 @@ import { regulars, reactions } from '../dynasty/kit.js';
 import { shownStats, letter, geneStat } from '../dynasty/people.js';
 import { figure, astro, nameplate, tags as factTags } from '../vesper/stage.js';
 import { asClass, afterPick } from '../dynasty/sim.js';
-import { esc, person, pct, rating, ratingBadge, giftsShown, giftColors, giftNames, statGrade, chip, infoBtn, outWhy } from './shared.js';
+import { esc, person, pct, rating, ratingBadge, giftsShown, giftColors, giftNames, statGrade, chip, infoBtn, outWhy, downsNote } from './shared.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 const NO_PICK = new Set(['wedorparted', 'downed']);
@@ -100,7 +100,7 @@ function optionHtml(data, s, card, o, i) {
     ${o.discipline ? `<span class="opt-disc">${esc(o.discipline)}</span>` : ''}
     ${data.real && o.parent ? parentText(data, s, card, who) : `<span class="opt-text">${esc(data.real ? o.text.replace('Placeholder: ', '').replace(/^./, (c) => c.toUpperCase()) : o.text)}</span>`}
     ${MOVES.has(card.type) && data.real ? `<span class="opt-disc">${o.kind === 'deed' ? 'A trait earned in battle' : card.type === 'mastery' ? 'A mastery' : 'A trait'}${rateHtml(rateMove(data, s, card, o), o)}</span>` : ''}
-    ${data.real && o.fighter && card.type === 'stepsdown' ? `<span class="opt-big">${rating(data, s, who).value ?? '?'}<i>Rating</i></span>${outWhy(s, who) ? `<span class="opt-text"><b class="opt-hurt">${esc(outWhy(s, who).text)} this year</b></span>` : ''}<span class="opt-text su-stats">${letters(data, who)}</span><span class="opt-text">Knows ${esc([...regulars(data, who), ...reactions(data, who)].map((k) => data.combat.abilities[k].name).join(', '))}</span>` : ''}
+    ${data.real && o.fighter && card.type === 'stepsdown' ? `<span class="opt-big">${rating(data, s, who).value ?? '?'}<i>Rating</i></span>${who.downs ? `<span class="opt-text"><b class="opt-hurt">${esc(downsNote(data, who))}</b></span>` : ''}${outWhy(s, who) ? `<span class="opt-text"><b class="opt-hurt">${esc(outWhy(s, who).text)} this year</b></span>` : ''}<span class="opt-text su-stats">${letters(data, who)}</span><span class="opt-text">Knows ${esc([...regulars(data, who), ...reactions(data, who)].map((k) => data.combat.abilities[k].name).join(', '))}</span>` : ''}
     ${tags ? `<span class="opt-tags">${tags}</span>` : ''}</span>
   </button>${who ? infoBtn(who) : ''}</li>`;
 }
@@ -179,7 +179,7 @@ function revealHtml(data, s, card, p, p2) {
       const cls = p.discipline ? `<div class="reveal-sub">${esc([...new Set(p.genes.expressed.map((g) => C.CLASSES[g][p.discipline].name))].join(' / '))}</div>` : '';
       return `${label(card.type === 'seasoned' ? 'Deeds so far' : C.MILESTONES.mastery.reveal)}${cls}<div class="stats">${parts.join('') || '<span class="stat">No battles yet</span>'}</div>${data.real ? `<div class="stats">${statLine(data, p, shownStats(data, p))}</div>${knowsHtml(data, p)}` : ''}`;
     }
-    case 'stepsdown': return data.real ? `${label('Your fighter places are full')}<p>${esc(p.name)} takes a place, so <b>one of these three retires</b>. You lose their actions, so look at what each can do.</p>` : `${label('The roster is full')}<p>${esc(p.name)} comes of age. One of the three oldest fighters retires: a mentor if a slot is free.</p>`;
+    case 'stepsdown': return data.real ? `${label('Your fighter places are full')}<p>${esc(p.name)} takes a place, so <b>one of these three retires</b>. You lose their actions, so look at what each can do.${s.year === s.years - 1 ? ' <b>The boss is next year.</b>' : ''}</p>` : `${label('The roster is full')}<p>${esc(p.name)} comes of age. One of the three oldest fighters retires: a mentor if a slot is free.</p>`;
     case 'growingclose': return `${label(C.EVENTS.growingclose.name)}<div class="stats"><span class="stat"><b>Bond</b> ${Math.round(card.bond * 10) / 10}</span><span class="stat"><b>Marriage odds</b> ${pct(card.marryOdds)}</span></div>${data.real ? `<p class="v-small">Side by side in a fight, a married pair hits ${pct(data.pairing.marriedTogether)} harder.</p>` + parentsTable(data, s, p, p2, s.year + 1) : ''}${oddsHtml(C, card.giftOdds)}`;
     case 'anotherchild': return data.real ? `${label('What each parent passes on')}${parentsTable(data, s, p, p2, s.year)}` : `${label('A married pair')}${oddsHtml(C, card.giftOdds)}`;
     case 'childborn': return data.real ? `${label('What each parent passes on')}${parentsTable(data, s, p, p2, s.year)}<p class="v-small">Whoever raises the child gives them their house, and that house\'s gift is likelier to show.</p>` : `${label('A child is born')}<p>To ${esc(p.name)} and ${esc(p2.name)}. The child joins the house of the parent who rears them.</p>`;

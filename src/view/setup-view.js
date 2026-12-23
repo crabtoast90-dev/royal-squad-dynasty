@@ -70,14 +70,14 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   const board = `<div class="su-board"><span class="su-row">Back row</span><span class="su-row">Front row</span><span class="su-row foe">Front row</span><span class="su-row foe">Back row</span>
     ${[1, 2, 3].map((l) => mySlot(`B${l}`) + mySlot(`F${l}`) + foeSlot(`F${l}`) + foeSlot(`B${l}`)).join('')}</div>`;
 
-  const about = (k, extra = '') => `<div class="su-act"><b>${esc(AB[k].name)}</b>${extra}<span>${esc(AB[k].text)}</span></div>`;
+  const about = (k, extra = '', boss = false) => `<div class="su-act"><b>${esc(AB[k].name)}</b>${extra}<span>${esc(boss ? AB[k].text.replace(/the (Warrior|Paladin)\b/, 'the boss') : AB[k].text)}</span></div>`;
   const takes = (u, k) => (AB[k].slot ? 2 : AB[u.order[2]].slot ? 1 : 2); // the place in the order that "Use it" fills
   function editor() {
     if (ui.sel.team === 'foe') {
       const u = foes.units[ui.sel.id], c = data.combat.classes[u.cls], st = { ...c, ...u.stats };
       return `<div class="reveal-label">${u.boss ? 'The boss' : 'Enemy'}</div><h3 class="su-name">${esc(u.name ?? c.name)}</h3><p class="su-line">Health ${Math.round(st.health * (1 + (s.supplies.foeHp ?? 0)))} · Agility ${st.agility}${u.boss ? ' · towers over everyone here' : ''}</p>
-        <div class="reveal-label">Regular Actions, in order</div><ol class="su-order">${u.order.map((k, i) => `<li><span class="su-n"><span>${i + 1}</span></span>${about(k)}</li>`).join('')}</ol>
-        <div class="reveal-label">Reactions</div>${u.reactions.map((k) => about(k)).join('') || '<p class="su-line">Knows none.</p>'}`;
+        <div class="reveal-label">Regular Actions, in order</div><ol class="su-order">${u.order.map((k, i) => `<li><span class="su-n"><span>${i + 1}</span></span>${about(k, '', u.boss)}</li>`).join('')}</ol>
+        <div class="reveal-label">Reactions</div>${u.reactions.map((k) => about(k, '', u.boss)).join('') || '<p class="su-line">Knows none.</p>'}`;
     }
     const p = person(s, ui.sel.id); if (!p) return '<p>Tap a fighter.</p>';
     const own = fighterStats(data, p, s), u = mine(p.id), out = !q.available.includes(p.id), blockers = u || out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), p.id);
@@ -95,11 +95,11 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
         return `<li><span class="su-n"><span>${i + 1}</span></span>${about(k, tag(k))}${lock ? '<em>Always 3rd</em>' : u ? `<button class="btn su-ico" id="su-up-${i}" type="button" ${up ? '' : 'disabled'} aria-label="${esc(AB[k].name)} earlier">${arrow(true)}</button><button class="btn su-ico" id="su-down-${i}" type="button" ${down ? '' : 'disabled'} aria-label="${esc(AB[k].name)} later">${arrow(false)}</button>` : ''}</li>`; }).join('')}</ol>
       ${spare.length ? `<div class="reveal-label">Knows, but not using</div>${spare.map((k) => `<div class="su-spare">${about(k, tag(k))}${u ? `<button class="btn su-btn" type="button" data-use="${k}"><span>Use it<small>replaces ${esc(AB[u.order[takes(u, k)]].name)}</small></span></button>` : ''}</div>`).join('')}` : ''}
       <div class="reveal-label">Reactions: they fire by themselves</div><p class="su-line">When its moment comes, each has a ${data.combat.reactions.chance}% chance to fire, at most once a round. Each costs one of their ${data.combat.rules.reactionPoints} reaction points for the round.</p>${reactions(data, p).map((k) => about(k, tag(k))).join('')}
-      ${p.traits.length ? `<div class="reveal-label">Traits</div><p class="su-line su-traits">${p.traits.map((t) => `<b>${esc(C.TRAITS[t].name)}</b>${(p.freshTraits ?? []).includes(t) ? ` ${pill}` : ''} ${esc(C.TRAITS[t].text)}`).join('<br>')}</p>` : ''}
-      ${bonds.length ? `<p class="su-line">Bonds in this squad: ${bonds.map(([o, v]) => `${esc(o.name)} ${fmt(v)}`).join(', ')}. They hit ${Math.round(100 * (Math.min(P.bondBonusCap, bonds.reduce((a, [, v]) => a + v, 0) * P.bondBonusPerPoint) + (wed ? P.marriedTogether : 0)))}% harder for it${wed ? `, married to ${esc(wed.name)}` : ''}.</p>` : ''}`;
+      ${p.mastery ? `<div class="reveal-label">Mastery</div><p class="su-line su-traits"><b>${esc(C.MASTERIES[p.mastery].name)}</b> ${esc(C.MASTERIES[p.mastery].text)}</p>` : ''}${p.traits.length ? `<div class="reveal-label">Traits</div><p class="su-line su-traits">${p.traits.map((t) => `<b>${esc(C.TRAITS[t].name)}</b>${(p.freshTraits ?? []).includes(t) ? ` ${pill}` : ''} ${esc(C.TRAITS[t].text)}`).join('<br>')}</p>` : ''}
+      ${bonds.length ? `<p class="su-line">Bonds in this squad: ${bonds.map(([o, v]) => `${esc(o.name)} ${fmt(v)}`).join(', ')}. They hit ${Math.round(100 * (Math.min(P.bondBonusCap, bonds.reduce((a, [, v]) => a + v, 0) * P.bondBonusPerPoint) + (wed ? P.marriedTogether : 0)))}% harder for it${bonds.reduce((a, [, v]) => a + v, 0) * P.bondBonusPerPoint >= P.bondBonusCap ? ' (the most bonds give)' : ''}${wed ? `, married to ${esc(wed.name)}` : ''}.</p>` : ''}`;
   }
 
-  const said = ui.notes.filter((n) => !/ stands? in for /.test(n) || ui.added.every(mine)); // no longer true once one of them is left out
+  const said = ui.notes.filter((n) => !/ stands? in for /.test(n) || ui.added.every(mine)).filter((n) => !/ with the new /.test(n) || ui.plan.some((u) => n.startsWith(`${person(s, u.id).name} `))); // no longer true once one of them is left out
   const problem = squadProblem(data, s, q, ui.plan);
   root.innerHTML = `
   <section class="setup" data-type="lineup">

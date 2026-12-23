@@ -17,7 +17,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   }
   function whyNot(f, k) {
     const fell = f.fellAt ? `${esc(f.name)} fell on turn ${f.fellAt[1]}${f.fellAt[0] > 1 ? ` of round ${f.fellAt[0]}` : ''}` : '';
-    if (AB[k].type === 'reaction') return f.missed[k] ? `its moment came ${times(f.missed[k])}, but the ${data.combat.reactions.chance}% roll failed` : f.denied[k] ? 'no reaction points were left' : k === 'counterspell' && !f.fellAt && rep.fighters.some((o) => o.id !== f.id && o.uses[k]) ? 'another Mage\'s came first' : fell ? `${fell} before its moment came` : 'its moment never came';
+    if (AB[k].type === 'reaction') return f.missed[k] ? `its moment came ${times(f.missed[k])}, but the ${data.combat.reactions.chance}% roll failed` : f.denied[k] ? 'no reaction points were left' : k === 'counterspell' && !rep.fight.units.some((o) => o.side && ['mage', 'priest'].includes(o.cls)) ? 'the enemy had no Mage or Priest' : k === 'counterspell' && !f.fellAt && rep.fighters.some((o) => o.id !== f.id && o.uses[k]) ? 'another Mage\'s came first' : fell ? `${fell} before its moment came` : 'its moment never came';
     const i = f.order.indexOf(k);
     const place = ['first', 'second', 'third'][i], busy = rep.fight.events.some((e) => e.t === 'channel' && e.u === f.unit);
     if (i >= 0 && !fell && busy) return `it was ${place} in the order, and ${esc(f.name)} was busy with Resurrection`;
@@ -102,7 +102,7 @@ export function renderEraEnd(root, { data, s, onAgain }) {
   const C = data.content, AB = data.combat.abilities, wins = s.metrics.wins, won = !!s.metrics.boss;
   const known = (p) => (s.metrics.unlocks[p.id] ?? []).filter((k) => k !== 'class').map((k) => AB[k].name);
   const words = { fighter: 'still fighting', elder: 'a mentor now', gone: 'left the roster', dead: 'died in battle' };
-  const all = s.people.filter((p) => p.discipline && (p.deeds.kills || p.deeds.saves || s.metrics.unlocks[p.id])).sort((a, b) => b.deeds.kills + b.deeds.saves - a.deeds.kills - a.deeds.saves);
+  const all = s.people.filter((p) => p.discipline && !(data.start ?? []).some((x) => x.role === 'elder' && x.name === p.name)).sort((a, b) => b.deeds.kills + b.deeds.saves - a.deeds.kills - a.deeds.saves);
   // the children the era leaves behind: what the pairings and the childhood picks were for
   const kids = s.people.filter((p) => p.role === 'child').sort((a, b) => b.age - a.age);
   const kid = (p) => `<li><button class="rep-fighter" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body"><span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.HOUSES[p.house]?.name ?? '')}</span></span>

@@ -80,3 +80,5 @@
 /* a phone's banner says what happened; who and why are on the card right under the field, and the fighters' heads stay in sight */
 @media (max-width: 900px) and (orientation: portrait) { #fs-callout:not(.big) span { display: none; } #fs-callout:not(.big) { top: 4px; padding-block: 1px; } }
 #fs-chain i { display: block; font: 400 var(--size-small)/1.25 var(--font-ui); color: var(--color-text); opacity: 0.65; }
+/* phone: two of the same class keep their number when the name is cut short */
+@media (max-width: 899px) { #fs-strip b:has(i) { display: flex; justify-content: center; font-size: 11px; letter-spacing: -0.3px; } #fs-strip b i { font-style: normal; flex: none; margin-left: 2px; } }

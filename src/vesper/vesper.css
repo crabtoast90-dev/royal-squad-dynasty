@@ -426,3 +426,5 @@ body.vesper:has(#nextup:not([hidden]) [aria-expanded='false']) > .fb-btn { posit
 @media (max-width: 380px) { .vesper .card .parents { display: none; } .vesper .su-tools { bottom: 6px; } }
 @media (min-width: 560px) and (max-width: 899px) { .vesper .options li.has-who > .option { padding-right: 140px; } .vesper .options li.has-who .opt-big { right: 78px; top: 14px; } }
 @media (max-width: 380px) { .vesper .su-hero { height: 194px; } }
+@media (max-width: 899px) { .vesper .nu-soon:has(b) { display: block; font-size: 0; flex: none; } .vesper .nu-soon b { font-size: 14px; } }
+.vesper .su-hero .plate-more { white-space: nowrap; }

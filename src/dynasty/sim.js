@@ -283,7 +283,7 @@ function buildCard(data, s, item) {
       const pr = s.pairs.find((x) => x.status === 'married' && anotherChildReady(data, s, x) && rand(s) < data.pairing.anotherChildChance);
       if (!pr) return null;
       const parents = [byId(s, pr.a), byId(s, pr.b)].filter((x) => x.role === 'fighter' || x.role === 'elder');
-      return card('anotherchild', { subject: pr.a, subject2: pr.b, giftOdds: oddsByHouse(data, byId(s, pr.a), byId(s, pr.b)), pair: pr, options: [...parents.map((x) => ({ kind: x.sex === 'f' ? 'mother' : 'father', parent: x.id, label: `Yes: ${x.name} takes the year off`, text: 'A child is born this year.' })), { kind: 'notnow', label: 'Not now', text: 'Both keep fighting.' }] });
+      return card('anotherchild', { subject: pr.a, subject2: pr.b, giftOdds: oddsByHouse(data, byId(s, pr.a), byId(s, pr.b)), pair: pr, options: [...parents.map((x) => ({ kind: x.sex === 'f' ? 'mother' : 'father', parent: x.id, label: `Yes: ${x.name} takes the year off`, text: 'A child is born this year.' })), { kind: 'notnow', label: 'Not now', text: data.real && parents.some((x) => x.role !== 'fighter') ? 'No child this year.' : 'Both keep fighting.' }] });
     }
     case 'recruiting': {
       const short = data.roster.fighterCap - fighters(s).length;

@@ -66,7 +66,7 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 
 ## Next session starts here
 The overnight polish (R5) is live: nine players, a reviewer for every round, 7 of 8 targets (R6: see 1). Get Brian's firm fun score, then his answers to these, which the players and the measurements raised:
-1. Anyone can be retired now (R6), and the best choice is the last child who came of age, before their first unlock. Keep everyone until 20 (`stepDownMinAge`), make 16-year-olds stronger, or leave it?
+1. Anyone can be retired now (R6), and the best choice is usually the last child who came of age. Protect the children the player raised, make 16-year-olds stronger, or leave it? Also: the unlock target fails (15%) because of whom the scripted player retires in year 3.
 2. Childhood cards, another child and a year off barely change an eight-year era, because children born in it never fight. Fewer of them, or make them matter?
 3. One fighter in front and three behind is the best formation in about two setups of three. Should rows be worth more?
 4. A wipe leaves exactly four who can fight, so next year has no squad choice, and a lost year 7 halves the odds against the boss (31% against 64%). Is that right?

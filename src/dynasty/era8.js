@@ -59,7 +59,7 @@ export const ERA8 = {
   era: { ...DYNASTY.era, years: 8, bossEvery: 8 },
   simEras: 1000,
   aging: { ...DYNASTY.aging, youngFactor: 0.95 }, // strength at 16 (0.8 in the 20-year version): with eight years, a child you raised should be worth fielding soon *(my call)*
-  roster: { ...DYNASTY.roster, squadSize: 4, stepDownChoices: 8, stepDownMinAge: 0, downedCard: 'deaths' }, // stepDownChoices: anyone but the newcomer ("Let me retire anyone", Brian, 2026-12-23). stepDownMinAge: 20 would keep everyone until their first unlock. downedCard: only a death gets a card; an injury is told on the after-fight page *(my call)*. 'all' brings the others back
+  roster: { ...DYNASTY.roster, squadSize: 4, stepDownChoices: 8, downedCard: 'deaths' }, // stepDownChoices: anyone but the newcomer ("Let me retire anyone", Brian, 2026-12-23). downedCard: only a death gets a card; an injury is told on the after-fight page *(my call)*. 'all' brings the others back
   // "Lets lower it to 4 allies per fight, and also max of 4 enemies" (Brian, 2026-12-23)
 
   real: {

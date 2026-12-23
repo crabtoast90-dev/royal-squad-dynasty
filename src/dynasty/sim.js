@@ -250,7 +250,7 @@ function buildCard(data, s, item) {
       return card('mastery', { subject: p.id, reveal: { career: { ...p.deeds } }, options: [...locked, ...opts.map((k) => ({ kind: k, label: C.MASTERIES[k].name, text: C.MASTERIES[k].text }))] });
     }
     case 'stepsdown': {
-      const oldest = fighters(s).filter((f) => f.id !== item.newcomer && f.age >= (data.roster.stepDownMinAge ?? 0)).sort((a, b) => b.age - a.age || (a.id < b.id ? -1 : 1)).slice(0, data.roster.stepDownChoices);
+      const oldest = fighters(s).filter((f) => f.id !== item.newcomer).sort((a, b) => b.age - a.age || (a.id < b.id ? -1 : 1)).slice(0, data.roster.stepDownChoices);
       const slot = elders(s).length < data.roster.elderSlots;
       return card('stepsdown', { subject: item.newcomer, options: oldest.map((f) => ({ kind: `oldest${oldest.indexOf(f) + 1}`, fighter: f.id, label: `${f.name}, ${f.age}, ${className(data, f)}`, text: slot ? 'Retires and becomes a mentor' : 'Retires and leaves the roster (mentor slots are full)' })) });
     }

@@ -569,7 +569,7 @@ function fight(data, s, choice) {
   if (rep.real) {
     s.metrics.reactions.push(rep.reactions);
     s.metrics.turned.push(rep.fighters.reduce((a, r) => a + r.turned.length, 0));
-    s.metrics.squads.push({ mine: ids.length, theirs: rep.foes.units.length, rounds: rep.rounds, turn: rep.turn, fell: rep.fighters.filter((r) => r.fell).length });
+    s.metrics.squads.push({ mine: ids.length, theirs: rep.foes.units.length, rounds: rep.rounds, turn: rep.turn, fell: rep.fighters.filter((r) => r.fell).length, acts: rep.acts });
     for (const p of squad) for (const k of p.fresh ?? []) s.metrics.fresh.push({ k, fired: !!rep.fighters.find((r) => r.id === p.id).uses[k], first: p.known.length === 3 });
     for (const p of squad) p.fresh = []; // their new actions have been in a fight now
   }

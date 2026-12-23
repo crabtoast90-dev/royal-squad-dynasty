@@ -19,6 +19,7 @@ import { sampleEra } from '../src/dynasty/sample.js';
 import { portraitFile } from '../src/view/portrait.js';
 import { applyTune } from '../src/tune.js';
 import { yearSeconds } from '../src/dynasty/measure.js';
+import { node8, era8, loadTime, LOSES, WINS } from './check8.mjs';
 import { CAPS, loadNotes, saveNotes, notesToText } from '../src/feedback-store.js';
 
 const RUNS = 'check-output';
@@ -175,6 +176,8 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
   const secs = yearSeconds(DYNASTY, playEra(DYNASTY, SEED, BOTS.sensible));
   summaries.push(`[time] seed ${SEED}, sensible bot: year 1 about ${secs[0]} s, year 2 about ${secs[1]} s; the whole era averages ${Math.round(secs.reduce((a, x) => a + x, 0) / secs.length)} s a year (target 60-90 s; BALANCE.md has the 200-era figure)`);
 }
+
+node8({ failures, summaries });
 
 let server;
 let base = URL_ARG;
@@ -766,7 +769,10 @@ const DEVICES = {
   laptop: [{ viewport: { width: 1280, height: 720 } }, (page) => (sel) => page.click(sel)],
   phone: [{ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, (page) => (sel) => page.tap(sel)],
 };
+const T8 = { lengths: [], failures, summaries, state, advance, shot, settle, layoutCheck, OUT };
+if (!ONLY || 'load'.includes(ONLY)) await loadTime(browser, base, T8);
 for (const [name, [opts, input]] of Object.entries(DEVICES)) {
+  await run(`${name}-era8`, opts, (page) => era8(page, `${name}-era8`, input(page), name === 'phone' ? WINS : LOSES, T8), `&seed=${name === 'phone' ? WINS : LOSES}`);
   await run(name, opts, (page) => walk(page, name, input(page)));
   await run(`${name}-tune`, opts, (page) => tuned(page, `${name}-tune`), `&mode=sample&tune=${TUNE}`);
   await run(`${name}-apart`, opts, (page) => apartPair(page, `${name}-apart`, input(page)), '&seed=21&mode=dynasty&year=5');
@@ -777,6 +783,7 @@ await run('laptop-feedback', { ...DEVICES.laptop[0], permissions: ['clipboard-re
 await run('phone-feedback', { ...DEVICES.phone[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'phone-feedback', DEVICES.phone[1](page), false), '&mode=sample&feedbacktest');
 await run('laptop-debug', DEVICES.laptop[0], (page) => debugOverlay(page, 'laptop-debug'), '&debug');
 
+if (T8.lengths.length) summaries.push(`[era8] fights watched (actions, reactions, seconds at 1x): ${T8.lengths.map((x) => x.join('/')).join(' ')}`);
 await browser.close();
 await server?.close();
 

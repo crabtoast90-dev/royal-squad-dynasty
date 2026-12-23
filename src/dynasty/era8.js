@@ -147,6 +147,11 @@ export const ERA8 = {
     eraMinutes: { min: 25, max: 40 },
     reactions: { at3: 7, at6: 16 }, // "near what scored 4.7"
   },
-  ui: { ...DYNASTY.ui, rating: { per: 1 }, time: { card: 10, noPick: 4, classCard: 25, reveal: 5, setup: 45, report: 15 } },
-  candidates: {},
+  ui: { ...DYNASTY.ui, rating: { per: 1 }, time: { card: 10, noPick: 4, classCard: 25, reveal: 5, setup: 45, report: 15, fight: 8, act: 3.35, react: 3.2 } },
+  // Offered to Brian because the first two fights fire more reactions than what scored 4.7. All three change years 1 and 2 only.
+  candidates: {
+    'A. Quiet enemies': 'real.foes.reactions.1:0,real.foes.reactions.2:0',
+    'B. Quicker, sharper fights': 'real.foes.health.1:160,real.foes.health.2:165,real.foes.power.1:140,real.foes.power.2:146',
+    'C. Both': 'real.foes.reactions.1:0,real.foes.reactions.2:0,real.foes.health.1:190,real.foes.health.2:200,real.foes.power.1:140,real.foes.power.2:145',
+  },
 };

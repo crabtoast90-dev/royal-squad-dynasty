@@ -98,7 +98,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
       <div class="su-bench"><div class="ribbon pick-label"><span>Not fighting</span></div><ol class="roster">${bench.map((f) => { const out = !q.available.includes(f.id), on = ui.sel.team === 'mine' && ui.sel.id === f.id, bl = out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), f.id);
         return `<li><button class="fighter${on ? ' on' : ''}${out ? ' out' : ''}" type="button" data-bench="${f.id}">${chip(C, f)}<span class="f-body"><span class="f-line"><b class="f-name">${esc(f.name)}</b> ${f.age} <span class="f-class">${cls(f.id)}</span>${isNew(f) ? ` ${pill}` : ''}</span><span class="f-line f-soft">Rating <b class="f-rating">${rating(data, s, f).value}</b>${out ? ' · sits out this year' : bl.length ? ` · kept apart from ${bl.map((b) => esc(person(s, b.id).name)).join(', ')}` : ''}</span></span></button></li>`; }).join('') || '<li class="su-line">Everyone is fighting.</li>'}</ol></div>
     </div>
-    <div class="go-bar"><button class="btn mute" type="button">Sound: on</button><button id="to-battle" class="btn primary go" type="button"${problem ? ' disabled' : ''}>Start the fight (${ui.plan.length} of ${q.size})</button></div>
+    <div class="go-bar"><button class="btn mute" type="button">Sound: on</button><button id="to-battle" class="btn primary go" type="button"${problem ? ' disabled' : ''}>Fight with ${ui.plan.length} of ${q.size}</button></div>
   </section>`;
 
   // ---- changes. Every one goes through here, and the screen is drawn again from the plan.

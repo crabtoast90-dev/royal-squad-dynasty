@@ -91,7 +91,14 @@ function leave() {
 }
 
 for (const b of document.querySelectorAll('.mode')) b.addEventListener('click', () => enter(b.dataset.mode));
-$('back').addEventListener('click', leave);
+// Leaving loses the era (there is no save), so the eight-year era asks once more. The 20-year version leaves at once, as before.
+let asked = 0;
+const calm = () => { clearTimeout(asked); asked = 0; $('back').textContent = '‹ Back'; $('back').classList.remove('ask'); };
+$('back').addEventListener('click', () => {
+  if (screen === 'era' && game.begun && !asked) { $('back').textContent = 'Lose this era?'; $('back').classList.add('ask'); asked = setTimeout(calm, 4000); return; }
+  calm(); leave();
+});
+addEventListener('beforeunload', (e) => { if (!TEST && screen === 'era' && game?.begun) e.preventDefault(); }); // the same for closing or reloading the page
 
 const debug = params.has('debug') ? createDebugOverlay($('fps')) : null; // ?debug: FPS
 let paused = false; // the feedback window pauses everything that runs through step()
@@ -165,7 +172,7 @@ window.__game = {
       screen, loaded: true, seed, paused, time: clock.time,
       view: i.view ?? null, beat: i.beat ?? null, card: i.card ?? null, lineup: i.lineup ?? null, report: i.report ?? null,
       year: s?.year ?? null, picked: i.picked ?? null, digest: s ? eraDigest(s) : null,
-      battle: battle.state(), known: s?.people.filter((x) => x.known).map((x) => [x.name, x.known, x.fresh ?? [], x.order, x.at]) ?? null,
+      battle: battle.state(), begun: !!game?.begun, known: s?.people.filter((x) => x.known).map((x) => [x.name, x.known, x.fresh ?? [], x.order, x.at]) ?? null,
       sheet: i.sheet ?? null, // the character card or family view laid over the screen (A3): { kind, id, depth }
       roster: s ? s.people.filter((x) => ['fighter', 'child', 'elder'].includes(x.role)).map((x) => `${x.name} ${x.age} ${x.role}`) : null,
     };

@@ -23,7 +23,7 @@ export function rateMove(data, s, card, o) {
   return from && to ? [from, to] : null;
 }
 const CONDITIONAL = new Set(['tactician', 'inspiring', 'teacher']); // worth something only with others, so a Rating cannot show it
-const rateHtml = (m, o) => (m ? `<b class="opt-rate">${m[0] === m[1] ? CONDITIONAL.has(o?.trait ?? o?.kind) ? 'Not counted in the Rating' : `Rating stays ${m[0]}` : `Rating ${m[0]} → ${m[1]}`}</b>` : '');
+const rateHtml = (m, o) => (m ? `<b class="opt-rate">${CONDITIONAL.has(o?.trait ?? o?.kind) ? 'Not counted in the Rating' : m[0] === m[1] ? `Rating stays ${m[0]}` : `Rating ${m[0]} → ${m[1]}`}</b>` : '');
 // When a child can first fight, so what is spent on them is spent knowingly.
 export function agesInto(s, p) {
   const y = s.year + 16 - p.age;

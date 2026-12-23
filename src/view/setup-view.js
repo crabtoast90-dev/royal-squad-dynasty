@@ -53,7 +53,8 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   const mine = (id) => ui.plan.find((u) => u.id === id);
   const fighters = s.people.filter((x) => x.role === 'fighter');
   const bench = fighters.filter((f) => !mine(f.id)).sort((a, b) => q.available.includes(b.id) - q.available.includes(a.id) || worth(data, b, s) - worth(data, a, s));
-  const isNew = (p) => (p.fresh ?? []).length + (p.freshTraits ?? []).length > 0, orderOf = (p) => ui.kept?.[p.id] ?? p.order;
+  const newOnes = (p) => (p.fresh ?? []).filter((k) => !(p.waited?.[k] >= 2)); // after two fights without firing it is not news any more
+  const isNew = (p) => newOnes(p).length + (p.freshTraits ?? []).length > 0, orderOf = (p) => ui.kept?.[p.id] ?? p.order;
   const CROSS = '<svg class="su-cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>'; // the injured mark
   const outs = fighters.map((f) => [f, outWhy(s, f)]).filter(([, w]) => w).sort((a, b) => b[1].hurt - a[1].hurt);
   const picking = ui.sel.team === 'mine' && !mine(ui.sel.id) && q.available.includes(ui.sel.id) ? ui.sel.id : null, full = ui.plan.length >= q.size; // someone from the bench is about to step in
@@ -85,7 +86,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     }
     const p = person(s, ui.sel.id); if (!p) return '<p>Tap a fighter.</p>';
     const own = fighterStats(data, p, s), u = mine(p.id), out = !q.available.includes(p.id), blockers = u || out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), p.id);
-    const fresh = p.fresh ?? [], tag = (k) => (fresh.includes(k) ? (AB[k].gift && p.mastery === 'signature' ? ' <span class="tag su-new">New: 50% stronger</span>' : `${AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : ''} ${pill}`) : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
+    const fresh = newOnes(p), tag = (k) => (fresh.includes(k) ? (AB[k].gift && p.mastery === 'signature' ? ' <span class="tag su-new">New: 50% stronger</span>' : `${AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : ''} ${pill}`) : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
     const order = u ? u.order : orderOf(p), spare = regulars(data, p).filter((k) => !order.includes(k));
     const bonds = u ? ui.plan.filter((x) => x.id !== p.id).map((x) => [person(s, x.id), bond(s, p.id, x.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
     const wed = p.married && u && mine(p.partner) ? person(s, p.partner) : null;

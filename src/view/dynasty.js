@@ -181,7 +181,13 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     else if (sel.length < s.pending.size) sel = [...sel, id];
     renderLineup(root, { data, s, q: s.pending, sel, onToggle, onGo });
   }
-  const settled = () => now() - shownAt >= B.inputHold; // not a motion: kept under reduced motion too
+  // Not a motion: kept under reduced motion too. A run of clicks that began on the last screen (or in its scene) never picks on this one.
+  let early = -9;
+  const settled = () => {
+    const ok = now() - shownAt >= B.inputHold && now() - early >= (B.burst ?? 0);
+    if (!ok) early = now();
+    return ok;
+  };
   function onGo(ids) {
     if (!settled()) return;
     const year = s.year;
@@ -228,7 +234,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     const v = view();
     if (v === 'fight') { const b = battle.state(); return b.summary ? { view: v, clicks: ['#fs-continue'] } : b.watch && !b.watch.finished ? { view: v, clicks: ['#fs-skip'] } : { view: v, wait: 200 }; }
     if (sheet.isOpen()) return { view: v, clicks: ['#sheet-close'] }; // a card left open: close it first
-    if (!settled()) return { wait: Math.ceil((B.inputHold - (now() - shownAt)) * 1000) + 20, view: v };
+    if (now() - shownAt < B.inputHold) return { wait: Math.ceil((B.inputHold - (now() - shownAt)) * 1000) + 20, view: v };
     if (beat) return { wait: Math.ceil(((beat.kind === 'reveal' ? revealLength() : beat.kind === 'rite' || beat.kind === 'born' ? B.rite : B.chosenHold) - (now() - beat.start)) * 1000) + 20, view: v };
     if (v === 'report') return { view: v, clicks: ['#continue'] };
     if (v === 'over' || v === 'none') return { view: v, clicks: [] };
@@ -260,5 +266,5 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   // for the check: put a whole plan on the setup screen at once
   function setPlan(plan) { if (setup && view() === 'lineup') { setup.plan = structuredClone(plan); setup.sel = { team: 'mine', id: plan[0].id }; drawSetup(); } }
 
-  return { setPlan, stop, start, tick, bot, info, sheet, get era() { return s; }, show };
+  return { setPlan, stop, start, tick, bot, info, sheet, get era() { return s; }, get begun() { return !!s && !s.over && Object.keys(s.metrics.picks).length > 0; }, show };
 }

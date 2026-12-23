@@ -595,7 +595,7 @@ function fight(data, s, choice) {
     s.metrics.turned.push(rep.fighters.reduce((a, r) => a + r.turned.length, 0));
     s.metrics.squads.push({ mine: ids.length, theirs: rep.foes.units.length, rounds: rep.rounds, turn: rep.turn, react: rep.bySide, fell: rep.fighters.filter((r) => r.fell).length, acts: rep.acts });
     for (const p of squad) for (const k of (p.fresh ?? []).filter((x) => !p.tried?.includes(x))) s.metrics.fresh.push({ k, fired: !!rep.fighters.find((r) => r.id === p.id).uses[k], first: p.known.length === 3 });
-    for (const p of squad) { const used = rep.fighters.find((r) => r.id === p.id).uses; p.tried = [...(p.fresh ?? [])]; p.fresh = p.tried.filter((k) => !used[k]); p.freshTraits = []; } // an action stays new until it has fired
+    for (const p of squad) { const used = rep.fighters.find((r) => r.id === p.id).uses; p.tried = [...(p.fresh ?? [])]; p.fresh = p.tried.filter((k) => !used[k]); p.waited = Object.fromEntries(p.fresh.map((k) => [k, (p.waited?.[k] ?? 0) + 1])); p.freshTraits = []; } // an action stays new until it has fired
   }
   const N = data.real?.deeds ?? { veteran: 10, untouched: 3, savior: 3 };
   const last = data.real && s.year === s.years;

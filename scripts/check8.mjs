@@ -210,6 +210,9 @@ export async function era8(page, name, click, seed, T) {
   summaries.push(`[${name}] seed ${seed}: all eight years through the buttons, boss ${boss ? 'beaten' : 'not beaten'}, every card and year the same as Node (${st.digest}); ${unlocks} actions unlocked on growth cards; ${injured} times someone sat out injured, marked each time; the fights took ${secs.map((x) => Math.round(x)).join(', ')} s to watch at 1x (${(secs.reduce((x, y) => x + y, 0) / 60).toFixed(1)} minutes)`);
   await click('#again'); await advance(page, 100);
   const nx = await state(page); if (nx.year !== 1 || nx.seed !== seed + 1) bad('Play another era did not start a new one');
+  { const b = await page.evaluate(() => window.__game.bot()); if (b.wait) await advance(page, b.wait); }
+  for (let i = 0; i < 12 && (await state(page)).year === 1 && !(await page.evaluate(() => window.__game.state().begun)); i++) { const b = await page.evaluate(() => window.__game.bot()); if (b.wait) await advance(page, b.wait); else for (const q of b.clicks) await click(q); }
+  await click('#back'); if ((await state(page)).screen === 'start') bad('Back lost an era under way without asking');
   await click('#back'); await advance(page, 50); if ((await state(page)).screen !== 'start') bad('Back did not return to the start screen');
 }
 

@@ -309,7 +309,8 @@ async function layoutCheck(page, name, label) {
   return l;
 }
 
-const settle = (page) => page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : i.decode().catch(() => {})))]));
+const settle = (page) => page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? null : i.decode().catch(() => {}))),
+  Promise.race([new Promise((ok) => setTimeout(ok, 1500)), Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})))])])); // and the page's own sweep is over
 
 async function playYears(page, name, click, { seed, untilYear, shots, onLineup, onScreen, onBeat }) {
   const B = DYNASTY.ui.beat;

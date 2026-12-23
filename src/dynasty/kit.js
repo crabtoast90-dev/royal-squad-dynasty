@@ -185,6 +185,9 @@ export function realBattle(data, s, plan, { log = true } = {}) {
   };
 }
 
+// What someone did for the squad in a fight, in points: harm done, healing given, harm stopped. Both result screens name the same best fighter by it.
+export const impact = (t) => t.damage + t.healing + Object.values(t.stopped ?? {}).reduce((a, n) => a + n, 0);
+
 // Who of yours fell first, when, and to what (an ability, or 'burn'): read from the fight's own events. Null if nobody fell.
 export function firstFall(rep) {
   const E = rep.fight.events, mine = new Set(rep.fighters.map((f) => f.unit)), i = E.findIndex((e) => e.t === 'death' && mine.has(e.u));

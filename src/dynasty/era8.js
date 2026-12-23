@@ -30,7 +30,7 @@ const content = {
   },
   CLASSES: { fire: plain(CLASS_NAMES), frost: plain(CLASS_NAMES), storm: plain(CLASS_NAMES), light: plain(CLASS_NAMES) },
   // The same three bonuses, saying what they do in the real fight.
-  TRAITS: { ...CONTENT.TRAITS, tactician: { ...CONTENT.TRAITS.tactician, text: '+20% damage while fielded with a bonded ally' }, gifttouched: { ...CONTENT.TRAITS.gifttouched, text: 'The gift action is 30% stronger' }, scarred: { ...CONTENT.TRAITS.scarred, gained: 'Was Downed', text: '+2 Vigor. Each time they are Downed costs them the next fight; the third is death' } },
+  TRAITS: { ...CONTENT.TRAITS, tactician: { ...CONTENT.TRAITS.tactician, text: '+20% damage while fielded with someone they share a bond of 4 or more with' }, gifttouched: { ...CONTENT.TRAITS.gifttouched, text: 'The gift action is 30% stronger' }, scarred: { ...CONTENT.TRAITS.scarred, gained: 'Was Downed', text: '+2 Vigor. Each time they are Downed costs them the next fight; the third is death' } },
   CLASS_TAGS: {
     mentor: { name: "Mentor's class", short: 'class actions +10%', text: 'A mentor or the fighter they squired under has this class: its actions hit and heal 10% harder' },
     parent: { name: "Parent's class", short: '+2 to its main stat', text: "+2 to that class's main stat" },
@@ -73,7 +73,8 @@ export const ERA8 = {
       paladin: { start: ['consecration', 'hammer', 'retribution'], later: ['aura', 'layhands', 'vengeance'] },
     },
     quietAges: [4, 12], // no card at these ages for a child who cannot reach 16 in this era (empty: every card comes)
-    unlockAges: [20, 24, 28], // one unlock each; at 32 and later a card still offers whatever is left
+    unlockAges: [20, 24, 28],
+    maxGrowth: 4, // the most a growth card offers: every locked action, then the traits earned in battle // one unlock each; at 32 and later a card still offers whatever is left
 
     // ---- from a person to a fighter. A stat of 8 is the class sheet as written; each point above or below changes it by this.
     // The Rating (and what the scripted players go by): how much a class's own actions are worth, and what each unlock adds.

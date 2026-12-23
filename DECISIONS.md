@@ -250,6 +250,12 @@ Claude's calls, all *(my call)*:
 - **After a first-time player's era on a phone (3.5 out of 5; fights and squad setup 4):** a smaller portrait on phone growth cards, so the choices are on the first screen; the phone camera stays wider, so fighters are rarely cut off; the phone banner is one line, with the who and why on the card under the field. Whoever may have to retire shows it if they are injured. A won fight names your own best damage, not the enemy's. A child of 16 keeps the hood until their card. The gift no longer promises a hair color, since the stand-in portraits do not follow it.
 - Maud's and Garrick's large figures were cut flat across the hair in the source pictures; the tops were completed with the picture tool ($0.10). Three others are cut only slightly and were left.
 - "Use it" says which action it replaces. A reaction that did not trigger is said softly, not in bold.
+- **After a third player (laptop, 3.5 out of 5; fights 4.5, squad 4):**
+  - Every trait earned in battle is offered at the next growth card, not only the oldest one (at most four choices: `maxGrowth`). Before, a second trait waited four more years without a word.
+  - Both result screens name the same best fighter: harm done, healing and harm stopped, added up.
+  - Year 7 warns that anyone who falls misses the boss. The squad screen gives your own fighters' Health and Agility, as it does for enemies, and says what their bonds are worth.
+  - Text that was sometimes untrue: enemy Health with a Scouts' report, who stands in for whom, why Counterspell stayed quiet, a trait from a fighter who has none.
+  - Faces that sit low in their pictures come up on the squad plates.
 - **The Rating was wrong, and is measured now.** Replaying thousands of fights showed it rated Warriors far too high and Mages far too low, and gave every unlock the same gain. It now follows what each class and each action really does to the win chance (`real.rating` in `era8.js`). A person's Rating matches their real worth about 0.8 instead of 0.6 (1 is perfect).
 - **A child you raised is worth fielding sooner.** At 16 they fight at 95% of their adult strength (80% before). About two in three of them now fight before the era ends.
 - **Corwin starts at 21, not 20**, so the boss year always has an action to unlock. Before, it only offered traits.

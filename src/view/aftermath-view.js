@@ -3,7 +3,7 @@
 // Also the end of the era. Only reads what the sim holds.
 import { esc, person, chip, rating, statGrade } from './shared.js';
 import { shownStats } from '../dynasty/people.js';
-import { firstFall } from '../dynasty/kit.js';
+import { firstFall, impact } from '../dynasty/kit.js';
 import { figure, astro } from '../vesper/stage.js';
 
 const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
@@ -17,7 +17,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   }
   function whyNot(f, k) {
     const fell = f.fellAt ? `${esc(f.name)} fell on turn ${f.fellAt[1]}${f.fellAt[0] > 1 ? ` of round ${f.fellAt[0]}` : ''}` : '';
-    if (AB[k].type === 'reaction') return f.missed[k] ? `its moment came ${times(f.missed[k])}, but the ${data.combat.reactions.chance}% roll failed` : f.denied[k] ? 'no reaction points were left' : fell ? `${fell} before its moment came` : 'its moment never came';
+    if (AB[k].type === 'reaction') return f.missed[k] ? `its moment came ${times(f.missed[k])}, but the ${data.combat.reactions.chance}% roll failed` : f.denied[k] ? 'no reaction points were left' : k === 'counterspell' && rep.fighters.some((o) => o.id !== f.id && o.uses[k]) ? 'another Mage\'s came first' : fell ? `${fell} before its moment came` : 'its moment never came';
     const i = f.order.indexOf(k);
     const place = ['first', 'second', 'third'][i], busy = rep.fight.events.some((e) => e.t === 'channel' && e.u === f.unit);
     if (i >= 0 && !fell && busy) return `it was ${place} in the order, and ${esc(f.name)} was busy with Resurrection`;
@@ -62,7 +62,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     const fired = rep.fighters.reduce((a, f) => a + f.reactions.reduce((b, [, n]) => b + n, 0), 0), missed = rep.fighters.reduce((a, f) => a + sum(f.missed) + sum(f.denied), 0);
     return `<b>${esc(first.name)}</b> fell first, on turn ${F.turn}${F.round > 1 ? ` of round ${F.round}` : ''}${what}. ${fired} of your ${fired + missed} chances to react came off.`;
   };
-  const whenOf = (p, t) => { const y = Math.ceil((p.age + 1) / 4) * 4 - p.age; return over || p.role !== 'fighter' || (p.pendingDeeds[0] ?? t) !== t ? '' : year + y > s.years ? '. Too late to learn in this era' : `. Offered ${y === 1 ? 'next year' : `in ${y} years`}`; };
+  const whenOf = (p, t) => { const y = Math.ceil((p.age + 1) / 4) * 4 - p.age; return over || p.role !== 'fighter' || p.traits.includes(t) ? '' : year + y > s.years ? '. Too late to learn in this era' : `. Offered ${y === 1 ? 'next year' : `in ${y} years`}`; };
   const row = (f) => {
     const p = person(s, f.id), l = lines(f);
     const got = (earned[f.id] ?? []).filter((t) => t !== 'scarred').map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span> ${esc(C.TRAITS[t]?.text ?? '')}${whenOf(p, t)}`).join(' ');
@@ -79,9 +79,9 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
       <span class="rep-more" aria-hidden="true">›</span>
     </button></li>`;
   };
-  // the figure on this page: whoever shaped the fight most (kills, saves and turned moments first, then damage and healing)
-  const best = [...rep.fighters].sort((a, b) => b.kills * 2 + b.saves * 2 + b.turned.length - a.kills * 2 - a.saves * 2 - a.turned.length || b.damage + b.healing - a.damage - a.healing)[0];
-  const bestWords = [best.kills ? `${best.kills} ${best.kills === 1 ? 'kill' : 'kills'}` : '', best.saves ? `${best.saves} saved` : '', `${best.damage} damage`].filter(Boolean).join(', ');
+  // the figure on this page: whoever did the most (the battle's own results name the same one)
+  const best = [...rep.fighters].sort((a, b) => impact(b) - impact(a))[0];
+  const bestWords = [best.kills ? `${best.kills} ${best.kills === 1 ? 'kill' : 'kills'}` : '', best.damage ? `${best.damage} damage` : '', best.healing ? `${best.healing} healed` : '', stops(best) ? `${stops(best)} blocked` : ''].filter(Boolean).join(', ');
   const down = rep.fighters.some((f) => f.downed);
   root.innerHTML = `
   <section class="report" data-type="report" data-result="${rep.win ? 'won' : 'lost'}">

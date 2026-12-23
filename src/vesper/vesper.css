@@ -408,3 +408,13 @@ body.vesper:has(#nextup:not([hidden]) [aria-expanded='false']) > .fb-btn { posit
 @media (min-width: 560px) and (max-width: 899px) { .vesper .card .v-astro, .vesper .rep-top .v-astro { right: 18%; } .vesper .card .v-fig { right: 0; width: 62%; } }
 @media (min-width: 900px) and (max-width: 1100px) { .vesper .su-slot .su-rate { bottom: auto; top: 6px; font-size: 22px; } .vesper .su-slot .su-near { top: 30px; } }
 @media (max-width: 899px) { .vesper .options li.has-who > .who-info { width: 44px; } .vesper .options li.has-who > .option { padding-right: 62px; padding-left: 6px; gap: 8px; } .vesper .options li.has-who .opt-big { margin: 26px -44px 0 6px; } }
+/* faces that sit low in their pictures come up on the squad plates and in the squad header */
+.vesper .su-slot .bust[src*="15_00015"] { top: -14%; } .vesper .su-hero .v-fig:has([src*="15_00015"]) { top: -27px; } .vesper .su-slot .bust[src*="2_01715"] { top: -15%; } .vesper .su-hero .v-fig:has([src*="2_01715"]) { top: -28px; } .vesper .su-slot .bust[src*="2_01713"] { top: -18%; } .vesper .su-hero .v-fig:has([src*="2_01713"]) { top: -34px; } .vesper .su-slot .bust[src*="2_01710"] { top: -10%; } .vesper .su-hero .v-fig:has([src*="2_01710"]) { top: -19px; } .vesper .su-slot .bust[src*="10_00017"] { top: -10%; } .vesper .su-hero .v-fig:has([src*="10_00017"]) { top: -19px; }
+.vesper .su-own { margin: 6px 0 0; }
+.vesper .opt-body:has(.opt-big) { position: relative; padding-right: 66px; } .vesper .opt-big { position: absolute; float: none; margin: 0; right: 0; top: 8px; }
+@media (min-width: 900px) {
+  .vesper .cs .v-name .tags, .vesper .cs .v-name { max-width: 270px; }
+  .vesper .report[data-type='over'] .result { font-size: clamp(56px, 6.4vw, 104px); white-space: nowrap; } .vesper .report[data-type='over'] .lineup-hint { max-width: 230px; } .vesper .report[data-type='over'] .rep-top .v-fig { left: 26%; bottom: 34px; }
+}
+.vesper .report[data-type='over'][data-result='lost'] .v-fig img { filter: grayscale(0.85) brightness(0.62); }
+@media (min-width: 900px) { .vesper .v-best { margin-top: 30px; } } /* clear of the tail of an f or a y */

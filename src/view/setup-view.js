@@ -4,7 +4,7 @@
 import { esc, person, chip, rating, outWhy, downsNote } from './shared.js';
 import { lineupBlockers, squadProblem } from '../dynasty/sim.js';
 import { bond, gifts } from '../dynasty/people.js';
-import { regulars, reactions, freePlace, openingPlan, worth } from '../dynasty/kit.js';
+import { regulars, reactions, freePlace, openingPlan, worth, fighterStats } from '../dynasty/kit.js';
 import { face } from '../fight/art.js';
 import { figure, nameplate, figureSrc } from '../vesper/stage.js';
 
@@ -26,22 +26,24 @@ export function openSetup(data, s, q) {
   if (s.lastSquad) {
     const gone = s.lastSquad.filter((id) => !q.available.includes(id));
     const left = gone.map((id) => person(s, id)).filter((p) => p.role !== 'fighter').map((p) => `${p.name} ${p.role === 'dead' ? 'has died' : 'has stepped down'}.`); // the injured and the away have their own line (outs)
-    if (gone.length) notes.push([...left, added.length ? `${names(added)} ${added.length > 1 ? 'stand' : 'stands'} in for ${names(gone)}.` : ''].filter(Boolean).join(' '));
+    if (left.length) notes.push(left.join(' '));
+    if (gone.length) notes.push([added.length ? `${names(added)} ${added.length > 1 ? 'stand' : 'stands'} in for ${names(gone)}.` : ''].filter(Boolean).join(' '));
   } else notes.push(`Your ${['no', 'one', 'two', 'three', 'four', 'five', 'six'][plan.length]} strongest, to start with. Change anyone.`);
   for (const u of plan) {
     const p = person(s, u.id), A = data.combat.abilities;
     if (p.swapped && p.fresh?.includes(p.swapped.in) && !p.tried?.includes(p.swapped.in) && u.order[A[p.swapped.in].slot ? 2 : 0] === p.swapped.in) notes.push(`${p.name} opens with the new ${A[p.swapped.in].name}, in ${A[p.swapped.out].name}'s place.`.replace('opens with', A[p.swapped.in].slot ? 'ends the round with' : 'opens with'));
   }
+  if (s.year === s.years - 1) notes.push('Next year is the boss. Anyone who falls now misses it.');
   if (s.allHurt === s.year) notes.push('Nobody is fit to fight, so the injured fight this year.');
   if (s.supplies.dmg && !s.supplies.bond) notes.push('Whetstones: +10% damage this fight.');
   if (s.supplies.shield) notes.push('Field dressings: everyone starts with a small Shield.');
   if (s.supplies.foeHp) notes.push("Scouts' report: enemies have 10% less health.");
   if (s.supplies.bond) notes.push('New banners: +1 bond between everyone in the squad, and +5% damage.');
-  return { plan, notes, sel: { team: 'mine', id: plan[0]?.id ?? q.available[0] } };
+  return { plan, notes: notes.filter(Boolean), added, sel: { team: 'mine', id: plan[0]?.id ?? q.available[0] } };
 }
 
 export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
-  const C = data.content, AB = data.combat.abilities, foes = s.foes;
+  const C = data.content, AB = data.combat.abilities, foes = s.foes, P = data.pairing;
   const cls = (id) => C.DISCIPLINES[person(s, id).discipline].name;
   const at = (place) => ui.plan.find((u) => u.at === place);
   const mine = (id) => ui.plan.find((u) => u.id === id);
@@ -73,12 +75,12 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   function editor() {
     if (ui.sel.team === 'foe') {
       const u = foes.units[ui.sel.id], c = data.combat.classes[u.cls], st = { ...c, ...u.stats };
-      return `<div class="reveal-label">${u.boss ? 'The boss' : 'Enemy'}</div><h3 class="su-name">${esc(u.name ?? c.name)}</h3><p class="su-line">Health ${st.health} · Agility ${st.agility}${u.boss ? ' · towers over everyone here' : ''}</p>
+      return `<div class="reveal-label">${u.boss ? 'The boss' : 'Enemy'}</div><h3 class="su-name">${esc(u.name ?? c.name)}</h3><p class="su-line">Health ${Math.round(st.health * (1 + (s.supplies.foeHp ?? 0)))} · Agility ${st.agility}${u.boss ? ' · towers over everyone here' : ''}</p>
         <div class="reveal-label">Regular Actions, in order</div><ol class="su-order">${u.order.map((k, i) => `<li><span class="su-n"><span>${i + 1}</span></span>${about(k)}</li>`).join('')}</ol>
         <div class="reveal-label">Reactions</div>${u.reactions.map((k) => about(k)).join('') || '<p class="su-line">Knows none.</p>'}`;
     }
     const p = person(s, ui.sel.id); if (!p) return '<p>Tap a fighter.</p>';
-    const u = mine(p.id), out = !q.available.includes(p.id), blockers = u || out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), p.id);
+    const own = fighterStats(data, p, s), u = mine(p.id), out = !q.available.includes(p.id), blockers = u || out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), p.id);
     const fresh = p.fresh ?? [], tag = (k) => (fresh.includes(k) ? (AB[k].gift && p.mastery === 'signature' ? ' <span class="tag su-new">New: 50% stronger</span>' : ` ${pill}`) : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
     const order = u ? u.order : orderOf(p), spare = regulars(data, p).filter((k) => !order.includes(k));
     const bonds = u ? ui.plan.filter((x) => x.id !== p.id).map((x) => [person(s, x.id), bond(s, p.id, x.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
@@ -86,22 +88,23 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     const why = out ? `Cannot fight this year: ${gone?.text ?? 'away'}.${gone?.hurt ? ' Back next year.' : ''}` : blockers.length ? `${p.name} and ${ex} parted, and will not fight side by side ${Math.max(...blockers.map((b) => b.until)) >= s.years ? 'again this era' : `until year ${Math.max(...blockers.map((b) => b.until)) + 1}`}. ${blockers.length > 1 ? `Leave ${ex} out first.` : `${p.name} can take ${ex}'s place.`}` : '', risk = downsNote(data, p);
     return `<div class="su-hero" style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}">${figure(C, p)}${nameplate(p, [cls(p.id), `Age ${p.age}`, gifts(p).map((g) => C.DOMAINS[g].name).join(' and '), `Rating ${rating(data, s, p).value ?? '?'}`])}
         ${u ? `<span class="su-tools"><button class="btn su-btn" id="su-move" type="button" aria-pressed="${!!ui.moving}">${ui.moving ? 'Cancel' : 'Move'}</button><button class="btn su-btn" id="su-out" type="button">Leave out</button></span>` : ''}</div>
-      ${risk ? `<p class="v-hurt">${CROSS}${esc(risk)}</p>` : ''}${why ? `<p class="f-why">${esc(why)}</p>` : !u ? `<p class="su-line">${ui.plan.length < q.size ? 'Tap an empty place to add them.' : 'Tap a place on your side: they take it from whoever stands there.'}</p>` : ''}
+      <p class="su-line su-own">Health ${own.health} · Agility ${own.agility}</p>${risk ? `<p class="v-hurt">${CROSS}${esc(risk)}</p>` : ''}${why ? `<p class="f-why">${esc(why)}</p>` : !u ? `<p class="su-line">${ui.plan.length < q.size ? 'Tap an empty place to add them.' : 'Tap a place on your side: they take it from whoever stands there.'}</p>` : ''}
       <div class="reveal-label">Regular Actions, in order: one each turn, three a round</div>
       <ol class="su-order">${order.map((k, i) => { const lock = AB[k].slot, up = u && !lock && i > 0, down = u && !lock && i < 2 && !AB[order[i + 1]].slot;
         return `<li><span class="su-n"><span>${i + 1}</span></span>${about(k, tag(k))}${lock ? '<em>Always 3rd</em>' : u ? `<button class="btn su-ico" id="su-up-${i}" type="button" ${up ? '' : 'disabled'} aria-label="${esc(AB[k].name)} earlier">${arrow(true)}</button><button class="btn su-ico" id="su-down-${i}" type="button" ${down ? '' : 'disabled'} aria-label="${esc(AB[k].name)} later">${arrow(false)}</button>` : ''}</li>`; }).join('')}</ol>
       ${spare.length ? `<div class="reveal-label">Knows, but not using</div>${spare.map((k) => `<div class="su-spare">${about(k, tag(k))}${u ? `<button class="btn su-btn" type="button" data-use="${k}"><span>Use it<small>replaces ${esc(AB[u.order[takes(u, k)]].name)}</small></span></button>` : ''}</div>`).join('')}` : ''}
       <div class="reveal-label">Reactions: they fire by themselves</div><p class="su-line">When its moment comes, each has a ${data.combat.reactions.chance}% chance to fire, at most once a round. Each costs one of their ${data.combat.rules.reactionPoints} reaction points for the round.</p>${reactions(data, p).map((k) => about(k, tag(k))).join('')}
       ${p.traits.length ? `<div class="reveal-label">Traits</div><p class="su-line su-traits">${p.traits.map((t) => `<b>${esc(C.TRAITS[t].name)}</b>${(p.freshTraits ?? []).includes(t) ? ` ${pill}` : ''} ${esc(C.TRAITS[t].text)}`).join('<br>')}</p>` : ''}
-      ${bonds.length ? `<p class="su-line">Bonds in this squad: ${bonds.map(([o, v]) => `${esc(o.name)} ${fmt(v)}`).join(', ')}</p>` : ''}`;
+      ${bonds.length ? `<p class="su-line">Bonds in this squad: ${bonds.map(([o, v]) => `${esc(o.name)} ${fmt(v)}`).join(', ')}. ${data.real && P.bondBonusPerPoint ? `They hit ${Math.round(100 * Math.min(P.bondBonusCap, bonds.reduce((a, [, v]) => a + v, 0) * P.bondBonusPerPoint))}% harder for it.` : ''}</p>` : ''}`;
   }
 
+  const said = ui.notes.filter((n) => !/ stands? in for /.test(n) || ui.added.every(mine)); // no longer true once one of them is left out
   const problem = squadProblem(data, s, q, ui.plan);
   root.innerHTML = `
   <section class="setup" data-type="lineup">
     <header class="ribbon card-title"><h2>${foes.boss ? 'The boss' : 'The squad'}</h2></header>
     ${outs.length ? `<div class="su-outs"><b>Cannot fight this year</b>${outs.map(([p, w]) => `<span class="${w.hurt ? 'hurt' : 'away'}">${w.hurt ? CROSS : ''}${esc(p.name)}, ${esc(w.text)}</span>`).join('')}</div>` : ''}
-    ${ui.notes.length ? `<div class="su-notes">${ui.notes.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
+    ${said.length ? `<div class="su-notes">${said.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
     <div class="su-main">
       <div class="su-field reveal"><div class="su-heads"><b>Your squad</b><b class="foe">${esc(foes.name)}</b></div>${board}
         <p class="su-line"><b>${esc(foes.name)}:</b> ${esc(foes.idea)}</p>

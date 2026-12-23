@@ -209,7 +209,7 @@ function buildCard(data, s, item) {
       const fs = shuffle(s, fighters(s).filter((f) => f.id !== p.id)).slice(0, 3);
       return card('squire', {
         subject: p.id, reveal: { stats: C.STATS.filter((k) => !before.includes(k)) },
-        options: fs.map((f) => ({ kind: data.content.DISCIPLINES[f.discipline].main, fighter: f.id, label: `${f.name}, ${className(data, f)}`, text: `+${data.growth.squireStat * (f.mastery === 'teacher' ? data.growth.teacherMult : 1)} ${C.STAT_NAMES[mainStat(data, f)]}, a bond with ${f.name}, and maybe one of their traits` })),
+        options: fs.map((f) => ({ kind: data.content.DISCIPLINES[f.discipline].main, fighter: f.id, label: `${f.name}, ${className(data, f)}`, text: `+${data.growth.squireStat * (f.mastery === 'teacher' ? data.growth.teacherMult : 1)} ${C.STAT_NAMES[mainStat(data, f)]}, a bond with ${f.name}${data.real && !f.traits.length ? '' : ', and maybe one of their traits'}` })),
       });
     }
     case 'comingofage': {
@@ -310,7 +310,7 @@ function buildCard(data, s, item) {
 const unlockOptions = (data, p) => lockedActions(data, p).map((k) => ({ kind: 'unlock', action: k, type: isReaction(data, k) ? 'Reaction' : 'Regular Action', label: data.combat.abilities[k].name, text: data.combat.abilities[k].text }));
 function growthOptions(data, s, p) {
   const T = data.content.TRAITS, options = unlockOptions(data, p);
-  if (p.pendingDeeds.length) { const t = p.pendingDeeds[0]; options.push({ kind: 'deed', trait: t, label: T[t].name, text: T[t].text }); }
+  for (const t of p.pendingDeeds) if (options.length < data.real.maxGrowth) options.push({ kind: 'deed', trait: t, label: T[t].name, text: T[t].text });
   const pool = shuffle(s, Object.keys(T).filter((t) => T[t].general && !p.traits.includes(t)));
   while (options.length < 3 && pool.length) { const t = pool.pop(); options.push({ kind: 'general', trait: t, label: T[t].name, text: T[t].text }); }
   return options;

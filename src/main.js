@@ -12,6 +12,7 @@ import { DYNASTY as DATA } from './dynasty/data.js';
 import { ERA8 } from './dynasty/era8.js';
 import { eraDigest, newEra, choose } from './dynasty/sim.js';
 import { sensibleBot } from './dynasty/bots.js';
+import { store } from './save.js';
 import { sampleEra } from './dynasty/sample.js';
 import { createDynasty } from './view/dynasty.js';
 import { drawSnapshot } from './view/snapshot.js';
@@ -43,7 +44,15 @@ const covered = () => !!document.querySelector('.sheet:not([hidden])');
 const battle = createFightScreen({ data: NEW, isCovered: covered });
 const parts = { root: $('card-root'), boardRoot: $('nextup'), yearEl: $('year'), now: () => clock.time, reducedMotion: () => reduced.matches };
 const stage = createStage({ reducedMotion: parts.reducedMotion });
-const games = { era: createDynasty({ data: NEW, battle, stage, onAgain: () => { seed += 1; enter('era'); }, ...parts }) };
+// Save and resume (Brian, 2026-12-23: "save and resume is crucial"): the eight-year era is saved in this browser after every pick.
+// Not for a chosen seed, a skipped-ahead year or tried numbers, nor under ?test, unless the check asks for it (?savetest).
+const SAVES = params.has('savetest') || (!TEST && !['seed', 'year', 'tune'].some((k) => params.has(k)));
+let kept = true; // false when the browser would not store it: then leaving still asks first
+function onSave(s, page) {
+  if (!SAVES || !s) return;
+  if (s.over) { kept = true; store.drop(); } else kept = store.put({ s, ...page });
+}
+const games = { era: createDynasty({ data: NEW, battle, stage, onAgain: () => { seed += 1; enter('era'); }, onSave, ...parts }) };
 let game = games.era;
 
 let screen = 'start';
@@ -52,7 +61,18 @@ battle.muteText();
 // The Vesper look covers the start screen and the eight-year era; the 20-year version keeps its own.
 function dress(on) { document.body.classList.toggle('vesper', on); if (on && screen === 'start') document.body.dataset.tone = 'fire'; }
 dress(true);
-$('start').insertAdjacentHTML('afterbegin', astro() + figure(NEW.content, { id: 'p3', name: 'Roderick', sex: 'm', age: 39 }));
+// The start screen: someone of the family you would play (or are playing), and the way back into a saved era.
+let saved = null;
+function drawStart() {
+  saved = SAVES ? store.get() : null;
+  const s = saved?.s ?? newEra(NEW, seed), F = s.people.filter((p) => p.role === 'fighter');
+  $('start').querySelectorAll('.v-astro, .v-fig').forEach((e) => e.remove());
+  $('start').insertAdjacentHTML('afterbegin', astro() + figure(NEW.content, F[seed % F.length]));
+  $('resume').hidden = !saved; if (saved) $('resume').querySelector('span').textContent = `Year ${s.year} of ${s.years}. ${F.slice(0, 3).map((p) => p.name).join(', ')} and the rest are waiting.`;
+  const era = document.querySelector('.mode[data-mode="era"]'); era.classList.toggle('old', !!saved); era.querySelector('b').textContent = saved ? 'New era' : 'Play the era'; era.classList.remove('ask');
+  era.querySelector('span').textContent = saved ? 'A new family, from year 1.' : 'Raise the children, choose what your fighters learn, set the squad, and watch them use it. 25 to 40 minutes.';
+}
+drawStart();
 
 // The era a mode starts from. Every era is the seed's era; skipping ahead uses the sensible bot, as Node does.
 function startEra(mode) {
@@ -63,7 +83,7 @@ function startEra(mode) {
   return s;
 }
 
-function enter(mode) {
+function enter(mode, from = null) {
   game.sheet.close();
   if (mode === 'era') { game = games.era; DYNASTY = NEW; } else { game = games.old ??= createDynasty({ data: OLD, ...parts }); DYNASTY = OLD; }
   screen = mode;
@@ -74,7 +94,8 @@ function enter(mode) {
   $('back').hidden = false; calm();
   $('nextup').hidden = false;
   document.body.dataset.screen = mode;
-  game.start(startEra(mode));
+  if (from) seed = from.s.seed;
+  if (from) game.start(from.s, from); else game.start(startEra(mode));
 }
 
 function leave() {
@@ -83,6 +104,8 @@ function leave() {
   battle.music('menu'); battle.air('menu');
   screen = 'start';
   dress(true); stage.scene();
+  if (!params.has('seed') && !TEST) seed = 1 + Math.floor(Math.random() * 99999); // a new family next time
+  drawStart();
   delete document.body.dataset.screen;
   $('start').hidden = false;
   $('table').hidden = true;
@@ -90,16 +113,21 @@ function leave() {
   $('nextup').hidden = true;
 }
 
-for (const b of document.querySelectorAll('.mode')) b.addEventListener('click', () => enter(b.dataset.mode));
-// Leaving loses the era (there is no save), so the eight-year era asks once more. The 20-year version leaves at once, as before.
+for (const b of document.querySelectorAll('.mode[data-mode]')) b.addEventListener('click', () => {
+  if (b.dataset.mode === 'era' && saved && !b.classList.contains('ask')) { b.classList.add('ask'); b.querySelector('b').textContent = `Lose year ${saved.s.year}?`; b.querySelector('span').textContent = 'A new era takes the place of the saved one. Tap again to start it.'; askedAt = performance.now(); return; }
+  if (b.classList.contains('ask') && performance.now() - askedAt < 500) return; // a double click is not a yes
+  enter(b.dataset.mode);
+});
+$('resume').addEventListener('click', () => { if (saved) enter('era', saved); });
+// Leaving an era that is not being saved loses it, so the eight-year era asks once more. The 20-year version leaves at once, as before.
 let asked = 0, askedAt = 0;
 const calm = () => { clearTimeout(asked); asked = 0; $('back').textContent = '‹ Back'; $('back').classList.remove('ask'); };
 $('back').addEventListener('click', () => {
-  if (screen === 'era' && game.begun && !asked) { $('back').textContent = 'Lose this era?'; $('back').classList.add('ask'); askedAt = performance.now(); asked = setTimeout(calm, 4000); return; }
+  if (screen === 'era' && game.begun && !(SAVES && kept) && !asked) { $('back').textContent = 'Lose this era?'; $('back').classList.add('ask'); askedAt = performance.now(); asked = setTimeout(calm, 4000); return; }
   if (asked && performance.now() - askedAt < 500) return; // the second half of a double click is not a yes
   calm(); leave();
 });
-addEventListener('beforeunload', (e) => { if (!TEST && screen === 'era' && game?.begun) e.preventDefault(); }); // the same for closing or reloading the page
+addEventListener('beforeunload', (e) => { if (!TEST && screen === 'era' && game?.begun && !(SAVES && kept)) e.preventDefault(); }); // the same for closing or reloading the page
 
 const debug = params.has('debug') ? createDebugOverlay($('fps')) : null; // ?debug: FPS
 let paused = false; // the feedback window pauses everything that runs through step()

@@ -65,13 +65,11 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 - [x] **R6. Retire anyone (Brian's call).** *Done 2026-12-23.* `DECISIONS.md` has what it did to the odds.
 
 ## Next session starts here
-The overnight polish (R5) is live: nine players, a reviewer for every round, 7 of 8 targets (R6: see 1). Get Brian's firm fun score, then his answers to these, which the players and the measurements raised:
-1. Anyone can be retired now (R6), and the best choice is usually the last child who came of age. Protect the children the player raised, make 16-year-olds stronger, or leave it? Also: the unlock target fails (15%) because of whom the scripted player retires in year 3.
-2. Childhood cards, another child and a year off barely change an eight-year era, because children born in it never fight. Fewer of them, or make them matter?
-3. One fighter in front and three behind is the best formation in about two setups of three. Should rows be worth more?
-4. A wipe leaves exactly four who can fight, so next year has no squad choice, and a lost year 7 halves the odds against the boss (31% against 64%). Is that right?
-5. Years 1 and 2 are won 99% of the time. Fine as a warm-up?
-6. Every era opens with the same people. The players' main reason not to start a third one.
-7. Save and resume (in `IDEAS.md`): closing the page loses the era.
+R7 is live: damage numbers, bond links, fights of 2 to 6, a new family every era, enemies 15% weaker, save and resume. Ask Brian for a firm fun score first, then:
+1. Difficulty. His -15% makes the scripted sensible player win 98% of normal years and 97% of boss fights (targets 75-90% and 50-70%). `BALANCE.md` has three sets; "Easy start, harder end" is the closest. His own play decides.
+2. What came out of the design chat about depth and agency (`docs/Depth_and_Agency_Brainstorm.md`): fight conditions and counters, or a pick each turn.
+3. Playing more than one era, his answer to children who never get to fight.
+4. Rows: he asked to keep an eye on them.
+Later changes to what an era remembers can break old saves: raise `SHAPE` in `src/save.js` when they do.
 Known and left alone: his class sheet's weak reactions (Vengeance, Lay on Hands, Enrage, Protector, Stealth, Arcane Resonance), cut-ins that cover fighters, stand-in portraits that do not match a person's gift.
 The eight-year era lives in `src/dynasty/era8.js` (numbers and content), `src/dynasty/kit.js` (from people to fighters and back), `src/combat/` (the fight), `src/fight/` (the battle screen), `src/view/setup-view.js` and `aftermath-view.js`, and `src/vesper/` (the look). The 20-year items above (D2, D3, E1) are on hold: the eight-year era replaces that direction unless Brian says otherwise.

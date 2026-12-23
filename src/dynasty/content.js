@@ -251,12 +251,25 @@ export const GRADES = ['', 'Poor', 'Fair', 'Good', 'Strong', 'Exceptional'];
 // (Brian, 2026-12-06: "use them as they are for now"). The view reads this; the sim does not.
 // `hair` names the gift a portrait's hair already matches. The two party-hat portraits are left out *(my call)*.
 export const PORTRAITS = {
+  twins: ['2_01718'], // the same face as 2_01717: the eight-year era, where nobody shares a face, leaves it out
   bank: {
     '10_00017': { sex: 'm' }, '11_00020': { sex: 'f' }, '12_00013': { sex: 'm' }, '13_00062': { sex: 'f', hair: 'fire' },
     '14_00015': { sex: 'f' }, '15_00015': { sex: 'f', hair: 'frost' }, '2_01710': { sex: 'm' }, '2_01711': { sex: 'm' },
     '2_01712': { sex: 'm' }, '2_01713': { sex: 'f' }, '2_01714': { sex: 'f' }, '2_01715': { sex: 'm' },
     '2_01716': { sex: 'm' }, '2_01717': { sex: 'm' }, '2_01718': { sex: 'm' }, '3_00247': { sex: 'm' },
     '3_00248': { sex: 'f' }, '4_00033': { sex: 'm', hair: 'fire' }, '6_00025': { sex: 'f' },
+  },
+  // More faces, for the eight-year era only (the 20-year version keeps its own). hair: in the color of that gift. old: for people past 35.
+  bank8: {
+    'fire-f1': { sex: 'f', hair: 'fire' }, 'fire-f2': { sex: 'f', hair: 'fire' }, 'fire-f3': { sex: 'f', hair: 'fire' }, 'fire-f4': { sex: 'f', hair: 'fire' }, 'fire-m1': { sex: 'm', hair: 'fire', old: true }, 'fire-m2': { sex: 'm', hair: 'fire' }, 'fire-m3': { sex: 'm', hair: 'fire' }, 'fire-m4': { sex: 'm', hair: 'fire' },
+    'frost-f1': { sex: 'f', hair: 'frost' }, 'frost-f2': { sex: 'f', hair: 'frost', old: true }, 'frost-f3': { sex: 'f', hair: 'frost' }, 'frost-f4': { sex: 'f', hair: 'frost' }, 'frost-m1': { sex: 'm', hair: 'frost' }, 'frost-m2': { sex: 'm', hair: 'frost' }, 'frost-m3': { sex: 'm', hair: 'frost' }, 'frost-m4': { sex: 'm', hair: 'frost', old: true },
+    'storm-f1': { sex: 'f', hair: 'storm' }, 'storm-f2': { sex: 'f', hair: 'storm' }, 'storm-f3': { sex: 'f', hair: 'storm' }, 'storm-f4': { sex: 'f', hair: 'storm' }, 'storm-m1': { sex: 'm', hair: 'storm' }, 'storm-m3': { sex: 'm', hair: 'storm' }, 'storm-m4': { sex: 'm', hair: 'storm', old: true },
+    'light-f1': { sex: 'f', hair: 'light' }, 'light-f2': { sex: 'f', hair: 'light' }, 'light-f3': { sex: 'f', hair: 'light' }, 'light-f4': { sex: 'f', hair: 'light' }, 'light-m1': { sex: 'm', hair: 'light' }, 'light-m2': { sex: 'm', hair: 'light' }, 'light-m3': { sex: 'm', hair: 'light', old: true }, 'light-m4': { sex: 'm', hair: 'light' },
+    // From Brian's portrait bank (his pick, 2026-12-23; refs/portraits/pharos).
+    'pharos-01': { sex: 'f', hair: 'light' }, 'pharos-03': { sex: 'f' }, 'pharos-05': { sex: 'f' }, 'pharos-06': { sex: 'f', hair: 'light' }, 'pharos-07': { sex: 'f' },
+    'pharos-08': { sex: 'm' }, 'pharos-10': { sex: 'm', hair: 'light' }, 'pharos-11': { sex: 'm' }, 'pharos-12': { sex: 'f' }, 'pharos-13': { sex: 'm', hair: 'frost' },
+    'pharos-14': { sex: 'f' }, 'pharos-15': { sex: 'm' }, 'pharos-16': { sex: 'f', hair: 'frost' }, 'pharos-17': { sex: 'm', hair: 'fire' }, 'pharos-18': { sex: 'f' },
+    'pharos-19': { sex: 'm' }, 'pharos-20': { sex: 'm', hair: 'light' },
   },
   // The starting roster, by name. Red and white hair go to Fire and Frost fighters whose gift is already known *(my call)*.
   start: {

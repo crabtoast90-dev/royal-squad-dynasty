@@ -100,23 +100,24 @@ export function strength(data, p, s) {
 const parse = (text) => text.split(', ').map((x) => { const [at, cls] = x.split(' '); return { at, cls }; });
 export function makeFoes(data, s) {
   const R = data.real, y = s.year, F = R.foes, final = y === data.era.years;
-  const n = F.size[y];
+  const n = s.sizes[y];
   const last = s.foes?.name, met = (s.met ??= {}), fair = final ? [] : R.squads[n].filter((q) => q[0] !== last), few = Math.min(...fair.map((q) => met[q[0]] ?? 0));
-  const [name, idea, text] = final ? R.squads.boss : pick(s, fair.filter((q) => (met[q[0]] ?? 0) === few)); // whoever has come least often
+  const [name, idea, text] = final ? R.squads.boss[n] : pick(s, fair.filter((q) => (met[q[0]] ?? 0) === few)); // whoever has come least often
   met[name] = (met[name] ?? 0) + 1;
   // How many Reactions the squad knows between them, dealt one at a time to units in random order (a boss's own are extra).
-  const places = parse(text), deal = shuffle(s, places.filter((u) => u.cls !== 'boss').map((u) => u.at)), knows = (at) => { let n = 0; for (let i = 0; i < F.reactions[y]; i++) if (deal[i % deal.length] === at) n++; return n; };
+  const places = parse(text), deal = shuffle(s, places.filter((u) => u.cls !== 'boss').map((u) => u.at)), knows = (at) => { let n = 0; for (let i = 0; i < Math.round(F.reactions[y] * deal.length); i++) if (deal[i % deal.length] === at) n++; return n; };
+  const by = F.ease * (final ? 1 : F.bySize[n]), own = (k) => Math.round((k * by)); // easier for everyone, and by how many a side
   const units = places.map(({ at, cls }) => {
     if (cls === 'boss') {
       const b = R.bossUnit;
-      return { cls: b.cls, at, name: b.name, boss: true, order: [...b.order], reactions: [...b.reactions], stats: { ...F.boss } };
+      return { cls: b.cls, at, name: b.name, boss: true, order: [...b.order], reactions: [...b.reactions], stats: { ...F.boss, health: own(F.boss.health), power: own(F.boss.power) } };
     }
     const c = data.combat.classes[cls], K = R.kits[cls], all = [...K.start, ...K.later];
-    const own = all.filter((k) => !isReaction(data, k)), locked = own.find((k) => AB(data)[k].slot);
-    const free = shuffle(s, own.filter((k) => k !== locked));
+    const acts = all.filter((k) => !isReaction(data, k)), locked = acts.find((k) => AB(data)[k].slot);
+    const free = shuffle(s, acts.filter((k) => k !== locked));
     return {
       cls, at, order: locked ? [...free, locked] : free, reactions: all.filter((k) => isReaction(data, k)).slice(0, knows(at)),
-      stats: { health: Math.round((c.health * F.health[y]) / 100), power: Math.round((c.power * F.power[y]) / 100) },
+      stats: { health: own((c.health * F.health[y]) / 100), power: own((c.power * F.power[y]) / 100) },
     };
   });
   return { name, idea, units, boss: final, seed: 1 + randInt(s, 999999) };
@@ -152,7 +153,7 @@ export function planFor(data, s, ids) {
 }
 // What the setup screen opens with: last year's squad, less anyone who cannot fight. In year 1, a sensible squad.
 export function openingPlan(data, s, q, suggest) {
-  const ids = (s.lastSquad ?? suggest()).filter((id) => q.available.includes(id)).slice(0, q.size);
+  const ids = (s.lastSquad ?? suggest()).filter((id) => q.available.includes(id)).sort((a, b) => worth(data, byId(s, b), s) - worth(data, byId(s, a), s)).slice(0, q.size); // a smaller fight than last year's: the strongest of them
   return planFor(data, s, ids);
 }
 

@@ -5,6 +5,7 @@ import { art, animOf, frameAt, face } from './art.js';
 import { MOVES, LEAD } from './moves.js';
 import { sound } from './sound.js';
 import { createText } from '../combat/text.js';
+import { actionHtml } from '../dynasty/action-text.js';
 
 const AB = COMBAT.abilities, side = (s) => (s ? 'red' : 'blue');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -80,7 +81,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   const setStrip = (id, state) => { for (const c of strip) { if (c.state === 'now' && c.id !== id) c.state = 'done'; if (c.id === id) c.state = state; } drawStrip(); };
   function drawCard() {
     const el = $('card'); el.hidden = !card; if (!card) return; const u = U[card];
-    const row = (k, note, off) => `<li class="${off ? 'off' : ''}"><b>${AB[k].name}</b>${u.fresh?.includes(k) ? ' <i class="pill">New</i>' : ''} <em>${note}</em><span>${esc(u.boss ? AB[k].text.replace(/the (Warrior|Paladin)\b/, 'the boss') : AB[k].text)}</span></li>`;
+    const row = (k, note, off) => `<li class="${off ? 'off' : ''}"><b>${AB[k].name}</b>${u.fresh?.includes(k) ? ' <i class="pill">New</i>' : ''} <em>${note}</em><span>${actionHtml({ combat: data }, k, fight.units.find((x) => x.id === u.id).base, u.boss)}</span></li>`;
     const reactions = Object.keys(AB).filter((k) => (u.reactions ? u.reactions.includes(k) : AB[k].cls === u.cls && AB[k].type === 'reaction'));
     el.innerHTML = `<div class="${side(u.side)}"><b>${esc(u.name)}</b> ${u.hp}/${u.max} health<button class="btn" id="fs-card-x" aria-label="Close">Close</button>${u.ref ? `<button class="btn" type="button" data-person="${esc(u.ref)}">Character card</button>` : ''}</div><ol>${u.order.map((k, j) => row(k, j === u.next ? 'next' : '', false)).join('')}</ol><ul>${reactions.map((k) => { const m = k === 'mending' ? data.reactions.mendingCharges : 1, left = m - (u.used[k] ?? 0); return row(k, left > 0 ? 'ready' : 'used this round', left <= 0); }).join('')}</ul>`;
     $('card-x').onclick = () => { card = null; drawCard(); };

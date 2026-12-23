@@ -13,14 +13,15 @@ import { renderBoard } from './board-view.js';
 import { createSheet } from './character-view.js';
 import { openSetup, renderSetup } from './setup-view.js';
 import { renderAftermath, renderEraEnd } from './aftermath-view.js';
-import { realBattle } from '../dynasty/kit.js';
+import { realBattle, fighterStats } from '../dynasty/kit.js';
+import { actionText } from '../dynasty/action-text.js';
 import { portraitFile, kidArt } from './portrait.js';
 import { giftsShown } from './shared.js';
 import { tone, figureSrc } from '../vesper/stage.js';
 import { PLACES } from '../fight/art.js';
 
 // battle: the battle screen (src/fight/screen.js), for the eight-year era; null for the 20-year one.
-export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotion, battle = null, stage = null, onAgain = () => {} }) {
+export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotion, battle = null, stage = null, onAgain = () => {}, onSave = () => {} }) {
   const B = data.ui.beat;
   const dur = (x) => (reducedMotion() ? 0 : x);
   let s = null;
@@ -43,7 +44,10 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   familyBtn.dataset.family = '';
   familyBtn.textContent = 'Family';
 
-  function start(era) {
+  // What closing the page now would lose: the era, and the after-fight page or the fight on screen. A fight is kept as the squad that
+  // was sent in, and plays again from its start with the same result, so closing the page never undoes one.
+  const keep = () => onSave(s, { report, fight: fighting?.plan ?? null });
+  function start(era, { report: page = null, fight = null } = {}) {
     document.getElementById('family-open')?.remove();
     yearEl.parentElement.append(familyBtn);
     sheet.close();
@@ -53,11 +57,12 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     setup = null;
     s = era;
     if (stage) setTimeout(() => { for (const src of kidArt) new Image().src = src; for (const p of era.people) if (p.age >= 15 || p.role !== 'child') new Image().src = figureSrc(data.content, p); }, 1200); // the large figures, ahead of time
-    report = null;
+    report = page;
     sel = [];
     beat = null;
     picked = null;
     show();
+    if (fight) fightNow(fight);
   }
 
   function stop() { stage?.endRite(); sheet.close(); sheet.mount(false); beat = null; fighting = null; battle?.close(); s = null; }
@@ -94,6 +99,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     paintBeat();
     drawBoard();
     window.scrollTo(0, 0);
+    keep();
   }
 
   function drawSetup() {
@@ -154,7 +160,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     if (stage && dur(1) && data.real && c.type === 'stepsdown') return farewell(s.people.find((x) => x.id === o.fighter), o, i);
     if (!stage || !dur(1) || !(o.kind === 'unlock' || o.learns || ['seasoned', 'mastery'].includes(c.type)) || !data.real) return false;
     const p = s.people.find((x) => x.id === c.subject);
-    const el = stage.rite(data.content, p, { rate: rateMove(data, s, c, o), who: o.learns ? `${p.name} becomes a` : o.kind === 'unlock' ? `${p.name} learns a ${o.type}` : c.type === 'mastery' ? `${p.name} masters` : `${p.name} gains a trait`, what: o.label, does: o.learns ? `Starts with ${o.learns.map((k) => data.combat.abilities[k].name).join(', ')}` : o.text });
+    const el = stage.rite(data.content, p, { rate: rateMove(data, s, c, o), who: o.learns ? `${p.name} becomes a` : o.kind === 'unlock' ? `${p.name} learns a ${o.type}` : c.type === 'mastery' ? `${p.name} masters` : `${p.name} gains a trait`, what: o.label, does: o.learns ? `Starts with ${o.learns.map((k) => data.combat.abilities[k].name).join(', ')}` : o.kind === 'unlock' ? actionText(data, o.action, fighterStats(data, p, s)) : o.text });
     beat = { kind: 'rite', start: now(), i };
     el.addEventListener('click', () => { if (beat?.kind === 'rite' && now() - beat.start > 0.4) beat.start = -1e6; });
     battle?.cue('learn');
@@ -210,6 +216,10 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   // Eight-year era: work the fight out, watch it, and only then tell the sim, so nothing on a character card gives the result away.
   function onFight(plan) {
     if (!settled() || fighting) return;
+    fightNow(plan);
+    keep();
+  }
+  function fightNow(plan) {
     const rep = realBattle(data, s, plan), faces = Object.fromEntries(plan.map((u) => [u.id, `${import.meta.env?.BASE_URL ?? '/'}portraits/${portraitFile(data.content, s.people.find((p) => p.id === u.id))}.webp`]));
     fighting = { plan, rep };
     battle.open(rep, { name: s.foes.name, year: s.year, faceOf: (u) => faces[u.ref] ?? null, stronger: plan.map((u) => u.id).filter((id) => s.people.find((p) => p.id === id).mastery === 'signature'), onDone: afterFight });

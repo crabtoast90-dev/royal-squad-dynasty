@@ -9,6 +9,7 @@ import { esc, giftsShown, giftColors, giftNames, statGrade, chip, rating, outWhy
 import { shownStats, stat } from '../dynasty/people.js';
 import { figure, astro, nameplate, tags } from '../vesper/stage.js';
 import { className } from '../dynasty/sim.js';
+import { actionHtml } from '../dynasty/action-text.js';
 import { allActions, isReaction, fighterStats } from '../dynasty/kit.js';
 
 const ROLE = { child: 'Child', fighter: 'Fighter', elder: 'Elder (mentor)', gone: 'Left the roster', dead: 'Died', recruit: 'Recruit (not yet joined)' };
@@ -206,7 +207,7 @@ export function createSheet({ data, getEra, canOpen }) {
   }
   // Eight-year era: every action the class has, and the gift's. The ones not learned yet are shown, locked, with when they can be.
   function actionsHtml(s, p) {
-    const AB = data.combat.abilities, li = (k, on, note = '') => `<li class="cs-act${on ? '' : ' locked'}" data-action="${k}" data-known="${on ? 1 : 0}"><b>${on ? '' : '<span class="cs-lock" aria-hidden="true"></span>'}${esc(AB[k].name)}</b>${note}<span>${esc(AB[k].text)}</span></li>`;
+    const AB = data.combat.abilities, who = p.discipline ? fighterStats(data, p, s) : null, li = (k, on, note = '') => `<li class="cs-act${on ? '' : ' locked'}" data-action="${k}" data-known="${on ? 1 : 0}"><b>${on ? '' : '<span class="cs-lock" aria-hidden="true"></span>'}${esc(AB[k].name)}</b>${note}<span>${actionHtml(data, k, who)}</span></li>`;
     const all = allActions(data, p), gift = p.genes.expressed.map((g) => C.DOMAINS[g].action), nth = (k) => (p.order.includes(k) ? ` <span class="tag">${['1st', '2nd', '3rd'][p.order.indexOf(k)]}</span>` : '');
     const part = (react) => all.filter((k) => isReaction(data, k) === react).sort((a, b) => p.known.includes(b) - p.known.includes(a)).map((k) => li(k, p.known.includes(k), p.known.includes(k) ? nth(k) : ' <span class="cs-locked">Locked</span>')).join('');
     const next = all.some((k) => !p.known.includes(k)) ? nextGrowth(s, p) : 0;

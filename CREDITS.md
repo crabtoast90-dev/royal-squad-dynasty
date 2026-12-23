@@ -27,3 +27,5 @@ New here:
 - Font **Cormorant Garamond** by Christian Thalmann (Catharsis Fonts), SIL Open Font License 1.1, through Fontsource: https://fontsource.org/fonts/cormorant-garamond
 - The look outside the fight follows the studio's own Vesper Hall example (KellyNToast1, `recipes/interface.md`).
 - The boss: the red Warrior recolored in code. Hooded children, the turning instrument and the drifting embers: drawn in code.
+- 31 portraits for the eight-year era (`public/portraits/` and `public/figures/`, names like `fire-f1`): drawn for this game with **Nano Banana 3 Edit** on fal (2026-12-23), Brian's portraits as the style reference; sources in `art/new-*.webp`.
+- 17 more (`pharos-01` to `pharos-20`): from Brian's own portrait bank, made on his machine and sent by him (2026-12-23); sources in `refs/portraits/pharos/`. Cut out here with **@imgly/background-removal-node** and `tools/figures/bank.py`.

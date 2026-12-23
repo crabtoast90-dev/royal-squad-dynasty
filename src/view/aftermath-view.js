@@ -130,7 +130,7 @@ export function renderEraEnd(root, { data, s, onAgain }) {
   const C = data.content, AB = data.combat.abilities, wins = s.metrics.wins, won = !!s.metrics.boss;
   const known = (p) => (s.metrics.unlocks[p.id] ?? []).filter((k) => k !== 'class').map((k) => AB[k].name);
   const words = { fighter: 'still fighting', elder: 'a mentor now', gone: 'left the roster', dead: 'died in battle' };
-  const all = s.people.filter((p) => p.discipline && !(data.start ?? []).some((x) => x.role === 'elder' && x.name === p.name)).sort((a, b) => b.deeds.kills + b.deeds.saves - a.deeds.kills - a.deeds.saves);
+  const all = s.people.filter((p) => p.discipline && !p.startElder).sort((a, b) => b.deeds.kills + b.deeds.saves - a.deeds.kills - a.deeds.saves);
   const hero = won ? all.find((p) => p.deeds.bossKills) : null; // whoever felled the boss stands on the last page
   // the children the era leaves behind: what the pairings and the childhood picks were for
   const kids = s.people.filter((p) => p.role === 'child').sort((a, b) => b.age - a.age);

@@ -4,6 +4,7 @@
 const BASE = import.meta.env?.BASE_URL ?? '/';
 
 export function portraitFile(C, p) {
+  if (p.face) return p.face; // eight-year era: dealt by the sim (family.js), so nobody shares one
   const P = C.PORTRAITS;
   if (P.start[p.name]) return P.start[p.name]; // starting names are not in the NAMES pools, so no newcomer shares one
   // Born or recruited: never a portrait whose hair already matches a gift (it would give the gift away).

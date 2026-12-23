@@ -1,0 +1,31 @@
+// What an action really does in this fighter's hands: the ability's own sentence with its "low", "medium" and "minor"
+// turned into numbers ("update the action tooltips to tell me how much damage the character is actually going to do",
+// Brian, 2026-12-23). The same sum the fight does (combat/sim.js), before the target's armor and anything set off mid-fight.
+// who: { power, giftPower, crit } from fighterStats, or an enemy's stats over its class's. Pure.
+export function actionNumbers(data, k, who) {
+  const D = data.combat, A = D.abilities[k], mult = ((A.gift ? who.giftPower ?? 100 : who.power ?? 100)) / 100, sum = (n) => Math.max(1, Math.round(n * mult));
+  return {
+    damage: A.damage ? sum(D.damage[A.damage]) : null, crit: A.damage ? sum(D.damage[A.damage] * D.rules.critDamage) : null, heal: A.healing ? sum(D.healing[A.healing]) : null,
+    critChance: Math.max(D.rules.highCrit, who.crit ?? 0), burn: A.burns ? (A.hits === 'one' ? D.rules.burnDamage : D.rules.areaBurn) : null,
+  };
+}
+export function actionText(data, k, who, boss = false) {
+  const D = data.combat, A = D.abilities[k]; let t = A.text;
+  if (who) {
+    const n = actionNumbers(data, k, who);
+    if (A.alwaysCrit) t = t.replace(/\w+ damage, always a crit/i, `${n.crit} damage, always a crit`);
+    else if (n.damage) t = t.replace(/\b(high|medium|low|minor) damage/i, `${n.damage} damage`).replace(/damages the attacker back \(.*?\)/, `deals ${n.damage} damage back to the attacker`);
+    if (A.highCrit) t = t.replace('high crit chance', `${n.critChance}% chance to crit for ${n.crit}`);
+    if (n.heal) t = t.replace(/\b(high|medium|low) healing/i, `${n.heal} healing`).replace(/^Heals the ally with the lowest % health/, `Heals the ally with the lowest % health for ${n.heal}`);
+    if (n.burn) t = t.replace(/(a weak )?burn\b/, `a burn (${n.burn} a turn, ${D.rules.burnTurns} turns)`);
+  }
+  return boss ? t.replace(/the (Warrior|Paladin)\b/, 'the boss') : t;
+}
+// The same as HTML, with the numbers picked out.
+const safe = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const actionHtml = (data, k, who, boss) => { const h = safe(actionText(data, k, who, boss)); return who ? h.replace(/\b\d+(?= (?:damage|healing)\b)|(?<=% health for )\d+|(?<=crit for )\d+/g, '<em class="act-n">$&</em>') : h; };
+// "81 damage", "3 x 40 damage", "52 healing", or '' for an action with no number of its own.
+export function actionShort(data, k, who) {
+  const A = data.combat.abilities[k], n = actionNumbers(data, k, who);
+  return [n.damage ? `${A.shots ? `${A.shots} × ` : ''}${A.alwaysCrit ? n.crit : n.damage} damage` : '', n.heal ? `${n.heal} healing` : ''].filter(Boolean).join(', ');
+}

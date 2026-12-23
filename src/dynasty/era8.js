@@ -59,8 +59,7 @@ export const ERA8 = {
   era: { ...DYNASTY.era, years: 8, bossEvery: 8 },
   simEras: 1000,
   aging: { ...DYNASTY.aging, youngFactor: 0.95 }, // strength at 16 (0.8 in the 20-year version): with eight years, a child you raised should be worth fielding soon *(my call)*
-  roster: { ...DYNASTY.roster, squadSize: 4, stepDownChoices: 8, downedCard: 'deaths' }, // stepDownChoices: anyone but the newcomer ("Let me retire anyone", Brian, 2026-12-23). downedCard: only a death gets a card; an injury is told on the after-fight page *(my call)*. 'all' brings the others back
-  // "Lets lower it to 4 allies per fight, and also max of 4 enemies" (Brian, 2026-12-23)
+  roster: { ...DYNASTY.roster, stepDownChoices: 8, downedCard: 'deaths' }, // stepDownChoices: anyone but the newcomer ("Let me retire anyone", Brian, 2026-12-23). downedCard: only a death gets a card; an injury is told on the after-fight page *(my call)*. 'all' brings the others back
 
   real: {
     // ---- what a class starts with at 16: two Regular Actions and one Reaction *(my call)*.
@@ -89,17 +88,26 @@ export const ERA8 = {
     rankPower: 0.1, // Mentor's class: +10%
     shieldPerSupply: 1.5, // Field dressings: 7 x this = the Shield each fighter starts with (11, which their text says)
 
-    // ---- the enemy, year by year. size: units. health and power: % of the class sheet. reactions: how many the whole squad knows between them (a boss's own are extra).
+    // ---- the enemy, year by year. size: units. health and power: % of the class sheet. reactions: how many the squad knows between them, per enemy (a boss's own are extra).
     foes: {
-      size: { 1: 3, 2: 3, 3: 4, 4: 4, 5: 4, 6: 4, 7: 4 },
+      // How many a side, drawn from this list each year: "fights of varying unit size ... as little as 2 or 3 ... some use all 6 slots. Boss fights will trend towards more" (Brian, 2026-12-23)
+      sizes: { 1: [2, 3], 2: [3, 4], 3: [2, 3, 4, 5], 4: [3, 4, 5, 6], 5: [2, 4, 5, 6], 6: [3, 4, 5, 6], 7: [2, 3, 4, 5, 6], 8: [4, 5, 6, 6] },
+      bySize: { 2: 0.8, 3: 0.92, 4: 0.96, 5: 0.97, 6: 0.95 }, // enemy health and power by how many a side (not the boss's fight), so a fight of two is about as hard as a fight of six *(my call)*
+      ease: 0.85, // "It's a little too hard right now, lets lower enemy stats by 15%" (Brian, 2026-12-23): health and power, the boss too
       health: { 1: 120, 2: 126, 3: 162, 4: 186, 5: 205, 6: 214, 7: 220, 8: 228 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23). From year 3: harder since anyone can be retired (R6) *(my call)*
       power: { 1: 108, 2: 110, 3: 95, 4: 97, 5: 89, 6: 93, 7: 89, 8: 78 },
-      reactions: { 1: 2, 2: 2, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 1 },
+      reactions: { 1: 0.67, 2: 0.67, 3: 0.75, 4: 0.75, 5: 0.75, 6: 0.75, 7: 0.75, 8: 0.33 },
       boss: { health: 943, power: 109, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
     },
 
-    // The combat prototype's four squads. The 3s are its own; the 4s are made from its 3s and 6s *(my call)*.
+    // The combat prototype's four squads. The 3s are its own; the others are made from its 3s and 6s *(my call)*.
     squads: {
+      2: [
+        ['Shield Wall', 'A Warrior in front, and a Priest who keeps them standing.', 'F2 warrior, B2 priest'],
+        ['Ember Court', 'A Mage burns whoever they can reach; a Paladin stands in the way.', 'F2 paladin, B2 mage'],
+        ['Night Knives', 'Two Rogues: they go for your back row.', 'F1 rogue, F3 rogue'],
+        ['The Hunt', 'The Hunter Marks a target; the Rogue finishes it.', 'F2 rogue, B2 hunter'],
+      ],
       3: [
         ['Shield Wall', 'The Warrior takes hits for the back row and the Priest patches them up.', 'F2 warrior, F1 paladin, B2 priest'],
         ['Ember Court', 'Two Mages burn everyone behind a Warrior who protects them.', 'F2 warrior, B1 mage, B3 mage'],
@@ -112,13 +120,32 @@ export const ERA8 = {
         ['Night Knives', 'Rogues jump your back row while a Hunter softens the front.', 'F1 rogue, F3 rogue, B2 priest, B3 hunter'],
         ['The Hunt', 'Hunters Mark a target; the Rogue finishes it.', 'F2 paladin, F3 rogue, B1 hunter, B3 hunter'],
       ],
-      boss: ['The boss', 'One huge fighter and three guards. The boss hits the whole front row, then one of you very hard, and may block an attack each round.', 'F2 boss, F1 paladin, B1 mage, B3 priest'],
+      5: [
+        ['Shield Wall', 'Three in front take the hits; the Priest and the Mage work behind them.', 'F1 paladin, F2 warrior, F3 warrior, B1 mage, B2 priest'],
+        ['Ember Court', 'Two Mages burn everyone; a Priest heals the two who stand in the way.', 'F1 warrior, F3 paladin, B1 mage, B2 priest, B3 mage'],
+        ['Night Knives', 'Rogues jump your back row while a Hunter and a Warrior hold the front.', 'F1 rogue, F2 warrior, F3 rogue, B2 priest, B3 hunter'],
+        ['The Hunt', 'Hunters Mark a target; the Rogue finishes it. The Priest heals.', 'F2 paladin, F3 rogue, B1 hunter, B2 priest, B3 hunter'],
+      ],
+      6: [
+        ['Shield Wall', 'A full front row takes the hits, with every kind of help behind it.', 'F1 paladin, F2 warrior, F3 warrior, B1 mage, B2 priest, B3 hunter'],
+        ['Ember Court', 'Two Mages burn everyone behind a full front row.', 'F1 warrior, F2 rogue, F3 paladin, B1 mage, B2 priest, B3 mage'],
+        ['Night Knives', 'Rogues jump your back row while the rest wear down the front.', 'F1 rogue, F2 warrior, F3 rogue, B1 mage, B2 priest, B3 hunter'],
+        ['The Hunt', 'Hunters Mark a target and everyone piles on.', 'F1 rogue, F2 paladin, F3 warrior, B1 hunter, B2 priest, B3 hunter'],
+      ],
+      boss: {
+        4: ['The boss', 'One huge fighter and three guards. The boss hits the whole front row, then one of you very hard, and may block an attack each round.', 'F2 boss, F1 paladin, B1 mage, B3 priest'],
+        5: ['The boss', 'One huge fighter and four guards. The boss hits the whole front row, then one of you very hard, and may block an attack each round.', 'F2 boss, F1 paladin, F3 warrior, B1 mage, B3 priest'],
+        6: ['The boss', 'One huge fighter and five guards. The boss hits the whole front row, then one of you very hard, and may block an attack each round.', 'F2 boss, F1 paladin, F3 warrior, B1 mage, B2 priest, B3 hunter'],
+      },
     },
     bossUnit: { cls: 'warrior', name: 'The Boss', order: ['consecration', 'stunning', 'momentous'], reactions: ['parry', 'retribution'] },
+    // The family is rolled anew for every era (family.js). missing: what a fighter over 28 has not learned, by class; traits: what they took instead.
+    family: { missing: { warrior: 'parry', rogue: 'executor', mage: 'flamestrike', hunter: 'deadly', priest: 'nova', paladin: 'layhands' }, traits: ['battlehardened', 'gifttouched', 'inspiring', 'swift', 'keeneye', 'tactician'] },
     deeds: { veteran: 10, untouched: 3, savior: 3 }, // how many battles or saves earn each trait (the pitch's own counts)
   },
 
-  // The starting roster. Ages put a growth moment in every year, and three children come of age (years 3, 5 and 7).
+  // The starting roster's template: ages, family tree and who is married are used as they are; names, sexes, classes, gifts, houses and
+  // traits are rolled anew for each era (family.js). Ages put a growth moment in every year, and three children come of age (years 3, 5 and 7).
   // Fighters under 28 know what their age implies (one unlock each at 20 and 24). The five over 28 took a trait at one of
   // their growth moments instead, so everyone still has something to learn: missing is what, trait is what they took *(my call)*.
   start: [
@@ -157,5 +184,10 @@ export const ERA8 = {
       stat: [['S+', 22], ['S', 20], ['S-', 18], ['A+', 16], ['A', 14], ['A-', 13], ['B+', 12], ['B', 11], ['B-', 10], ['C+', 9], ['C', 8], ['C-', 7], ['D+', 6], ['D', 5], ['D-', 0]],
       rating: [['S+', 118], ['S', 112], ['S-', 106], ['A+', 100], ['A', 94], ['A-', 88], ['B+', 82], ['B', 76], ['B-', 71], ['C+', 66], ['C', 62], ['C-', 58], ['D+', 54], ['D', 50], ['D-', 0]],
     }, time: { card: 10, noPick: 4, classCard: 25, reveal: 5, setup: 45, report: 15, fight: 8, act: 3.35, react: 3.2 } },
-  candidates: {}, // three sets for Brian to choose from when a target fails; none does now
+  // Three sets for Brian to choose from: his -15% (2026-12-23) takes the sensible player's wins past the targets.
+  candidates: {
+    'Easy start, harder end': 'real.foes.ease:1,real.foes.health.1:102,real.foes.health.2:107,real.foes.health.3:138,real.foes.health.4:158,real.foes.health.5:185,real.foes.health.6:203,real.foes.health.7:220,real.foes.health.8:228,real.foes.power.1:92,real.foes.power.2:94,real.foes.power.3:81,real.foes.power.4:82,real.foes.power.5:80,real.foes.power.6:88,real.foes.power.7:89,real.foes.power.8:78', // -15% in years 1 to 4, -10% in 5, -5% in 6, nothing off in 7 and for the boss
+    'Only 5% off': 'real.foes.ease:0.95',
+    '15% off health only': 'real.foes.ease:1,real.foes.health.1:102,real.foes.health.2:107,real.foes.health.3:138,real.foes.health.4:158,real.foes.health.5:174,real.foes.health.6:182,real.foes.health.7:187,real.foes.health.8:194,real.foes.boss.health:802',
+  },
 };

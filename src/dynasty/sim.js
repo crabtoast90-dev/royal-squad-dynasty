@@ -17,6 +17,7 @@ import {
   giftOdds, randomGenes, inheritGenes, newPerson, randomName, related, className, shownStats, statLetter,
 } from './people.js';
 import { resolveBattle, power } from './battle.js';
+import { rollFamily, rollSizes, giveFace } from './family.js';
 import { worth, learn, learnClass, learnForAge, lockedActions, isReaction, giftActions, makeFoes, planProblem, realBattle } from './kit.js';
 
 // ---------- setup ----------
@@ -28,8 +29,9 @@ export function newEra(data, seed = 1, opts = {}) {
     pairs: [], noDeploy: {}, supplies: {}, lastBattle: null, over: false,
     cardsThisYear: 0, cardLog: [], log: [], metrics: newMetrics(),
   };
-  const keyToId = {};
-  for (const e of data.start) {
+  const keyToId = {}, start = data.real ? rollFamily(data, seed) : data.start;
+  if (data.real) s.sizes = rollSizes(data, seed);
+  for (const e of start) {
     const parents = (e.parents ?? []).map((k) => byId(s, keyToId[k]));
     let genes;
     if (parents.length) {
@@ -40,9 +42,10 @@ export function newEra(data, seed = 1, opts = {}) {
     keyToId[e.key] = p.id;
     if (e.discipline) { p.discipline = e.discipline; p.startClass = true; } // class (and cards) filled in by backfill, not picked in play
     backfill(data, s, p, e);
+    if (data.real) { giveFace(data, s, p); if (e.role === 'elder') p.startElder = true; }
     if (data.real && p.discipline) p.deeds.battles = Math.round((p.age - 16) * data.startBattlesPerYear);
   }
-  for (const e of data.start) if (e.partner) {
+  for (const e of start) if (e.partner) {
     const p = byId(s, keyToId[e.key]);
     p.partner = keyToId[e.partner];
     p.married = true;
@@ -448,6 +451,7 @@ function birth(data, s, pr, rearer, sitOut) {
   const genes = inheritGenes(data, s, a.genes, b.genes, data.content.HOUSES[rearer.house]?.gift);
   const sex = rand(s) < 0.5 ? 'm' : 'f';
   const child = newPerson(data, s, { name: randomName(data, s, sex), sex, age: 0, house: rearer.house, genes, role: 'child', parents: [a.id, b.id], generation: Math.max(a.generation, b.generation) + 1 });
+  if (data.real) giveFace(data, s, child);
   if (sitOut) rearer.sitOutYear = Math.max(rearer.sitOutYear, s.year);
   if (pr.status === 'courting') { pr.status = 'born'; pr.birthYear = s.year; }
   pr.lastChild = s.year;
@@ -474,6 +478,7 @@ function makeRecruit(data, s) {
   const best = bestStat(data, p);
   p.discipline = pick(s, Object.keys(data.content.DISCIPLINES).filter((d) => data.content.DISCIPLINES[d].main === best));
   backfill(data, s, p);
+  if (data.real) giveFace(data, s, p);
   return p;
 }
 
@@ -564,7 +569,7 @@ function askLineup(data, s) {
   // Nobody left standing: the injured fight rather than nobody (eight-year era) *(my call)*.
   if (data.real && fs.length && fs.every((f) => f.sitOutYear >= s.year)) { s.allHurt = s.year; const hurt = fs.filter((f) => f.hurtUntil >= s.year); for (const f of hurt.length ? hurt : fs) { f.sitOutYear = s.year - 1; f.hurtUntil = s.year - 1; } }
   const available = fs.filter((f) => f.sitOutYear < s.year).map((f) => f.id);
-  s.pending = { type: 'lineup', title: 'The lineup', year: s.year, available, size: data.roster.squadSize, apart: Object.entries(s.noDeploy).filter(([, y]) => y >= s.year).map(([k]) => k.split('|')) };
+  s.pending = { type: 'lineup', title: 'The lineup', year: s.year, available, size: data.real ? s.foes.units.length : data.roster.squadSize, apart: Object.entries(s.noDeploy).filter(([, y]) => y >= s.year).map(([k]) => k.split('|')) };
 }
 
 // The same question for either era: the lineup is a list of ids, or a plan (eight-year era).

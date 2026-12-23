@@ -4,7 +4,8 @@
 // decided; picking an option calls onPick(index). The reveal beat (The gift wakes, Coming of
 // age) is timed by the dynasty screen through CSS variables on the card (see dynasty.js).
 import { portraitImg, shieldSvg } from './portrait.js';
-import { regulars, reactions, pushedOut } from '../dynasty/kit.js';
+import { regulars, reactions, pushedOut, fighterStats } from '../dynasty/kit.js';
+import { actionHtml, actionText, actionShort } from '../dynasty/action-text.js';
 import { shownStats, letter, geneStat } from '../dynasty/people.js';
 import { figure, astro, nameplate, tags as factTags } from '../vesper/stage.js';
 import { asClass, afterPick } from '../dynasty/sim.js';
@@ -91,7 +92,7 @@ function optionHtml(data, s, card, o, i) {
   }
   const who = o.recruit ?? (o.fighter ? person(s, o.fighter) : o.parent ? person(s, o.parent) : null);
   if (o.learns) return classOption(data, s, card, o, i); // eight-year era: the class card says what they would start with
-  if (o.kind === 'unlock') return `<li><button class="option unlock" data-i="${i}" type="button"><span class="opt-num">${ROMAN[i] ?? i + 1}</span><span class="opt-body"><span class="opt-label">${esc(o.label)}</span><span class="opt-disc">Learn a ${esc(o.type)}${rateHtml(rateMove(data, s, card, o), o)}</span><span class="opt-text">${esc(o.text)}${unlockNote(data, o.action, s.year)}${pushedOut(data, person(s, card.subject), o.action) ? ` <i>Replaces ${esc(data.combat.abilities[pushedOut(data, person(s, card.subject), o.action)].name)} in the order, unless you change it.</i>` : ''}</span></span></button></li>`;
+  if (o.kind === 'unlock') return `<li><button class="option unlock" data-i="${i}" type="button"><span class="opt-num">${ROMAN[i] ?? i + 1}</span><span class="opt-body"><span class="opt-label">${esc(o.label)}</span><span class="opt-disc">Learn a ${esc(o.type)}${rateHtml(rateMove(data, s, card, o), o)}</span><span class="opt-text">${actionHtml(data, o.action, fighterStats(data, person(s, card.subject), s))}${unlockNote(data, o.action, s.year)}${pushedOut(data, person(s, card.subject), o.action) ? ` <i>Replaces ${esc(data.combat.abilities[pushedOut(data, person(s, card.subject), o.action)].name)} in the order, unless you change it.</i>` : ''}</span></span></button></li>`;
   const tags = (o.tags ?? []).map((t) => `<span class="tag" title="${esc(C.CLASS_TAGS[t]?.text ?? '')}">${esc(C.CLASS_TAGS[t]?.name ?? t)}</span>`).join(' ');
   return `<li${who ? ' class="has-who"' : ''}><button class="option" data-i="${i}" type="button">
     <span class="opt-num">${ROMAN[i] ?? i + 1}</span>
@@ -113,14 +114,14 @@ function unlockNote(data, k, year) {
   return A.slot ? ' <i>It waits for the third turn, so it needs someone who lasts that long.</i>' + (year <= 3 ? ' <i>Most fights in the first years end sooner.</i>' : '') : ' <i>Goes first in their order; you can move it.</i>';
 }
 function classOption(data, s, card, o, i) {
-  const C = data.content, AB = data.combat.abilities, of = (t) => o.learns.filter((k) => AB[k].type === t && !AB[k].gift).map((k) => AB[k].name).join(', ');
+  const C = data.content, AB = data.combat.abilities, who = fighterStats(data, asClass(data, person(s, card.subject), o), s), of = (t) => o.learns.filter((k) => AB[k].type === t && !AB[k].gift).map((k) => { const n = actionShort(data, k, who); return `${AB[k].name}${n ? ` (${n})` : ''}`; }).join(', ');
   const tags = o.tags.map((t) => `<span class="tag" title="${esc(C.CLASS_TAGS[t].text)}">${esc(C.CLASS_TAGS[t].name)}: ${esc(C.CLASS_TAGS[t].short)}</span>`).join(' ');
   return `<li><button class="option" data-i="${i}" type="button"><span class="opt-num">${ROMAN[i]}</span><span class="opt-body"><span class="opt-label">${esc(o.label)}</span><span class="opt-disc">${C.DISCIPLINES[o.kind].row === 'F' ? 'Front row' : 'Back row'} · leans on ${esc(C.STAT_NAMES[C.DISCIPLINES[o.kind].main])}<b class="opt-rate">Rating ${rating(data, s, asClass(data, person(s, card.subject), o)).value}</b></span>
     <span class="opt-text">${esc(o.text)}.</span><span class="opt-text"><b>Actions</b> ${esc(of('regular'))} · <b>Reaction</b> ${esc(of('reaction'))}</span>${tags ? `<span class="opt-tags">${tags}</span>` : ''}</span></button></li>`;
 }
 // What someone can already do, on their growth card, so the pick is made against it.
-function knowsHtml(data, p) {
-  const AB = data.combat.abilities, name = (k) => `<span class="odd" style="--gift:var(--color-gilt-dark)" title="${esc(AB[k].text)}">${esc(AB[k].name)}</span>`;
+function knowsHtml(data, p, s) {
+  const AB = data.combat.abilities, who = fighterStats(data, p, s), name = (k) => `<span class="odd" style="--gift:var(--color-gilt-dark)" title="${esc(actionText(data, k, who))}">${esc(AB[k].name)}</span>`;
   return `<div class="odds"><span class="odds-house">Actions:</span> ${regulars(data, p).map(name).join(' ')}</div><div class="odds"><span class="odds-house">Reactions:</span> ${reactions(data, p).map(name).join(' ')}</div>`;
 }
 
@@ -172,13 +173,13 @@ function revealHtml(data, s, card, p, p2) {
       const traits = p.traits.map((t) => C.TRAITS[t]).filter(Boolean);
       return `${label(C.MILESTONES.comingofage.reveal)}
         <div class="stats full">${statLine(data, p, C.STATS)}</div>
-        <div class="traits">${traits.length ? traits.map((t) => `<span class="trait"><b>${esc(t.name)}</b> ${esc(t.text)}</span>`).join('') : '<span class="trait">No innate traits</span>'}</div>${data.real ? p.genes.expressed.map((g) => `<div class="gift-ability"><b>${esc(C.DOMAINS[g].ability.name)}</b> (their gift action, any class) ${esc(C.DOMAINS[g].ability.text)}</div>`).join('') : ''}${data.real && s.people.filter((x) => x.role === 'fighter').length >= data.roster.fighterCap ? `<p class="v-warn">Your ${data.roster.fighterCap} fighter places are full. When ${esc(p.name)} joins, you choose someone to retire.</p>` : ''}`;
+        <div class="traits">${traits.length ? traits.map((t) => `<span class="trait"><b>${esc(t.name)}</b> ${esc(t.text)}</span>`).join('') : '<span class="trait">No innate traits</span>'}</div>${data.real ? p.genes.expressed.map((g) => `<div class="gift-ability"><b>${esc(C.DOMAINS[g].ability.name)}</b> (their gift action, any class) ${actionHtml(data, C.DOMAINS[g].action, fighterStats(data, { ...p, discipline: 'warrior' }, s))}</div>`).join('') : ''}${data.real && s.people.filter((x) => x.role === 'fighter').length >= data.roster.fighterCap ? `<p class="v-warn">Your ${data.roster.fighterCap} fighter places are full. When ${esc(p.name)} joins, you choose someone to retire.</p>` : ''}`;
     }
     case 'seasoned': case 'mastery': {
       const d = card.type === 'seasoned' ? r.deeds : r.career;
       const parts = [['battles', 'battles'], ['kills', 'kills'], ['downs', 'times downed'], ['saves', 'saves'], ['untouched', 'battles untouched'], ['avenged', 'avenged'], ['bossKills', 'boss kills'], ['lastStanding', 'last standing'], ['turned', 'reactions that turned a fight']].filter(([k]) => d?.[k]).map(([k, w]) => `<span class="stat"><b>${d[k]}</b> ${data.real && d[k] === 1 ? w.replace(/^(battle|kill|time|save|boss kill|reaction)s\b/, '$1') : w}</span>`);
       const cls = p.discipline ? `<div class="reveal-sub">${esc([...new Set(p.genes.expressed.map((g) => C.CLASSES[g][p.discipline].name))].join(' / '))}</div>` : '';
-      return `${label(card.type === 'seasoned' ? 'Deeds so far' : C.MILESTONES.mastery.reveal)}${cls}<div class="stats">${parts.join('') || '<span class="stat">No battles yet</span>'}</div>${data.real ? `<div class="stats">${statLine(data, p, shownStats(data, p))}</div>${knowsHtml(data, p)}` : ''}`;
+      return `${label(card.type === 'seasoned' ? 'Deeds so far' : C.MILESTONES.mastery.reveal)}${cls}<div class="stats">${parts.join('') || '<span class="stat">No battles yet</span>'}</div>${data.real ? `<div class="stats">${statLine(data, p, shownStats(data, p))}</div>${knowsHtml(data, p, s)}` : ''}`;
     }
     case 'stepsdown': return data.real ? `${label('Your fighter places are full')}<p>${esc(p.name)} takes a place, so <b>one of these fighters retires</b>. It can be anyone. You lose their actions, so look at what each can do. ${esc(card.options[0].text.replace(/^Retires and /, 'Whoever goes '))}.${s.year === s.years - 1 ? ' <b>The boss is next year.</b>' : ''}</p>` : `${label('The roster is full')}<p>${esc(p.name)} comes of age. One of the three oldest fighters retires: a mentor if a slot is free.</p>`;
     case 'growingclose': return `${label(C.EVENTS.growingclose.name)}<div class="stats"><span class="stat"><b>Bond</b> ${Math.round(card.bond * 10) / 10}</span><span class="stat"><b>Marriage odds</b> ${pct(card.marryOdds)}</span></div>${data.real ? `<p class="v-small">In the same squad, a married pair hits ${pct(data.pairing.marriedTogether)} harder.</p>` + parentsTable(data, s, p, p2, s.year + 1) : ''}${oddsHtml(C, card.giftOdds)}`;

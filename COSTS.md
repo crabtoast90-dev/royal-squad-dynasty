@@ -2,7 +2,7 @@
 
 fal only, through the key the cloud attaches by itself. Every paid call is one line. Ask Brian before any single call over $2.
 
-**2026-12-23, joining the two prototypes: budget $5, spent $0.63 in 12 calls.** The boss on the field is a recolor of the Warrior, and the large figures were cut out of existing portraits on the machine.
+**2026-12-23, joining the two prototypes: budget $5, spent $2.28 in 44 calls.** The last 32 are new portraits ($1.65), sent before Brian said his own portrait bank could be used instead; no more are planned. The boss on the field is a recolor of the Warrior, and the large figures were cut out of existing portraits on the machine.
 
 (The FLUX frame from 2026-12-06 was made before this file existed; its price was not recorded here.)
 
@@ -20,3 +20,35 @@ date | service | what | cost | running total
 2026-12-23 | fal | Nano Banana 3 Edit: boss portrait, try 1 | $0.051 | $0.53
 2026-12-23 | fal | Nano Banana 3 Edit: Maud's stand-in portrait, top of the hair completed | $0.047 | $0.58
 2026-12-23 | fal | Nano Banana 3 Edit: Garrick's stand-in portrait, top of the hair completed | $0.049 | $0.63
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, fire man 1 | $0.052 | $0.68
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, frost man 1 | $0.053 | $0.73
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, storm man 1 | $0.057 | $0.79
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, light man 1 | $0.058 | $0.85
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, fire woman 2 | $0.053 | $0.90
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, fire man 2 | $0.052 | $0.95
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, fire man 3 | $0.052 | $1.01
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, fire man 4 | $0.053 | $1.06
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, fire woman 1 | $0.052 | $1.11
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, fire woman 3 | $0.048 | $1.16
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, fire woman 4 | $0.048 | $1.21
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, frost man 2 | $0.052 | $1.26
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, frost man 3 | $0.049 | $1.31
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, frost woman 2 | $0.048 | $1.36
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, frost man 4 | $0.053 | $1.41
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, frost woman 1 | $0.052 | $1.46
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, frost woman 3 | $0.053 | $1.51
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, storm man 2 | $0.048 | $1.56
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, frost woman 4 | $0.048 | $1.61
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, storm woman 1 | $0.048 | $1.66
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, storm man 4 | $0.060 | $1.72
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, storm man 3 | $0.061 | $1.78
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, storm woman 2 | $0.053 | $1.83
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, storm woman 4 | $0.048 | $1.88
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, storm woman 3 | $0.049 | $1.93
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, light man 2 | $0.049 | $1.98
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, light man 3 | $0.053 | $2.03
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, light man 4 | $0.049 | $2.08
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, light woman 1 | $0.052 | $2.13
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, light woman 2 | $0.049 | $2.18
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, light woman 3 | $0.052 | $2.23
+2026-12-23 | fal | Nano Banana 3 Edit: new portrait, light woman 4 | $0.048 | $2.28

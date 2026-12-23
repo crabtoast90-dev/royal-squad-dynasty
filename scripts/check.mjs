@@ -19,7 +19,7 @@ import { sampleEra } from '../src/dynasty/sample.js';
 import { portraitFile } from '../src/view/portrait.js';
 import { applyTune } from '../src/tune.js';
 import { yearSeconds } from '../src/dynasty/measure.js';
-import { node8, era8, loadTime, LOSES, WINS } from './check8.mjs';
+import { node8, era8, resume8, loadTime, LOSES, WINS } from './check8.mjs';
 import { CAPS, loadNotes, saveNotes, notesToText } from '../src/feedback-store.js';
 
 const RUNS = 'check-output';
@@ -780,6 +780,7 @@ const T8 = { lengths: [], failures, summaries, state, advance, shot, settle, lay
 if (!ONLY || 'load'.includes(ONLY)) await loadTime(browser, base, T8);
 // Three walks at once, each on its own page: the eight-year era on a laptop, the same on a phone, and the 20-year version on both.
 const era = async (name, [opts, input]) => {
+  await run(`${name}-save`, opts, (page) => resume8(page, `${name}-save`, input(page), { ...T8 }), '&seed=5&savetest');
   await run(`${name}-era8`, opts, (page) => era8(page, `${name}-era8`, input(page), name === 'phone' ? WINS : LOSES, { ...T8 }), `&seed=${name === 'phone' ? WINS : LOSES}`);
 };
 const old = async () => {

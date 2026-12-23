@@ -35,12 +35,13 @@ export function renderBoard(root, { data, s, open, hide, onToggle }) {
   };
   // The two nearest moments, in words, beside the hoods (eight-year era).
   const WORDS = { 4: (n) => `${n}'s first steps`, 8: (n) => `${n}'s gift wakes`, 12: (n) => `${n}'s squire year`, 16: (n) => `${n} comes of age` };
+  const n = data.real ? s.sizes[s.year + (s.metrics.wins.length >= s.year ? 1 : 0)] : 0, size = n && s.metrics.wins.length < s.years ? `<b>${s.metrics.wins.length >= s.year ? 'Next year' : 'This year'}: ${n} against ${n}</b>` : '';
   const left = s.years - s.year, boss = !data.real || left > 3 || s.metrics.wins.length >= s.years ? '' : left ? `<b>The boss comes ${left === 1 ? 'next year' : `in ${left} years`}</b>` : '<b>The boss is here</b>';
   const soon = !data.real ? '' : kids.map((p) => { const at = [4, 8, 12, 16].find((a) => a > p.age && !(s.year + 16 - p.age > s.years && data.real.quietAges.includes(a))); return [at - p.age, WORDS[at]?.(p.name)]; }).filter(([n, w]) => w && (w.includes('of age') ? s.year + n <= s.years : s.year + n < s.years)).sort((a, b) => a[0] - b[0]).slice(0, 2).map(([n, w]) => `${esc(w)} ${n === 1 ? 'next year' : `in ${n} years`}`).join(' · ');
   root.innerHTML = `
     <button class="nu-bar" type="button" aria-expanded="${open}" id="nextup-toggle">
       <span class="nu-title">Next up</span>
-      <span class="nu-chips">${kids.map((p) => chip(C, { ...p, revealed: { ...p.revealed, all: knows(p, 'all') } }, { hide: !knows(p, 'gift') })).join('')}</span>${soon || boss ? `<span class="nu-soon">${[boss, soon].filter(Boolean).join(' · ')}</span>` : ''}
+      <span class="nu-chips">${kids.map((p) => chip(C, { ...p, revealed: { ...p.revealed, all: knows(p, 'all') } }, { hide: !knows(p, 'gift') })).join('')}</span>${soon || boss || size ? `<span class="nu-soon">${[size, boss, soon].filter(Boolean).join(' · ')}</span>` : ''}
       <span class="nu-arrow" aria-hidden="true">${open ? '▾' : '▴'}</span>
     </button>
     <div class="nu-drawer"${open ? '' : ' hidden'}>

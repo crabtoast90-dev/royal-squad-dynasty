@@ -459,3 +459,6 @@ body.vesper:has(.card[data-dies]) .v-sweep { animation: none; } body.vesper:has(
 @media (max-width: 420px) { .vesper .su-slot:has(.su-near) .su-new { bottom: 64px; } }
 .vesper #back.ask { color: var(--foe); box-shadow: inset 0 0 0 1px var(--foe); }
 @media (max-width: 480px) { body.vesper:has(#back.ask) #year { visibility: hidden; } }
+@media (max-height: 520px) { .vesper .screen { justify-content: flex-start; overflow: hidden auto; padding-top: 22px; padding-bottom: 14px; } .vesper .screen h1 { font-size: min(13vw, 21vh); max-width: none; margin: 0; } .vesper .screen .sub { margin: 18px 0 12px; } } /* a short window: the title starts at the top, and anything left over scrolls */
+@media (max-height: 500px) and (orientation: landscape) { .vesper .setup .go-bar, .vesper .report .go-bar { padding: 6px 0 4px; background: none; box-shadow: none; justify-content: flex-end; pointer-events: none; } .vesper .go-bar .btn { pointer-events: auto; min-height: 44px; } }
+@media (max-height: 520px) { .vesper .screen :is(.v-fig, .v-astro) { position: fixed; } } /* the figure never makes the page longer */

@@ -82,3 +82,7 @@
 #fs-chain i { display: block; font: 400 var(--size-small)/1.25 var(--font-ui); color: var(--color-text); opacity: 0.65; }
 /* phone: two of the same class keep their number when the name is cut short */
 @media (max-width: 899px) { #fs-strip b:has(i) { display: flex; justify-content: center; font-size: 11px; letter-spacing: -0.3px; } #fs-strip b i { font-style: normal; flex: none; margin-left: 2px; } }
+#fs-summary:focus { outline: none; }
+@media (min-width: 700px) { #fs-bar .btn { min-width: 44px; } }
+/* a phone held sideways: the newest line of a chain is never covered, buttons a thumb can hit, and Continue always in reach */
+@media (max-height: 500px) and (orientation: landscape) { #fs-chain .root { position: static; } #fs-bar .btn { min-height: 40px; min-width: 38px; } #fs-summary { place-items: start center; } #fs-summary .acts { position: sticky; bottom: calc(-1 * var(--space-3)); padding: var(--space-2) 0; background: var(--color-panel); } }

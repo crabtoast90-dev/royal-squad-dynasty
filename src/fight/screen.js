@@ -22,7 +22,7 @@ const HTML = `
   <div id="fs-stage"><canvas id="fs-game"></canvas><div id="fs-cutin" aria-hidden="true" hidden><i></i><div><img alt="" /></div><p><b></b><em></em><span></span></p></div><div id="fs-callout" role="status" hidden></div></div>
   <aside><div id="fs-card" hidden></div><h2>What is happening <small>Click a unit for its abilities</small></h2><ol id="fs-chain"></ol><h2>Log</h2><div id="fs-log" tabindex="0"></div></aside>
   <div id="fs-bar"><button id="fs-play" class="btn primary">Pause</button><button id="fs-step" class="btn">Step</button><span id="fs-speeds" class="seg" role="group" aria-label="Speed"></span><button id="fs-skip" class="btn">To the end</button><button class="btn mute"></button><span class="key"><i class="sq"></i>Regular <i class="di"></i>Reaction points<span class="tip">Tap a unit for details</span></span></div>
-  <div id="fs-summary" hidden><div class="panel"><h2 id="fs-result"></h2><p id="fs-story"></p><div id="fs-tables"></div><div class="acts"><button id="fs-again" class="btn">Watch it again</button><button id="fs-see-log" class="btn">Look at the field and log</button><button id="fs-continue" class="btn primary">Continue</button></div></div></div>
+  <div id="fs-summary" tabindex="-1" hidden><div class="panel"><h2 id="fs-result"></h2><p id="fs-story"></p><div id="fs-tables"></div><div class="acts"><button id="fs-again" class="btn">Watch it again</button><button id="fs-see-log" class="btn">Look at the field and log</button><button id="fs-continue" class="btn primary">Continue</button></div></div></div>
 </main>`;
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -63,7 +63,7 @@ export function createFightScreen({ data, isCovered = () => false }) {
     $('result').textContent = w === 0 ? 'Victory' : 'Defeat'; $('result').className = w === 0 ? 'good' : 'bad';
     $('story').textContent = `${w === null ? `Nobody could win, and it was stopped after ${fight.rounds} rounds: that counts as a loss.` : `${w ? now.name : 'Your squad'} won in round ${fight.rounds}, turn ${fight.turn}.`} Your best: ${top.name}${did ? `, ${did}` : ''}.`;
     $('tables').innerHTML = team(0, 'Your squad') + team(1, now.name);
-    $('summary').hidden = false; buttons();
+    $('summary').hidden = false; buttons(); $('summary').focus({ preventScroll: true }); // the next Tab is on this panel, not behind it
   }
   function close() { const done = now?.onDone; watch = null; now = null; waiting = null; field?.clear(); root.hidden = true; document.body.classList.remove('fighting'); done?.(); }
   function buttons() {

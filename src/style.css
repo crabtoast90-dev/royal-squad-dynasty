@@ -409,7 +409,8 @@ body.sheet-open { overflow: hidden; }
 .cs-locked { font: 600 var(--size-tiny) var(--font-title); text-transform: uppercase; color: var(--color-heraldic); }
 .cs-lock { display: inline-block; width: 11px; height: 9px; margin-right: 7px; border-radius: 2px; background: var(--color-ink-soft); box-shadow: 0 -5px 0 -2px var(--color-parchment), 0 -6px 0 -1px var(--color-ink-soft); }
 .cs-fight { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-3); margin-top: var(--space-1); }
-body.fighting { overflow: hidden; }
+body.fighting { overflow: hidden; } body.fighting :is(#back, #mute, #table, #nextup) { visibility: hidden; } /* covered by the fight: out of the Tab order too */
+@media (max-height: 500px) and (orientation: landscape) { .su-slot.mine:not(.free) { touch-action: pan-y; } } /* a phone held sideways: a swipe up scrolls; a sideways drag or two taps moves a fighter */
 
 @media (min-width: 900px) {
   .su-main { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }

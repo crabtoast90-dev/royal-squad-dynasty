@@ -62,8 +62,8 @@ function makeUnits(data, squad, side) {
       id: `${side ? 'r' : 'b'}${slot}`, side, cls: u.cls, slot, front: slot < 3, base,
       ref: u.ref, gift: u.gift, boss: u.boss, huge: u.huge, fresh: u.fresh, reactions: u.reactions,   // (era) who this is in the dynasty; which reactions they know (none given: all of the class's)
       tr: Object.fromEntries((u.traits ?? []).map((t) => [t, true])), bonded: u.bonded ?? [], shield: u.shield ?? 0, slowed: false, iced: false, lastUsed: false, windUsed: false,
-      pk, src, kin, signs: u.signs, gear: u.gear, knows: [...(u.reactions ?? classAbilities(data, u.cls, 'reaction')), ...Object.keys(kin)], // kin: { bond reaction: who with }
-      scale: 1, acted: false, struck: false, charged: false, focus: false, boosted: false, exposed: false, guard: false, rime: 0, poison: 0, poisonBy: null, renew: [], vialed: false, risen: false, turnKill: 0,
+      pk, src, kin, signs: u.signs, gear: u.gear, honed: u.honed ?? [], knows: [...(u.reactions ?? classAbilities(data, u.cls, 'reaction')), ...Object.keys(kin)], // kin: { bond reaction: who with }
+      scale: 1, acted: false, struck: false, charged: false, focus: false, boosted: false, exposed: false, guard: false, rime: 0, poison: 0, poisonFor: 0, poisonBy: null, renew: [], vialed: false, risen: false, turnKill: 0,
       deeds: { saves: 0, turned: [], avenged: 0, bossKill: false, took: 0 },
       name: u.name ?? `${side ? 'Red' : 'Blue'} ${c.name}${total[u.cls] > 1 ? ' ' + seen[u.cls] : ''}`,
       order: [...u.order], next: 0, max: base.health, hp: base.health, alive: true,
@@ -108,7 +108,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     if (p.scorch && f.burn > 0) on(p.scorch, u, u.src.scorch);
     if (p.shatter && (f.slowed || f.iced || f.rime)) on(p.shatter, u, u.src.shatter);
     if (p.backRow && !f.front) on(p.backRow, u, u.src.backRow);
-    if (p.finish && share(f) < 0.3) on(p.finish, u, u.src.finish);
+    if (p.finish && share(f) < 0.5) on(p.finish, u, u.src.finish);
     if (p.reactDamage && a.type === 'reaction') on(p.reactDamage, u, u.src.reactDamage);
     if (q.hardy) on(-q.hardy, f, f.src.hardy);
     if (q.plate && !a.magic && !a.pierce) out.push([1 - q.plate / 100]);
@@ -170,7 +170,9 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       if (AB[k].bond && !u.used[k]) { react(u, k, hit, cause); continue; }   // a bond never rolls and costs no point
       if ((u.used[k] ?? 0) >= (k === 'mending' ? X.mendingCharges : 1)) { if (TOLD.has(k)) emit('spent', { u: u.id, k, cause }); continue; }
       if (u.xp <= 0) { u.tally.denied[k] = (u.tally.denied[k] ?? 0) + 1; emit('denied', { u: u.id, k, cause }); continue; }
-      if (rand() * 100 >= X.chance + (u.pk.react ?? 0)) { u.tally.missed[k] = (u.tally.missed[k] ?? 0) + 1; emit('unlucky', { u: u.id, k, cause, told: TOLD.has(k) }); continue; }   // costs no point and no use: it may still trigger next time
+      const roll = rand() * 100, base = X.chance + (u.honed.includes(k) ? R.honedReact : 0);
+      if (roll < base + (u.pk.react ?? 0) && roll >= base) helped(u, u.src.react, 1); // it fired only because of a signature or a piece of equipment
+      if (roll >= base + (u.pk.react ?? 0)) { u.tally.missed[k] = (u.tally.missed[k] ?? 0) + 1; emit('unlucky', { u: u.id, k, cause, told: TOLD.has(k) }); continue; }   // costs no point and no use: it may still trigger next time
       react(u, k, hit, cause);
     }
   }
@@ -183,7 +185,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     emit('react', { u: u.id, k, target, cause, depth: S.chain, xp: u.xp });
     // an ally's Bless answers the reaction before it resolves
     window(u.side, { why: 'reaction', by: u.id, k }, { bless: (p) => p.side === u.side && p !== u && u });
-    if (!S.over && u.alive) DO[k](u, hit, cause);
+    if (!S.over && u.alive) { const was = u.scale; u.scale = 1; DO[k](u, hit, cause); u.scale = was; } // (its own strength, even in the middle of a stronger or weaker action)
     emit('done', { u: u.id, k, depth: S.chain });
     if (!S.over && !AB[k].bond) { const keep = S.redirect; S.redirect = null; window(1 - u.side, { why: 'reaction', by: u.id, k }, { backlash: (p) => p.side !== u.side && u.alive && !u.immune && !u.frozen && u }); S.redirect = keep; }
     S.chain--;
@@ -253,8 +255,8 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     emit('hits', { by: u.id, k, hits: hits.map((h) => ({ to: h.to.id, kind: h.kind, amount: h.amount, crit: !!h.crit, left: h.left, execute: !!h.execute, soak: h.soak, survived: h.survived, held: h.held || undefined, shared: h.shared, why: h.parts?.length ? [...new Set(h.parts.map((x) => x[0]))] : undefined })) });
     for (const h of hits) if (h.kind === 'hit' && h.to.hp > 0) {
       const attack = !quiet && a.type !== 'sign', brand = attack && !a.burns && u.pk.brand;
-      if (a.burns || brand) { h.to.burnFor = Math.max(h.to.burn ? h.to.burnFor : 0, (a.hits === 'one' || a.burnsHard) && !brand ? R.burnDamage : R.areaBurn); h.to.burn = R.burnTurns + (u.pk.burnTurns ?? 0); h.to.burnBy = u; emit('burning', { u: h.to.id }); }
-      if (a.poisons || (attack && u.pk.venom)) { h.to.poison = R.poisonTurns; h.to.poisonBy = u; emit('poisoned', { u: h.to.id }); }
+      if (a.burns || brand) { h.to.burnFor = Math.max(h.to.burn ? h.to.burnFor : 0, (a.hits === 'one' || a.burnsHard) && !brand ? R.burnDamage : Math.round(R.areaBurn * (brand || 1))); h.to.burn = R.burnTurns + (u.pk.burnTurns ?? 0); h.to.burnBy = u; h.to.branded = !!brand; emit('burning', { u: h.to.id }); }
+      if (a.poisons || (attack && u.pk.venom)) { h.to.poison = R.poisonTurns; h.to.poisonFor = Math.round(R.poisonDamage * (a.poisons ? 1 : u.pk.venom)); h.to.poisonBy = u; emit('poisoned', { u: h.to.id }); }
       if (attack && u.pk.rime && !h.to.rime) { h.to.rime = u.pk.rime; helped(u, u.src.rime, 1); emit('perk', { u: u.id, id: u.src.rime, target: h.to.id }); }
       if (a.steals) losePoint(u, h.to, a.steals);
       if (a.slows && !h.to.slowed && !h.to.iced) { h.to.slowed = true; emit('slowed', { u: h.to.id }); }
@@ -521,9 +523,9 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     const k = u.order[u.next], place = u.next, kills = u.tally.kills, opener = !u.struck; u.struck = true;
     u.rp--; u.next = (u.next + 1) % 3; count(u, k);
     if (u.stealth) { u.stealth = false; emit('unstealth', { u: u.id }); }
-    u.exposed = false; u.guard = false; u.boosted = u.focus && !!AB[k].damage; if (u.boosted) u.focus = false; // Focus waits for an action that does damage
-     u.chargedNow = false;
-    perform(u, k);
+    u.exposed = false; u.guard = false; u.chargedNow = false;
+    u.boosted = u.focus && !!AB[k].damage; if (u.boosted) u.focus = false; // Focus waits for an action that does damage
+    if (u.honed.includes(k)) scaled(u, 1 + R.honed / 100, () => perform(u, k)); else perform(u, k);
     u.boosted = false; u.acted = true; if (u.charged && !u.chargedNow) u.charged = false; if (AB[k].exposes && u.alive) { u.exposed = true; emit('stance', { u: u.id, k }); }
     // Echo and Twinned Blade: the same action again, weaker
     for (const [n, id, now] of [[u.pk.echo, u.src.echo, place === 2], [u.pk.twinned, u.src.twinned, opener]]) if (n && now && !S.over && canAct(u) && (AB[k].damage || AB[k].healing || AB[k].shield || k === 'brace')) {
@@ -551,7 +553,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     if (u.alive && u.poison > 0) {
       u.poison--;
       if (!u.immune && !u.frozen) {
-        const before = share(u); let took = Math.min(u.hp, R.poisonDamage);
+        const before = share(u); let took = Math.min(u.hp, u.poisonFor);
         if (took >= u.hp && u.tr.laststanding && !u.lastUsed) { u.lastUsed = true; took = u.hp - 1; }
         u.hp -= took; u.deeds.took += took; u.poisonBy.tally.damage += took; if (u.poisonBy.pk.venom) helped(u.poisonBy, u.poisonBy.src.venom, took);
         emit('burn', { u: u.id, amount: took, left: u.hp, turns: u.poison, poison: true });
@@ -598,7 +600,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
         if (u.immune || u.frozen) continue;
         const before = share(u); let took = Math.min(u.hp, u.burnFor);
         if (took >= u.hp && u.tr.laststanding && !u.lastUsed) { u.lastUsed = true; took = u.hp - 1; } // "survive a killing blow" counts burning too
-        u.hp -= took; u.deeds.took += took; u.burnBy.tally.damage += took; emit('burn', { u: u.id, amount: took, left: u.hp, turns: u.burn });
+        u.hp -= took; u.deeds.took += took; u.burnBy.tally.damage += took; if (u.branded) helped(u.burnBy, u.burnBy.src.brand, took); emit('burn', { u: u.id, amount: took, left: u.hp, turns: u.burn });
         const down = u.hp <= 0 ? [u] : [];
         if (down.length) die(u, u.burnBy);
         const crossed = u.alive && before * 100 >= X.executorBelow && share(u) * 100 < X.executorBelow;

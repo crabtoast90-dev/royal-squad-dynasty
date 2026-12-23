@@ -39,6 +39,8 @@ export const signsOf = (data, p) => (p.signs ?? []).map((id) => ({ id, ...data.c
 export const signHtml = (data, p) => signsOf(data, p).map((g) => `<div class="sign ${g.rare}" data-sign="${g.id}"><i>${esc(RARITY[g.rare])}${g.kind === 'stat' ? '' : g.kind === 'gift' ? ` · ${esc(data.content.DOMAINS[g.gift].name)}` : ''} signature</i><b>${esc(g.name)}</b><span>${esc(g.text)}</span></div>`).join('');
 export const signChip = (data, id) => `<span class="sign-c ${data.combat.signs[id].rarity}" title="${esc(data.combat.signs[id].text)}">${esc(data.combat.signs[id].name)}</span>`;
 export const signChips = (data, p) => (p.signs ?? []).map((id) => signChip(data, id)).join(' ');
+// How likely their Reactions are to fire: the plain chance, their signature and what they carry. k: one they may have mastered.
+export const reactChance = (data, p, k = null) => Math.min(100, Math.round([...signsOf(data, p), ...(p.gear ?? []).map((g) => ({ fight: { react: (data.combat.gear[g.id].fight?.react ?? 0) * (g.heirloom ? 1.1 : 1) } }))].reduce((a, g) => a + (g.fight?.react ?? 0), data.combat.reactions.chance) + (k && p.honed?.includes(k) ? data.combat.rules.honedReact : 0)));
 // The enemy squad as one letter: the average Rating your squad needs for an even fight that year (measured, real.foes.grade), and yours.
 export const foeGrade = (data, year) => letter(data.ui.letters.rating, data.real.foes.grade[year]);
 export const squadGrade = (data, s, people, size) => (people.length ? letter(data.ui.letters.rating, people.reduce((a, p) => a + power(data, p, s), 0) / size) : '-');

@@ -9,16 +9,18 @@ import { actionHtml, actionText, actionShort } from '../dynasty/action-text.js';
 import { giftPool } from '../dynasty/library.js';
 import { shownStats, letter, geneStat } from '../dynasty/people.js';
 import { figure, astro, nameplate, tags as factTags } from '../vesper/stage.js';
+import { gearIcon, goldHtml, gearIcons, gearChip } from './gear-view.js';
+import { RARITY } from '../combat/depth.js';
 import { asClass, afterPick } from '../dynasty/sim.js';
-import { esc, person, pct, rating, ratingBadge, giftsShown, giftColors, giftNames, statGrade, signHtml, signChip, signChips, signsOf, chip, infoBtn, outWhy, downsNote } from './shared.js';
+import { esc, person, pct, rating, ratingBadge, giftsShown, giftColors, giftNames, statGrade, reactChance, signHtml, signChip, signChips, signsOf, chip, infoBtn, outWhy, downsNote } from './shared.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 const NO_PICK = new Set(['wedorparted', 'downed']);
-const GROWTH = new Set(['firststeps', 'giftwakes', 'squire', 'comingofage', 'seasoned', 'mastery']); // the cards where someone grows: their Rating stands on them (Brian, 2026-12-23)
+const GROWTH = new Set(['firststeps', 'giftwakes', 'squire', 'comingofage', 'seasoned', 'mastery', 'drill', 'drillpick']); // the cards where someone grows: their Rating stands on them (Brian, 2026-12-23)
 export const BEAT_CARDS = new Set(['giftwakes', 'comingofage']);
 
 // What this pick does to their Rating: "D+ → C-" (eight-year era, grown-ups). Brian's note on seeing the rank while choosing growth.
-const MOVES = new Set(['seasoned', 'mastery']);
+const MOVES = new Set(['seasoned', 'mastery', 'drillpick']);
 export function rateMove(data, s, card, o) {
   if (!data.real || !MOVES.has(card.type)) return null;
   const from = rating(data, s, person(s, card.subject)).value, n = afterPick(data, s, card, o), to = rating(data, n.s, n.p).value;
@@ -85,13 +87,15 @@ export function renderCard(root, { data, s, card, onPick }) {
 }
 
 // Pick labels for event cards (the pitch names the milestone picks only). *(my call)*
-const PICK_LABEL = { stepsdown: 'Who steps down', growingclose: 'Guide them', childborn: 'Who takes the year off', anotherchild: 'Another child?', recruiting: 'Take one recruit', spoils: 'Take one reward' };
+const PICK_LABEL = { stepsdown: 'Who steps down', growingclose: 'Guide them', childborn: 'Who takes the year off', anotherchild: 'Another child?', recruiting: 'Take one recruit', spoils: 'Take one', rally: 'Rally the family', shop: 'For sale', training: 'Who trains?', drill: 'How?', drillpick: 'Which?', secondchance: 'Who learns something more?' };
+const DEPTH = new Set(['spoils', 'rally', 'shop', 'training', 'secondchance', 'drill', 'drillpick']); // the cards of gold, equipment and training
 
 function optionHtml(data, s, card, o, i) {
   const C = data.content;
   if (NO_PICK.has(card.type)) {
     return `<li><button class="option continue" data-i="${i}" type="button"><span class="opt-body"><span class="opt-text">${esc(o.text)}</span><span class="opt-label">Continue</span></span></button></li>`;
   }
+  if (data.real && DEPTH.has(card.type)) return depthOption(data, s, card, o, i);
   const who = o.recruit ?? (o.fighter ? person(s, o.fighter) : o.parent ? person(s, o.parent) : null);
   if (o.learns) return classOption(data, s, card, o, i); // eight-year era: the class card says what they would start with
   if (o.kind === 'unlock') return `<li><button class="option unlock" data-i="${i}" type="button"><span class="opt-num">${ROMAN[i] ?? i + 1}</span><span class="opt-body"><span class="opt-label">${esc(o.label)}</span><span class="opt-disc">Learn a ${esc(o.type)}${rateHtml(rateMove(data, s, card, o), o)}</span><span class="opt-text">${actionHtml(data, o.action, fighterStats(data, person(s, card.subject), s))}${unlockNote(data, o.action, s.year)}${pushedOut(data, person(s, card.subject), o.action) ? ` <i>Replaces ${esc(data.combat.abilities[pushedOut(data, person(s, card.subject), o.action)].name)} in the order, unless you change it.</i>` : ''}</span></span></button></li>`;
@@ -107,6 +111,22 @@ function optionHtml(data, s, card, o, i) {
     ${o.recruit && data.real ? `<span class="opt-text">${signsOf(data, who).map((g) => `${signChip(data, g.id)} ${esc(g.text)}`).join('<br>')}</span>` : ''}${tags ? `<span class="opt-tags">${tags}</span>` : ''}</span>
   </button>${who ? infoBtn(who) : ''}</li>`;
 }
+
+// Equipment, boons and training. One row each: what it is, what it does, what it costs or changes.
+function depthOption(data, s, card, o, i) {
+  const AB = data.combat.abilities, p = card.subject ? person(s, card.subject) : null, row = (cls, mark, body, off = false) => `<li${cls ? ` class="${cls}"` : ''}><button class="option${o.gear ? ` gear ${data.combat.gear[o.gear].rarity}` : ''}" data-i="${i}" type="button"${off ? ' disabled data-dear' : ''}>${mark}<span class="opt-body">${body}</span></button>${o.fighter ? infoBtn(person(s, o.fighter)) : ''}</li>`, num = `<span class="opt-num">${ROMAN[i] ?? i + 1}</span>`;
+  if (o.kind === 'back' || o.kind === 'leave') return row('v-plain', '', `<span class="opt-label">${o.kind === 'back' ? '‹ Back' : esc(o.label)}</span>`);
+  if (o.gear) { const have = [...s.stash, ...s.people.flatMap((x) => x.gear ?? [])].filter((g) => g.id === o.gear).length;
+    return row('', `<span class="g-i ${data.combat.gear[o.gear].rarity}">${gearIcon(o.gear)}</span>`, `<span class="opt-label">${esc(o.label)}</span><span class="opt-disc">${RARITY[data.combat.gear[o.gear].rarity]}${have ? ` · you have ${have === 1 ? 'one' : have}` : ''}${o.price ? `<b class="opt-rate">${o.price} gold${o.dear ? ': not enough' : ''}</b>` : ''}</span><span class="opt-text">${esc(o.text)}.</span>`, o.dear); }
+  if (o.fighter) { const f = person(s, o.fighter);
+    return row('has-who', `${num}${chip(data.content, f)}`, `<span class="opt-label">${esc(o.label)}</span><span class="opt-disc">${esc(data.content.DISCIPLINES[f.discipline].name)}, ${f.age}${outWhy(s, f) ? ` · ${esc(outWhy(s, f).text)} this year` : ''}</span><span class="opt-text">${signChips(data, f)}${gearIcons(data, f)}</span><span class="opt-big">${rating(data, s, f).value ?? '?'}<i>Rating</i></span>`); }
+  const m = card.type === 'drillpick' ? rateMove(data, s, card, o) : null, who = p ? fighterStats(data, p, s) : null;
+  if (o.kind === 'learn' && o.action) return row('v-lean', '', `<span class="opt-label">${esc(o.label)}</span><span class="opt-disc">${esc(o.type)}${AB[o.action].gift ? ' · Gift' : ''}${rateHtml(m, o)}</span><span class="opt-text">${actionHtml(data, o.action, who)}${o.forgets ? ` <i>In place of ${esc(AB[o.forgets].name)}, which they forget.</i>` : ''}</span>`);
+  if (o.kind === 'master' && o.action) return row('v-lean', '', `<span class="opt-label">${esc(o.label)}</span><span class="opt-disc">${esc(o.type)}${p.order.includes(o.action) || p.react.includes(o.action) ? ' · in use' : ''}${rateHtml(m, o)}</span><span class="opt-text">${o.type === 'Reaction' ? `${actionHtml(data, o.action, who)} <i>Fires ${reactChance(data, { ...p, honed: [...(p.honed ?? []), o.action] }, o.action)}% of the time, not ${reactChance(data, p)}%.</i>` : `${actionHtml(data, o.action, { ...who, honed: [...(p.honed ?? []), o.action] })} <i>Now ${esc(actionShort(data, o.action, who))}.</i>`}</span>`);
+  if (o.kind === 'stat' && o.stat) { const to = afterPick(data, s, card, o); return row('', num, `<span class="opt-label">${esc(o.label)} ${esc(statGrade(data, p, o.stat))} → ${esc(statGrade(data, to.p, o.stat))}</span><span class="opt-disc">${o.stat === data.content.DISCIPLINES[p.discipline].main ? 'Their class leans on it' : ''}${rateHtml(m, o)}</span><span class="opt-text">${STAT_DOES[o.stat]}.</span>`); }
+  return row('', num, `<span class="opt-label">${esc(o.label)}</span><span class="opt-text">${esc(o.text)}.</span>`);
+}
+const STAT_DOES = { might: 'Hits harder with Warrior actions', finesse: 'Acts earlier, crits and dodges more; Rogue and Hunter actions hit harder', vigor: 'More Health; Paladin actions hit harder', gift: 'Gift actions are stronger; Mage and Priest actions too' };
 
 // What a pick is really worth, said before it is made: reactions have a limit, and the last place in the order is not always reached.
 function unlockNote(data, k, year) {
@@ -208,10 +228,17 @@ function revealHtml(data, s, card, p, p2) {
     case 'downed': if (data.real && card.dies) { const kids = s.people.filter((x) => x.parents.includes(p.id) && x.role !== 'dead'), w = [p.partner && person(s, p.partner)].find((x) => x && x.role !== 'dead'), d = p.deeds, n = (k, one, many) => (k ? `<span class="stat"><b>${k}</b> ${k === 1 ? one : many}</span>` : '');
       return `${label('Remembered')}<p>${esc(p.name)} fell for the third time, and did not get up. They were ${p.age}.</p><div class="stats">${n(d.battles, 'battle', 'battles')}${n(d.kills, 'kill', 'kills')}${n(d.saves, 'life saved', 'lives saved')}</div>${w || kids.length ? `<p>Leaves behind ${[w && esc(w.name), ...kids.map((k) => esc(k.name))].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')}.</p>` : ''}`; }
       return `${label(card.dies ? 'Fallen' : 'Downed')}<p>${esc(card.options[0].text)}</p><div class="stats"><span class="stat"><b>Times downed</b> ${p.downs}</span></div>`;
-    case 'spoils': return `${label('After a won battle')}<p>One reward for next year's battle.</p>`;
+    case 'spoils': if (data.real) return `${label('You won')}<p>${goldHtml(`+${card.gold}`)} You have ${s.gold} gold now, and one of these three pieces is yours. Give it to someone on the squad screen or their character card.</p>${storesLine(data, s)}`;
+      return `${label('After a won battle')}<p>One reward for next year's battle.</p>`;
+    case 'rally': return `${label('You lost, and pull together')}<p>${goldHtml(`+${card.gold}`)} You have ${s.gold} gold now. One of these helps you turn it around.</p>`;
+    case 'shop': return `${label('Your purse')}<p class="v-purse">${goldHtml(s.gold)}</p><p>The shop comes in years ${data.real.economy.shopYears.join(' and ')}. ${card.bought.length ? `Bought: ${card.bought.map((id) => `<b>${esc(data.combat.gear[id].name)}</b>`).join(', ')}.` : 'Buy as much as you can pay for.'}</p>${storesLine(data, s)}`;
+    case 'training': return `${label('Every two years')}<p>One fighter trains hard this year: a new action, a better stat, or an action mastered. Put it into the one you build around, or turn someone into something else.</p>`;
+    case 'secondchance': return `${label('After the loss')}<p>One fighter gets a growth moment more this year.</p>`;
+    case 'drill': case 'drillpick': return `${label(card.how === 'learn' ? 'Their library' : `${p.name} as they are`)}<div class="stats">${statLine(data, p, data.content.STATS)}</div>${signHtml(data, p)}${knowsHtml(data, p, s)}${card.how === 'learn' ? '' : p.honed?.length ? `<div class="odds"><span class="odds-house">Mastered:</span> ${p.honed.map((k) => esc(data.combat.abilities[k].name)).join(', ')}</div>` : ''}`;
     default: return '';
   }
 }
+const storesLine = (data, s) => { const l = s.people.filter((x) => x.gear?.length).map((x) => `${esc(x.name)}: ${x.gear.map((g) => gearChip(data, g)).join(', ')}`); if (s.stash.length) l.push(`In the stores: ${s.stash.map((g) => gearChip(data, g)).join(', ')}`); return l.length ? `<p class="v-small v-carry">${l.join(' · ')}</p>` : ''; };
 
 const oddChips = (C, odds) => odds.map((o) => `<span class="odd" style="--gift:${C.DOMAINS[o.gift.split('+')[0]].hairColor}">${esc(o.gift.split('+').map((x) => C.DOMAINS[x].name).join(' + '))} ${pct(o.chance)}</span>`).join(' ');
 function oddsHtml(C, byHouse) {

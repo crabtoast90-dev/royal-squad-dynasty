@@ -33,13 +33,13 @@ export function measure(id, n, { build = false, gear = false } = {}) {
         const own = [...(B.order ?? []), ...star.order.filter((k) => !B.order?.includes(k))], slot = (k) => D.combat.abilities[k].slot, o = [];
         for (const k of own) if (o.length < 3 && !(slot(k) && o.some(slot))) o.push(k);
         star.known = [...new Set([...star.known, ...own, ...(B.react ?? [])])]; star.order = o.filter((k) => !slot(k)).concat(o.filter(slot)); star.react = [...new Set([...(B.react ?? []), ...star.react])].slice(0, 3);
-        if (gear) star.gear = B.gear;
+        if (gear) star.gear = B.gear.map((g, n) => ({ n, id: g, past: [] }));
       } else if (sign && id === 'prodigy') star.react = star.react.slice(0, 3);
       star.at = null; const plan = sensiblePlan(D, s, [star, ...rest].map((p) => p.id)); if (kit) { const u = plan.find((x) => x.id === star.id); u.order = star.order; u.react = star.react; }
       return realBattle(D, s, plan, { log: false }).win;
     };
     out.none += go(0, 0); out.sign += go(1, 0); if (build) { out.kit += go(0, 1); out.both += go(1, 1); }
-    Object.assign(star, old); star.age = age; if (!old.gear) delete star.gear;
+    Object.assign(star, old); star.age = age;
   }
   for (const k in out) out[k] = (100 * out[k]) / done; return { ...out, n: done };
 }

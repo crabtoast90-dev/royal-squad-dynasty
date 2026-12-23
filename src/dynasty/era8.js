@@ -15,7 +15,8 @@ const CLASS_NAMES = { warrior: 'Warrior', rogue: 'Rogue', mage: 'Mage', hunter: 
 const content = {
   cloaks: true, // under 16, a small hooded figure stands in for the portrait (portrait.js)
   ...CONTENT,
-  SPOILS: { ...CONTENT.SPOILS, banners: { name: 'New banners', text: 'Placeholder: +1 bond between every pair fielded next battle, and +8% damage', next: { bond: 1, dmg: 0.08 } }, bandages: { ...CONTENT.SPOILS.bandages, text: 'Placeholder: every fighter starts the next battle with a Shield of 11', next: { shield: 7 } } }, // measured: the four are now worth about the same
+  EVENTS: { ...CONTENT.EVENTS, spoils: { name: 'Spoils' }, rally: { name: 'After the loss' }, shop: { name: 'The shop' }, training: { name: 'Intensive training' }, drill: { name: 'Intensive training' }, drillpick: { name: 'Intensive training' }, secondchance: { name: 'Second chance' } },
+  SPOILS: { ...CONTENT.SPOILS },
   // The gifts keep their names, hair and identity; their ability is now the gift's Regular Action.
   // The Fire gift's was called Fireball. The Mage has a Fireball of its own, so the gift's is Wildfire *(my call)*.
   DOMAINS: Object.fromEntries(Object.entries({ fire: 'wildfire', frost: 'icelance', storm: 'chainlight', light: 'holylight' })
@@ -87,6 +88,20 @@ export const ERA8 = {
     // ---- signatures: where a child's comes from (%), and how often two (depth.js has the signatures themselves). From the content sheet.
     signs: { weights: { mother: 35, father: 35, fresh: 30 }, genetic: 1.5, fresh: { common: 70, rare: 25, epic: 5 }, double: 0.02, ageless: 0.01 }, // ageless: stronger by this a year, instead of weaker *(my call)*
     reactSlots: 3,
+    // ---- gold, equipment, the shop and training (depth pass, stage 2). From the content sheet; the numbers are *(my call)*.
+    economy: {
+      start: 20, win: 15, loss: 8, // gold in the purse in year 1; for a won year; for a lost one. A purse for about two pieces a visit
+      price: { common: 20, rare: 30, epic: 45 }, rarity: { common: 55, rare: 33, epic: 12 }, // rarity: the odds (%) of each piece in the spoils and the shop
+      shopYears: [3, 6], shopSize: 5, trainYears: [2, 4, 6, 8], trainStat: 3, // trainStat: points for "a grade" (C to B)
+      heirloom: 0.1, // a piece carried by a second generation of the same family is this much stronger
+    },
+    // Rally boons: one of three after a loss.
+    boons: {
+      vengeance: { name: 'Vengeance', text: 'The whole squad deals 20% more damage for the next two fights', fights: 2, dmg: 0.2 },
+      medics: { name: 'Field medics', text: 'The injured are healed and can fight next year, and for two fights nobody who falls misses a year', fights: 2 },
+      sword: { name: 'Hired sword', text: 'A strong mercenary can take a place in next year\'s squad. They leave after the fight', choices: 4, better: 3 },
+      secondchance: { name: 'Second chance', text: 'One more growth moment next year, for a fighter you choose' },
+    },
     identities: IDENTITIES,
     quietAges: [4, 12], // no card at these ages for a child who cannot reach 16 in this era (empty: every card comes)
     unlockAges: [20, 24, 28], // one unlock each; at 32 and later a card still offers whatever is left
@@ -97,13 +112,12 @@ export const ERA8 = {
     // Measured by replaying fights with and without each (2026-12-23); the first guesses rated Warriors far too high and Mages too low.
     rating: {
       offence: { warrior: 0.55, rogue: 1.05, mage: 1.6, hunter: 1.45, priest: 0.95, paladin: 0.75 },
-      actions: ACTION_WORTH,
+      actions: ACTION_WORTH, honed: 0.028, // honed: what a mastered action adds
     },
     healthUp: 1.3, // "Damage is too high/characters are too squishy, lets increase health across the board by about 30% without compensating damage" (Brian, 2026-12-23): both sides
     traits: { tactician: 0.2, gifttouched: 0.3 }, // the two general traits that were too weak to pick (0.1 and 0.15 before)
     stats: { par: 8, power: 0.03, gift: 0.04, health: 0.03, crit: 0.8, agility: 0.6, dodge: 0.3 },
     rankPower: 0.1, // Mentor's class: +10%
-    shieldPerSupply: 1.5, // Field dressings: 7 x this = the Shield each fighter starts with (11, which their text says)
 
     // ---- the enemy, year by year. size: units. health and power: % of the class sheet. reactions: how many the squad knows between them, per enemy (a boss's own are extra).
     foes: {
@@ -113,10 +127,10 @@ export const ERA8 = {
     grade: { 1: 75, 2: 82, 3: 83, 4: 85, 5: 84, 6: 88, 7: 87, 8: 95 },
     huge: 1.25, hugePower: { 2: 1.1, 3: 1.35, 4: 1.1, 5: 1.25, 6: 1.4 }, // a Champion: health for as many as they stand for, times this; power by how many you field
       ease: 1, // "Fights are too easy now, we can undo the 15% nerf to enemies" (Brian, 2026-12-23, after 0.85 the same day): health and power, the boss too
-      health: { 1: 134, 2: 142, 3: 174, 4: 188, 5: 205, 6: 214, 7: 220, 8: 228 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23). From year 3: harder since anyone can be retired (R6) *(my call)*
-      power: { 1: 116, 2: 118, 3: 99, 4: 97, 5: 89, 6: 93, 7: 89, 8: 78 },
+      health: { 1: 141, 2: 160, 3: 204, 4: 221, 5: 257, 6: 280, 7: 291, 8: 288 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23). From year 3: harder since anyone can be retired (R6) *(my call)*
+      power: { 1: 119, 2: 126, 3: 108, 4: 106, 5: 101, 6: 108, 7: 104, 8: 89 },
       reactions: { 1: 0.67, 2: 0.67, 3: 0.75, 4: 0.75, 5: 0.75, 6: 0.75, 7: 0.75, 8: 0.33 },
-      boss: { health: 943, power: 109, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
+      boss: { health: 1191, power: 123, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
     },
 
     // The boss's guard, by how many a side. Every other year's enemy is in identities.js.

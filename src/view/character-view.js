@@ -4,8 +4,9 @@
 // opens from the card or the year bar. Information only: it reads the sim's state and never
 // changes it (no sim call here but pure reads). Only what the sim has revealed is shown:
 // stats by shownStats(), the gift from revealed.gift, innate traits from 16 (revealed.all).
+import { gearHtml, gearTap } from './gear-view.js';
 import { portraitImg, shieldSvg } from './portrait.js';
-import { esc, giftsShown, giftColors, giftNames, statGrade, chip, rating, outWhy, downsNote, nextGrowth, signHtml } from './shared.js';
+import { esc, giftsShown, giftColors, giftNames, statGrade, chip, rating, outWhy, downsNote, nextGrowth, signHtml, reactChance } from './shared.js';
 import { shownStats, stat } from '../dynasty/people.js';
 import { figure, astro, nameplate, tags } from '../vesper/stage.js';
 import { className } from '../dynasty/sim.js';
@@ -13,10 +14,10 @@ import { actionHtml } from '../dynasty/action-text.js';
 import { giftPool } from '../dynasty/library.js';
 import { allActions, isReaction, regulars, reactions, fighterStats } from '../dynasty/kit.js';
 
-const ROLE = { child: 'Child', fighter: 'Fighter', elder: 'Elder (mentor)', gone: 'Left the roster', dead: 'Died', recruit: 'Recruit (not yet joined)' };
+const ROLE = { child: 'Child', fighter: 'Fighter', elder: 'Elder (mentor)', gone: 'Left the roster', dead: 'Died', recruit: 'Recruit (not yet joined)', hired: 'Hired for this year' };
 const DEEDS = [['battles', 'battles'], ['kills', 'kills'], ['downs', 'times downed'], ['saves', 'allies kept from falling'], ['untouched', 'battles untouched'], ['avenged', 'allies avenged'], ['bossKills', 'boss kills'], ['lastStanding', 'last one standing'], ['turned', 'reactions that turned a fight']];
 
-export function createSheet({ data, getEra, canOpen }) {
+export function createSheet({ data, getEra, canOpen, canGive = () => false, onGear = () => {} }) {
   const C = data.content;
   const el = document.createElement('div');
   el.id = 'sheet';
@@ -75,10 +76,12 @@ export function createSheet({ data, getEra, canOpen }) {
     el.querySelector('#sheet-close').focus({ preventScroll: true });
   }
 
+  const again = () => { const at = el.querySelector('.sheet-panel').scrollTop; draw(); el.querySelector('.sheet-panel').scrollTop = at; };
   el.addEventListener('click', (e) => {
     if (e.target === el) return close(); // a tap on the scrim around the panel
     const b = e.target.closest('button');
     if (!b) return;
+    if (gearTap(b, { s: getEra(), redraw: again, moved: () => { onGear(); again(); } })) return;
     if (b.id === 'sheet-close') close();
     else if (b.id === 'sheet-back') back();
     else if (b.id === 'sheet-family') open({ kind: 'family' });
@@ -187,7 +190,7 @@ export function createSheet({ data, getEra, canOpen }) {
         <div class="cs-rating" data-rating="${r.value ?? '?'}"><span class="cs-rating-n">${r.value ?? '?'}</span><span class="cs-rating-l">Rating</span>${r.why ? `<span class="cs-rating-why">${esc(r.why)}</span>` : data.real ? '<span class="cs-rating-why">How much they add to a fight</span>' : ''}</div>
       </div>
       <div class="cs-right">
-        ${data.real ? `${health(s, p)}<section class="cs-signs">${signHtml(data, p)}</section>${statsHtml}` : ''}
+        ${data.real ? `${health(s, p)}<section class="cs-signs">${signHtml(data, p)}${gearHtml(data, s, p, { locked: !canGive() })}</section>${statsHtml}` : ''}
         <section class="reveal cs-sec"><div class="reveal-label">Class</div>${classHtml}</section>
         ${actions}
         ${data.real ? '' : statsHtml}
@@ -209,11 +212,11 @@ export function createSheet({ data, getEra, canOpen }) {
   // Eight-year era: every action the class has, and the gift's. The ones not learned yet are shown, locked, with when they can be.
   function actionsHtml(s, p) {
     const AB = data.combat.abilities, who = p.discipline ? fighterStats(data, p, s) : null, li = (k, on, note = '') => `<li class="cs-act${on ? '' : ' locked'}" data-action="${k}" data-known="${on ? 1 : 0}"><b>${on ? '' : '<span class="cs-lock" aria-hidden="true"></span>'}${esc(AB[k].name)}</b>${note}<span>${actionHtml(data, k, who)}</span></li>`;
-    const all = allActions(data, p), nth = (k) => (p.order.includes(k) ? ` <span class="tag">${['1st', '2nd', '3rd'][p.order.indexOf(k)]}</span>` : p.react.includes(k) ? ' <span class="tag">Ready</span>' : '');
+    const all = allActions(data, p), nth = (k) => (p.honed?.includes(k) ? ' <span class="tag su-honed">Mastered</span>' : '') + (p.order.includes(k) ? ` <span class="tag">${['1st', '2nd', '3rd'][p.order.indexOf(k)]}</span>` : p.react.includes(k) ? ' <span class="tag">Ready</span>' : '');
     const part = (react) => (react ? reactions : regulars)(data, p).map((k) => li(k, true, `${AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : ''}${nth(k)}`)).join('');
     const left = all.filter((k) => !p.known.includes(k)), next = left.length ? nextGrowth(s, p) : 0, names = (react) => left.filter((k) => isReaction(data, k) === react).map((k) => `<span title="${esc(AB[k].text)}">${esc(AB[k].name)}</span>`).join(', ');
     return `<section class="reveal cs-sec cs-actions"><div class="reveal-label">Regular Actions: three in order, each round</div><ul>${part(false)}</ul>
-      <div class="reveal-label">Reactions: ${data.combat.reactions.chance}% chance when its moment comes, at most once a round</div><ul>${part(true)}</ul>${next ? `<p class="cs-note">Next growth moment ${next === p.age ? 'this year' : `at ${next}`}: they choose one of three from what they do not know yet.</p>` : ''}${left.length ? `<details class="cs-lib"><summary>Everything they could still learn (${left.length})</summary><p><b>Regular Actions</b> ${names(false)}</p><p><b>Reactions</b> ${names(true)}</p></details>` : ''}</section>`;
+      <div class="reveal-label">Reactions: ${reactChance(data, p)}% chance when its moment comes, at most once a round</div><ul>${part(true)}</ul>${next ? `<p class="cs-note">Next growth moment ${next === p.age ? 'this year' : `at ${next}`}: they choose one of three from what they do not know yet.</p>` : ''}${left.length ? `<details class="cs-lib"><summary>Everything they could still learn (${left.length})</summary><p><b>Regular Actions</b> ${names(false)}</p><p><b>Reactions</b> ${names(true)}</p></details>` : ''}</section>`;
   }
   // The numbers the fight will use, from stats, age, traits and class (bonds are added by who stands beside them).
   function fightHtml(s, p) {

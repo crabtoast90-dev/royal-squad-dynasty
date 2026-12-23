@@ -1,4 +1,5 @@
 // Plays a finished fight back, one event at a time. It never decides anything: every number shown comes from the sim's events.
+import { gearText } from '../combat/gear.js';
 import { COMBAT } from '../combat/data.js';
 import { PLAY } from '../combat/playback.js';
 import { art, animOf, frameAt, face } from './art.js';
@@ -83,7 +84,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
     const el = $('card'); el.hidden = !card; if (!card) return; const u = U[card];
     const row = (k, note, off) => `<li class="${off ? 'off' : ''}"><b>${AB[k].name}</b>${u.fresh?.includes(k) ? ' <i class="pill">New</i>' : ''} <em>${note}</em><span>${actionHtml({ combat: data }, k, fight.units.find((x) => x.id === u.id).base, u.boss)}</span></li>`;
     const reactions = Object.keys(AB).filter((k) => (u.reactions ? u.reactions.includes(k) : !AB[k].add && AB[k].cls === u.cls && AB[k].type === 'reaction'));
-    el.innerHTML = `<div class="${side(u.side)}"><b>${esc(u.name)}</b> ${u.hp}/${u.max} health<button class="btn" id="fs-card-x" aria-label="Close">Close</button>${u.ref ? `<button class="btn" type="button" data-person="${esc(u.ref)}">Character card</button>` : ''}</div><ol>${u.order.map((k, j) => row(k, j === u.next ? 'next' : '', false)).join('')}</ol><ul>${reactions.map((k) => { const m = k === 'mending' ? data.reactions.mendingCharges : 1, left = m - (u.used[k] ?? 0); return row(k, left > 0 ? 'ready' : 'used this round', left <= 0); }).join('')}${(u.signs ?? []).map((k) => `<li><b>${esc(data.signs[k].name)}</b> <em>signature</em><span>${esc(data.signs[k].text)}</span></li>`).join('')}${(u.gear ?? []).map((g) => `<li><b>${esc(data.gear[g.id].name)}</b> <em>equipment</em><span>${esc(data.gear[g.id].text)}</span></li>`).join('')}${(u.bonds ?? []).map((k) => `<li><b>${esc(AB[k].name)}</b> <em>bond</em><span>Always fires, once a round</span></li>`).join('')}</ul>`;
+    el.innerHTML = `<div class="${side(u.side)}"><b>${esc(u.name)}</b> ${u.hp}/${u.max} health<button class="btn" id="fs-card-x" aria-label="Close">Close</button>${u.ref ? `<button class="btn" type="button" data-person="${esc(u.ref)}">Character card</button>` : ''}</div><ol>${u.order.map((k, j) => row(k, j === u.next ? 'next' : '', false)).join('')}</ol><ul>${reactions.map((k) => { const m = k === 'mending' ? data.reactions.mendingCharges : 1, left = m - (u.used[k] ?? 0); return row(k, left > 0 ? 'ready' : 'used this round', left <= 0); }).join('')}${(u.signs ?? []).map((k) => `<li><b>${esc(data.signs[k].name)}</b> <em>signature</em><span>${esc(data.signs[k].text)}</span></li>`).join('')}${(u.gear ?? []).map((g) => `<li><b>${esc(data.gear[g.id].name)}</b> <em>equipment</em><span>${esc(gearText(g.id, g.by, data.gear))}</span></li>`).join('')}${(u.bonds ?? []).map((k) => `<li><b>${esc(AB[k].name)}</b> <em>bond</em><span>Always fires, once a round</span></li>`).join('')}</ul>`;
     $('card-x').onclick = () => { card = null; drawCard(); };
   }
 

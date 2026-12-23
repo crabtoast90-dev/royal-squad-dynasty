@@ -1,6 +1,7 @@
 // The join between people and the fight (eight-year era only): what a character knows, what their
 // stats, age, bonds and traits make of them in combat, the enemy of the year, and what the fight did
 // to them. Pure; the fight itself is src/combat/sim.js.
+import { strength as strengthOf, gearWorth, gearStats, gearGuard, forFight } from './gear.js';
 import { pick, shuffle, randInt } from './rng.js';
 import { byId, bond, stat, ageFactor, gifts } from './people.js';
 import { power } from './battle.js';
@@ -105,7 +106,8 @@ export function fromCompany(data, p, s, allies) {
   const tactician = p.traits.includes('tactician') && mates.some((o) => bond(s, p.id, o.id) >= P.bondThreshold) ? data.real.traits.tactician : 0;
   return { bonds, most: all >= P.bondBonusCap, spouse, tactician, all: bonds + spouse + tactician };
 }
-const fromSigns = (data, p) => { const o = {}; for (const x of p.signs ?? []) for (const k of ['critDamage', 'reactDamage']) if (data.combat.signs[x].fight?.[k]) o[k] = data.combat.signs[x].fight[k]; return o; }; // for the action texts; the fight reads the signature itself
+// For the action texts (the fight reads the signature, the piece and the mastered action itself).
+const fromSigns = (data, p) => { const o = {}; for (const f of [...(p.signs ?? []).map((x) => [data.combat.signs[x].fight, 1]), ...(p.gear ?? []).map((g) => [data.combat.gear[g.id].fight, strengthOf(data, g)])]) for (const k of ['critDamage', 'reactDamage']) if (f[0]?.[k]) o[k] = (o[k] ?? 0) + f[0][k] * f[1]; if (p.honed?.length) o.honed = p.honed; return o; };
 // allies: who else is in the squad (bond bonuses). Every number the fight reads for them, already rounded.
 export function fighterStats(data, p, s, allies = []) {
   const K = data.real.stats, c = data.combat.classes[p.discipline];
@@ -115,14 +117,14 @@ export function fighterStats(data, p, s, allies = []) {
   let together = allies.length ? fromCompany(data, p, s, allies).all : 0;
   together += s?.supplies?.dmg ?? 0;
   const main = data.content.DISCIPLINES[p.discipline].main;
-  const sg = (p.signs ?? []).map((x) => data.combat.signs[x].stats ?? {}), sum = (k) => sg.reduce((a, x) => a + (x[k] ?? 0), 0); // signatures
+  const sg = [...(p.signs ?? []).map((x) => data.combat.signs[x].stats ?? {}), ...gearStats(data, p)], sum = (k) => sg.reduce((a, x) => a + (x[k] ?? 0), 0); // signatures
   return {
     health: Math.round(data.real.healthUp * (1 + sum('health')) * c.health * Math.max(0.5, 1 + K.health * over('vigor')) * age),
     power: Math.round(c.power * Math.max(0.5, 1 + K.power * over(main)) * age * (1 + sum('power')) * (1 + p.ranks.discipline * data.real.rankPower) * (1 + together)),
     giftPower: Math.round(100 * Math.max(0.5, 1 + K.gift * over('gift')) * age * (1 + p.unique) * (1 + sum('gift')) * (has('gifttouched') ? 1 + data.real.traits.gifttouched : 1) * (1 + together)),
     crit: Math.max(0, Math.round(c.crit + K.crit * over('finesse') + (has('keeneye') ? 10 : 0) + sum('crit'))),
     dodge: Math.max(0, Math.round(c.dodge + K.dodge * over('finesse') + (has('swift') ? 10 : 0) + (has('untouched') ? 15 : 0) + sum('dodge'))),
-    armor: c.armor + (has('battlehardened') ? 10 : 0) + sum('armor'),
+    armor: c.armor + (has('battlehardened') ? 10 : 0) + Math.round(sum('armor')),
     agility: Math.round(c.agility + K.agility * over('finesse') + sum('agility')),
     presence: c.presence, ...fromSigns(data, p),
     ...(has('savior') ? { heals: 1 + data.combat.reactions.savior / 100 } : {}), // for the action texts; the fight reads the trait itself
@@ -135,7 +137,7 @@ export function strength(data, p, s) {
   const f = fighterStats(data, p, null), lasts = f.health / (1 - f.armor / 100) / (1 - f.dodge / 100) / 110 / data.real.healthUp;
   const hits = (f.power / 100) * data.real.rating.offence[p.discipline] * (1 + f.crit * 0.0075) * 0.7 + (f.giftPower / 100) * 0.3;
   // Only what they have ready counts: the three Regular Actions of their order and their three Reactions.
-  const W = data.real.rating.actions, extra = [...p.order, ...p.react].reduce((a, k) => a + (W[k] ?? 0), 0) + (p.signs ?? []).reduce((a, x) => a + data.combat.signs[x].worth, 0), perks = p.traits.filter((t) => ['giantslayer', 'savior', 'avenger', 'laststanding'].includes(t)).length + (p.mastery === 'secondwind' ? 1 : 0);
+  const W = data.real.rating.actions, extra = [...p.order, ...p.react].reduce((a, k) => a + (W[k] ?? 0), 0) + (p.signs ?? []).reduce((a, x) => a + data.combat.signs[x].worth, 0) + gearWorth(data, p) + data.real.rating.honed * (p.honed ?? []).filter((k) => p.order.includes(k) || p.react.includes(k)).length, perks = p.traits.filter((t) => ['giantslayer', 'savior', 'avenger', 'laststanding'].includes(t)).length + (p.mastery === 'secondwind' ? 1 : 0);
   return 55 * Math.sqrt(hits * lasts) * (1 + extra + 0.04 * perks);
 }
 
@@ -194,6 +196,7 @@ export function planProblem(data, s, q, plan) {
   if (new Set(plan.map((u) => u.at)).size !== plan.length || plan.some((u) => !PLACES.includes(u.at))) return 'two fighters share a place';
   for (const u of plan) {
     if (!q.available.includes(u.id)) return 'someone who cannot fight this year';
+    if (u.gear && (u.gear.length > 2 || plan.some((o) => o !== u && o.gear?.some((n) => u.gear.includes(n))))) return 'equipment that cannot be carried';
     const bad = orderProblem(data, byId(s, u.id), u.order) ?? (u.react ? reactProblem(data, byId(s, u.id), u.react) : null);
     if (bad) return bad;
   }
@@ -226,16 +229,15 @@ export function squadUnits(data, s, plan) {
     const marks = ['giantslayer', 'savior', 'avenger', 'laststanding'].filter((t) => p.traits.includes(t));
     if (p.mastery === 'secondwind') marks.push('secondwind');
     return {
-      cls: p.discipline, at: u.at, order: [...u.order], name: p.name, ref: p.id, gift: gifts(p)[0], reactions: [...(u.react ?? p.react)], signs: [...(p.signs ?? [])], kin: kinIn(s, p, people), fresh: [...(p.fresh ?? [])], traits: marks,
+      cls: p.discipline, at: u.at, order: [...u.order], name: p.name, ref: p.id, gift: gifts(p)[0], reactions: [...(u.react ?? p.react)], signs: [...(p.signs ?? [])], gear: forFight(data, p), honed: [...(p.honed ?? [])], kin: kinIn(s, p, people), fresh: [...(p.fresh ?? [])], traits: marks,
       bonded: people.filter((o) => o !== p && bond(s, o.id, p.id) >= data.pairing.bondThreshold).map((o) => o.id),
-      stats: fighterStats(data, p, s, people), shield: Math.round((s.supplies.shield ?? 0) * data.real.shieldPerSupply),
+      stats: fighterStats(data, p, s, people), shield: Math.round(gearGuard(data, p)),
     };
   });
 }
 const people = (data, s, plan, id) => plan.some((x) => x.id !== id && bond(s, x.id, id) >= data.pairing.bondThreshold); // fights beside someone they are bonded to
 export function realBattle(data, s, plan, { log = true } = {}) {
   const foes = structuredClone(s.foes);
-  if (s.supplies.foeHp) for (const u of foes.units) u.stats.health = Math.round(u.stats.health * (1 + s.supplies.foeHp));
   const fight = runFight(data.combat, [squadUnits(data, s, plan), foes.units], foes.seed, { log });
   const win = fight.winner === 0;
   const mine = fight.units.filter((u) => u.side === 0), fell = fight.fallen.filter((id) => mine.some((u) => u.id === id));

@@ -3,8 +3,10 @@
 // squads of each year, are in src/dynasty/real.js. To try a number: ?tune=combat.classes.rogue.crit:40
 
 import { SIGNS, BONDS, NEW_ABILITIES } from './depth.js';
+import { GEAR } from './gear.js';
 
 export const COMBAT = {
+  gear: GEAR,
   signs: SIGNS, bonds: BONDS, // the depth pass: signatures and bond reactions (depth.js)
 
   // ---------------------------------------------------------------- THE TIERS
@@ -50,6 +52,7 @@ export const COMBAT = {
     slowAgility: 40,         // (era) a Slowed unit's Agility drops by this much, so it acts last
     shieldCap: 0.5,          // (era) Shield never goes above this share of the unit's full health
     radiantCap: 50,        // (era) the most one overflowing heal can do as Radiant damage
+    honed: 30, honedReact: 25,         // (era) a mastered action: this % stronger; a mastered Reaction: this many points likelier to fire
     poisonDamage: 10, poisonTurns: 3,   // (era) poison: like a burn, and the two add up
     exposed: 30, guard: 50, focus: 50,  // (era) Reckless Swing, Defend, Focus: %
     brace: 25,               // (era) Brace: a Shield of this % of full health

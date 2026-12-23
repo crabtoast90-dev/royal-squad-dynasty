@@ -13,12 +13,13 @@
 // Scheduler: see DECISIONS.md ("Card scheduler").
 import { rand, randInt, pick, shuffle } from './rng.js';
 import {
-  onRoster, fighters, children, elders, byId, pairKey, bond, addBond, stat, bestStat, gifts, isDual, mainStat,
+  onRoster, hired, fighters, children, elders, byId, pairKey, bond, addBond, stat, bestStat, gifts, isDual, mainStat,
   giftOdds, randomGenes, inheritGenes, revealOrder, newPerson, randomName, related, className, shownStats, statLetter,
 } from './people.js';
 import { resolveBattle, power } from './battle.js';
 import { rollFamily, rollSizes, rollIdentities, giveFace } from './family.js';
 import { freshFor, inheritSigns, signOdds, dealKit, dealGrowth, dealGift, RANK, rarityOf } from './library.js';
+import { dealPieces, priceOf, newPiece, gearText, dropGear, carried, dealBoons, boonOn, boonSupplies, canLearn, trainAction, canMaster, trainees, give } from './gear.js';
 import { worth, learn, learnClass, learnForAge, extraAt16, isReaction, giftActions, makeFoes, planProblem, realBattle } from './kit.js';
 
 // ---------- setup ----------
@@ -31,6 +32,7 @@ export function newEra(data, seed = 1, opts = {}) {
     cardsThisYear: 0, cardLog: [], log: [], metrics: newMetrics(),
   };
   const keyToId = {}, start = data.real ? rollFamily(data, seed) : data.start;
+  if (data.real) { s.gold = data.real.economy.start; s.stash = []; s.boons = []; }
   if (data.real) { s.sizes = rollSizes(data, seed); s.idents = rollIdentities(data, seed, s.sizes); }
   for (const e of start) {
     const parents = (e.parents ?? []).map((k) => byId(s, keyToId[k]));
@@ -47,6 +49,7 @@ export function newEra(data, seed = 1, opts = {}) {
     if (data.real) { giveFace(data, s, p); if (e.role === 'elder') p.startElder = true; }
     if (data.real && p.discipline) p.deeds.battles = Math.round((p.age - 16) * data.startBattlesPerYear);
   }
+  if (data.real) for (const p of s.people) p.gear = [];
   for (const e of start) if (e.partner) {
     const p = byId(s, keyToId[e.key]);
     p.partner = keyToId[e.partner];
@@ -93,7 +96,7 @@ function newMetrics() {
     cardsPerYear: [], afterCardsPerYear: [], comingOfAge: [], fightersPerYear: [], childrenPerYear: [],
     stepDowns: [], growingClose: [], eligiblePairYears: [], allDomainsYears: [], births: [],
     coaGen: [], pairAges: [], picks: {}, wins: [], downs: [], squadPower: [], boss: null, deaths: [], hardStops: 0, deferred: 0,
-    classes: {}, classesInPlay: {}, deedsEarned: {}, unlocks: {}, fresh: [], reactions: [], turned: [], squads: [], // battle report (Lane B): per class damage share and actives (all fighters; fighters whose class was picked in play); deed traits earned this era
+    classes: {}, classesInPlay: {}, deedsEarned: {}, unlocks: {}, gold: [], bought: [], trained: [], rallied: [], fresh: [], reactions: [], turned: [], squads: [], // battle report (Lane B): per class damage share and actives (all fighters; fighters whose class was picked in play); deed traits earned this era
   };
 }
 
@@ -117,12 +120,14 @@ export function choose(data, s, choice, { hold = false } = {}) {
   if (q.type === 'lineup') {
     const problem = squadProblem(data, s, q, choice);
     if (problem) throw new Error(`bad lineup ${JSON.stringify(choice)}: ${problem}`);
-    if (data.real) for (const u of choice) { const p = byId(s, u.id); p.at = u.at; p.order = [...u.order]; if (u.react) p.react = [...u.react]; } // remembered for next year
+    if (data.real) for (const u of choice) { const p = byId(s, u.id); p.at = u.at; p.order = [...u.order]; if (u.react) p.react = [...u.react]; }
+    if (data.real) handOut(s, choice);
+    // places, orders and Reactions are remembered for next year
     if (data.real) s.lastSquad = choice.map((u) => u.id);
     fight(data, s, choice);
   } else {
     const i = choice;
-    if (!(i >= 0 && i < q.options.length)) throw new Error(`bad option ${i}`);
+    if (!(i >= 0 && i < q.options.length) || q.options[i].dear) { s.pending = q; throw new Error(`bad option ${i}`); }
     recordPick(s, q, i);
     applyCard(data, s, q, q.options[i]);
     s.cardLog.push({ year: s.year, type: q.type, who: q.subject ?? null, pick: q.options[i].kind });
@@ -165,7 +170,8 @@ function startYear(data, s) {
   // 2. Trigger cards, checked when reached (a card earlier in the year can change them).
   if (!(data.real && s.year === s.years)) q.push({ type: 'growingclose', optional: true }, { type: 'anotherchild', optional: true }); // no new family plans in the boss year
   q.push({ type: 'recruiting', optional: true });
-  const rank = (x) => (x.optional ? 2 : x.flex ? 1 : 0);
+  if (data.real) { const E = data.real.economy; if (s.extraPick === s.year) q.push({ type: 'secondchance', free: true }); if (E.trainYears.includes(s.year)) q.push({ type: 'training', free: true }); if (E.shopYears.includes(s.year)) q.push({ type: 'shop', stock: dealPieces(data, s, E.shopSize), free: true }); }
+  const rank = (x) => (x.free ? 3 : x.optional ? 2 : x.flex ? 1 : 0);
   q.sort((a, b) => rank(a) - rank(b));
   if (data.real && s.year === 1) q.sort((a, b) => (b.flex ? 1 : 0) - (a.flex ? 1 : 0)); // the first card of the game is a fighter learning something
   s.queue = q;
@@ -185,7 +191,9 @@ function nextCard(data, s) {
   if (item.flex && s.phase === 'cards' && s.cardsThisYear >= data.cards.maxPerYear) { (s.deferred ??= []).push({ type: item.type, who: item.who }); s.metrics.deferred = (s.metrics.deferred ?? 0) + 1; return; }
   const card = buildCard(data, s, item);
   if (!card) return;
-  if (s.phase === 'cards') s.cardsThisYear++;
+  if (item.free) card.free = true;
+  if (item.free) s.freeCards = (s.freeCards ?? 0) + 1; // equipment and training do not push the family's cards out of a full year
+  else if (s.phase === 'cards') s.cardsThisYear++;
   else s.afterCards++;
   s.pending = card;
 }
@@ -310,12 +318,49 @@ function buildCard(data, s, item) {
       const dies = d.downs >= data.roster.deathOnDown;
       return card('downed', { subject: d.id, dies, options: [{ kind: 'continue', label: 'Continue', text: dies ? `${d.name} falls for the third time and dies.` : data.real ? `${d.name} is Scarred and cannot fight next year.` : `${d.name} gains Scarred and sits out next year.` }] });
     }
-    case 'spoils': {
+    case 'spoils': if (data.real) {
+      const ids = dealPieces(data, s, 3);
+      return card('spoils', { gold: item.gold, options: ids.map((id) => pieceOption(data, id)) });
+    } else {
       const opts = shuffle(s, Object.keys(C.SPOILS)).slice(0, 3);
       return card('spoils', { placeholder: true, options: opts.map((k) => ({ kind: k, label: C.SPOILS[k].name, text: C.SPOILS[k].text })) });
     }
   }
-  return null;
+  return data.real ? depthCard(data, s, item, p, card) : null;
+}
+
+// The cards of the depth pass's second stage: the shop, rally boons and intensive training.
+const pieceOption = (data, id) => ({ kind: id, gear: id, label: data.combat.gear[id].name, text: gearText(data, id) });
+function depthCard(data, s, item, p, card) {
+  const AB = data.combat.abilities, E = data.real.economy, who = (list) => list.sort((a, b) => worth(data, b, s) - worth(data, a, s)).map((f) => ({ kind: 'fighter', fighter: f.id, label: f.name, text: '' }));
+  const back = { kind: 'back', label: 'Back', text: '' };
+  switch (item.type) {
+    case 'rally': return card('rally', { gold: item.gold, options: dealBoons(data, s).map((k) => ({ kind: k, label: data.real.boons[k].name, text: data.real.boons[k].text })) });
+    case 'shop': return card('shop', { stock: [...item.stock], bought: item.bought ?? [], options: [...item.stock.map((id) => ({ ...pieceOption(data, id), price: priceOf(data, id), dear: priceOf(data, id) > s.gold })), { kind: 'leave', label: 'Leave the shop', text: '' }] });
+    case 'secondchance': return card('secondchance', { options: who(trainees(s)) });
+    case 'training': return card('training', { options: who(trainees(s)) });
+    case 'drill': {
+      const o = [];
+      if (canLearn(data, p).length) o.push({ kind: 'learn', label: 'Learn a new action', text: 'Any action of their library, in place of one they know' });
+      o.push({ kind: 'stat', label: 'Raise a stat', text: `One stat goes up a letter grade (+${E.trainStat})` });
+      if (canMaster(data, p).length) o.push({ kind: 'master', label: 'Master an action', text: `A Regular Action becomes ${data.combat.rules.honed}% stronger; a Reaction fires ${50 + data.combat.rules.honedReact}% of the time, not 50%` });
+      return card('drill', { subject: p.id, options: [...o, back] });
+    }
+    case 'drillpick': {
+      const kinds = (k) => (AB[k].type === 'reaction' ? 'Reaction' : 'Regular Action');
+      const o = item.how === 'learn' ? canLearn(data, p).map(({ k, out }) => ({ kind: 'learn', action: k, type: kinds(k), forgets: out, label: AB[k].name, text: AB[k].text }))
+        : item.how === 'master' ? canMaster(data, p).map((k) => ({ kind: 'master', action: k, type: kinds(k), label: AB[k].name, text: AB[k].text }))
+          : data.content.STATS.map((k) => ({ kind: 'stat', stat: k, label: data.content.STAT_NAMES[k], text: '' }));
+      return card('drillpick', { subject: p.id, how: item.how, options: [...o, back] });
+    }
+    default: return null;
+  }
+}
+// A plan can also say who carries what (u.gear: piece numbers); the player's own moves have already been made by the time they fight.
+export function handOut(s, plan) {
+  if (!plan.some((u) => u.gear)) return;
+  for (const u of plan) if (u.gear) for (const g of [...byId(s, u.id).gear]) give(s, g.n, null);
+  for (const u of plan) for (const n of u.gear ?? []) give(s, n, u.id);
 }
 
 // Eight-year era: what a growth moment offers. Three actions of their library they do not know, and any trait earned in battle
@@ -400,6 +445,25 @@ function applyCard(data, s, card, o) {
       if (!data.real) p.pendingDeeds = [];
       break;
     }
+    case 'shop': {
+      if (o.kind === 'leave') break;
+      s.gold -= o.price; s.stash.push(newPiece(s, o.gear)); s.metrics.bought.push({ year: s.year, id: o.gear });
+      const stock = card.stock.filter((id) => id !== o.gear), bought = [...card.bought, o.gear];
+      if (stock.length) s.queue.unshift({ type: 'shop', stock, bought, free: true });
+      break;
+    }
+    case 'secondchance': s.queue.unshift({ type: 'seasoned', who: o.fighter, free: true }); break;
+    case 'training': s.queue.unshift({ type: 'drill', who: o.fighter, free: true }); break;
+    case 'drill': s.queue.unshift(o.kind === 'back' ? { type: 'training', free: true } : { type: 'drillpick', who: p.id, how: o.kind, free: true }); break;
+    case 'drillpick': {
+      if (o.kind === 'back') { s.queue.unshift({ type: 'drill', who: p.id, free: true }); break; }
+      if (o.kind === 'learn') trainAction(data, p, o.action);
+      else if (o.kind === 'master') (p.honed ??= []).push(o.action);
+      else p.bonus[o.stat] += data.real.economy.trainStat;
+      p.history.push(`${s.year}: Intensive training: ${o.label}`); s.metrics.trained.push({ year: s.year, how: o.kind });
+      break;
+    }
+    case 'rally': rally(data, s, o.kind); break;
     case 'stepsdown': retire(data, s, byId(s, o.fighter), 'stepped down'); break;
     case 'growingclose': {
       const [a, b] = [byId(s, card.subject), byId(s, card.subject2)];
@@ -424,14 +488,29 @@ function applyCard(data, s, card, o) {
     }
     case 'downed': {
       const d = byId(s, card.subject);
-      if (card.dies) { d.role = 'dead'; s.metrics.deaths.push({ year: s.year, age: d.age }); if (d.partner) freePartner(s, d); }
+      if (card.dies) { d.role = 'dead'; dropGear(s, d); s.metrics.deaths.push({ year: s.year, age: d.age }); if (d.partner) freePartner(s, d); }
       break;
     }
-    case 'spoils': s.supplies = { ...C.SPOILS[o.kind].next }; break;
+    case 'spoils': if (data.real) { s.stash.push(newPiece(s, o.gear)); break; } s.supplies = { ...C.SPOILS[o.kind].next }; break;
   }
 }
 
+// A boon after a loss: for the next two fights, or the one thing it says.
+function rally(data, s, k) {
+  const B = data.real.boons[k];
+  s.metrics.rallied.push(k);
+  if (B.fights) s.boons.push({ id: k, left: B.fights });
+  if (k === 'medics') for (const p of s.people) if (p.hurtUntil > s.year) { p.sitOutYear = Math.min(p.sitOutYear, s.year); p.hurtUntil = s.year; }
+  if (k === 'secondchance') s.extraPick = s.year + 1;
+  if (k === 'sword') {
+    let best = null; for (let i = 0; i < B.choices; i++) { const r = makeRecruit(data, s); if (!best || worth(data, r, s) > worth(data, best, s)) best = r; }
+    best.role = 'hired'; best.sword = true; best.revealed.all = true; best.bornYear = s.year - best.age; best.bonus.vigor += B.better; best.bonus[mainStat(data, best)] += B.better; s.people.push(best); s.log.push(`${s.year}: ${best.name} hired`);
+  }
+  s.supplies = boonSupplies(data, s);
+}
+
 function retire(data, s, p, why) {
+  dropGear(s, p);
   s.metrics.stepDowns.push({ year: s.year, age: p.age, why });
   p.role = elders(s).length < data.roster.elderSlots ? 'elder' : 'gone';
   p.history.push(`${s.year}: ${why} at ${p.age}`);
@@ -461,6 +540,7 @@ function birth(data, s, pr, rearer, sitOut) {
   const genes = inheritGenes(data, s, a.genes, b.genes, data.content.HOUSES[rearer.house]?.gift);
   const sex = rand(s) < 0.5 ? 'm' : 'f';
   const child = newPerson(data, s, { name: randomName(data, s, sex), sex, age: 0, house: rearer.house, genes, role: 'child', parents: [a.id, b.id], generation: Math.max(a.generation, b.generation) + 1 });
+  if (data.real) child.gear = [];
   if (data.real) { const m = a.sex === 'f' ? a : b; child.signs = inheritSigns(data, s, m, m === a ? b : a, gifts(child)); giveFace(data, s, child); }
   if (sitOut) rearer.sitOutYear = Math.max(rearer.sitOutYear, s.year);
   if (pr.status === 'courting') { pr.status = 'born'; pr.birthYear = s.year; }
@@ -485,7 +565,7 @@ function makeRecruit(data, s) {
     deeds: { battles: 0, kills: 0, downs: 0, bossKills: 0, untouched: 0, saves: 0, avenged: 0, lastStanding: 0 }, pendingDeeds: [], squireUnder: null, history: [],
   };
   p.traits = [...p.genes.innate];
-  if (data.real) freshFor(data, s, p);
+  if (data.real) { freshFor(data, s, p); p.gear = []; }
   const best = bestStat(data, p);
   p.discipline = pick(s, Object.keys(data.content.DISCIPLINES).filter((d) => data.content.DISCIPLINES[d].main === best));
   backfill(data, s, p);
@@ -581,6 +661,7 @@ function askLineup(data, s) {
   M.allDomainsYears.push(Object.keys(data.content.DOMAINS).every((d) => fs.some((f) => gifts(f).includes(d))));
   // Nobody left standing: the injured fight rather than nobody (eight-year era) *(my call)*.
   if (data.real && fs.length && fs.every((f) => f.sitOutYear >= s.year)) { s.allHurt = s.year; const hurt = fs.filter((f) => f.hurtUntil >= s.year); for (const f of hurt.length ? hurt : fs) { f.sitOutYear = s.year - 1; f.hurtUntil = s.year - 1; } }
+  if (data.real) fs.push(...hired(s));
   const available = fs.filter((f) => f.sitOutYear < s.year).map((f) => f.id);
   s.pending = { type: 'lineup', title: 'The lineup', year: s.year, available, size: data.real ? s.sizes[s.year] : data.roster.squadSize, apart: Object.entries(s.noDeploy).filter(([, y]) => y >= s.year).map(([k]) => k.split('|')) };
 }
@@ -599,6 +680,14 @@ function fight(data, s, choice) {
   const rep = data.real ? realBattle(data, s, choice, { log: s.watch !== false }) : resolveBattle(data, s, squad, s.year, s.supplies);
   if (s.supplies.bond) for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) addBond(s, ids[i], ids[j], s.supplies.bond);
   s.supplies = {};
+  const medics = data.real && boonOn(s, 'medics');
+  if (data.real) {
+    for (const b of s.boons) b.left--;
+    s.boons = s.boons.filter((b) => b.left > 0); s.supplies = boonSupplies(data, s);
+    rep.gold = rep.boss ? 0 : data.real.economy[rep.win ? 'win' : 'loss']; s.gold += rep.gold; s.metrics.gold.push(rep.gold);
+    rep.gear = Object.fromEntries(squad.map((p) => [p.id, (p.gear ?? []).map((g) => ({ n: g.n, id: g.id, heirloom: !!g.heirloom }))])); // who carried what, for the page after the fight
+    rep.heirlooms = squad.flatMap((p) => carried(s, p, rep.fighters.find((r) => r.id === p.id).perks));
+  }
   s.lastBattle = rep;
   if (rep.real && rep.digest) (s.battles ??= []).push(rep.digest);
   s.metrics.wins.push(rep.win);
@@ -641,12 +730,12 @@ function fight(data, s, choice) {
       p.downs++; d.downs++;
       if (!p.traits.includes('scarred')) p.traits.push('scarred');
       s.metrics.deedsEarned.scarred = (s.metrics.deedsEarned.scarred ?? 0) + 1;
-      p.sitOutYear = s.year + 1;
-      p.hurtUntil = s.year + 1; // injured, as opposed to raising a child
+      if (!medics) { p.sitOutYear = s.year + 1; p.hurtUntil = s.year + 1; } // injured, as opposed to raising a child
       if (p.downs >= data.roster.deathOnDown || !(last || data.roster.downedCard === 'deaths')) after.push({ type: 'downed', who: p.id });
     }
   }
-  if (rep.win && !last) after.push({ type: 'spoils' });
+  if (rep.win && !last) after.push({ type: 'spoils', gold: rep.gold });
+  if (data.real && !rep.win && !last) after.push({ type: 'rally', gold: rep.gold });
   s.queue = after;
   s.phase = 'after';
 }
@@ -658,6 +747,7 @@ function endYear(data, s) {
   for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
     if (Math.abs(kids[i].age - kids[j].age) <= P.childBondAgeGap) addBond(s, kids[i].id, kids[j].id, P.childBondPerYear);
   }
+  if (data.real) for (const p of hired(s)) if (p.bornYear + p.age < s.year) { dropGear(s, p); p.role = 'gone'; } // their year is up
   for (const p of s.people) if (onRoster(p)) p.age++;
   if (s.year >= s.years) { s.over = true; s.phase = 'over'; return; }
   s.year++;
@@ -670,7 +760,7 @@ export { worth as power };
 
 // A short fingerprint of an era (for the check: browser and Node must match).
 export function eraDigest(s) {
-  const text = JSON.stringify([s.cardLog, s.metrics.wins, s.people.map((p) => [p.id, p.role, p.age, p.discipline, ...(p.signs ? [p.signs] : []), ...(p.known ? [p.known, p.gifted, p.order, p.at, p.traits, p.react] : [])]), ...(s.battles ?? [])]);
+  const text = JSON.stringify([s.cardLog, s.metrics.wins, s.people.map((p) => [p.id, p.role, p.age, p.discipline, ...(p.signs ? [p.signs] : []), ...(p.known ? [p.known, p.gifted, p.order, p.at, p.traits, p.react] : []), ...(p.gear ? [p.gear.map((g) => [g.id, !!g.heirloom]), p.honed ?? []] : [])]), ...(s.stash ? [s.gold, s.stash.map((g) => g.id)] : []), ...(s.battles ?? [])]);
   let h = 2166136261;
   for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return `${s.cardLog.length} picks #${(h >>> 0).toString(16)}`;

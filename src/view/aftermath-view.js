@@ -1,6 +1,7 @@
 // After a real fight (eight-year era): what it did to your people. The numbers of the fight itself are on the battle's own
 // results screen; this one is about who they are becoming: deeds, traits earned, who is hurt, and what their new actions did.
 // Also the end of the era. Only reads what the sim holds.
+import { gearChip } from './gear-view.js';
 import { esc, person, chip, rating, statGrade, signsOf, signChips } from './shared.js';
 import { shownStats } from '../dynasty/people.js';
 import { firstFall, impact } from '../dynasty/kit.js';
@@ -62,11 +63,23 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     return `<b>${esc(T.name)}</b> ${esc(T.text)}${what ? `: ${what}` : ''}`;
   }
   // What a signature did, from the fight's own count (tally.perks): only the ones that did something are named.
-  const DID = { hardy: (n) => `${n} damage shrugged off`, warm: (n) => `${n} healed`, bloodthirsty: (n) => `${n} healed`, dawn: (n) => `${n} healed`, winter: (n) => `Shields of ${n} in all`, livingflame: (n) => `${n} damage and healing`, executioner: (n) => `${n} extra ${n === 1 ? 'action' : 'actions'}`, rimed: (n) => `slowed ${n} ${n === 1 ? 'enemy' : 'enemies'}` };
+  const DID = { hardy: (n) => `${n} damage shrugged off`, warm: (n) => `${n} healed`, bloodthirsty: (n) => `${n} healed`, dawn: (n) => `${n} healed`, winter: (n) => `Shields of ${n} in all`, livingflame: (n) => `${n} damage and healing`, steadfast: (n) => `made ${n} ${n === 1 ? 'Reaction' : 'Reactions'} fire that would not have`, executioner: (n) => `${n} extra ${n === 1 ? 'action' : 'actions'}`, rimed: (n) => `slowed ${n} ${n === 1 ? 'enemy' : 'enemies'}` };
+  // The same for equipment. Pieces that only change a number are worked out from the hits.
+  const on = (f) => hits.flatMap((e) => (e.by === f.unit ? [] : e.hits)).filter((h) => h.to === f.unit && h.kind === 'hit'), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const GEAR_DID = {
+    vial: (n) => (n ? `healed ${n}` : ''), phoenix: (n) => (n ? 'brought them back, and burned up' : ''), brand: (n) => (n ? `${n} damage from burning` : ''), venom: (n) => (n ? `${n} damage from poison` : ''),
+    crown: (n) => (n ? `made ${many(n, 'Reaction')} fire that would not have` : ''),
+    fang: (n, f) => { const c = hits.filter((e) => e.by === f.unit).flatMap((e) => e.hits).filter((h) => h.crit).length; return c ? `${many(c, 'crit')}, healed ${n}` : 'no crits this fight'; },
+    whetstone: (n, f) => { const c = hits.filter((e) => e.by === f.unit).flatMap((e) => e.hits).filter((h) => h.crit).length; return c ? `they landed ${many(c, 'crit')}` : 'no crits this fight'; },
+    plate: (n, f) => { const a = rep.fight.units.find((u) => u.id === f.unit).base.armor, x = Math.round(on(f).reduce((q, h) => q + (h.amount * data.combat.gear.plate.stats.armor) / (100 - a), 0)); return x ? `about ${x} damage kept off` : ''; },
+    crest: (n, f) => { const x = Math.min(data.combat.gear.crest.guard, on(f).reduce((q, h) => q + (h.soak ?? 0), 0)); return x ? `its Shield took ${Math.round(x)} damage` : ''; },
+    focus: (n, f) => { const x = Object.keys(f.uses).filter((k) => AB[k]?.gift).reduce((q, k) => q + (f.dealt[k] ?? 0) + (f.healed[k] ?? 0), 0), G = data.combat.gear.focus.stats.gift; return x ? `about ${Math.round((x * G) / (1 + G))} of what their gift actions did` : 'no gift action this fight'; },
+  };
   const added = (f, id) => { const n = Math.round(f.perks?.[id] ?? 0); return n > 0 ? (DID[id] ?? ((x) => `${x} more damage`))(n) : ''; };
   const lines = (f) => {
     const out = [];
     for (const g of signsOf(data, person(s, f.id))) if (added(f, g.id)) out.push(`<span class="sign-c ${g.rare}">${esc(g.name)}</span> ${added(f, g.id)}`);
+    for (const g of rep.gear?.[f.id] ?? []) { const n = Math.round(f.perks?.[g.id] ?? 0), G = data.combat.gear[g.id]; const w = GEAR_DID[g.id] ? GEAR_DID[g.id](n, f) : n > 0 ? `${n} more damage` : ''; if (w) out.push(`<span class="sign-c ${G.rarity}">${esc(G.name)}</span> ${w}`); if (rep.heirlooms.includes(g.n)) out.push(`<span class="sign-c epic">${esc(G.name)}</span> is an Heirloom now, carried by a second generation: 10% stronger for good`); }
     for (const [k, n] of Object.entries(f.uses)) if (AB[k]?.type === 'bond') out.push(`<b>${esc(AB[k].name)}</b> (bond) fired ${times(n)}${f.dealt[k] ? `: ${f.dealt[k]} damage` : ''}`);
     for (const t of newTraits[f.id] ?? []) out.push(`<span class="tag su-new">New</span> ${traitDid(f, t)}`);
     for (const k of news[f.id] ?? []) if (f.uses[k] || !(person(s, f.id).waited?.[k] > 2)) out.push(`<span class="tag su-new">New</span> <b>${esc(AB[k].name)}</b> ${f.uses[k] ? did(f, k) : `did not fire: ${whyNot(f, k)}`}`);
@@ -123,7 +136,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Victory' : 'Defeat'}</div>
     <p class="v-best"><b>${esc(best.name)}</b> ${bestWords}</p></div>
     ${rep.win ? '' : `<p class="lineup-hint v-why">${why()}</p>`}
-    <p class="lineup-hint">${[s.year === 1 ? 'Damage counts only the Health really taken.' : '', down && !over ? `Anyone who falls and does not get up misses next year. The third fall is death.` : '', !rep.win && !over ? 'A lost fight brings no Spoils.' : ''].filter(Boolean).join(' ')}</p>
+    <p class="lineup-hint">${[s.year === 1 ? 'Damage counts only the Health really taken.' : '', down && !over ? `Anyone who falls and does not get up misses next year. The third fall is death.` : '', rep.gold ? `+${rep.gold} gold: you have ${s.gold} now.` : ''].filter(Boolean).join(' ')}</p>
     <ol class="rep-fighters">${rep.fighters.map(row).join('')}</ol>
     <div class="go-bar"><button id="continue" class="btn primary go" type="button">Continue</button></div>
   </section>`;
@@ -134,7 +147,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
 export function renderEraEnd(root, { data, s, onAgain }) {
   const C = data.content, AB = data.combat.abilities, wins = s.metrics.wins, won = !!s.metrics.boss;
   const known = (p) => (s.metrics.unlocks[p.id] ?? []).filter((k) => k !== 'class').map((k) => AB[k].name);
-  const words = { fighter: 'still fighting', elder: 'a mentor now', gone: 'left the roster', dead: 'died in battle' };
+  const words = { fighter: 'still fighting', elder: 'a mentor now', gone: 'left the roster', dead: 'died in battle', hired: 'a hired sword' };
   const all = s.people.filter((p) => p.discipline && !p.startElder).sort((a, b) => b.deeds.kills + b.deeds.saves - a.deeds.kills - a.deeds.saves);
   const hero = won ? all.find((p) => p.deeds.bossKills) : null; // whoever felled the boss stands on the last page
   // the children the era leaves behind: what the pairings and the childhood picks were for
@@ -148,8 +161,9 @@ export function renderEraEnd(root, { data, s, onAgain }) {
     <p class="lineup-hint">${won ? `${hero ? `${esc(hero.name)} landed the killing blow. ` : ''}Eight years, and your family held.` : 'Your squad fell to the boss. The era is lost.'} ${wins.filter(Boolean).length} of ${wins.length} fights won.</p>
     <ol class="era-years">${wins.map((w, i) => `<li class="${w ? 'won' : 'lost'}"><b>${i + 1 === wins.length ? 'Boss' : `Year ${i + 1}`}</b><span>${w ? 'Won' : 'Lost'}</span></li>`).join('')}</ol></div>
     <ol class="rep-fighters">${all.map((p) => `<li><button class="rep-fighter${p.role === 'dead' ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body">
-      <span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.DISCIPLINES[p.discipline].name)}</span> · ${words[p.role]} ${signChips(data, p)}</span>
+      <span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.DISCIPLINES[p.discipline].name)}</span> · ${p.sword ? 'a hired sword' : words[p.role]} ${signChips(data, p)}</span>
       <span class="f-line"><span class="rep-n">${p.deeds.kills}</span> ${p.deeds.kills === 1 ? 'kill' : 'kills'}${p.deeds.saves ? ` · ${p.deeds.saves} saved` : ''}${p.downs ? ` · downed ${times(p.downs)}` : ''} · Rating ${rating(data, s, p).value ?? '?'}</span>
+      ${p.gear?.length ? `<span class="f-line f-soft">Carries ${p.gear.map((g) => gearChip(data, g)).join(', ')}</span>` : ''}
       ${known(p).length ? `<span class="f-line f-soft">Learned ${known(p).map(esc).join(', ')}</span>` : ''}
       ${p.traits.filter((t) => C.TRAITS[t]?.deed).length ? `<span class="f-line rep-earned">${p.traits.filter((t) => C.TRAITS[t]?.deed).map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</span>` : ''}
     </span><span class="rep-more" aria-hidden="true">›</span></button></li>`).join('')}${kids.length ? `<li class="rep-next">The next generation</li>${kids.map(kid).join('')}` : ''}</ol>

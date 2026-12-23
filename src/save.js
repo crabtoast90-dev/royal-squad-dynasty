@@ -1,7 +1,7 @@
 // Save and resume (eight-year era): the whole era as text, and back. The sim's state is plain data, but some of it points
 // at the same object from two places (a couple is in the list of pairs and on a card), so each object is written once
 // and pointed to by number. No DOM here except the browser's own storage in the last part.
-export const SHAPE = 2; // raise this when the era's state changes so much that an old save cannot be played on
+export const SHAPE = 3; // raise this when the era's state changes so much that an old save cannot be played on
 
 export function pack(root) {
   const at = new Map(), out = [];

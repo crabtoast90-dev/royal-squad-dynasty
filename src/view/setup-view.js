@@ -1,11 +1,12 @@
 // The setup before a real fight (eight-year era): who fights (as many as the enemy has, 2 to 6), where they stand, and the order of
 // each one's three Regular Actions. It opens as last year's squad stood, so a year only needs changes.
 // Only reads the sim; the plan goes back in through onGo(plan). The rules it applies are kit.js's own.
-import { esc, person, chip, rating, outWhy, downsNote, signHtml, signsOf, foeGrade, squadGrade, odds } from './shared.js';
+import { esc, person, chip, rating, outWhy, downsNote, signHtml, reactChance, foeGrade, squadGrade, odds } from './shared.js';
 import { lineupBlockers, squadProblem } from '../dynasty/sim.js';
 import { bond, gifts } from '../dynasty/people.js';
 import { actionHtml } from '../dynasty/action-text.js';
 import { fromCompany, bondsIn, kinIn, regulars, reactions, freePlace, openingPlan, worth, fighterStats, answersIt } from '../dynasty/kit.js';
+import { gearHtml, storesHtml, gearTap, gearIcons } from './gear-view.js';
 import { face } from '../fight/art.js';
 import { figure, nameplate, figureSrc } from '../vesper/stage.js';
 
@@ -46,10 +47,8 @@ export function openSetup(data, s, q) {
   }
   if (s.year === s.years - 1) notes.push('Next year is the boss. Anyone who falls now misses it.');
   if (s.allHurt === s.year) notes.push('Nobody is fit to fight, so the injured fight this year.');
-  if (s.supplies.dmg && !s.supplies.bond) notes.push('Whetstones: +10% damage this fight.');
-  if (s.supplies.shield) notes.push('Field dressings: everyone starts with a Shield of ' + Math.round(s.supplies.shield * data.real.shieldPerSupply) + '.');
-  if (s.supplies.foeHp) notes.push("Scouts' report: enemies have 10% less health.");
-  if (s.supplies.bond) notes.push('New banners: +1 bond between everyone in the squad, and +8% damage.');
+  for (const b of s.boons) { const B = data.real.boons[b.id], more = b.left > 1 ? 'this fight and the next' : 'this fight'; if (b.id === 'vengeance') notes.push(`${B.name}: your squad deals ${Math.round(B.dmg * 100)}% more damage, ${more}.`); else if (b.id === 'medics') notes.push(`${B.name}: nobody who falls misses a year, ${more}.`); }
+  for (const p of s.people) if (p.role === 'hired') notes.push(`${p.name}, a hired ${data.content.DISCIPLINES[p.discipline].name} (Rating ${rating(data, s, p).value}), can fight for you this year only.`);
   return { plan, notes: notes.filter(Boolean), added, sel: { team: 'mine', id: plan[0]?.id ?? q.available[0] } };
 }
 
@@ -57,12 +56,12 @@ export function openSetup(data, s, q) {
 const perkLines = (k = {}) => [k.plate && `Plate armor: weapon hits do ${k.plate}% less. Magic, gifts and hits that ignore Armor do not care`, k.crowd && `Takes ${k.crowd}% more from actions that hit several`, k.thick && `Takes ${k.thick}% less from actions that hit several`,
   k.brittle && `Takes ${k.brittle}% more from heavy hits`, k.flier && "Hunters' shots, and anything that cannot be dodged, always hit", k.react && `Reactions always fire, and hit ${k.reactDamage}% harder (counted below)`].filter(Boolean);
 let weaving = null; // the one listener that redraws the bond lines
-export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
+export function renderSetup(root, { data, s, q, ui, onGo, redraw, onGear }) {
   const C = data.content, AB = data.combat.abilities, foes = s.foes, P = data.pairing;
   const cls = (id) => C.DISCIPLINES[person(s, id).discipline].name;
   const at = (place) => ui.plan.find((u) => u.at === place);
   const mine = (id) => ui.plan.find((u) => u.id === id);
-  const fighters = s.people.filter((x) => x.role === 'fighter');
+  const fighters = s.people.filter((x) => x.role === 'fighter' || x.role === 'hired');
   const bench = fighters.filter((f) => !mine(f.id)).sort((a, b) => q.available.includes(b.id) - q.available.includes(a.id) || worth(data, b, s) - worth(data, a, s));
   const newOnes = (p) => (p.fresh ?? []).filter((k) => !(p.waited?.[k] >= 2)); // after two fights without firing it is not news any more
   const isNew = (p) => newOnes(p).length + (p.freshTraits ?? []).length > 0, orderOf = (p) => ui.kept?.[p.id]?.order ?? p.order, reactOf = (p) => ui.kept?.[p.id]?.react ?? p.react;
@@ -76,7 +75,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   const mySlot = (place) => {
     const u = at(place), p = u && person(s, u.id), on = ui.sel.team === 'mine' && u && ui.sel.id === u.id;
     const mates = u ? ui.plan.filter((o) => o.id !== u.id) : [], gain = u ? fromCompany(data, p, s, mates.map((o) => person(s, o.id))).all : 0;
-    return `<button class="su-slot mine${u ? '' : ' free'}${on ? ' sel' : ''}${picking ? (fits(place) ? ' can' : ' cannot') : ''}" type="button" data-at="${place}"${u ? ` style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}"` : ''} aria-label="${u ? `${esc(p.name)}, ${cls(u.id)}, age ${p.age}, Rating ${rating(data, s, p).value ?? 'unknown'}` : 'Empty'}, ${place[0] === 'F' ? 'front' : 'back'} row">${u ? `<img class="bust" src="${figureSrc(C, p)}" alt="" draggable="false">${gain ? `<span class="su-gain${mates.some((o) => wedded(u.id, o.id)) ? ' wed' : ''}" title="Damage from fighting beside those they are close to">+${pcOf(gain)}</span>` : ''}<b>${esc(p.name)}</b><i>${cls(u.id)}, ${p.age}</i><span class="su-rate" title="Rating">${rating(data, s, p).value ?? '?'}</span>${isNew(p) ? pill : ''}${near(p)}` : `<em>${picking && full ? 'Squad full' : 'Empty'}</em>`}</button>`;
+    return `<button class="su-slot mine${u ? '' : ' free'}${on ? ' sel' : ''}${picking ? (fits(place) ? ' can' : ' cannot') : ''}" type="button" data-at="${place}"${u ? ` style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}"` : ''} aria-label="${u ? `${esc(p.name)}, ${cls(u.id)}, age ${p.age}, Rating ${rating(data, s, p).value ?? 'unknown'}` : 'Empty'}, ${place[0] === 'F' ? 'front' : 'back'} row">${u ? `<img class="bust" src="${figureSrc(C, p)}" alt="" draggable="false">${gain ? `<span class="su-gain${mates.some((o) => wedded(u.id, o.id)) ? ' wed' : ''}" title="Damage from fighting beside those they are close to">+${pcOf(gain)}</span>` : ''}<b>${esc(p.name)}</b><i>${p.role === 'hired' ? 'Hired ' : ''}${cls(u.id)}, ${p.age}</i><span class="su-rate" title="Rating">${rating(data, s, p).value ?? '?'}</span>${isNew(p) ? pill : ''}${gearIcons(data, p)}${near(p)}` : `<em>${picking && full ? 'Squad full' : 'Empty'}</em>`}</button>`;
   };
   const foeSlot = (place) => {
     const j = foes.units.findIndex((u) => u.at === place), u = foes.units[j], on = ui.sel.team === 'foe' && u && ui.sel.id === j;
@@ -101,8 +100,8 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   const about = (k, who, extra = '', boss = false) => `<div class="su-act"><b>${esc(AB[k].name)}</b>${extra}<span>${actionHtml(data, k, who, boss)}</span></div>`;
   // Up to three Reactions stand ready; one tap swaps a spare one in.
   function reactHtml(p, u, own, tag) {
-    const max = data.real.reactSlots, ready = u ? u.react : reactOf(p), spare = reactions(data, p).filter((k) => !ready.includes(k)), chance = signsOf(data, p).reduce((a, g) => a + (g.fight?.react ?? 0), data.combat.reactions.chance);
-    return `<div class="reveal-label">Reactions: they fire by themselves</div><p class="su-line su-hint">${spare.length ? `Up to ${max} stand ready. ` : ''}When its moment comes, each has a ${Math.min(100, chance)}% chance to fire, at most once a round.</p>
+    const max = data.real.reactSlots, ready = u ? u.react : reactOf(p), spare = reactions(data, p).filter((k) => !ready.includes(k)), chance = reactChance(data, p);
+    return `<div class="reveal-label">Reactions: they fire by themselves</div><p class="su-line su-hint">${spare.length ? `Up to ${max} stand ready. ` : ''}When its moment comes, each has a ${chance}% chance to fire, at most once a round.</p>
       ${ready.map((k) => `<div class="su-spare su-ready">${about(k, own, tag(k))}${u && spare.length ? `<button class="btn su-btn" type="button" data-rest="${k}"><span>Rest it</span></button>` : ''}</div>`).join('')}${ready.length ? '' : '<p class="su-line">None ready.</p>'}
       ${spare.length ? `<div class="reveal-label">Reactions resting</div>${spare.map((k) => `<div class="su-spare">${about(k, own, tag(k))}${u ? `<button class="btn su-btn" type="button" data-ready="${k}"><span>Use it${ready.length >= max ? `<small>replaces ${esc(AB[ready.at(-1)].name)}</small>` : ''}</span></button>` : ''}</div>`).join('')}` : ''}`;
   }
@@ -118,13 +117,13 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   function editor() {
     if (ui.sel.team === 'foe') {
       const u = foes.units[ui.sel.id], c = data.combat.classes[u.cls], st = { ...c, ...u.stats, reactDamage: u.perk?.reactDamage };
-      return `<div class="reveal-label">${u.boss ? 'The boss' : 'Enemy'}</div><h3 class="su-name">${esc(u.name ?? c.name)}</h3><p class="su-line">Health ${Math.round(st.health * (1 + (s.supplies.foeHp ?? 0)))} · Agility ${st.agility}${st.dodge ? ` · Dodge ${st.dodge}%` : ''}${u.boss ? ' · towers over everyone here' : ''}</p>${perkLines(u.perk).map((t) => `<p class="su-line su-perk">${esc(t)}</p>`).join('')}
+      return `<div class="reveal-label">${u.boss ? 'The boss' : 'Enemy'}</div><h3 class="su-name">${esc(u.name ?? c.name)}</h3><p class="su-line">Health ${Math.round(st.health)} · Agility ${st.agility}${st.dodge ? ` · Dodge ${st.dodge}%` : ''}${u.boss ? ' · towers over everyone here' : ''}</p>${perkLines(u.perk).map((t) => `<p class="su-line su-perk">${esc(t)}</p>`).join('')}
         <div class="reveal-label">Regular Actions, in order</div><ol class="su-order">${u.order.map((k, i) => `<li><span class="su-n"><span>${i + 1}</span></span>${about(k, st, '', u.boss)}</li>`).join('')}</ol>
         <div class="reveal-label">Reactions</div>${u.reactions.map((k) => about(k, st, '', u.boss)).join('') || '<p class="su-line">Knows none.</p>'}`;
     }
     const p = person(s, ui.sel.id); if (!p) return '<p>Tap a fighter.</p>';
     const u = mine(p.id), own = fighterStats(data, p, s, u ? ui.plan.map((x) => person(s, x.id)) : []), out = !q.available.includes(p.id), blockers = u || out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), p.id);
-    const fresh = newOnes(p), tag = (k) => (fresh.includes(k) ? (AB[k].gift && p.mastery === 'signature' ? ' <span class="tag su-new">New: 50% stronger</span>' : `${AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : ''} ${pill}`) : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
+    const fresh = newOnes(p), tag = (k) => (p.honed?.includes(k) ? ' <span class="tag su-honed">Mastered</span>' : '') + (fresh.includes(k) ? (AB[k].gift && p.mastery === 'signature' ? ' <span class="tag su-new">New: 50% stronger</span>' : `${AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : ''} ${pill}`) : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
     const order = u ? u.order : orderOf(p), spare = regulars(data, p).filter((k) => !order.includes(k));
     const bonds = u ? ui.plan.filter((x) => x.id !== p.id).map((x) => [person(s, x.id), bond(s, p.id, x.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
     const wed = p.married && u && mine(p.partner) ? person(s, p.partner) : null;
@@ -132,7 +131,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     const why = out ? `Cannot fight this year: ${gone?.text ?? 'away'}.${gone?.hurt ? ' Back next year.' : ''}` : blockers.length ? `${p.name} and ${ex} parted, and cannot be in the same squad ${Math.max(...blockers.map((b) => b.until)) >= s.years ? 'again this era' : `until year ${Math.max(...blockers.map((b) => b.until)) + 1}`}. ${blockers.length > 1 ? `Leave ${ex} out first.` : `${p.name} can take ${ex}'s place.`}` : '', risk = downsNote(data, p);
     return `<div class="su-hero" style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}">${figure(C, p)}${nameplate(p, [cls(p.id), `Age ${p.age}`, gifts(p).map((g) => C.DOMAINS[g].name).join(' and '), `Rating ${rating(data, s, p).value ?? '?'}`])}
         ${u ? `<span class="su-tools"><button class="btn su-btn" id="su-move" type="button" aria-pressed="${!!ui.moving}">${ui.moving ? 'Cancel' : 'Move'}</button><button class="btn su-btn" id="su-out" type="button">Leave out</button></span>` : ''}</div>
-      ${signHtml(data, p)}<p class="su-line su-own">Health ${own.health} · Agility ${own.agility} (the highest acts first)</p>${risk ? `<p class="v-hurt">${CROSS}${esc(risk)}</p>` : ''}${why ? `<p class="f-why">${esc(why)}</p>` : !u ? `<p class="su-line">${ui.plan.length < q.size ? 'Tap an empty place to add them.' : 'Tap a place on your side: they take it from whoever stands there.'}</p>` : ''}
+      ${signHtml(data, p)}${gearHtml(data, s, p)}<p class="su-line su-own">Health ${own.health} · Agility ${own.agility} (the highest acts first)</p>${risk ? `<p class="v-hurt">${CROSS}${esc(risk)}</p>` : ''}${why ? `<p class="f-why">${esc(why)}</p>` : !u ? `<p class="su-line">${ui.plan.length < q.size ? 'Tap an empty place to add them.' : 'Tap a place on your side: they take it from whoever stands there.'}</p>` : ''}
       <div class="reveal-label">Regular Actions, in order: one each turn, three a round</div><p class="su-line su-hint">Damage is before the target's Armor${u && bonds.length ? ', with their bonds counted in' : ''}. ${own.crit}% of hits crit, for ${Math.round((data.combat.rules.critDamage + (own.critDamage ?? 0) - 1) * 100)}% more.</p>
       <ol class="su-order">${order.map((k, i) => { const lock = AB[k].slot, up = u && !lock && i > 0, down = u && !lock && i < 2 && !AB[order[i + 1]].slot;
         return `<li><span class="su-n"><span>${i + 1}</span></span>${about(k, own, tag(k))}${lock ? '<em>Always 3rd</em>' : u ? `<button class="btn su-ico" id="su-up-${i}" type="button" ${up ? '' : 'disabled'} aria-label="${esc(AB[k].name)} earlier">${arrow(true)}</button><button class="btn su-ico" id="su-down-${i}" type="button" ${down ? '' : 'disabled'} aria-label="${esc(AB[k].name)} later">${arrow(false)}</button>` : ''}</li>`; }).join('')}</ol>
@@ -154,11 +153,12 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
       <div class="su-field reveal"><div class="su-heads"><b>Your squad</b><i class="su-size">${ui.plan.length} against ${foes.units.length}</i><b class="foe">${esc(foes.name)}</b></div>
         <div class="su-grade" data-foe="${foeGrade(data, s.year)}"><span><b>${squadGrade(data, s, ui.plan.map((u) => person(s, u.id)), q.size)}</b><i>your average</i></span><em>${esc(odds(data, s, ui.plan.map((u) => person(s, u.id)), q.size))}</em><span class="foe"><i>their grade</i><b>${foeGrade(data, s.year)}</b></span></div>
         <p class="su-line su-idea"><b>${esc(foes.name)}.</b> ${esc(foes.idea)}${answers.length ? ` <span class="su-answers">In your squad, ${esc(answers.join(', ').replace(/, ([^,]*)$/, ' and $1'))} ${answers.length > 1 ? 'bring' : 'brings'} an answer.</span>` : foes.id ? ' <span class="su-answers none">Nobody in your squad has an answer to them.</span>' : ''}</p>${board}${kinHtml}
-        <p class="su-line su-sum">Total Health: <b>${ui.plan.reduce((n, u) => n + fighterStats(data, person(s, u.id), s).health, 0)}</b> against <b class="foe">${foes.units.reduce((n, u) => n + Math.round((u.stats?.health ?? data.combat.classes[u.cls].health) * (1 + (s.supplies.foeHp ?? 0))), 0)}</b></p>
+        <p class="su-line su-sum">Total Health: <b>${ui.plan.reduce((n, u) => n + fighterStats(data, person(s, u.id), s).health, 0)}</b> against <b class="foe">${foes.units.reduce((n, u) => n + Math.round((u.stats?.health ?? data.combat.classes[u.cls].health)), 0)}</b></p>
         <p class="su-line" role="status">${ui.msg ? `<b class="su-msg">${esc(ui.msg)}</b> ` : ui.moving ? '<b class="su-go">Tap the place they should stand. Anyone there swaps with them.</b> ' : picking ? `<b class="su-go">Tap a lit place to put ${esc(person(s, picking).name)} there.</b> ` : s.year === 1 ? 'Drag a fighter to move or swap them. ' : ''} Enemies pick the front row more often.${s.year === 1 ? ' <b>Anyone who falls misses next year. A third fall is death.</b>' : ''} Tap an enemy to see what it does.</p></div>
       <div class="su-edit reveal">${editor()}</div>
+      ${storesHtml(data, s, ui.sel.team === 'mine' ? person(s, ui.sel.id) : null)}
       <div class="su-bench"><div class="ribbon pick-label"><span>Not fighting: tap one, then a place</span></div><ol class="roster">${bench.map((f) => { const out = !q.available.includes(f.id), on = ui.sel.team === 'mine' && ui.sel.id === f.id, bl = out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), f.id);
-        return `<li><button class="fighter${on ? ' on' : ''}${out ? ' out' : ''}" type="button" data-bench="${f.id}"><span class="su-chip">${chip(C, f)}${out && outWhy(s, f)?.hurt ? CROSS : ''}</span><span class="f-body"><span class="f-line"><b class="f-name">${esc(f.name)}</b> ${f.age} <span class="f-class">${cls(f.id)}</span>${isNew(f) ? ` ${pill}` : ''}</span><span class="f-line f-soft">${out ? `<b class="su-tag${outWhy(s, f)?.hurt ? ' hurt' : ''}">${outWhy(s, f)?.hurt ? 'Injured: out this fight' : `Out: ${esc(outWhy(s, f)?.text ?? 'away')}`}</b>` : `Rating <b class="f-rating">${rating(data, s, f).value ?? '?'}</b>${bl.length ? ` · not beside ${bl.map((b) => esc(person(s, b.id).name)).join(', ')}` : ''}${near(f)}${friends(f.id) ? `<span class="su-friend">${friends(f.id)}</span>` : ''}${kinWith(f).length ? `<span class="su-kinw">${esc(kinWith(f).join(', '))}</span>` : ''}`}</span></span></button></li>`; }).join('') || '<li class="su-line">Everyone is fighting.</li>'}</ol></div>
+        return `<li><button class="fighter${on ? ' on' : ''}${out ? ' out' : ''}" type="button" data-bench="${f.id}"><span class="su-chip">${chip(C, f)}${out && outWhy(s, f)?.hurt ? CROSS : ''}</span><span class="f-body"><span class="f-line"><b class="f-name">${esc(f.name)}</b> ${f.age} <span class="f-class">${f.role === 'hired' ? 'Hired ' : ''}${cls(f.id)}</span>${gearIcons(data, f)}${isNew(f) ? ` ${pill}` : ''}</span><span class="f-line f-soft">${out ? `<b class="su-tag${outWhy(s, f)?.hurt ? ' hurt' : ''}">${outWhy(s, f)?.hurt ? 'Injured: out this fight' : `Out: ${esc(outWhy(s, f)?.text ?? 'away')}`}</b>` : `Rating <b class="f-rating">${rating(data, s, f).value ?? '?'}</b>${bl.length ? ` · not beside ${bl.map((b) => esc(person(s, b.id).name)).join(', ')}` : ''}${near(f)}${friends(f.id) ? `<span class="su-friend">${friends(f.id)}</span>` : ''}${kinWith(f).length ? `<span class="su-kinw">${esc(kinWith(f).join(', '))}</span>` : ''}`}</span></span></button></li>`; }).join('') || '<li class="su-line">Everyone is fighting.</li>'}</ol></div>
     </div>
     <div class="go-bar"><button id="to-battle" class="btn primary go" type="button"${problem ? ' disabled' : ''}>Fight with ${ui.plan.length} of ${q.size}</button></div>
   </section>`;
@@ -207,6 +207,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   root.querySelector('.setup').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled || dropped) return;
     const u = ui.sel.team === 'mine' ? mine(ui.sel.id) : null;
+    if (gearTap(b, { s, who: ui.sel.id, redraw, moved: () => { onGear?.(); redraw(); } })) return;
     if (b.dataset.at) {
       const there = at(b.dataset.at), benched = ui.sel.team === 'mine' && !u && q.available.includes(ui.sel.id);
       if (ui.moving && u) { ui.moving = false; if (there === u) redraw(); else moveTo(u.id, b.dataset.at); }

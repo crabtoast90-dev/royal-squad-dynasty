@@ -3,7 +3,7 @@
 // Brian, 2026-12-23). The same sum the fight does (combat/sim.js), before the target's armor and anything set off mid-fight.
 // who: { power, giftPower, crit } from fighterStats, or an enemy's stats over its class's. Pure.
 export function actionNumbers(data, k, who) {
-  const D = data.combat, A = D.abilities[k], mult = ((A.gift ? who.giftPower ?? 100 : who.power ?? 100)) / 100, sum = (n) => Math.max(1, Math.round(n * mult * (A.type === 'reaction' ? 1 + (who.reactDamage ?? 0) / 100 : 1))), crits = D.rules.critDamage + (who.critDamage ?? 0);
+  const D = data.combat, A = D.abilities[k], mult = ((A.gift ? who.giftPower ?? 100 : who.power ?? 100)) / 100 * (A.type === 'regular' && who.honed?.includes(k) ? 1 + D.rules.honed / 100 : 1), sum = (n) => Math.max(1, Math.round(n * mult * (A.type === 'reaction' ? 1 + (who.reactDamage ?? 0) / 100 : 1))), crits = D.rules.critDamage + (who.critDamage ?? 0);
   return {
     damage: A.damage ? sum(D.damage[A.damage]) : null, crit: A.damage ? sum(D.damage[A.damage] * crits) : null, heal: A.healing ? Math.max(1, Math.round(D.healing[A.healing] * mult * (who.heals ?? 1))) : null,
     critChance: Math.max(D.rules.highCrit, who.crit ?? 0), burn: A.burns ? (A.hits === 'one' || A.burnsHard ? D.rules.burnDamage : D.rules.areaBurn) : null,

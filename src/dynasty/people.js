@@ -7,6 +7,7 @@ export const onRoster = (p) => ROLE_LIVE.has(p.role);
 export const fighters = (s) => s.people.filter((p) => p.role === 'fighter');
 export const children = (s) => s.people.filter((p) => p.role === 'child');
 export const elders = (s) => s.people.filter((p) => p.role === 'elder');
+export const hired = (s) => s.people.filter((p) => p.role === 'hired');
 export const byId = (s, id) => s.people.find((p) => p.id === id);
 export const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 export const bond = (s, a, b) => s.bonds[pairKey(a, b)] ?? 0;

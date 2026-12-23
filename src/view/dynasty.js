@@ -4,7 +4,7 @@
 // of beats: the reveal on The gift wakes and Coming of age (wait, ignite, deal the options in) and
 // the chosen option's glow before the next screen. Every beat runs on the game clock (now()), so
 // ?test steps through it with __game.advance(ms); reduced motion skips the waits.
-import { choose, advance, lineupNeed } from '../dynasty/sim.js';
+import { choose, advance, lineupNeed, handOut, afterPick } from '../dynasty/sim.js';
 import { sensibleBot } from '../dynasty/bots.js';
 import { renderCard, rateMove, BEAT_CARDS } from './card-view.js';
 import { renderLineup } from './lineup-view.js';
@@ -16,8 +16,9 @@ import { renderAftermath, renderEraEnd } from './aftermath-view.js';
 import { realBattle, fighterStats } from '../dynasty/kit.js';
 import { actionText } from '../dynasty/action-text.js';
 import { portraitFile, kidArt } from './portrait.js';
-import { giftsShown, signsOf, signHtml } from './shared.js';
+import { giftsShown, signsOf, signHtml, statGrade } from './shared.js';
 import { tone, figureSrc } from '../vesper/stage.js';
+import { goldHtml } from './gear-view.js';
 import { PLACES } from '../fight/art.js';
 
 // battle: the battle screen (src/fight/screen.js), for the eight-year era; null for the 20-year one.
@@ -36,7 +37,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   const botCache = new WeakMap(); // pending -> the sensible bot's pick (asked once per decision, as Node does)
   // The character card and family view (A3): laid over any screen, never during a beat (a card
   // could otherwise show a gift before its reveal plays, or a pick that is about to land).
-  const sheet = createSheet({ data, getEra: () => s, canOpen: () => !!s && !beat && settled() });
+  const sheet = createSheet({ data, getEra: () => s, canOpen: () => !!s && !beat && settled(), canGive: () => !!s && !s.over && !fighting && !beat, onGear: () => { keep(); if (view() === 'lineup') drawSetup(); else if (view() === 'card') { renderCard(root, { data, s, card: s.pending, onPick }); paintBeat(); } } });
   const familyBtn = document.createElement('button');
   familyBtn.id = 'family-open';
   familyBtn.className = 'btn';
@@ -73,7 +74,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     shownAt = now();
     const v = view();
     root.dataset.view = v;
-    yearEl.textContent = `Year ${report ? report.year : s.year} of ${s.years}`;
+    yearEl.textContent = `Year ${report ? report.year : s.year} of ${s.years}`; if (data.real) yearEl.insertAdjacentHTML('beforeend', goldHtml(s.gold));
     battle?.music('menu'); battle?.air('soft'); // every screen outside the fight (Brian, 2026-12-23: "some screens with no music, lets fix that")
     if (v === 'report' && data.real) battle?.cue('card');
     if (v === 'report' && data.real) renderAftermath(root, { data, s, rep: report.rep, year: report.year, earned: report.earned, news: report.news, newTraits: report.newTraits, onContinue });
@@ -92,7 +93,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     }
     if (stage) { // the screen's one color, and the cut between screens
       const p = v === 'card' && s.pending.subject ? s.people.find((x) => x.id === s.pending.subject) : null;
-      tone(v === 'card' && s.pending.dies ? ['loss'] : v === 'card' ? (beat ? [] : p ? giftsShown(p) : s.pending.type === 'spoils' ? ['light'] : []) : v === 'lineup' ? ['fire'] : v === 'report' ? [report.rep.win ? 'light' : 'loss'] : v === 'over' ? [s.metrics.boss ? 'light' : 'loss'] : []);
+      tone(v === 'card' && s.pending.dies ? ['loss'] : v === 'card' ? (beat ? [] : p ? giftsShown(p) : ['spoils', 'shop'].includes(s.pending.type) ? ['light'] : s.pending.type === 'rally' ? ['loss'] : ['training', 'secondchance'].includes(s.pending.type) ? ['storm'] : []) : v === 'lineup' ? ['fire'] : v === 'report' ? [report.rep.win ? 'light' : 'loss'] : v === 'over' ? [s.metrics.boss ? 'light' : 'loss'] : []);
       stage.scene(data.real && ['lineup', 'report'].includes(v) ? PLACES[s.foes?.name] : undefined);
       stage.enter(root, v === 'card' && p ? p.id : `${v}${s.pending?.type ?? ''}`);
     }
@@ -103,7 +104,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   }
 
   function drawSetup() {
-    renderSetup(root, { data, s, q: s.pending, ui: setup, redraw: drawSetup, onGo: onFight });
+    renderSetup(root, { data, s, q: s.pending, ui: setup, redraw: drawSetup, onGo: onFight, onGear: keep });
   }
 
   function drawBoard() {
@@ -158,8 +159,11 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   function startRite(i) {
     const c = s.pending, o = c.options[i];
     if (stage && dur(1) && data.real && c.type === 'stepsdown') return farewell(s.people.find((x) => x.id === o.fighter), o, i);
-    if (!stage || !dur(1) || !(o.kind === 'unlock' || o.learns || ['seasoned', 'mastery'].includes(c.type)) || !data.real) return false;
+    if (!stage || !dur(1) || !(o.kind === 'unlock' || o.learns || (c.type === 'drillpick' && o.kind !== 'back') || ['seasoned', 'mastery'].includes(c.type)) || !data.real) return false;
     const p = s.people.find((x) => x.id === c.subject);
+    if (c.type === 'drillpick') { const to = o.kind === 'stat' ? afterPick(data, s, c, o).p : null, AB = data.combat.abilities, w = fighterStats(data, p, s);
+      const el = stage.rite(data.content, p, { rate: rateMove(data, s, c, o), who: o.kind === 'stat' ? `${p.name} trains` : o.kind === 'master' ? `${p.name} masters` : `${p.name} learns a ${o.type}`, what: o.label, does: to ? `${o.label} ${statGrade(data, p, o.stat)} → ${statGrade(data, to, o.stat)}` : o.kind === 'master' ? (AB[o.action].type === 'reaction' ? 'Fires far more often now' : actionText(data, o.action, { ...w, honed: [...(p.honed ?? []), o.action] })) : actionText(data, o.action, w) });
+      beat = { kind: 'rite', start: now(), i }; el.addEventListener('click', () => { if (beat?.kind === 'rite' && now() - beat.start > 0.4) beat.start = -1e6; }); battle?.cue('learn'); return true; }
     const el = stage.rite(data.content, p, { rate: rateMove(data, s, c, o), who: o.learns ? `${p.name} becomes a` : o.kind === 'unlock' ? `${p.name} learns a ${o.type}` : c.type === 'mastery' ? `${p.name} masters` : `${p.name} gains a trait`, what: o.label, does: o.learns ? `Starts with ${o.learns.map((k) => data.combat.abilities[k].name).join(', ')}` : o.kind === 'unlock' ? actionText(data, o.action, fighterStats(data, p, s)) : o.text });
     beat = { kind: 'rite', start: now(), i };
     el.addEventListener('click', () => { if (beat?.kind === 'rite' && now() - beat.start > 0.4) beat.start = -1e6; });
@@ -280,7 +284,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   }
 
   // for the check: put a whole plan on the setup screen at once
-  function setPlan(plan) { if (setup && view() === 'lineup') { setup.plan = structuredClone(plan); setup.sel = { team: 'mine', id: plan[0].id }; drawSetup(); } }
+  function setPlan(plan) { if (setup && view() === 'lineup') { if (plan.some((u) => u.gear)) handOut(s, plan); setup.plan = structuredClone(plan); for (const u of setup.plan) delete u.gear; setup.sel = { team: 'mine', id: plan[0].id }; drawSetup(); } }
 
   return { setPlan, stop, start, tick, bot, info, sheet, get era() { return s; }, get begun() { return !!s && !s.over && Object.keys(s.metrics.picks).length > 0; }, show };
 }

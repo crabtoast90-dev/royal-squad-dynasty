@@ -160,7 +160,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   }
   function farewell(p, o, i) {
     const d = p.deeds, n = (k, one, many) => (k ? `${k} ${k === 1 ? one : many}` : '');
-    const el = stage.rite(data.content, p, { who: `${p.name} steps down`, what: 'Farewell', does: `${[n(d.battles, 'battle', 'battles'), n(d.kills, 'kill', 'kills'), n(d.saves, 'life saved', 'lives saved')].filter(Boolean).join(', ') || 'Never fought'}. ${o.text.includes('leaves') ? 'They leave the roster.' : `A mentor now: a child who takes their class gets +${data.real.rankPower * 100}% power.`}` });
+    const el = stage.rite(data.content, p, { who: `${p.name} steps down`, what: 'Farewell', does: `${[n(d.battles, 'battle', 'battles'), n(d.kills, 'kill', 'kills'), n(d.saves, 'life saved', 'lives saved')].filter(Boolean).join(', ') || 'Never fought'}. ${o.text.includes('leaves') ? 'They leave the roster.' : `A mentor now: a child who takes their class hits and heals ${Math.round(data.real.rankPower * 100)}% harder with its actions.`}` });
     beat = { kind: 'rite', start: now(), i };
     el.addEventListener('click', () => { if (beat?.kind === 'rite' && now() - beat.start > 0.4) beat.start = -1e6; });
     battle?.cue('stepsdown'); return true;

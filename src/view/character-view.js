@@ -146,7 +146,7 @@ export function createSheet({ data, getEra, canOpen }) {
     const pending = all ? (p.pendingDeeds ?? []).filter((t) => C.TRAITS[t] && !p.traits.includes(t)) : [];
     const traits = all
       ? `${visible.length ? visible.map((t) => `<div class="trait" data-trait="${t}"><b>${esc(C.TRAITS[t].name)}</b> ${esc(C.TRAITS[t].text)} <i>(${esc(C.TRAITS[t].gained)})</i></div>`).join('') : '<div class="trait">No traits</div>'}
-      ${pending.length ? `<div class="trait">Earned, offered at the next Seasoned card: ${pending.map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</div>` : ''}`
+      ${pending.length ? `<div class="trait">${s.over || s.year + (4 - (p.age % 4)) + (p.age + (4 - (p.age % 4)) === 32 ? 4 : 0) > s.years ? 'Earned' : 'Earned, offered at the next Seasoned card'}: ${pending.map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</div>` : ''}`
       : '<p class="cs-unknown" data-traits-hidden="1">? <span>Traits show when everything is known (16).</span></p>';
 
     const d = p.deeds ?? {};
@@ -182,7 +182,7 @@ export function createSheet({ data, getEra, canOpen }) {
         ${data.real ? `<header class="card-title"><h2>${esc(ROLE[p.role] ?? p.role)}</h2></header>${astro()}${figure(C, p)}${nameplate(p, tags(C, p), { more: false })}` : `<header class="ribbon card-title"><h2>${esc(ROLE[p.role] ?? p.role)}</h2></header>
         <figure class="portrait cs-portrait">${portraitImg(C, p, giftColors(C, gs), giftNames(C, gs))}<figcaption>Stand-in portrait</figcaption></figure>
         <div class="plate"><div class="name">${esc(p.name)}</div><div class="meta">Age ${p.age} · ${shieldSvg(house?.color ?? 'var(--color-line)')} ${esc(house?.name ?? '')}</div></div>`}
-        <div class="cs-rating" data-rating="${r.value ?? '?'}"><span class="cs-rating-n">${r.value ?? '?'}</span><span class="cs-rating-l">Rating</span>${r.why ? `<span class="cs-rating-why">${esc(r.why)}</span>` : ''}</div>
+        <div class="cs-rating" data-rating="${r.value ?? '?'}"><span class="cs-rating-n">${r.value ?? '?'}</span><span class="cs-rating-l">Rating</span>${r.why ? `<span class="cs-rating-why">${esc(r.why)}</span>` : data.real ? '<span class="cs-rating-why">How much they add to a fight</span>' : ''}</div>
       </div>
       <div class="cs-right">
         ${data.real ? health(s, p) + statsHtml : ''}
@@ -209,9 +209,9 @@ export function createSheet({ data, getEra, canOpen }) {
     const AB = data.combat.abilities, li = (k, on, note = '') => `<li class="cs-act${on ? '' : ' locked'}" data-action="${k}" data-known="${on ? 1 : 0}"><b>${on ? '' : '<span class="cs-lock" aria-hidden="true"></span>'}${esc(AB[k].name)}</b>${note}<span>${esc(AB[k].text)}</span></li>`;
     const all = allActions(data, p), gift = p.genes.expressed.map((g) => C.DOMAINS[g].action), nth = (k) => (p.order.includes(k) ? ` <span class="tag">${['1st', '2nd', '3rd'][p.order.indexOf(k)]}</span>` : '');
     const part = (react) => all.filter((k) => isReaction(data, k) === react).sort((a, b) => p.known.includes(b) - p.known.includes(a)).map((k) => li(k, p.known.includes(k), p.known.includes(k) ? nth(k) : ' <span class="cs-locked">Locked</span>')).join('');
-    const next = p.role === 'fighter' && all.some((k) => !p.known.includes(k)) ? p.age + (4 - (p.age % 4)) : 0;
+    const next = p.role === 'fighter' && all.some((k) => !p.known.includes(k)) && s.year + 4 - (p.age % 4) <= s.years ? p.age + (4 - (p.age % 4)) : 0;
     return `<section class="reveal cs-sec cs-actions"><div class="reveal-label">Regular Actions: three in order, each round</div><ul>${gift.map((k) => li(k, true, ` <span class="tag su-gift">Gift</span>${nth(k)}`)).join('')}${part(false)}</ul>
-      <div class="reveal-label">Reactions: ${data.combat.reactions.chance}% chance each time their moment comes, once a round</div><ul>${part(true)}</ul>${next ? `<p class="cs-note">Next growth moment at ${next}: one more can be learned.</p>` : ''}</section>`;
+      <div class="reveal-label">Reactions: ${data.combat.reactions.chance}% chance when its moment comes, at most once a round</div><ul>${part(true)}</ul>${next ? `<p class="cs-note">Next growth moment at ${next}: one more can be learned.</p>` : ''}</section>`;
   }
   // The numbers the fight will use, from stats, age, traits and class (bonds are added by who stands beside them).
   function fightHtml(s, p) {

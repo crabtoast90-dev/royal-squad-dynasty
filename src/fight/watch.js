@@ -189,9 +189,9 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   // a reaction that rolled badly: never a pause. The panel names only the ones a player waits for; the log has them all.
   S.unlucky = (e) => { log(e, depthNow() + 1); if (e.told) missed(T.line(e)); return 0; };
   S.denied = (e) => { log(e, depthNow() + 1); result(chain.at(-1), T.line(e)); pop(U[e.u], 'No Reaction points', C.reaction, 26); return PLAY.small; };
-  S.note = (e) => { log(e, 1); banner('act', 'Ice Block did not answer', `${AB[e.k].name} hits an area. Area actions target no one`, U[e.u]); return PLAY.note; };
+  S.note = (e) => { log(e, 1); banner('act', 'Ice Block did not answer', `${AB[e.k].name} hits several enemies at once: it stops only single-target actions`, U[e.u]); return PLAY.note; };
   // who struck the last blow, in words
-  const blow = (id) => { for (let j = i; j >= 0 && j > i - 12; j--) { const x = F[j]; if (x.t === 'burn' && x.u === id) return 'Burned down'; if (x.t === 'hits' && x.hits.some((h) => h.to === id && h.left <= 0)) return `${T.n(x.by)}: ${AB[x.k].name}`; } return ''; };
+  const blow = (id) => { for (let j = i; j >= 0 && j > i - 12; j--) { const x = F[j]; if (x.t === 'burn' && x.u === id) return 'Killed by burning'; if (x.t === 'hits' && x.hits.some((h) => h.to === id && h.left <= 0)) return `${T.n(x.by)}: ${AB[x.k].name}`; } return ''; };
   S.death = (e) => { const u = U[e.u], mine = !!u.ref, boss = u.boss; if (u.alive) { u.alive = false; u.t = 0; } u.hp = 0; u.st = 'idle'; Object.assign(u, { burn: 0, marked: false, stealth: false, frozen: false, immune: false, bless: 0, channel: false, slowed: false, iced: false, shield: 0 }); log(e, depthNow()); drawStrip(); pop(u, boss ? 'The Boss falls' : 'Defeated', boss ? C.accent : C.mark, boss ? 60 : 34); snd('knockout', u); look([u], boss ? PLAY.camera.react : PLAY.camera.hit); goHome(u);
     if (boss) { snd('finisher', u); if (!instant) { field.shake(16); const [x, y] = field.chest(u); fx.ring(x, y, 30, 260, C.accent, 0.9, 14); fx.spark(x, y, 90, C.accent, 460, 1.1, 200); } cutIn(u, 'The Boss falls', blow(e.u), null, PLAY.cutin * 1.25, false, false, true); return PLAY.cutin * 1.25 + 500; }
     if (mine) { cutIn(u, `${u.short} falls`, blow(e.u), null, PLAY.cutinSmall, true, false, true); return PLAY.cutinSmall + 200; }

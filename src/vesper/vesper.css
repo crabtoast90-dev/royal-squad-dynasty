@@ -455,3 +455,5 @@ body.vesper:has(.card[data-dies]) .v-sweep { animation: none; } body.vesper:has(
 .vesper .opt-text .opt-hurt { color: var(--foe); } .vesper .su-sum .foe { color: var(--foe); }
 @media (max-width: 899px) { .vesper .nu-chips { flex-wrap: wrap; height: 31px; } } /* a hood that does not fit is left out whole, never sliced */
 @media (max-width: 380px) { .vesper .nu-bar:has(.nu-soon b) .nu-chips { visibility: hidden; } } /* no room for even one hood beside the boss countdown */
+@media (max-width: 420px) { .vesper .su-slot .su-new { top: auto; bottom: 40px; right: 0; font-size: 12px; padding: 0 6px; } } /* never over the Rating */
+@media (max-width: 420px) { .vesper .su-slot:has(.su-near) .su-new { bottom: 64px; } }

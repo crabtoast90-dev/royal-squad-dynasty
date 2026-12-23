@@ -73,7 +73,7 @@ export function createFightScreen({ data, isCovered = () => false }) {
   $('speeds').innerHTML = PLAY.speeds.map((x) => `<button class="btn" data-x="${x}">${x}x</button>`).join('');
   $('speeds').onclick = (e) => { const x = +e.target.dataset?.x; if (x) { speed = x; watch?.setSpeed(x); buttons(); } };
   const live = () => !root.hidden && !!watch && !isCovered();
-  const toggle = () => { if (!live()) return; if (watch.state().finished) { $('summary').hidden = false; return; } playing = !playing; watch.play(playing); buttons(); };
+  const toggle = () => { if (!live()) return; if (watch.state().finished) { $('summary').hidden = false; $('summary').focus({ preventScroll: true }); return; } playing = !playing; watch.play(playing); buttons(); };
   const step = () => { if (!live() || watch.state().finished) return; playing = false; watch.step(); buttons(); };
   $('play').onclick = toggle; $('step').onclick = step; $('skip').onclick = () => { watch?.skip(); buttons(); };
   $('again').onclick = begin; $('see-log').onclick = () => { $('summary').hidden = true; }; $('continue').onclick = close;

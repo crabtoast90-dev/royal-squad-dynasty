@@ -63,7 +63,7 @@ export function createText(start) {
       case 'skip': return `${n(e.u)} cannot act: ${{ iced: 'Frozen by Ice Lance', iceblock: 'inside Ice Block', channel: 'Resurrection takes the Priest until the round ends', points: 'no Regular points left' }[e.why]}`;
       case 'unlucky': return `${n(e.u)}'s ${AB[e.k].name} did not trigger`;
       case 'denied': return `${n(e.u)} wanted ${AB[e.k].name}, but has no Reaction points left`;
-      case 'note': return `Ice Block did not answer: ${AB[e.k].name} hits several enemies at once, and Ice Block stops only single-target actions`;
+      case 'note': return `Ice Block did not answer: ${AB[e.k].name} can hit several enemies, and Ice Block stops only single-target actions`;
       case 'death': return `${n(e.u)} is defeated`;
       case 'revive': return `${n(e.u)} is revived with ${e.left} health`;
       case 'revivelost': return `${n(e.u)} died while channeling: the revive of ${n(e.target)} is lost`;

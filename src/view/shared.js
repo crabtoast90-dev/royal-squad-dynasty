@@ -40,6 +40,17 @@ export function outWhy(s, p) {
   const kid = s.people.find((x) => x.parents.includes(p.id) && x.bornYear === s.year);
   return { hurt: false, text: kid ? `raising ${kid.name}` : 'taking the year off' };
 }
+// The age at which a fighter next learns something in this era, or 0 (eight-year era). A card still waiting this year counts,
+// and one put off to next year. traits: only Seasoned cards, which offer earned traits (the Mastery card at 32 has its own list).
+export function nextGrowth(s, p, traits) {
+  if (s.over || p.role !== 'fighter') return 0;
+  const ok = (type) => type === 'seasoned' || (!traits && type === 'mastery');
+  if ((s.pending?.subject === p.id && ok(s.pending.type)) || (s.queue ?? []).some((q) => q.who === p.id && ok(q.type))) return p.age;
+  if ((s.deferred ?? []).some((q) => q.who === p.id && ok(q.type)) && s.year < s.years) return p.age + 1;
+  let age = p.age + 4 - (p.age % 4);
+  if (traits && age === 32) age += 4;
+  return s.year + age - p.age <= s.years ? age : 0;
+}
 // How near death someone is, once they have been Downed.
 export function downsNote(data, p) {
   const left = data.roster.deathOnDown - p.downs;

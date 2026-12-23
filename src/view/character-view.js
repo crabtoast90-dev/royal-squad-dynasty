@@ -5,7 +5,7 @@
 // changes it (no sim call here but pure reads). Only what the sim has revealed is shown:
 // stats by shownStats(), the gift from revealed.gift, innate traits from 16 (revealed.all).
 import { portraitImg, shieldSvg } from './portrait.js';
-import { esc, giftsShown, giftColors, giftNames, statGrade, chip, rating, outWhy, downsNote } from './shared.js';
+import { esc, giftsShown, giftColors, giftNames, statGrade, chip, rating, outWhy, downsNote, nextGrowth } from './shared.js';
 import { shownStats, stat } from '../dynasty/people.js';
 import { figure, astro, nameplate, tags } from '../vesper/stage.js';
 import { className } from '../dynasty/sim.js';
@@ -146,7 +146,7 @@ export function createSheet({ data, getEra, canOpen }) {
     const pending = all ? (p.pendingDeeds ?? []).filter((t) => C.TRAITS[t] && !p.traits.includes(t)) : [];
     const traits = all
       ? `${visible.length ? visible.map((t) => `<div class="trait" data-trait="${t}"><b>${esc(C.TRAITS[t].name)}</b> ${esc(C.TRAITS[t].text)} <i>(${esc(C.TRAITS[t].gained)})</i></div>`).join('') : '<div class="trait">No traits</div>'}
-      ${pending.length ? `<div class="trait">${s.over || s.year + (4 - (p.age % 4)) + (p.age + (4 - (p.age % 4)) === 32 ? 4 : 0) > s.years ? 'Earned' : 'Earned, offered at the next Seasoned card'}: ${pending.map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</div>` : ''}`
+      ${pending.length ? `<div class="trait">${data.real && !nextGrowth(s, p, true) ? 'Earned' : 'Earned, offered at the next Seasoned card'}: ${pending.map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</div>` : ''}`
       : '<p class="cs-unknown" data-traits-hidden="1">? <span>Traits show when everything is known (16).</span></p>';
 
     const d = p.deeds ?? {};
@@ -209,9 +209,9 @@ export function createSheet({ data, getEra, canOpen }) {
     const AB = data.combat.abilities, li = (k, on, note = '') => `<li class="cs-act${on ? '' : ' locked'}" data-action="${k}" data-known="${on ? 1 : 0}"><b>${on ? '' : '<span class="cs-lock" aria-hidden="true"></span>'}${esc(AB[k].name)}</b>${note}<span>${esc(AB[k].text)}</span></li>`;
     const all = allActions(data, p), gift = p.genes.expressed.map((g) => C.DOMAINS[g].action), nth = (k) => (p.order.includes(k) ? ` <span class="tag">${['1st', '2nd', '3rd'][p.order.indexOf(k)]}</span>` : '');
     const part = (react) => all.filter((k) => isReaction(data, k) === react).sort((a, b) => p.known.includes(b) - p.known.includes(a)).map((k) => li(k, p.known.includes(k), p.known.includes(k) ? nth(k) : ' <span class="cs-locked">Locked</span>')).join('');
-    const next = p.role === 'fighter' && all.some((k) => !p.known.includes(k)) && s.year + 4 - (p.age % 4) <= s.years ? p.age + (4 - (p.age % 4)) : 0;
+    const next = all.some((k) => !p.known.includes(k)) ? nextGrowth(s, p) : 0;
     return `<section class="reveal cs-sec cs-actions"><div class="reveal-label">Regular Actions: three in order, each round</div><ul>${gift.map((k) => li(k, true, ` <span class="tag su-gift">Gift</span>${nth(k)}`)).join('')}${part(false)}</ul>
-      <div class="reveal-label">Reactions: ${data.combat.reactions.chance}% chance when its moment comes, at most once a round</div><ul>${part(true)}</ul>${next ? `<p class="cs-note">Next growth moment at ${next}: one more can be learned.</p>` : ''}</section>`;
+      <div class="reveal-label">Reactions: ${data.combat.reactions.chance}% chance when its moment comes, at most once a round</div><ul>${part(true)}</ul>${next ? `<p class="cs-note">Next growth moment ${next === p.age ? 'this year' : `at ${next}`}: one more can be learned.</p>` : ''}</section>`;
   }
   // The numbers the fight will use, from stats, age, traits and class (bonds are added by who stands beside them).
   function fightHtml(s, p) {

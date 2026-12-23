@@ -189,7 +189,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   // a reaction that rolled badly: never a pause. The panel names only the ones a player waits for; the log has them all.
   S.unlucky = (e) => { log(e, depthNow() + 1); if (e.told) missed(T.line(e)); return 0; };
   S.denied = (e) => { log(e, depthNow() + 1); result(chain.at(-1), T.line(e)); pop(U[e.u], 'No Reaction points', C.reaction, 26); return PLAY.small; };
-  S.note = (e) => { log(e, 1); banner('act', 'Ice Block did not answer', `${AB[e.k].name} hits several enemies at once: it stops only single-target actions`, U[e.u]); return PLAY.note; };
+  S.note = (e) => { log(e, 1); banner('act', 'Ice Block did not answer', `${AB[e.k].name} can hit several enemies: it stops only single-target actions`, U[e.u]); return PLAY.note; };
   // who struck the last blow, in words
   const blow = (id) => { for (let j = i; j >= 0 && j > i - 12; j--) { const x = F[j]; if (x.t === 'burn' && x.u === id) return 'Killed by burning'; if (x.t === 'hits' && x.hits.some((h) => h.to === id && h.left <= 0)) return `${T.n(x.by)}: ${AB[x.k].name}`; } return ''; };
   S.death = (e) => { const u = U[e.u], mine = !!u.ref, boss = u.boss; if (u.alive) { u.alive = false; u.t = 0; } u.hp = 0; u.st = 'idle'; Object.assign(u, { burn: 0, marked: false, stealth: false, frozen: false, immune: false, bless: 0, channel: false, slowed: false, iced: false, shield: 0 }); log(e, depthNow()); drawStrip(); pop(u, boss ? 'The Boss falls' : 'Defeated', boss ? C.accent : C.mark, boss ? 60 : 34); snd('knockout', u); look([u], boss ? PLAY.camera.react : PLAY.camera.hit); goHome(u);

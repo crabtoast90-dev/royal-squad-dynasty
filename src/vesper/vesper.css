@@ -394,3 +394,4 @@ body.vesper:has(#nextup:not([hidden]) [aria-expanded='false']) > .fb-btn { posit
 /* a phone's titles run beside or across the figure: a dark edge keeps them readable */
 @media (max-width: 899px) { .vesper .card .card-title h2 { padding: 2px 8px; margin-left: -4px; background: color-mix(in srgb, var(--color-bg) 62%, transparent); width: fit-content; } }
 @media (max-width: 899px) { .vesper .card .v-name .name { text-shadow: 0 0 5px var(--color-bg), 0 0 12px var(--color-bg), 0 2px 26px var(--color-bg); } }
+.vesper .su-btn small { display: block; font: 600 12px/1.1 var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--color-text-soft); white-space: nowrap; }

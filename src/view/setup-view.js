@@ -69,6 +69,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     ${[1, 2, 3].map((l) => mySlot(`B${l}`) + mySlot(`F${l}`) + foeSlot(`F${l}`) + foeSlot(`B${l}`)).join('')}</div>`;
 
   const about = (k, extra = '') => `<div class="su-act"><b>${esc(AB[k].name)}</b>${extra}<span>${esc(AB[k].text)}</span></div>`;
+  const takes = (u, k) => (AB[k].slot ? 2 : AB[u.order[2]].slot ? 1 : 2); // the place in the order that "Use it" fills
   function editor() {
     if (ui.sel.team === 'foe') {
       const u = foes.units[ui.sel.id], c = data.combat.classes[u.cls], st = { ...c, ...u.stats };
@@ -89,7 +90,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
       <div class="reveal-label">Regular Actions, in order: one each turn, three a round</div>
       <ol class="su-order">${order.map((k, i) => { const lock = AB[k].slot, up = u && !lock && i > 0, down = u && !lock && i < 2 && !AB[order[i + 1]].slot;
         return `<li><span class="su-n"><span>${i + 1}</span></span>${about(k, tag(k))}${lock ? '<em>Always 3rd</em>' : u ? `<button class="btn su-ico" id="su-up-${i}" type="button" ${up ? '' : 'disabled'} aria-label="${esc(AB[k].name)} earlier">${arrow(true)}</button><button class="btn su-ico" id="su-down-${i}" type="button" ${down ? '' : 'disabled'} aria-label="${esc(AB[k].name)} later">${arrow(false)}</button>` : ''}</li>`; }).join('')}</ol>
-      ${spare.length ? `<div class="reveal-label">Knows, but not using</div>${spare.map((k) => `<div class="su-spare">${about(k, tag(k))}${u ? `<button class="btn su-btn" type="button" data-use="${k}">Use it</button>` : ''}</div>`).join('')}` : ''}
+      ${spare.length ? `<div class="reveal-label">Knows, but not using</div>${spare.map((k) => `<div class="su-spare">${about(k, tag(k))}${u ? `<button class="btn su-btn" type="button" data-use="${k}"><span>Use it<small>replaces ${esc(AB[u.order[takes(u, k)]].name)}</small></span></button>` : ''}</div>`).join('')}` : ''}
       <div class="reveal-label">Reactions: they fire by themselves</div><p class="su-line">When its moment comes, each has a ${data.combat.reactions.chance}% chance to fire, at most once a round. Each costs one of their ${data.combat.rules.reactionPoints} reaction points for the round.</p>${reactions(data, p).map((k) => about(k, tag(k))).join('')}
       ${p.traits.length ? `<div class="reveal-label">Traits</div><p class="su-line su-traits">${p.traits.map((t) => `<b>${esc(C.TRAITS[t].name)}</b>${(p.freshTraits ?? []).includes(t) ? ` ${pill}` : ''} ${esc(C.TRAITS[t].text)}`).join('<br>')}</p>` : ''}
       ${bonds.length ? `<p class="su-line">Bonds in this squad: ${bonds.map(([o, v]) => `${esc(o.name)} ${fmt(v)}`).join(', ')}</p>` : ''}`;
@@ -153,7 +154,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     else if (b.id === 'su-move') { ui.msg = null; ui.moving = !ui.moving; ui.look = ui.moving ? '.su-board' : null; redraw(); }
     else if (b.id === 'su-out') leave(u.id);
     else if (b.dataset.use && u) { // it takes the 3rd place; if a locked action holds that, the 2nd. A locked one always goes 3rd
-      const k = b.dataset.use, i = AB[k].slot ? 2 : AB[u.order[2]].slot ? 1 : 2; u.order = u.order.map((x, j) => (j === i ? k : x)); reordered(u.id); redraw();
+      const k = b.dataset.use, i = takes(u, k); u.order = u.order.map((x, j) => (j === i ? k : x)); reordered(u.id); redraw();
     } else if (/^su-(up|down)-/.test(b.id) && u) {
       const [, kind, n] = b.id.split('-'), i = +n, j = kind === 'up' ? i - 1 : i + 1; [u.order[i], u.order[j]] = [u.order[j], u.order[i]]; reordered(u.id); redraw();
     } else if (b.id === 'to-battle') onGo(structuredClone(ui.plan));

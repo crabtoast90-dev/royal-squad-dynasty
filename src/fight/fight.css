@@ -79,3 +79,4 @@
 }
 /* a phone's banner says what happened; who and why are on the card right under the field, and the fighters' heads stay in sight */
 @media (max-width: 900px) and (orientation: portrait) { #fs-callout:not(.big) span { display: none; } #fs-callout:not(.big) { top: 4px; padding-block: 1px; } }
+#fs-chain i { display: block; font: 400 var(--size-small)/1.25 var(--font-ui); color: var(--color-text); opacity: 0.65; }

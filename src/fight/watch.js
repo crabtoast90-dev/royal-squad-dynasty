@@ -63,13 +63,14 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   }
   function drawChain() {
     if (instant) return;
-    $('chain').innerHTML = chain.map((c) => `<li class="${c.kind} ${c.side} ${c.state}" style="margin-inline-start:${Math.min(c.depth, 5) * 14}px"><b>${esc(c.head)}</b><span>${esc(c.sub)}</span>${c.res ? `<em>${esc(c.res)}</em>` : ''}</li>`).join('') || '<li class="empty">No action yet.</li>';
+    $('chain').innerHTML = chain.map((c) => `<li class="${c.kind} ${c.side} ${c.state}" style="margin-inline-start:${Math.min(c.depth, 5) * 14}px"><b>${esc(c.head)}</b><span>${esc(c.sub)}</span>${c.res ? `<em>${esc(c.res)}</em>` : ''}${c.miss ? `<i>${esc(c.miss)}</i>` : ''}</li>`).join('') || '<li class="empty">No action yet.</li>';
     $('chain').scrollTop = $('chain').scrollHeight;
   }
   const root = (head, sub, u, k) => { chain = [{ kind: 'root', depth: 0, head, sub, side: u ? side(u.side) : '', state: 'now', k, u: u?.id }]; drawChain(); };
   // the chain line a result belongs to, so each result is written under the thing that caused it
   const cause = (k, u) => [...chain].reverse().find((c) => c.k === k && c.u === u) ?? chain[0];
   const result = (c, text) => { if (!c || !text) return; c.res = c.res ? `${c.res}. ${text}` : text; drawChain(); };
+  const missed = (text) => { const c = chain.findLast((x) => x.state === 'now') ?? chain[0]; if (!c || !text) return; c.miss = c.miss ? `${c.miss}. ${text}` : text; drawChain(); }; // a reaction that stayed quiet: said, but softly
   const reshow = (c) => { if (c?.kind === 'react' && shown !== c.head) banner('react', c.head, `${T.n(c.u)} reacts. Why: ${c.why}`, U[c.u]); };   // back to this reaction after a Bless answered it
   function drawStrip() {
     if (instant) return;
@@ -179,14 +180,14 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   S.iced = (e) => { const u = U[e.u]; u.slowed = false; u.iced = true; log(e, depthNow()); result(chain[0], T.line(e)); pop(u, 'Frozen', C.reaction, 36); snd('shimmer', u); if (!instant) field.show('ice', u, { size: 1.2, frames: [0, 5] }); return PLAY.small; };
   S.again = (e) => { const u = U[e.u]; u.rp++; log(e); banner('act', 'Second wind', `${u.short} acts again after a kill`, u); return PLAY.skip; };
   S.unstealth = (e) => { U[e.u].stealth = false; log(e); return 0; };
-  S.spent = (e) => { log(e, depthNow() + 1); const c = chain.findLast((x) => x.state === 'now') ?? chain[0]; result(c, T.line(e)); return 0; };
+  S.spent = (e) => { log(e, depthNow() + 1); missed(T.line(e)); return 0; };
   S.fade = (e) => { const u = U[e.u]; if (e.k === 'iceblock') { u.frozen = false; if (!instant) field.show('ice', u, { size: 1.4, frames: [5, 8], ms: 90 }); snd('shimmer', u); } else u.immune = false; log(e); return 0; };
   S.channel = (e) => { const u = U[e.u]; u.channel = true; return PLAY.small; };
   S.cancelled = (e) => { log(e, 1); result(chain[0], 'Cancelled, and the point is spent'); aim = null; pop(U[e.u], 'Cancelled', C.reaction, 40); snd('counter', U[e.u]); if (!instant) field.shake(4); return PLAY.small * 2; };
   S.fizzle = (e) => { log(e, 1); banner('act', `${AB[e.k].name} fizzles`, `${T.n(e.u)}: ${e.why}`, U[e.u]); return PLAY.skip; };
   S.skip = (e) => { log(e); const u = U[e.u]; if (e.why === 'iced') { u.iced = false; u.rp = e.rp; } root('Skipped', T.line(e), u); banner('act', `${u.short} cannot act`, T.line(e).replace(/^.*: /, '').replace(/^./, (c) => c.toUpperCase()), u); return PLAY.skip; };
   // a reaction that rolled badly: never a pause. The panel names only the ones a player waits for; the log has them all.
-  S.unlucky = (e) => { log(e, depthNow() + 1); if (e.told) result(chain.findLast((x) => x.state === 'now') ?? chain[0], T.line(e)); return 0; };
+  S.unlucky = (e) => { log(e, depthNow() + 1); if (e.told) missed(T.line(e)); return 0; };
   S.denied = (e) => { log(e, depthNow() + 1); result(chain.at(-1), T.line(e)); pop(U[e.u], 'No Reaction points', C.reaction, 26); return PLAY.small; };
   S.note = (e) => { log(e, 1); banner('act', 'Ice Block did not answer', `${AB[e.k].name} hits an area. Area actions target no one`, U[e.u]); return PLAY.note; };
   // who struck the last blow, in words

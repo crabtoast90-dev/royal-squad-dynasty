@@ -51,7 +51,14 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     return out;
   };
   // when a trait earned here is offered: their next growth moment
-  const over = s.over || rep.boss;
+  const over = s.over || rep.boss, stops = (f) => Object.values(f.stopped ?? {}).reduce((a, n) => a + n, 0);
+  // why it was lost, from the fight itself: who fell first and to what, and how the reactions went
+  const why = () => {
+    const E = rep.fight.events, mine = new Set(rep.fighters.map((f) => f.unit)), i = E.findIndex((e) => e.t === 'death' && mine.has(e.u)); if (i < 0) return '';
+    const by = E[0].units.find((u) => u.id === E[i].by), act = E.slice(0, i).reverse().find((e) => (e.t === 'act' || e.t === 'react') && e.u === E[i].by), first = rep.fighters.find((f) => f.unit === E[i].u), sum = (o) => Object.values(o ?? {}).reduce((a, n) => a + n, 0);
+    const fired = rep.fighters.reduce((a, f) => a + f.reactions.reduce((b, [, n]) => b + n, 0), 0), missed = rep.fighters.reduce((a, f) => a + sum(f.missed) + sum(f.denied), 0);
+    return `<b>${esc(first.name)}</b> fell first, on turn ${first.fellAt?.[1] ?? '?'}${by && act ? `, to ${by.boss ? 'the boss' : `the enemy ${esc(by.name.replace(/^Red /, ''))}`}'s ${esc(AB[act.k].name)}` : ''}. ${fired} of your ${fired + missed} chances to react came off.`;
+  };
   const whenOf = (p, t) => { const y = Math.ceil((p.age + 1) / 4) * 4 - p.age; return over || p.role !== 'fighter' || (p.pendingDeeds[0] ?? t) !== t ? '' : year + y > s.years ? '. Too late to learn in this era' : `. Offered ${y === 1 ? 'next year' : `in ${y} years`}`; };
   const row = (f) => {
     const p = person(s, f.id), l = lines(f);
@@ -61,7 +68,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
       ${chip(C, p)}
       <span class="f-body">
         <span class="f-line"><b class="f-name">${esc(f.name)}</b> <span class="f-class">${esc(f.cls)}</span>${hurt ? ` · <span class="rep-down">${hurt}</span>` : ''}</span>
-        <span class="f-line"><span class="rep-n">${f.kills}</span> ${f.kills === 1 ? 'kill' : 'kills'} · ${f.damage} damage${f.healing ? ` · ${f.healing} healed` : ''}</span>
+        <span class="f-line"><span class="rep-n">${f.kills}</span> ${f.kills === 1 ? 'kill' : 'kills'} · ${f.damage} damage${f.healing ? ` · ${f.healing} healed` : ''}${stops(f) ? ` · ${stops(f)} blocked` : ''}</span>
         ${l.map((x) => `<span class="f-line f-soft">${x}</span>`).join('')}
         ${(earned[f.id] ?? []).includes('scarred') && p.downs < data.roster.deathOnDown && !over ? '<span class="f-line f-soft"><b>Scarred:</b> +2 Vigor for good</span>' : ''}
         ${got ? `<span class="f-line rep-earned">Earned: ${got}</span>` : ''}
@@ -78,6 +85,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     <div class="rep-top">${astro()}${figure(C, person(s, best.id))}<header class="card-title"><h2>${rep.boss ? 'The boss fight' : `Year ${year}, after the fight`}</h2></header>
     <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Victory' : 'Defeat'}</div>
     <p class="v-best"><b>${esc(best.name)}</b> ${bestWords}</p></div>
+    ${rep.win ? '' : `<p class="lineup-hint v-why">${why()}</p>`}
     <p class="lineup-hint">${[down && !over ? `Anyone who falls and does not get up misses next year. The third fall is death.` : '', !rep.win && !over ? 'A lost fight brings no Spoils.' : ''].filter(Boolean).join(' ')}</p>
     <ol class="rep-fighters">${rep.fighters.map(row).join('')}</ol>
     <div class="go-bar"><button id="continue" class="btn primary go" type="button">Continue</button></div>

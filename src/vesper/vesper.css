@@ -373,3 +373,11 @@ body.vesper[data-screen] #mute { right: 104px; }
 @media (min-width: 900px) and (max-width: 1400px) { .vesper .su-hero .v-name .tag:nth-child(3) { display: none; } }
 @media (min-width: 900px) and (max-width: 1180px) { .vesper .su-hero .v-name .tag { font-size: 13px; padding: 2px 7px; } .vesper .su-hero .v-fig { right: 150px; } }
 @media (min-width: 1700px) and (min-height: 900px) { .vesper .setup, .vesper .report { zoom: 1.16; } }
+/* the Next Up bar ends the page instead of lying over it; opened, it rises over everything as before */
+body.vesper .nextup:has([aria-expanded='false']) { position: static; } body.vesper .table { min-height: calc(100% - 50px); padding-bottom: 10px; } body.vesper .go-bar { bottom: 0; }
+.vesper .nu-soon b { color: var(--color-gilt-light); font-weight: 600; }
+.vesper .v-why { color: var(--color-text); }
+.vesper .option .opt-body { min-width: 0; flex: 1; } .vesper .card .opt-disc:has(.opt-rate) { display: flex; justify-content: space-between; align-self: stretch; width: 100%; }
+@media (min-width: 900px) { .vesper :is(.card, .card-left, .report) { min-height: calc(100vh - 158px); } }
+@media (min-width: 1700px) and (min-height: 900px) { .vesper .report { min-height: calc((100vh - 158px) / 1.16); } .vesper .rep-top { min-height: calc((100vh - 240px) / 1.16); } }
+@media (min-width: 900px) { .vesper .setup .su-notes { min-height: 24px; } }

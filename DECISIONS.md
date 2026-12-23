@@ -240,6 +240,13 @@ Claude's calls, all *(my call)*:
 - **The hooded children are drawn now**, in the portraits' style (two drawings, under and over 10; $0.23 for four tries). The lantern's glass still lights in the gift's color when it wakes.
 - **Each enemy squad has its own battlefield** *(my call; his battle screen scored 4.7, so this only changes the painting behind it)*: Shield Wall keeps the meadow, Ember Court burnt heath, Night Knives moonlit wood, The Hunt autumn hills, the boss a ruined fortress courtyard ($0.20, one try each). The meadow had also been drawn almost twice too wide (the combat prototype still does this); it is in its true shape now, with the horizon behind the fighters instead of under their feet.
 - **The boss has a portrait of its own** (a closed black helm with violet eyes) in place of the recolored young knight, and the squad screen shows the place where the fight will be ($0.10).
+- **After a first-time player's era (laptop, 3.5 out of 5; fights 4.5, childhood cards 1.5):**
+  - Children who cannot reach 16 before the boss no longer get their "First steps" and "Squire year" cards; the waking of their gift stays (`quietAges` in `era8.js`: empty it to bring every card back). The first card of the game is now a fighter learning something.
+  - Whoever steps down gets a farewell scene with what they did.
+  - The Rating no longer moves with a Spoils bonus. Tactician, Inspiring and Teacher say "Not counted in the Rating".
+  - A new action stays New until it has fired, not only for its first fight. Enemy squads come around evenly.
+  - A lost fight says who fell first, to what, and how many reactions came off; damage blocked is counted. Year 1 states the injury rule before the fight, and the bar counts down to the boss.
+  - The Next Up bar ends the page instead of covering the last option.
 - **The Rating was wrong, and is measured now.** Replaying thousands of fights showed it rated Warriors far too high and Mages far too low, and gave every unlock the same gain. It now follows what each class and each action really does to the win chance (`real.rating` in `era8.js`). A person's Rating matches their real worth about 0.8 instead of 0.6 (1 is perfect).
 - **A child you raised is worth fielding sooner.** At 16 they fight at 95% of their adult strength (80% before). About two in three of them now fight before the era ends.
 - **Corwin starts at 21, not 20**, so the boss year always has an action to unlock. Before, it only offered traits.

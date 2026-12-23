@@ -144,7 +144,8 @@ function startYear(data, s) {
   for (const pr of s.pairs) if (pr.status === 'courting' && pr.birthYear === s.year) q.push({ type: 'childborn', pair: pr });
   for (const pr of s.pairs) if (pr.status === 'born' && pr.birthYear === s.year - 1) q.push({ type: 'wedorparted', pair: pr });
   const due = s.people.filter((p) => (p.role === 'child' || p.role === 'fighter') && p.age >= 4 && p.age % 4 === 0).sort((a, b) => a.age - b.age || (a.id < b.id ? -1 : 1));
-  const skip = (p) => data.real && s.year === s.years && p.age < 16; // the boss year has no cards for children who cannot fight in it: what the card would show is simply known
+  // Children too young to ever fight in this era: only the waking of their gift gets a card (real.quietAges), and nothing in the boss year. What a skipped card would show is simply known.
+  const skip = (p) => data.real && p.age < 16 && s.year + 16 - p.age > s.years && (s.year === s.years || data.real.quietAges.includes(p.age));
   for (const p of due.filter(skip)) p.revealed[{ 4: 'first', 8: 'gift', 12: 'second' }[p.age]] = true;
   for (const p of due) if (!skip(p)) q.push({ type: milestoneFor(p.age), who: p.id, flex: p.age >= 20 });
   for (const d of s.deferred ?? []) q.push({ ...d, flex: false }); // adult cards that waited a year
@@ -155,6 +156,7 @@ function startYear(data, s) {
   q.push({ type: 'recruiting', optional: true });
   const rank = (x) => (x.optional ? 2 : x.flex ? 1 : 0);
   q.sort((a, b) => rank(a) - rank(b));
+  if (data.real && s.year === 1) q.sort((a, b) => (b.flex ? 1 : 0) - (a.flex ? 1 : 0)); // the first card of the game is a fighter learning something
   s.queue = q;
   s.phase = 'cards';
 }
@@ -593,7 +595,7 @@ function fight(data, s, choice) {
     s.metrics.turned.push(rep.fighters.reduce((a, r) => a + r.turned.length, 0));
     s.metrics.squads.push({ mine: ids.length, theirs: rep.foes.units.length, rounds: rep.rounds, turn: rep.turn, react: rep.bySide, fell: rep.fighters.filter((r) => r.fell).length, acts: rep.acts });
     for (const p of squad) for (const k of p.fresh ?? []) s.metrics.fresh.push({ k, fired: !!rep.fighters.find((r) => r.id === p.id).uses[k], first: p.known.length === 3 });
-    for (const p of squad) { p.fresh = []; p.freshTraits = []; } // their new actions have been in a fight now
+    for (const p of squad) { const used = rep.fighters.find((r) => r.id === p.id).uses; p.fresh = (p.fresh ?? []).filter((k) => !used[k]); p.freshTraits = []; } // an action stays new until it has fired
   }
   const N = data.real?.deeds ?? { veteran: 10, untouched: 3, savior: 3 };
   const last = data.real && s.year === s.years;

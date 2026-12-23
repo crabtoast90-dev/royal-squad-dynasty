@@ -71,6 +71,7 @@ export const ERA8 = {
       priest: { start: ['heal', 'nosferatu', 'mending'], later: ['nova', 'resurrection', 'bless'] },
       paladin: { start: ['consecration', 'hammer', 'retribution'], later: ['aura', 'layhands', 'vengeance'] },
     },
+    quietAges: [4, 12], // no card at these ages for a child who cannot reach 16 in this era (empty: every card comes)
     unlockAges: [20, 24, 28], // one unlock each; at 32 and later a card still offers whatever is left
 
     // ---- from a person to a fighter. A stat of 8 is the class sheet as written; each point above or below changes it by this.

@@ -22,7 +22,8 @@ export function rateMove(data, s, card, o) {
   const from = rating(data, s, person(s, card.subject)).value, n = afterPick(data, s, card, o), to = rating(data, n.s, n.p).value;
   return from && to ? [from, to] : null;
 }
-const rateHtml = (m) => (m ? `<b class="opt-rate">${m[0] === m[1] ? `Rating stays ${m[0]}` : `Rating ${m[0]} → ${m[1]}`}</b>` : '');
+const CONDITIONAL = new Set(['tactician', 'inspiring', 'teacher']); // worth something only with others, so a Rating cannot show it
+const rateHtml = (m, o) => (m ? `<b class="opt-rate">${m[0] === m[1] ? CONDITIONAL.has(o?.trait ?? o?.kind) ? 'Not counted in the Rating' : `Rating stays ${m[0]}` : `Rating ${m[0]} → ${m[1]}`}</b>` : '');
 // When a child can first fight, so what is spent on them is spent knowingly.
 export function agesInto(s, p) {
   const y = s.year + 16 - p.age;
@@ -90,7 +91,7 @@ function optionHtml(data, s, card, o, i) {
   }
   const who = o.recruit ?? (o.fighter ? person(s, o.fighter) : o.parent ? person(s, o.parent) : null);
   if (o.learns) return classOption(data, s, card, o, i); // eight-year era: the class card says what they would start with
-  if (o.kind === 'unlock') return `<li><button class="option unlock" data-i="${i}" type="button"><span class="opt-num">${ROMAN[i] ?? i + 1}</span><span class="opt-body"><span class="opt-label">${esc(o.label)}</span><span class="opt-disc">Learn a ${esc(o.type)}${rateHtml(rateMove(data, s, card, o))}</span><span class="opt-text">${esc(o.text)}${unlockNote(data, o.action)}</span></span></button></li>`;
+  if (o.kind === 'unlock') return `<li><button class="option unlock" data-i="${i}" type="button"><span class="opt-num">${ROMAN[i] ?? i + 1}</span><span class="opt-body"><span class="opt-label">${esc(o.label)}</span><span class="opt-disc">Learn a ${esc(o.type)}${rateHtml(rateMove(data, s, card, o), o)}</span><span class="opt-text">${esc(o.text)}${unlockNote(data, o.action)}</span></span></button></li>`;
   const tags = (o.tags ?? []).map((t) => `<span class="tag" title="${esc(C.CLASS_TAGS[t]?.text ?? '')}">${esc(C.CLASS_TAGS[t]?.name ?? t)}</span>`).join(' ');
   return `<li${who ? ' class="has-who"' : ''}><button class="option" data-i="${i}" type="button">
     <span class="opt-num">${ROMAN[i] ?? i + 1}</span>
@@ -98,7 +99,7 @@ function optionHtml(data, s, card, o, i) {
     <span class="opt-body"><span class="opt-label">${esc(o.label)}</span>
     ${o.discipline ? `<span class="opt-disc">${esc(o.discipline)}</span>` : ''}
     ${data.real && o.parent ? parentText(data, s, card, who) : `<span class="opt-text">${esc(data.real ? o.text.replace('Placeholder: ', '').replace(/^./, (c) => c.toUpperCase()) : o.text)}</span>`}
-    ${MOVES.has(card.type) && data.real ? `<span class="opt-disc">${o.kind === 'deed' ? 'A trait earned in battle' : card.type === 'mastery' ? 'A mastery' : 'A trait'}${rateHtml(rateMove(data, s, card, o))}</span>` : ''}
+    ${MOVES.has(card.type) && data.real ? `<span class="opt-disc">${o.kind === 'deed' ? 'A trait earned in battle' : card.type === 'mastery' ? 'A mastery' : 'A trait'}${rateHtml(rateMove(data, s, card, o), o)}</span>` : ''}
     ${data.real && o.fighter && card.type === 'stepsdown' ? `<span class="opt-big">${rating(data, s, who).value ?? '?'}<i>Rating</i></span><span class="opt-text su-stats">${letters(data, who)}</span><span class="opt-text">Knows ${esc([...regulars(data, who), ...reactions(data, who)].map((k) => data.combat.abilities[k].name).join(', '))}</span>` : ''}
     ${tags ? `<span class="opt-tags">${tags}</span>` : ''}</span>
   </button>${who ? infoBtn(who) : ''}</li>`;

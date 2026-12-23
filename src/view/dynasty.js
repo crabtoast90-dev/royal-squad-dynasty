@@ -148,6 +148,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   // Learning something is the moment the era is about: it gets a scene of its own before it lands. A tap ends it.
   function startRite(i) {
     const c = s.pending, o = c.options[i];
+    if (stage && dur(1) && data.real && c.type === 'stepsdown') return farewell(s.people.find((x) => x.id === o.fighter), o, i);
     if (!stage || !dur(1) || !(o.kind === 'unlock' || o.learns || ['seasoned', 'mastery'].includes(c.type)) || !data.real) return false;
     const p = s.people.find((x) => x.id === c.subject);
     const el = stage.rite(data.content, p, { rate: rateMove(data, s, c, o), who: o.learns ? `${p.name} becomes a` : o.kind === 'unlock' ? `${p.name} learns a ${o.type}` : c.type === 'mastery' ? `${p.name} masters` : `${p.name} gains a trait`, what: o.label, does: o.learns ? `Starts with ${o.learns.map((k) => data.combat.abilities[k].name).join(', ')}` : o.text });
@@ -155,6 +156,13 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     el.addEventListener('click', () => { if (beat?.kind === 'rite' && now() - beat.start > 0.4) beat.start = -1e6; });
     battle?.cue('learn');
     return true;
+  }
+  function farewell(p, o, i) {
+    const d = p.deeds, n = (k, one, many) => (k ? `${k} ${k === 1 ? one : many}` : '');
+    const el = stage.rite(data.content, p, { who: `${p.name} steps down`, what: 'Farewell', does: `${[n(d.battles, 'battle', 'battles'), n(d.kills, 'kill', 'kills'), n(d.saves, 'life saved', 'lives saved')].filter(Boolean).join(', ') || 'Never fought'}. ${o.text.includes('leaves') ? 'They leave the roster.' : `A mentor now: a child who takes their class gets +${data.real.rankPower * 100}% power.`}` });
+    beat = { kind: 'rite', start: now(), i };
+    el.addEventListener('click', () => { if (beat?.kind === 'rite' && now() - beat.start > 0.4) beat.start = -1e6; });
+    battle?.cue('stepsdown'); return true;
   }
   function commit(i) {
     const had = data.real ? new Set(s.people.map((p) => p.id)) : null;

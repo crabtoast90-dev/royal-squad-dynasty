@@ -84,7 +84,7 @@ export function fighterStats(data, p, s, allies = []) {
 // The Rating: how much this fighter is worth in a fight, roughly (the number on the character card, and what the bots go by).
 export function strength(data, p, s) {
   if (!p.discipline) return 0;
-  const f = fighterStats(data, p, s), lasts = f.health / (1 - f.armor / 100) / (1 - f.dodge / 100) / 110;
+  const f = fighterStats(data, p, null), lasts = f.health / (1 - f.armor / 100) / (1 - f.dodge / 100) / 110;
   const hits = (f.power / 100) * data.real.rating.offence[p.discipline] * (1 + f.crit * 0.0075) * 0.7 + (f.giftPower / 100) * 0.3;
   const W = data.real.rating.actions, extra = p.known.reduce((a, k) => a + (W[k] ?? 0), 0), perks = p.traits.filter((t) => ['giantslayer', 'savior', 'avenger', 'laststanding'].includes(t)).length + (p.mastery === 'secondwind' ? 1 : 0);
   return 55 * Math.sqrt(hits * lasts) * (1 + extra + 0.04 * perks);
@@ -95,8 +95,9 @@ const parse = (text) => text.split(', ').map((x) => { const [at, cls] = x.split(
 export function makeFoes(data, s) {
   const R = data.real, y = s.year, F = R.foes, final = y === data.era.years;
   const n = F.size[y];
-  const last = s.foes?.name;
-  const [name, idea, text] = final ? R.squads.boss : pick(s, R.squads[n].filter((q) => q[0] !== last));
+  const last = s.foes?.name, met = (s.met ??= {}), fair = final ? [] : R.squads[n].filter((q) => q[0] !== last), few = Math.min(...fair.map((q) => met[q[0]] ?? 0));
+  const [name, idea, text] = final ? R.squads.boss : pick(s, fair.filter((q) => (met[q[0]] ?? 0) === few)); // whoever has come least often
+  met[name] = (met[name] ?? 0) + 1;
   // How many Reactions the squad knows between them, dealt one at a time to units in random order (a boss's own are extra).
   const places = parse(text), deal = shuffle(s, places.filter((u) => u.cls !== 'boss').map((u) => u.at)), knows = (at) => { let n = 0; for (let i = 0; i < F.reactions[y]; i++) if (deal[i % deal.length] === at) n++; return n; };
   const units = places.map(({ at, cls }) => {

@@ -8,3 +8,5 @@
 {"out": "hunt-1", "note": "battlefield, hunt, try 1", "usd": 0.04937675, "usage": {"input_tokens": 1271, "output_text_tokens": 862, "output_image_tokens": 1120, "cost": 0.04937675}, "secs": 17}
 {"out": "warlord-2", "note": "boss portrait, try 2", "usd": 0.050158478, "usage": {"input_tokens": 1254, "output_text_tokens": 954, "output_image_tokens": 1120, "cost": 0.050158478}, "secs": 13}
 {"out": "warlord-1", "note": "boss portrait, try 1", "usd": 0.051199592, "usage": {"input_tokens": 1254, "output_text_tokens": 1072, "output_image_tokens": 1120, "cost": 0.051199592}, "secs": 13}
+{"out": "14_00015-full", "note": "stand-in portrait: top of the hair completed", "usd": 0.046581668, "usage": {"input_tokens": 1197, "output_text_tokens": 560, "output_image_tokens": 1120, "cost": 0.046581668}, "secs": 17}
+{"out": "4_00033-full", "note": "stand-in portrait: top of the hair completed", "usd": 0.048981524, "usage": {"input_tokens": 1197, "output_text_tokens": 832, "output_image_tokens": 1120, "cost": 0.048981524}, "secs": 17}

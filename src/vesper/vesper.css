@@ -395,3 +395,5 @@ body.vesper:has(#nextup:not([hidden]) [aria-expanded='false']) > .fb-btn { posit
 @media (max-width: 899px) { .vesper .card .card-title h2 { padding: 2px 8px; margin-left: -4px; background: color-mix(in srgb, var(--color-bg) 62%, transparent); width: fit-content; } }
 @media (max-width: 899px) { .vesper .card .v-name .name { text-shadow: 0 0 5px var(--color-bg), 0 0 12px var(--color-bg), 0 2px 26px var(--color-bg); } }
 .vesper .su-btn small { display: block; font: 600 12px/1.1 var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--color-text-soft); white-space: nowrap; }
+/* two figures stand lower in their pictures: bring their faces up on the squad plates */
+.vesper .su-slot .bust[src*="14_00015"] { top: -24%; } .vesper .su-slot .bust[src*="4_00033"] { top: -6%; } .vesper .su-hero .v-fig:has([src*="14_00015"]) { top: -34px; }

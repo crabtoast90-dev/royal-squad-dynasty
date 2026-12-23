@@ -20,6 +20,7 @@ Copied from royal-squad-combat, with its credits:
 
 New here:
 - Four battlefields (`public/field/ember, night, hunt, boss.webp`): painted for this game with **Nano Banana 3 Edit** on fal (2026-12-23), from the meadow above as the style reference.
+- The large figures `14_00015` and `4_00033` (Maud, Garrick): the source pictures were cropped through the hair; the tops were completed with **Nano Banana 3 Edit** on fal (2026-12-23). The small portraits are untouched.
 - The boss's portrait (`public/cutins/boss.webp`): drawn for this game with **Nano Banana 3 Edit** on fal (2026-12-23).
 - The hooded children (`public/figures/child-*.webp`): drawn for this game with **Nano Banana 3 Edit** on fal (2026-12-23), one of Brian's portraits as the style reference only, cut out on this machine (`tools/figures/cut.py`).
 - Large figures (`public/figures/`): Brian's own portraits (above), cut from their backgrounds on this machine with **@imgly/background-removal-node** 1.4.5 (AGPL-3.0; used as a tool only, not part of the game) and cleaned up with NumPy, SciPy and Pillow.

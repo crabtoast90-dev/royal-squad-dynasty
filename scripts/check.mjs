@@ -792,6 +792,12 @@ const old = async () => {
 };
 await Promise.all([...Object.entries(DEVICES).map(([name, d]) => era(name, d)), old()]);
 await run('laptop-feedback', { ...DEVICES.laptop[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'laptop-feedback', DEVICES.laptop[1](page), true), '&mode=sample&feedbacktest');
+// the feedback window is on the page but shut: the keys must still work (they did not until 2026-12-23)
+await run('laptop-keys', DEVICES.laptop[0], async (page) => {
+  const muted = () => page.evaluate(() => localStorage.getItem('rsc-muted')), was = await muted();
+  await page.keyboard.press('m'); const once = await muted(); await page.keyboard.press('m'); const twice = await muted();
+  if (once !== '1' || twice !== '0') failures.push(`[laptop-keys] M does not switch the sound off and on (${was}, ${once}, ${twice})`); else summaries.push('[laptop-keys] M switches the sound off and on with the feedback window on the page');
+}, '&mode=era&feedbacktest');
 await run('phone-feedback', { ...DEVICES.phone[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'phone-feedback', DEVICES.phone[1](page), false), '&mode=sample&feedbacktest');
 await run('laptop-debug', DEVICES.laptop[0], (page) => debugOverlay(page, 'laptop-debug'), '&debug');
 

@@ -267,6 +267,11 @@ Claude's calls, all *(my call)*:
   - The retirement card says how often each has fallen, and in year 7 that the boss is next. The boss countdown now shows on phones too.
   - Counterspell explains itself when the enemy had no Mage or Priest. The boss's reactions speak of the boss, not of a Warrior or a Paladin.
   - Phone: two enemies of the same class keep their number in the turn order.
+- **Sound, by measurement** (nobody here can listen; levels are for Brian's ear):
+  - Finishing blows were quieter than a plain slash. They are now the loudest hits; slashes and blocks come down a little, stabs up and on time.
+  - The victory or defeat music plays at the last blow, not when the results open.
+  - Battle music carries on where it left off instead of starting over each fight. The after-fight page has a soft sound. Reactions thump a little less, because they come so often.
+  - The M, Space and right-arrow keys did nothing outside test mode, because the closed feedback window blocked them. Fixed, and the check now presses M.
 - **The Rating was wrong, and is measured now.** Replaying thousands of fights showed it rated Warriors far too high and Mages far too low, and gave every unlock the same gain. It now follows what each class and each action really does to the win chance (`real.rating` in `era8.js`). A person's Rating matches their real worth about 0.8 instead of 0.6 (1 is perfect).
 - **A child you raised is worth fielding sooner.** At 16 they fight at 95% of their adult strength (80% before). About two in three of them now fight before the era ends.
 - **Corwin starts at 21, not 20**, so the boss year always has an action to unlock. Before, it only offered traits.

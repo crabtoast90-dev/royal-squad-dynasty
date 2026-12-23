@@ -57,7 +57,7 @@ export function createFightScreen({ data, isCovered = () => false }) {
   }
   function summary() {
     const { rep } = now, fight = rep.fight, w = fight.winner;
-    sound.music(null); sound.play(w === 0 ? 'win' : 'loss'); clearTimeout(quiet); quiet = setTimeout(() => sound.music('menu'), 2600); // the sting, then the quiet track under the results
+    const fresh = sound.sting(w === 0); clearTimeout(quiet); quiet = setTimeout(() => sound.music('menu'), fresh ? 2600 : 1300); // the sting, then the quiet track under the results
     const rows = (s) => fight.units.filter((u) => u.side === s).map((u) => { const r = Object.entries(u.tally.uses).filter(([k]) => AB[k]?.type === 'reaction'); return `<tr class="${u.alive ? '' : 'out'}"><th>${esc(u.name.replace(/^Red /, ''))}</th><td>${u.tally.damage}</td><td>${u.deeds.took}</td><td>${u.tally.healing}</td><td>${u.tally.kills}</td><td>${r.map(([k, n]) => AB[k].name + (n > 1 ? ` x${n}` : '')).join(', ') || 'none'}</td></tr>`; }).join('');
     const team = (s, n) => `<table class="${s ? 'red' : 'blue'}"><thead><tr><th>${esc(n)}</th><th>Damage</th><th>Taken</th><th>Healing</th><th>Kills</th><th>Reactions fired</th></tr></thead><tbody>${rows(s)}</tbody></table>`;
     const top = fight.units.filter((u) => !u.side).sort((a, b) => impact(b.tally) - impact(a.tally))[0], did = [[top.tally.damage, 'damage'], [top.tally.healing, 'healed'], [impact(top.tally) - top.tally.damage - top.tally.healing, 'blocked']].filter(([n]) => n).map(([n, x]) => `${n} ${x}`).join(', ');
@@ -79,8 +79,8 @@ export function createFightScreen({ data, isCovered = () => false }) {
   $('play').onclick = toggle; $('step').onclick = step; $('skip').onclick = () => { watch?.skip(); buttons(); };
   $('again').onclick = begin; $('see-log').onclick = () => { $('summary').hidden = true; }; $('continue').onclick = close;
   canvas.addEventListener('click', (e) => { const r = canvas.getBoundingClientRect(); watch?.tap(((e.clientX - r.left) / r.width) * field.layout.w, ((e.clientY - r.top) / r.height) * field.layout.h); });
-  addEventListener('keydown', (e) => { if (!live() || document.querySelector('#fb-window') || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName)) return; if (e.key === ' ') { e.preventDefault(); toggle(); } if (e.key === 'ArrowRight') step(); });
-  addEventListener('keydown', (e) => { if (e.key !== 'm' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('#fb-window') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return; sound.mute(!sound.muted); muteText(); }); // M mutes on every screen
+  addEventListener('keydown', (e) => { if (!live() || document.querySelector('#fb-window:not([hidden])') || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName)) return; if (e.key === ' ') { e.preventDefault(); toggle(); } if (e.key === 'ArrowRight') step(); });
+  addEventListener('keydown', (e) => { if (e.key !== 'm' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('#fb-window:not([hidden])') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return; sound.mute(!sound.muted); muteText(); }); // M mutes on every screen
   addEventListener('resize', () => { if (watch) { field.fit(); watch.resize(); } });
   // Sound: every .mute button in the game, and a click on any button in the setup or the fight.
   function muteText() { for (const b of document.querySelectorAll('.mute')) { const w = sound.muted ? 'Sound: off' : 'Sound: on'; if (b.id === 'mute') b.setAttribute('aria-label', w); else b.textContent = w; b.setAttribute('aria-pressed', String(!sound.muted)); } }

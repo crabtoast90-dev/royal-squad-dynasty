@@ -156,7 +156,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     } else if (b.dataset.foe) show('foe', +b.dataset.foe);
     else if (b.dataset.bench) show('mine', b.dataset.bench);
     else if (b.id === 'su-move') { ui.msg = null; ui.moving = !ui.moving; ui.look = ui.moving ? '.su-board' : null; redraw(); }
-    else if (b.id === 'su-out') leave(u.id);
+    else if (b.id === 'su-out' && u) leave(u.id);
     else if (b.dataset.use && u) { // it takes the 3rd place; if a locked action holds that, the 2nd. A locked one always goes 3rd
       const k = b.dataset.use, i = takes(u, k); u.order = u.order.map((x, j) => (j === i ? k : x)); reordered(u.id); redraw();
     } else if (/^su-(up|down)-/.test(b.id) && u) {

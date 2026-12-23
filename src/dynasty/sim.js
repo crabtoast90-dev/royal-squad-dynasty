@@ -98,7 +98,8 @@ export function advance(data, s) {
   }
 }
 
-export function choose(data, s, choice) {
+// hold: stop when the fight is over and before the year moves on, so a page about it shows the people as they are now; advance() goes on.
+export function choose(data, s, choice, { hold = false } = {}) {
   const q = s.pending;
   if (!q) throw new Error('nothing to choose');
   s.pending = null;
@@ -115,7 +116,7 @@ export function choose(data, s, choice) {
     applyCard(data, s, q, q.options[i]);
     s.cardLog.push({ year: s.year, type: q.type, who: q.subject ?? null, pick: q.options[i].kind });
   }
-  advance(data, s);
+  if (!hold) advance(data, s);
 }
 
 function recordPick(s, card, i) {

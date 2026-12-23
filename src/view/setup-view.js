@@ -72,7 +72,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   function editor() {
     if (ui.sel.team === 'foe') {
       const u = foes.units[ui.sel.id], c = data.combat.classes[u.cls], st = { ...c, ...u.stats };
-      return `<div class="reveal-label">${u.boss ? 'The boss' : 'Enemy'}</div><h3 class="su-name">${esc(u.name ?? c.name)}</h3><p class="su-line">Health ${st.health} · Agility ${st.agility}${u.boss ? ' · twice the size of anyone here' : ''}</p>
+      return `<div class="reveal-label">${u.boss ? 'The boss' : 'Enemy'}</div><h3 class="su-name">${esc(u.name ?? c.name)}</h3><p class="su-line">Health ${st.health} · Agility ${st.agility}${u.boss ? ' · towers over everyone here' : ''}</p>
         <div class="reveal-label">Regular Actions, in order</div><ol class="su-order">${u.order.map((k, i) => `<li><span class="su-n"><span>${i + 1}</span></span>${about(k)}</li>`).join('')}</ol>
         <div class="reveal-label">Reactions</div>${u.reactions.map((k) => about(k)).join('') || '<p class="su-line">Knows none.</p>'}`;
     }

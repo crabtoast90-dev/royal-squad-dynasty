@@ -19,6 +19,7 @@ Copied from royal-squad-combat, with its credits:
 - Fonts **Barlow**, **Barlow Condensed** and **Barlow Semi Condensed** by Jeremy Tribby, SIL Open Font License 1.1, through Fontsource: https://fontsource.org/fonts/barlow
 
 New here:
+- Four battlefields (`public/field/ember, night, hunt, boss.webp`): painted for this game with **Nano Banana 3 Edit** on fal (2026-12-23), from the meadow above as the style reference.
 - The hooded children (`public/figures/child-*.webp`): drawn for this game with **Nano Banana 3 Edit** on fal (2026-12-23), one of Brian's portraits as the style reference only, cut out on this machine (`tools/figures/cut.py`).
 - Large figures (`public/figures/`): Brian's own portraits (above), cut from their backgrounds on this machine with **@imgly/background-removal-node** 1.4.5 (AGPL-3.0; used as a tool only, not part of the game) and cleaned up with NumPy, SciPy and Pillow.
 - Font **Cormorant Garamond** by Christian Thalmann (Catharsis Fonts), SIL Open Font License 1.1, through Fontsource: https://fontsource.org/fonts/cormorant-garamond

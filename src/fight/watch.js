@@ -9,8 +9,8 @@ import { createText } from '../combat/text.js';
 const AB = COMBAT.abilities, side = (s) => (s ? 'red' : 'blue');
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-// faceOf(unit): the character's own portrait (an address), or null for the class's. first: { unit id: actions they have just unlocked }
-export function createWatch({ data, fight, field, $, plain, speed, onDone, faceOf = () => null }) {
+// stronger: whose gift action a Signature mastery has just strengthened. faceOf(unit): the character's own portrait (an address), or null for the class's. first: { unit id: actions they have just unlocked }
+export function createWatch({ data, fight, field, $, plain, speed, onDone, faceOf = () => null, stronger = [] }) {
   const start = fight.events[0], T = createText(start), U = {}, F = fight.events;
   const totals = {}; for (const u of start.units) totals[u.side + u.cls] = (totals[u.side + u.cls] ?? 0) + 1;
   start.units.forEach((u, i) => {
@@ -89,7 +89,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   const S = {};
   const run = (e, at) => S[e.t]?.(e, at) ?? 0;
   const depthNow = () => chain.filter((c) => c.kind === 'react' && c.state === 'now').length;
-  S.round = (e) => { look(); round = e.n; for (const u of units()) { u.rp = data.rules.regularPoints; u.xp = data.rules.reactionPoints; u.used = {}; u.bless = 0; if (u.frozen) u.frozen = false; } log(e); $('when').textContent = `Round ${round}`; const boss = e.n === 1 && units().find((u) => u.boss); banner('big', e.n > 1 ? `Round ${e.n}` : $('foe-name').textContent, e.n > 1 ? 'All points and abilities are restored' : 'Round 1'); root(e.n > 1 ? `Round ${e.n} begins` : 'Combat starts', e.n > 1 ? 'Points and abilities are full' : `${T.team(fight.first)} goes first when Agility is tied`); { const t = F.slice(i).find((x) => x.t === 'turn'); if (t) line1(t); } if (boss) { cutIn(boss, 'The Boss', `${boss.max} health, twice the size of anyone here`, null, PLAY.cutin); look([boss], PLAY.camera.react, -0.2); snd('taiko', boss); return PLAY.cutin + 250; } return PLAY.round; };
+  S.round = (e) => { look(); round = e.n; for (const u of units()) { u.rp = data.rules.regularPoints; u.xp = data.rules.reactionPoints; u.used = {}; u.bless = 0; if (u.frozen) u.frozen = false; } log(e); $('when').textContent = `Round ${round}`; const boss = e.n === 1 && units().find((u) => u.boss); banner('big', e.n > 1 ? `Round ${e.n}` : $('foe-name').textContent, e.n > 1 ? 'All points and abilities are restored' : 'Round 1'); root(e.n > 1 ? `Round ${e.n} begins` : 'Combat starts', e.n > 1 ? 'Points and abilities are full' : `${T.team(fight.first)} goes first when Agility is tied`); { const t = F.slice(i).find((x) => x.t === 'turn'); if (t) line1(t); } if (boss) { cutIn(boss, 'The Boss', `${boss.max} health, and towers over everyone here`, null, PLAY.cutin); look([boss], PLAY.camera.react, -0.2); snd('taiko', boss); return PLAY.cutin + 250; } return PLAY.round; };
   const line1 = (e) => { strip = e.order.map((id) => { const u = U[id]; return { id, state: 'wait', text: u.channel ? 'busy this round' : u.frozen ? 'in Ice Block' : u.rp > 0 ? AB[u.order[u.next]].name : 'no points' }; }); drawStrip(); };
   S.turn = (e) => { turn = e.n; $('when').textContent = `Round ${round}, turn ${turn} of ${data.rules.turnsPerRound}`; log(e); line1(e); banner('small', `Turn ${e.n}`, `${T.n(e.order[0])} is first: highest Agility`); return PLAY.turn; };
   S.next = (e) => { reactor = null; active = e.u; aim = null; aims = []; lastSwing = null; look([U[e.u]], PLAY.camera.act); for (const u of units()) goHome(u); setStrip(e.u, 'now'); return 0; };
@@ -100,7 +100,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
     const first = isNew(u, e.k); drawChain(); banner('act', AB[e.k].name, line.replace(`: ${AB[e.k].name}`, '').replace(' (again)', '') , u, first); active = e.u;
     look([u, ...e.targets.map((t) => U[t])], PLAY.camera.act); aim = e.targets.map((t) => [e.area ? U[t] : u, U[t], U[t].side === u.side ? C.good : C.accent]);
     // the first time ever: the full portrait band, like a reaction's
-    if (first) { cutIn(u, AB[e.k].name, `${u.short}'s first time`, null, PLAY.cutin, false, true); if (!instant) sound.cue('first'); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd('riser', u); snd('impact', u); at(PLAY.cutin - 170, () => look([u, ...e.targets.map((t) => U[t])], PLAY.camera.act)); return PLAY.cutin + PLAY.act * 0.35; }
+    if (first) { cutIn(u, AB[e.k].name, u.gift && AB[e.k].gift && stronger.includes(u.ref) ? '50% stronger now' : `${u.short}'s first time`, null, PLAY.cutin, false, true); if (!instant) sound.cue('first'); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd('riser', u); snd('impact', u); at(PLAY.cutin - 170, () => look([u, ...e.targets.map((t) => U[t])], PLAY.camera.act)); return PLAY.cutin + PLAY.act * 0.35; }
     return PLAY.act;
   };
   S.shot = (e) => { const u = U[e.u], head = `${AB[e.k].name}, shot ${e.n} of ${e.of}`; aim = [[u, U[e.target], C.accent]]; log(e, 1); chain.push({ kind: 'sub', depth: 1, head, sub: `${T.n(e.u)} on ${T.n(e.target)}`, side: side(u.side), state: 'now', k: e.k, u: e.u }); drawChain(); banner('act', head, `${T.n(e.u)} on ${T.n(e.target)}`, u); return PLAY.shot; };
@@ -234,7 +234,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
       field.draw(U, { dt, plain: isPlain, active, aim, reactor });
     },
     play(on) { playing = on; if (on) stepping = false; },
-    step() { playing = false; stepping = true; if (beat && beat.t > 0 && !beat.marks.length) { beat = null; begin(); } },
+    step() { playing = false; stepping = true; if (beat && beat.t > 0 && !beat.marks.length) { beat = null; cutEnd(); begin(); } },
     skip() { cutEnd(); instant = true; if (beat) { for (const m of beat.marks) m.fn(); beat = null; } begin(); instant = false; for (const u of units()) { u.move = null; u.st = 'idle'; } place(); field.clear(); logEl.scrollTop = logEl.scrollHeight; drawStrip(); drawChain(); over?.(); },
     setSpeed(v) { rate = v; }, setPlain(v) { isPlain = v; }, resize() { for (const u of units()) u.move = null; place(); },
     tap(x, y) { const u = units().map((v) => { const [hx, hy] = field.home(v); return [Math.hypot(hx - x, (hy - 60 - y) * 0.8), v]; }).sort((a, b) => a[0] - b[0])[0]; card = u && u[0] < 110 && card !== u[1].id ? u[1].id : null; drawCard(); },

@@ -74,7 +74,7 @@ export function createField(canvas) {
     } else put(g, u.x * K, u.y * K);
   }
   function plate(u, now, reacting) {          // name, health, points and conditions, under the feet
-    const [hx, hy] = home(u), w = L.font * 5.6 * (u.boss ? L.plate : 1), x = hx - w / 2, y = hy + 12, f = L.font, bh = f * 0.42;
+    const [hx, hy] = home(u), w = L.font * 5.6 * (u.boss ? L.plate : 1), x = Math.max(hx - w / 2, u.pic ? 10 + L.font * L.pic : 0), y = hy + 12, f = L.font, bh = f * 0.42;
     g.globalAlpha = u.alive ? 1 : 0.45;
     g.fillStyle = C.ink; g.globalAlpha *= 0.92; g.fillRect(x - 6, y - 5, w + 12, f * 2.3); g.globalAlpha = u.alive ? 1 : 0.45;
     if (now || reacting) { g.strokeStyle = reacting ? C.reaction : C.accent; g.lineWidth = reacting ? 5 : 3; g.strokeRect(x - 6, y - 5, w + 12, f * 2.3); }
@@ -127,7 +127,7 @@ export function createField(canvas) {
       clock += dt; camera(dt); const sec = dt / 1000;
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.imageSmoothingEnabled = true;
       const jx = shake ? (Math.random() - 0.5) * 2 * shake : 0; shake *= Math.pow(0.001, sec); if (shake < 0.3) shake = 0;
-      if (art.field) { const im0 = art.field.far, z = Math.max((L.w + 40) / im0.width, (L.h * 1.16) / im0.height), w = im0.width * z, h = im0.height * z, x = (L.w - w) / 2, y = (L.h - h) * 0.8; for (const im of [art.field.far, art.field.ground]) g.drawImage(im, (x + jx) * K, y * K, w * K, h * K); }
+      if (art.field) { const im0 = art.field, z = Math.max((L.w + 40) / im0.width, (L.h * 1.36) / im0.height), w = im0.width * z, h = im0.height * z, x = (L.w - w) / 2, y = (L.h - h) * 0.94; g.drawImage(im0, (x + jx) * K, y * K, w * K, h * K); }
       g.setTransform(K, 0, 0, K, jx * K, 0);
       const order = Object.values(units).sort((a, b) => a.alive - b.alive || a.y - b.y);
       for (const u of order) {

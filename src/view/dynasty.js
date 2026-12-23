@@ -4,7 +4,7 @@
 // of beats: the reveal on The gift wakes and Coming of age (wait, ignite, deal the options in) and
 // the chosen option's glow before the next screen. Every beat runs on the game clock (now()), so
 // ?test steps through it with __game.advance(ms); reduced motion skips the waits.
-import { choose, lineupNeed } from '../dynasty/sim.js';
+import { choose, advance, lineupNeed } from '../dynasty/sim.js';
 import { sensibleBot } from '../dynasty/bots.js';
 import { renderCard, rateMove, BEAT_CARDS } from './card-view.js';
 import { renderLineup } from './lineup-view.js';
@@ -191,22 +191,23 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     if (!settled() || fighting) return;
     const rep = realBattle(data, s, plan), faces = Object.fromEntries(plan.map((u) => [u.id, `${import.meta.env?.BASE_URL ?? '/'}portraits/${portraitFile(data.content, s.people.find((p) => p.id === u.id))}.webp`]));
     fighting = { plan, rep };
-    battle.open(rep, { name: s.foes.name, year: s.year, faceOf: (u) => faces[u.ref] ?? null, onDone: afterFight });
+    battle.open(rep, { name: s.foes.name, year: s.year, faceOf: (u) => faces[u.ref] ?? null, stronger: plan.map((u) => u.id).filter((id) => s.people.find((p) => p.id === id).mastery === 'signature'), onDone: afterFight });
   }
   function afterFight() {
     const { plan } = fighting, year = s.year, news = {}, newTraits = {}, had = {};
     for (const u of plan) { const p = s.people.find((x) => x.id === u.id); news[u.id] = [...(p.fresh ?? [])]; newTraits[u.id] = [...(p.freshTraits ?? [])]; had[u.id] = [...p.traits]; }
     fighting = null;
-    choose(data, s, plan);
+    choose(data, s, plan, { hold: true }); // the year moves on when they leave the page
     picked = `a squad of ${plan.length}`;
     const earned = {};
     for (const f of s.lastBattle.fighters) earned[f.id] = [...(f.earned ?? []), ...s.people.find((x) => x.id === f.id).traits.filter((t) => t === 'scarred' && !had[f.id].includes(t))];
     setup = null;
-    report = { rep: s.lastBattle, year, earned, news, newTraits };
+    report = { rep: s.lastBattle, year, earned, news, newTraits, held: true };
     show();
   }
   function onContinue() {
     if (!settled()) return;
+    if (report?.held) advance(data, s);
     report = null;
     show();
   }
@@ -239,7 +240,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
       year: s?.year ?? null,
       card: view() === 'card' ? { type: c.type, title: c.title, subject: c.subject ?? null, options: c.options.map((o) => o.label) } : null,
       lineup: view() === 'lineup' && data.real ? { available: s.pending.available, picked: setup.plan.map((u) => u.id), plan: setup.plan, notes: setup.notes, sel: setup.sel } : view() === 'lineup' ? { available: c.available, picked: [...sel] } : null,
-      report: report ? { year: report.year, win: report.rep.win } : null,
+      report: report ? { year: report.year, now: s.year, win: report.rep.win } : null,
       picked,
       sheet: sheet.info(),
     };

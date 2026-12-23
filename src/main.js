@@ -80,7 +80,7 @@ function enter(mode) {
 function leave() {
   game.sheet.close();
   game.stop();
-  battle.music('menu');
+  battle.music('menu'); battle.air('menu');
   screen = 'start';
   dress(true);
   delete document.body.dataset.screen;

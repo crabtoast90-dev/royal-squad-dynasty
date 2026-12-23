@@ -8,7 +8,7 @@ import '@fontsource/barlow-condensed/latin-800.css';
 import './theme.css';
 import './fight.css';
 import { PLAY } from '../combat/playback.js';
-import { art, loadArt } from './art.js';
+import { art, loadArt, place } from './art.js';
 import { createField } from './field.js';
 import { createWatch } from './watch.js';
 import { sound } from './sound.js';
@@ -40,8 +40,8 @@ export function createFightScreen({ data, isCovered = () => false }) {
   // no battlefield (a file would not load): say so and go on with the result, so nobody is stuck
   function noArt() { if (!failed || root.hidden) return; $('wait').innerHTML = '<div><p>The battlefield could not be loaded.</p><button class="btn primary" id="fs-no-art" type="button">See what happened</button></div>'; $('no-art').onclick = close; }
 
-  function open(rep, { name, year, faceOf, onDone }) {
-    now = { rep, name, year, faceOf, onDone };
+  function open(rep, { name, year, faceOf, onDone, stronger = [] }) {
+    now = { rep, name, year, faceOf, onDone, stronger }; place(name).catch((e) => console.warn(e.message));
     root.hidden = false; document.body.classList.add('fighting');
     $('wait').hidden = ready;
     waiting = begin; document.activeElement?.blur(); noArt(); if (ready) begin();
@@ -51,7 +51,7 @@ export function createFightScreen({ data, isCovered = () => false }) {
     field ??= createField(canvas); field.fit();
     $('foe-name').textContent = now.name; $('seed').textContent = `Year ${now.year}`;
     clearTimeout(quiet); sound.music('battle');
-    watch = createWatch({ data: data.combat, fight: now.rep.fight, field, $, plain: false, speed, onDone: summary, faceOf: now.faceOf });
+    watch = createWatch({ data: data.combat, fight: now.rep.fight, field, $, plain: false, speed, onDone: summary, faceOf: now.faceOf, stronger: now.stronger });
     buttons();
   }
   function summary() {

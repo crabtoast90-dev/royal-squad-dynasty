@@ -2,3 +2,7 @@
 {"out": "older-1", "note": "hooded child, older, try 1", "usd": 0.060329585, "usage": {"input_tokens": 1333, "output_text_tokens": 2091, "output_image_tokens": 1120, "cost": 0.060329585}, "secs": 21}
 {"out": "small-2", "note": "hooded child, small, try 2", "usd": 0.06294296, "usage": {"input_tokens": 1329, "output_text_tokens": 2388, "output_image_tokens": 1120, "cost": 0.06294296}, "secs": 21}
 {"out": "older-2", "note": "hooded child, older, try 2", "usd": 0.058423817, "usage": {"input_tokens": 1333, "output_text_tokens": 1875, "output_image_tokens": 1120, "cost": 0.058423817}, "secs": 21}
+{"out": "ember-1", "note": "battlefield, ember, try 1", "usd": 0.047148056, "usage": {"input_tokens": 1278, "output_text_tokens": 608, "output_image_tokens": 1120, "cost": 0.047148056}, "secs": 14}
+{"out": "boss-1", "note": "battlefield, boss, try 1", "usd": 0.046708664, "usage": {"input_tokens": 1289, "output_text_tokens": 556, "output_image_tokens": 1120, "cost": 0.046708664}, "secs": 14}
+{"out": "night-1", "note": "battlefield, night, try 1", "usd": 0.055918112, "usage": {"input_tokens": 1288, "output_text_tokens": 1600, "output_image_tokens": 1120, "cost": 0.055918112}, "secs": 17}
+{"out": "hunt-1", "note": "battlefield, hunt, try 1", "usd": 0.04937675, "usage": {"input_tokens": 1271, "output_text_tokens": 862, "output_image_tokens": 1120, "cost": 0.04937675}, "secs": 17}

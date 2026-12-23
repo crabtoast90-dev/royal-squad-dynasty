@@ -13,6 +13,13 @@ function dusk(im) {
   g.putImageData(d, 0, 0); return c;
 }
 export const art = { sheets: {}, fx: {}, portraits: {}, field: null, drawn: Object.keys(COMBAT.classes).filter((c) => READY.includes(`${SHEETS[c]}-pixel-blue`)) };
+// Where a fight happens, by the enemy squad's name. The meadow is the home field, and stands in until another painting has loaded.
+const PLACES = { 'Ember Court': 'ember', 'Night Knives': 'night', 'The Hunt': 'hunt', 'The boss': 'boss' }, places = {};
+let wanted = '';
+export function place(name) {
+  const k = PLACES[name] ?? 'bg-ground'; wanted = k; if (places[k]) art.field = places[k];
+  return (places[k] ? Promise.resolve() : loadImage(`field/${k}.webp`).then((im) => { places[k] = im; if (wanted === k || !art.field) art.field = im; }));
+}
 export async function loadArt() {
   const jobs = art.drawn.flatMap((c) => ['blue', 'red'].map(async (t, side) => {
     const base = `sprites/${SHEETS[c]}-pixel-${t}`;
@@ -20,7 +27,7 @@ export async function loadArt() {
     for (const a of Object.values(m.anims)) { a.len = a.ms.reduce((x, y) => x + y, 0); a.hitT = a.hit == null ? 0 : a.ms.slice(0, a.hit).reduce((x, y) => x + y, 0); }
     (art.sheets[c] ??= [])[side] = { ...m, im };
   }));
-  jobs.push(Promise.all([loadImage('field/bg-far.webp'), loadImage('field/bg-ground.webp')]).then(([far, ground]) => { art.field = { far, ground }; }));
+  jobs.push(place(''));
   jobs.push(fetch('fx/fx.json').then((r) => r.json()).then((m) => Promise.all(Object.entries(m).map(async ([k, v]) => { art.fx[k] = { ...v, im: await loadImage(`fx/${k}.webp`) }; }))));
   await Promise.all(jobs);
   if (art.sheets.warrior) art.sheets.boss = art.sheets.warrior.map((m) => ({ ...m, im: dusk(m.im) }));

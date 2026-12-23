@@ -35,7 +35,7 @@ export function renderBoard(root, { data, s, open, hide, onToggle }) {
   };
   // The two nearest moments, in words, beside the hoods (eight-year era).
   const WORDS = { 4: (n) => `${n}'s first steps`, 8: (n) => `${n}'s gift wakes`, 12: (n) => `${n}'s squire year`, 16: (n) => `${n} comes of age` };
-  const soon = !data.real ? '' : kids.map((p) => { const at = [4, 8, 12, 16].find((a) => a > p.age); return [at - p.age, WORDS[at]?.(p.name)]; }).filter(([n, w]) => w && s.year + n <= s.years).sort((a, b) => a[0] - b[0]).slice(0, 2).map(([n, w]) => `${esc(w)} ${n === 1 ? 'next year' : `in ${n} years`}`).join(' · ');
+  const soon = !data.real ? '' : kids.map((p) => { const at = [4, 8, 12, 16].find((a) => a > p.age); return [at - p.age, WORDS[at]?.(p.name)]; }).filter(([n, w]) => w && (w.includes('of age') ? s.year + n <= s.years : s.year + n < s.years)).sort((a, b) => a[0] - b[0]).slice(0, 2).map(([n, w]) => `${esc(w)} ${n === 1 ? 'next year' : `in ${n} years`}`).join(' · ');
   root.innerHTML = `
     <button class="nu-bar" type="button" aria-expanded="${open}" id="nextup-toggle">
       <span class="nu-title">Next up</span>

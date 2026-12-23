@@ -26,7 +26,7 @@ const rateHtml = (m) => (m ? `<b class="opt-rate">${m[0] === m[1] ? `Rating stay
 // When a child can first fight, so what is spent on them is spent knowingly.
 export function agesInto(s, p) {
   const y = s.year + 16 - p.age;
-  return y > s.years ? 'They come of age after this era ends: they are for the next one.' : `They come of age in year ${y}.`;
+  return y > s.years ? 'They come of age after this era ends: too young to fight in it.' : `They come of age in year ${y}.`;
 }
 const TITLES = { wed: 'They wed', parted: 'They part' };
 const titleOf = (s, card) => (card.type === 'downed' && card.dies ? 'Fallen' : card.type === 'wedorparted' ? TITLES[card.result] : card.type === 'stepsdown' ? `${person(s, card.subject).name} joins the fighters` : card.title);
@@ -137,7 +137,7 @@ function parentText(data, s, card, x) {
 }
 // Side by side: each parent's gift, the stats they were born with (what a child takes after), and what that makes of the child.
 function parentsTable(data, s, a, b, born = 0) { // born: the year the child would be born
-  const y = born + 16, card = y > s.years ? 'A child born now comes of age after this era: they are for the next one.' : '';
+  const y = born + 16, card = y > s.years ? 'A child born now comes of age after this era ends: too young to fight in it.' : '';
   const C = data.content, G = data.genes, L = (g) => letter(data.ui.letters.stat, geneStat(data, g)), both = [a, b], known = both.map((x) => shownStats(data, x));
   const cell = (x, i, k) => (known[i].includes(k) ? `<td class="${x.genes.stats[k] >= 4 ? 'hi' : ''}">${L(x.genes.stats[k])}</td>` : '<td>?</td>');
   const child = (k) => { if (!known.every((l) => l.includes(k))) return '<td>?</td>'; const m = Math.round((a.genes.stats[k] + b.genes.stats[k]) / 2), to = (g) => L(Math.min(5, Math.max(1, g))); return `<td class="kid"><b>${L(m)}</b> <span>${to(m - 1)} to ${to(m + 1)}</span></td>`; };
@@ -182,9 +182,9 @@ function revealHtml(data, s, card, p, p2) {
     case 'growingclose': return `${label(C.EVENTS.growingclose.name)}<div class="stats"><span class="stat"><b>Bond</b> ${Math.round(card.bond * 10) / 10}</span><span class="stat"><b>Marriage odds</b> ${pct(card.marryOdds)}</span></div>${data.real ? parentsTable(data, s, p, p2, s.year + 1) : ''}${oddsHtml(C, card.giftOdds)}`;
     case 'anotherchild': return data.real ? `${label('What each parent passes on')}${parentsTable(data, s, p, p2, s.year)}` : `${label('A married pair')}${oddsHtml(C, card.giftOdds)}`;
     case 'childborn': return data.real ? `${label('What each parent passes on')}${parentsTable(data, s, p, p2, s.year)}<p class="v-small">Whoever raises the child gives them their house, and that house\'s gift is likelier to show.</p>` : `${label('A child is born')}<p>To ${esc(p.name)} and ${esc(p2.name)}. The child joins the house of the parent who rears them.</p>`;
-    case 'wedorparted': return data.real ? `${label(card.result === 'wed' ? 'Married' : 'Separate ways')}<p>${esc(card.options[0].text)} ${card.result === 'wed' ? 'They may have another child in the years to come.' : 'They will not fight side by side for a while.'}</p><div class="stats"><span class="stat">It was ${pct(card.marryOdds)} likely they would marry</span></div>` : `${label(card.result === 'wed' ? 'Wed' : 'Parted')}<p>${esc(card.options[0].text)}</p><div class="stats"><span class="stat"><b>The odds were</b> ${pct(card.marryOdds)} to marry</span></div>`;
+    case 'wedorparted': return data.real ? `${label(card.result === 'wed' ? 'Married' : 'Separate ways')}<p>${esc(card.options[0].text)}${card.result === 'wed' ? '' : ' They will not fight side by side for a while.'}</p><div class="stats"><span class="stat">It was ${pct(card.marryOdds)} likely they would marry</span></div>` : `${label(card.result === 'wed' ? 'Wed' : 'Parted')}<p>${esc(card.options[0].text)}</p><div class="stats"><span class="stat"><b>The odds were</b> ${pct(card.marryOdds)} to marry</span></div>`;
     case 'recruiting': return `${label(C.EVENTS.recruiting.name)}<p>${data.roster.fighterCap - s.people.filter((x) => x.role === 'fighter').length} places free among the fighters. Genes partly hidden.</p>`;
-    case 'downed': if (data.real && card.dies) { const kids = s.people.filter((x) => x.parents.includes(p.id)), w = p.partner && person(s, p.partner), d = p.deeds, n = (k, one, many) => (k ? `<span class="stat"><b>${k}</b> ${k === 1 ? one : many}</span>` : '');
+    case 'downed': if (data.real && card.dies) { const kids = s.people.filter((x) => x.parents.includes(p.id) && x.role !== 'dead'), w = [p.partner && person(s, p.partner)].find((x) => x && x.role !== 'dead'), d = p.deeds, n = (k, one, many) => (k ? `<span class="stat"><b>${k}</b> ${k === 1 ? one : many}</span>` : '');
       return `${label('Remembered')}<p>${esc(p.name)} fell for the third time, and did not get up. They were ${p.age}.</p><div class="stats">${n(d.battles, 'battle', 'battles')}${n(d.kills, 'kill', 'kills')}${n(d.saves, 'life saved', 'lives saved')}</div>${w || kids.length ? `<p>Leaves behind ${[w && esc(w.name), ...kids.map((k) => esc(k.name))].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')}.</p>` : ''}`; }
       return `${label(card.dies ? 'Fallen' : 'Downed')}<p>${esc(card.options[0].text)}</p><div class="stats"><span class="stat"><b>Times downed</b> ${p.downs}</span></div>`;
     case 'spoils': return `${label('After a won battle')}<p>One reward for next year's battle.</p>`;

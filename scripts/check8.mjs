@@ -185,6 +185,7 @@ export async function era8(page, name, click, seed, T) {
       choose(ERA8, ns, want);
     }
     if (st.view === 'report') {
+      if (st.report.now !== st.report.year) bad(`year ${st.report.year}: the after-fight page already stands in year ${st.report.now}`);
       const text = await page.textContent('.report'); if (/undefined|NaN|\[object/.test(text)) bad(`year ${year}: the after-fight page has blanks`);
       if (once('report')) { await full('era-report'); await layoutCheck(page, name, 'after the fight'); const id = await page.$eval('.rep-fighter', (e) => e.dataset.person); await click('.rep-fighter'); await sheetOf(id, 'report'); }
     }

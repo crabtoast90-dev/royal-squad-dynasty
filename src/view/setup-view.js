@@ -162,7 +162,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   for (const el of root.querySelectorAll('.su-slot.mine:not(.free), .fighter[data-bench]')) el.addEventListener('pointerdown', (e) => {
     const id = el.dataset.bench ?? at(el.dataset.at)?.id; if (!id || !q.available.includes(id) || (el.dataset.bench && e.pointerType === 'touch')) return; // on a phone the bench scrolls; tap instead
     let on = false; const x = e.clientX, y = e.clientY;
-    const move = (m) => { if (!on && Math.hypot(m.clientX - x, m.clientY - y) < 8) return; on = true; el.classList.add('drag'); el.style.transform = `translate(${m.clientX - x}px,${m.clientY - y}px)`; };
+    const move = (m) => { if (!on && Math.hypot(m.clientX - x, m.clientY - y) < 8) return; on = true; el.classList.add('drag'); const z = el.currentCSSZoom ?? 1; el.style.transform = `translate(${(m.clientX - x) / z}px,${(m.clientY - y) / z}px)`; };
     const up = (m) => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       if (!on) return; el.classList.remove('drag'); el.style.transform = ''; if (m.type === 'pointercancel') return;

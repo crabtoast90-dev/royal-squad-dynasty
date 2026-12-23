@@ -364,5 +364,12 @@ body.vesper[data-screen] #mute { right: 104px; }
 @media (min-width: 900px) { .vesper .card:not(.pair) .v-name .meta { max-width: 300px; } }
 @media (max-width: 899px) { .vesper .nu-soon { display: none; } .vesper .nu-chips { flex: 1; } .vesper .opt-text.su-stats { display: none; } }
 #v-rite .what { padding-bottom: 0.14em; }
-.vesper .su-bench .fighter { position: relative; } .vesper .su-bench .fighter .su-new { position: absolute; right: 10px; top: 4px; font-size: 12px; padding: 1px 6px; }
+.vesper .su-bench .fighter { position: relative; } .vesper .su-bench .fighter .su-new { position: absolute; left: 14px; bottom: 3px; font-size: 12px; padding: 1px 6px; }
 @media (min-width: 900px) { .vesper .report[data-type='over'] .lineup-hint { max-width: 330px; } }
+/* setup header: "Card" sits in the top corner, off the face; big screens get bigger words */
+@media (min-width: 900px) {
+  .vesper .su-hero .v-name { position: static; } .vesper .su-hero .v-name :is(.name, .tag) { position: relative; z-index: 2; } .vesper .su-hero .plate-more { position: absolute; right: 14px; top: 12px; z-index: 3; margin: 0; }
+}
+@media (min-width: 900px) and (max-width: 1400px) { .vesper .su-hero .v-name .tag:nth-child(3) { display: none; } }
+@media (min-width: 900px) and (max-width: 1180px) { .vesper .su-hero .v-name .tag { font-size: 13px; padding: 2px 7px; } .vesper .su-hero .v-fig { right: 150px; } }
+@media (min-width: 1700px) and (min-height: 900px) { .vesper .setup, .vesper .report { zoom: 1.16; } }

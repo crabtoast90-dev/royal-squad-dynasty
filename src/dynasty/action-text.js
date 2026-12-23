@@ -5,7 +5,7 @@
 export function actionNumbers(data, k, who) {
   const D = data.combat, A = D.abilities[k], mult = ((A.gift ? who.giftPower ?? 100 : who.power ?? 100)) / 100, sum = (n) => Math.max(1, Math.round(n * mult));
   return {
-    damage: A.damage ? sum(D.damage[A.damage]) : null, crit: A.damage ? sum(D.damage[A.damage] * D.rules.critDamage) : null, heal: A.healing ? sum(D.healing[A.healing]) : null,
+    damage: A.damage ? sum(D.damage[A.damage]) : null, crit: A.damage ? sum(D.damage[A.damage] * D.rules.critDamage) : null, heal: A.healing ? Math.max(1, Math.round(D.healing[A.healing] * mult * (who.heals ?? 1))) : null,
     critChance: Math.max(D.rules.highCrit, who.crit ?? 0), burn: A.burns ? (A.hits === 'one' ? D.rules.burnDamage : D.rules.areaBurn) : null,
   };
 }

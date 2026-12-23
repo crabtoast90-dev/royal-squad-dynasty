@@ -63,16 +63,20 @@ export function orderProblem(data, p, order) {
 }
 
 // ---------- from a person to a fighter ----------
+// What someone gains in damage from who fights beside them, part by part (the squad screen shows the same numbers).
+export function fromCompany(data, p, s, allies) {
+  const P = data.pairing, mates = allies.filter((o) => o.id !== p.id), all = mates.reduce((a, o) => a + bond(s, p.id, o.id), 0) * P.bondBonusPerPoint;
+  const bonds = Math.min(P.bondBonusCap, all), spouse = p.married && mates.some((o) => o.id === p.partner) ? P.marriedTogether : 0;
+  const tactician = p.traits.includes('tactician') && mates.some((o) => bond(s, p.id, o.id) >= P.bondThreshold) ? data.real.traits.tactician : 0;
+  return { bonds, most: all >= P.bondBonusCap, spouse, tactician, all: bonds + spouse + tactician };
+}
 // allies: who else is in the squad (bond bonuses). Every number the fight reads for them, already rounded.
 export function fighterStats(data, p, s, allies = []) {
-  const K = data.real.stats, c = data.combat.classes[p.discipline], P = data.pairing;
+  const K = data.real.stats, c = data.combat.classes[p.discipline];
   const over = (k) => stat(data, p, k) - K.par;
   const age = ageFactor(data, p);
   const has = (t) => p.traits.includes(t);
-  const mates = allies.filter((o) => o.id !== p.id);
-  let together = Math.min(P.bondBonusCap, mates.reduce((a, o) => a + bond(s, p.id, o.id), 0) * P.bondBonusPerPoint);
-  if (p.married && mates.some((o) => o.id === p.partner)) together += P.marriedTogether;
-  if (has('tactician') && mates.some((o) => bond(s, p.id, o.id) >= P.bondThreshold)) together += data.real.traits.tactician;
+  let together = allies.length ? fromCompany(data, p, s, allies).all : 0;
   together += s?.supplies?.dmg ?? 0;
   const main = data.content.DISCIPLINES[p.discipline].main;
   return {
@@ -84,6 +88,7 @@ export function fighterStats(data, p, s, allies = []) {
     armor: c.armor + (has('battlehardened') ? 10 : 0),
     agility: Math.round(c.agility + K.agility * over('finesse')),
     presence: c.presence,
+    ...(has('savior') ? { heals: 1 + data.combat.reactions.savior / 100 } : {}), // for the action texts; the fight reads the trait itself
   };
 }
 

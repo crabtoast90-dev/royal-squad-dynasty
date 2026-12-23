@@ -5,7 +5,7 @@ import { esc, person, chip, rating, outWhy, downsNote } from './shared.js';
 import { lineupBlockers, squadProblem } from '../dynasty/sim.js';
 import { bond, gifts } from '../dynasty/people.js';
 import { actionHtml } from '../dynasty/action-text.js';
-import { regulars, reactions, freePlace, openingPlan, worth, fighterStats } from '../dynasty/kit.js';
+import { fromCompany, regulars, reactions, freePlace, openingPlan, worth, fighterStats } from '../dynasty/kit.js';
 import { face } from '../fight/art.js';
 import { figure, nameplate, figureSrc } from '../vesper/stage.js';
 
@@ -40,7 +40,10 @@ export function openSetup(data, s, q) {
   }
   const was = s.lastSquad ? s.sizes[s.year - 1] : null, N = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
   if (was && was !== q.size) notes.unshift(`${N[q.size].replace(/^./, (c) => c.toUpperCase())} a side this year${was > q.size ? `: your ${N[plan.length]} strongest from last year's squad stand ready` : ''}.`);
-  if (plan.length < q.size) notes.unshift(`You have only ${N[plan.length]} who can fight, against ${N[q.size]}.`);
+  if (plan.length < q.size) {
+    const kept = q.available.filter((id) => !plan.some((u) => u.id === id)).map((id) => [id, lineupBlockers(s, plan.map((u) => u.id), id)[0]?.id]).find(([, b]) => b);
+    notes.unshift(kept ? `Only ${N[plan.length]} can fight together, against ${N[q.size]}: ${person(s, kept[0]).name} and ${person(s, kept[1]).name} parted.` : `You have only ${N[plan.length]} who can fight, against ${N[q.size]}.`);
+  }
   if (s.year === s.years - 1) notes.push('Next year is the boss. Anyone who falls now misses it.');
   if (s.allHurt === s.year) notes.push('Nobody is fit to fight, so the injured fight this year.');
   if (s.supplies.dmg && !s.supplies.bond) notes.push('Whetstones: +10% damage this fight.');
@@ -50,6 +53,7 @@ export function openSetup(data, s, q) {
   return { plan, notes: notes.filter(Boolean), added, sel: { team: 'mine', id: plan[0]?.id ?? q.available[0] } };
 }
 
+let weaving = null; // the one listener that redraws the bond lines
 export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   const C = data.content, AB = data.combat.abilities, foes = s.foes, P = data.pairing;
   const cls = (id) => C.DISCIPLINES[person(s, id).discipline].name;
@@ -68,7 +72,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
 
   const mySlot = (place) => {
     const u = at(place), p = u && person(s, u.id), on = ui.sel.team === 'mine' && u && ui.sel.id === u.id;
-    const mates = u ? ui.plan.filter((o) => o.id !== u.id) : [], gain = mates.some((o) => close(u.id, o.id)) ? Math.min(P.bondBonusCap, mates.reduce((a, o) => a + bond(s, u.id, o.id), 0) * P.bondBonusPerPoint) + (mates.some((o) => wedded(u.id, o.id)) ? P.marriedTogether : 0) : 0;
+    const mates = u ? ui.plan.filter((o) => o.id !== u.id) : [], gain = u ? fromCompany(data, p, s, mates.map((o) => person(s, o.id))).all : 0;
     return `<button class="su-slot mine${u ? '' : ' free'}${on ? ' sel' : ''}${picking ? (fits(place) ? ' can' : ' cannot') : ''}" type="button" data-at="${place}"${u ? ` style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}"` : ''} aria-label="${u ? `${esc(p.name)}, ${cls(u.id)}, age ${p.age}, Rating ${rating(data, s, p).value ?? 'unknown'}` : 'Empty'}, ${place[0] === 'F' ? 'front' : 'back'} row">${u ? `<img class="bust" src="${figureSrc(C, p)}" alt="" draggable="false">${gain ? `<span class="su-gain${mates.some((o) => wedded(u.id, o.id)) ? ' wed' : ''}" title="Damage from fighting beside those they are close to">+${pcOf(gain)}</span>` : ''}<b>${esc(p.name)}</b><i>${cls(u.id)}, ${p.age}</i><span class="su-rate" title="Rating">${rating(data, s, p).value ?? '?'}</span>${isNew(p) ? pill : ''}${near(p)}` : `<em>${picking && full ? 'Squad full' : 'Empty'}</em>`}</button>`;
   };
   const foeSlot = (place) => {
@@ -86,7 +90,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   const nm = (id) => esc(person(s, id).name), pcOf = (x) => `${Math.round(100 * x)}%`;
   const HEART = '<svg class="su-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C5 15 3 11.500 3 8.500A4.600 4.600 0 0 1 12 7a4.600 4.600 0 0 1 9 1.500C21 11.500 19 15 12 20.500z"/></svg>', LINK = '<svg class="su-heart link" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8H7a4 4 0 0 0 0 8h2M15 8h2a4 4 0 0 1 0 8h-2M8.500 12h7"/></svg>';
   const listed = near2.length <= 3 ? near2 : near2.filter(linkOn);
-  const linksHtml = links.length ? `<ul class="su-links">${links.filter((l) => l.wed).map((l) => `<li class="wed${linkOn(l) ? ' on' : ''}" data-link="${l.a}|${l.b}"><span>${HEART}<b>${nm(l.a)} and ${nm(l.b)}</b> are married</span></li>`).join('')}${near2.length ? `<li class="near" data-near="${near2.length}"><span>${LINK}<b>${near2.length} close ${near2.length === 1 ? 'pair' : 'pairs'}</b>${listed.length ? `: ${listed.map((l) => (near2.length <= 3 ? `${nm(l.a)} and ${nm(l.b)}` : nm(l.a === ui.sel.id ? l.b : l.a))).join(', ')}${near2.length <= 3 ? '' : ` with ${nm(ui.sel.id)}`}` : ''}</span></li>` : ''}</ul><p class="su-line su-hint">The + on a fighter is the damage they gain from who fights beside them: up to ${pcOf(P.bondBonusCap)} from bonds, and ${pcOf(P.marriedTogether)} more for a spouse.</p>` : '';
+  const linksHtml = links.length ? `<ul class="su-links">${links.filter((l) => l.wed).map((l) => `<li class="wed${linkOn(l) ? ' on' : ''}" data-link="${l.a}|${l.b}"><span>${HEART}<b>${nm(l.a)} and ${nm(l.b)}</b> are married</span></li>`).join('')}${near2.length ? `<li class="near" data-near="${near2.length}"><span>${LINK}<b>${near2.length} close ${near2.length === 1 ? 'pair' : 'pairs'}</b>${listed.length ? `: ${listed.map((l) => (near2.length <= 3 ? `${nm(l.a)} and ${nm(l.b)}` : nm(l.a === ui.sel.id ? l.b : l.a))).join(', ')}${near2.length <= 3 ? '' : ` with ${nm(ui.sel.id)}`}` : ''}</span></li>` : ''}</ul><p class="su-line su-hint">The + on a fighter is the damage they gain from who fights beside them: up to ${pcOf(P.bondBonusCap)} from bonds, and ${pcOf(P.marriedTogether)} more for a spouse${ui.plan.some((u) => person(s, u.id).traits.includes('tactician')) ? `, and ${pcOf(data.real.traits.tactician)} for a Tactician beside a close friend` : ''}.</p>` : '';
   const friends = (id) => ui.plan.map((u) => [u, close(id, u.id)]).filter(([, l]) => l).map(([u, l]) => `<span>${l.wed ? HEART : LINK}${nm(u.id)}</span>`).join('');
   const board = `<div class="su-board"><span class="su-row">Back row</span><span class="su-row">Front row</span><span class="su-row foe">Front row</span><span class="su-row foe">Back row</span>
     ${[1, 2, 3].map((l) => mySlot(`B${l}`) + mySlot(`F${l}`) + foeSlot(`F${l}`) + foeSlot(`B${l}`)).join('')}<svg class="su-web" aria-hidden="true"></svg></div>${linksHtml}`;
@@ -117,7 +121,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
       ${spare.length ? `<div class="reveal-label">Knows, but not using</div>${spare.map((k) => `<div class="su-spare">${about(k, own, tag(k))}${u ? `<button class="btn su-btn" type="button" data-use="${k}"><span>Use it<small>replaces ${esc(AB[u.order[takes(u, k)]].name)}</small></span></button>` : ''}</div>`).join('')}` : ''}
       <div class="reveal-label">Reactions: they fire by themselves</div><p class="su-line">When its moment comes, each has a ${data.combat.reactions.chance}% chance to fire, at most once a round. Each costs one of their ${data.combat.rules.reactionPoints} Reaction points for the round.</p>${reactions(data, p).map((k) => about(k, own, tag(k))).join('')}
       ${p.mastery ? `<div class="reveal-label">Mastery</div><p class="su-line su-traits"><b>${esc(C.MASTERIES[p.mastery].name)}</b> ${esc(C.MASTERIES[p.mastery].text)}</p>` : ''}${p.traits.length ? `<div class="reveal-label">Traits</div><p class="su-line su-traits">${p.traits.map((t) => `<b>${esc(C.TRAITS[t].name)}</b>${(p.freshTraits ?? []).includes(t) ? ` ${pill}` : ''} ${esc(C.TRAITS[t].text)}`).join('<br>')}</p>` : ''}
-      ${bonds.length ? `<p class="su-line">Bonds in this squad: ${bonds.map(([o, v]) => `${esc(o.name)} ${fmt(v)}`).join(', ')}. ${(() => { const all = bonds.reduce((a, [, v]) => a + v, 0) * P.bondBonusPerPoint, b = Math.min(P.bondBonusCap, all), w = wed ? P.marriedTogether : 0, pc = (x) => `${Math.round(100 * x)}%`; return `They hit ${pc(b + w)} harder${w ? `: ${pc(b)} from bonds${all >= P.bondBonusCap ? ' (the most bonds give)' : ''}, ${pc(w)} from fighting with ${esc(wed.name)}, their spouse` : ` for it${all >= P.bondBonusCap ? ' (the most bonds give)' : ''}`}.`; })()}</p>` : ''}`;
+      ${bonds.length ? `<p class="su-line">Bonds in this squad: ${bonds.map(([o, v]) => `${esc(o.name)} ${fmt(v)}`).join(', ')}. ${(() => { const g = fromCompany(data, p, s, ui.plan.map((x) => person(s, x.id))), parts = [`${pcOf(g.bonds)} from bonds${g.most ? ' (the most bonds give)' : ''}`, g.spouse && `${pcOf(g.spouse)} from fighting with ${esc(wed.name)}, their spouse`, g.tactician && `${pcOf(g.tactician)} as a Tactician beside a close friend`].filter(Boolean); return `They hit ${pcOf(g.all)} harder: ${parts.join(', ')}.`; })()}</p>` : ''}`;
   }
 
   const said = ui.notes.filter((n) => !/ stands? in for /.test(n) || ui.added.every(mine)).filter((n) => !/ with the new /.test(n) || ui.plan.some((u) => n.startsWith(`${person(s, u.id).name} `))); // no longer true once one of them is left out
@@ -142,7 +146,6 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   // The lines are drawn from where the places really are, so they fit any screen.
   const web = root.querySelector('.su-web'), box = root.querySelector('.su-board');
   const weave = () => {
-    if (!box.isConnected) return removeEventListener('resize', weave);
     const at = (id) => { const e = box.querySelector(`[data-at="${mine(id).at}"]`); return { x: e.offsetLeft + e.offsetWidth / 2, y: e.offsetTop + e.offsetHeight / 2, w: e.offsetWidth / 2, h: e.offsetHeight / 2 }; };
     // from the edge of one place to the edge of the other, so no line crosses either face
     const edge = (p, q, far) => { if (far) return [p.x - p.w + 8, p.y]; const dx = q.x - p.x, dy = q.y - p.y, k = Math.min(dx ? (p.w - 5) / Math.abs(dx) : 9, dy ? (p.h - 5) / Math.abs(dy) : 9); return [p.x + dx * k, p.y + dy * k]; };
@@ -152,7 +155,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
       return `<g class="${l.wed ? 'wed' : ''}${linkOn(l) ? ' on' : ''}${!far && Math.abs(p.y - q.y) > p.h * 3 ? ' long' : ''}"><path d="M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}"/>${far && !l.wed ? '' : `<g transform="translate(${bx} ${cy})"><circle r="${l.wed ? 12 : 8}"/>${l.wed ? '<path class="mark" d="M0 6C-5 2-6 0-6-2A3 3 0 0 1 0-3.500 3 3 0 0 1 6-2C6 0 5 2 0 6z"/>' : '<path class="mark bar" d="M-4 0H4M0-4V4"/>'}</g>`}</g>`;
     }).join('');
   };
-  weave(); addEventListener('resize', weave);
+  weave(); if (weaving) removeEventListener('resize', weaving); addEventListener('resize', weaving = () => { if (box.isConnected) weave(); });
 
   if (ui.look && matchMedia('(max-width: 899px)').matches) {
     const el = root.querySelector(ui.look);

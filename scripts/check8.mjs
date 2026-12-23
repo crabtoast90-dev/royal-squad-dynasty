@@ -7,7 +7,7 @@ import { runFight, fightDigest, makeRng } from '../src/combat/sim.js';
 import { randomSquad } from '../src/combat/squads.js';
 import { playEra, eraDigest, newEra, choose, squadProblem, afterPick } from '../src/dynasty/sim.js';
 import { BOTS } from '../src/dynasty/bots.js';
-import { realBattle, allActions, isReaction, giftActions, worth, firstFall } from '../src/dynasty/kit.js';
+import { fromCompany, realBattle, allActions, isReaction, giftActions, worth, firstFall } from '../src/dynasty/kit.js';
 import { applyTune } from '../src/tune.js';
 import { existsSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
@@ -112,7 +112,7 @@ export async function resume8(page, name, click, T) {
     if (st.view === 'fight') {
       if (a.wait) { await advance(page, a.wait); continue; }
       if (st.battle.summary) { await click('#fs-continue'); continue; }
-      await advance(page, 4000); if (fights++ === 0) { await back('mid-fight'); if ((await state(page)).view !== 'fight') break; }
+      await advance(page, 4000); if (fights++ === 0) { await back('mid-fight'); await back('mid-fight, a second time'); if ((await state(page)).view !== 'fight') break; }
       const e = BOTS.sensible(ERA8, ns); await click('#fs-skip'); await advance(page, 3000); choose(ERA8, ns, e); continue;
     }
     if (a.wait) { await advance(page, a.wait); continue; }
@@ -129,7 +129,13 @@ export async function resume8(page, name, click, T) {
   await click('#resume'); if ((await state(page)).digest !== end.digest) bad('Continue after Back is not where it was left');
   await page.evaluate(() => localStorage.setItem('royal-squad-era', '[{"broken')); await reload();
   if (await page.isVisible('#resume')) bad('a broken save is offered');
-  if (failures.length === before) summaries.push(`[${name}] save and resume: closed on a card, mid-fight and after the fight, and came back to the same moment each time; the era went on exactly as Node's; New era asks first; a broken save is ignored`);
+  await page.evaluate(() => localStorage.setItem('royal-squad-era', '[{"shape":1,"s":{"$":1}},{"people":{"$":2},"year":3,"pending":{"$":3}},[{"$":3}],{}]')); await reload();
+  if (await page.isVisible('#resume') || await page.isDisabled('.mode[data-mode="era"]')) bad('a damaged save stops the start screen');
+  // two tabs: the one that continues takes the era over, and the other goes back to its start screen
+  await click('.mode[data-mode="era"]'); const two = await page.context().newPage(); await two.goto(page.url()); await two.waitForFunction(() => window.__game?.state().loaded); await two.click('#resume'); await page.waitForTimeout(300);
+  if ((await state(page)).screen !== 'start' || (await state(two)).screen !== 'era') bad('an era can be played in two tabs at once');
+  await two.close();
+  if (failures.length === before) summaries.push(`[${name}] save and resume: closed on a card, mid-fight and after the fight, and came back to the same moment each time (mid-fight twice); the era went on exactly as Node's; New era asks first; broken saves are ignored; one tab at a time`);
 }
 
 const card = (q) => ({ type: q.type, title: q.title, subject: q.subject ?? null, options: q.options.map((o) => o.label) });
@@ -239,7 +245,7 @@ export async function era8(page, name, click, seed, T) {
       const plan = st.lineup.plan, of = (id) => ns.people.find((p) => p.id === id), pairs = plan.flatMap((x, i) => plan.slice(i + 1).map((y) => [x.id, y.id])), wed = pairs.filter(([a, b]) => of(a).married && of(a).partner === b), near = pairs.filter(([a, b]) => !wed.some((w) => w[0] === a && w[1] === b) && bond(ns, a, b) >= ERA8.pairing.bondThreshold);
       const seen = await page.evaluate(() => ({ wed: document.querySelectorAll('.su-links .wed').length, near: +(document.querySelector('.su-links .near')?.dataset.near ?? 0), hearts: document.querySelectorAll('.su-web g.wed').length, gains: Object.fromEntries([...document.querySelectorAll('.su-gain')].map((e) => [e.closest('[data-at]').dataset.at, e.textContent])) }));
       if (seen.wed !== wed.length || seen.hearts !== wed.length || seen.near !== near.length) bad(`year ${year}: setup shows ${seen.wed} married and ${seen.near} close pairs, the sim has ${wed.length} and ${near.length}`);
-      for (const u of plan) { const f = (l) => l.some((x) => x.includes(u.id)), sum = plan.filter((o) => o.id !== u.id).reduce((a, o) => a + bond(ns, u.id, o.id), 0), want = f(wed) || f(near) ? `+${Math.round(100 * (Math.min(ERA8.pairing.bondBonusCap, sum * ERA8.pairing.bondBonusPerPoint) + (f(wed) ? ERA8.pairing.marriedTogether : 0)))}%` : undefined; if (seen.gains[u.at] !== want) bad(`year ${year}: ${of(u.id).name} shows ${seen.gains[u.at]} from bonds, the sim ${want}`); }
+      for (const u of plan) { const all = fromCompany(ERA8, of(u.id), ns, plan.map((o) => of(o.id))).all, want = all ? `+${Math.round(100 * all)}%` : undefined; if (seen.gains[u.at] !== want) bad(`year ${year}: ${of(u.id).name} shows ${seen.gains[u.at]} from bonds, the sim ${want}`); }
       links += wed.length + near.length;
     }
     if (st.view === 'lineup') {
@@ -248,7 +254,7 @@ export async function era8(page, name, click, seed, T) {
       if (year > 1) { // it opens as last year's squad stood
         const open = st.lineup.plan, moved = open.filter((u) => ns.lastSquad.includes(u.id) && ns.people.find((p) => p.id === u.id).at !== u.at);
         if (moved.length) bad(`year ${year}: setup did not remember where ${moved.map((u) => u.id)} stood`);
-        if (ns.lastSquad.some((id) => ns.pending.available.includes(id) && !open.some((u) => u.id === id))) bad(`year ${year}: setup dropped someone who could fight`);
+        if (open.length < ns.pending.size && ns.lastSquad.some((id) => ns.pending.available.includes(id) && !open.some((u) => u.id === id))) bad(`year ${year}: setup dropped someone who could fight`);
       } else { await settle(page); await shot(page, name, 'era-setup'); await handSetup(); }
       await page.evaluate((p) => window.__game.setPlan(p), want);
       if (year === 1 || year === 8) { await full(`era-setup-y${year}-full`); await layoutCheck(page, name, `year ${year} setup`); }

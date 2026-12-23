@@ -62,7 +62,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     beat = null;
     picked = null;
     show();
-    if (fight) fightNow(fight);
+    if (fight) { fightNow(fight); keep(); }
   }
 
   function stop() { stage?.endRite(); sheet.close(); sheet.mount(false); beat = null; fighting = null; battle?.close(); s = null; }
@@ -175,7 +175,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   }
   function commit(i) {
     const had = data.real ? new Set(s.people.map((p) => p.id)) : null;
-    choose(data, s, i);
+    choose(data, s, i); keep();
     const baby = had && stage && dur(1) ? s.people.find((p) => !had.has(p.id) && p.parents.length && p.age === 0) : null;
     if (!baby) return show();
     // A birth introduces the child before the year goes on.

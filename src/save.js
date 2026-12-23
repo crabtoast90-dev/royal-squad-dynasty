@@ -23,10 +23,14 @@ export function unpack(text) {
   return made[0];
 }
 
-const KEY = 'royal-squad-era';
+const KEY = 'royal-squad-era', OWNER = 'royal-squad-era-tab', me = `${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
 export const store = {
+  // One tab plays the saved era at a time: whoever started or continued it last. The others stop saving, so none can wind it back.
+  claim() { try { localStorage.setItem(OWNER, me); } catch { /* put says so */ } },
+  mine() { try { return (localStorage.getItem(OWNER) ?? me) === me; } catch { return true; } },
   // true when it is really saved
-  put(game) { try { localStorage.setItem(KEY, pack({ shape: SHAPE, ...game })); return true; } catch (e) { console.warn(`not saved: ${e.message}`); return false; } },
-  get() { try { const t = localStorage.getItem(KEY), g = t && unpack(t); return g && g.shape === SHAPE && g.s?.people ? g : null; } catch { return null; } },
-  drop() { try { localStorage.removeItem(KEY); } catch { /* nothing to drop */ } },
+  put(game) { if (!this.mine()) return false; try { localStorage.setItem(KEY, pack({ shape: SHAPE, ...game })); return true; } catch (e) { console.warn(`not saved: ${e.message}`); return false; } },
+  get() { try { const t = localStorage.getItem(KEY), g = t && unpack(t); return g && g.shape === SHAPE && g.s?.people?.length && g.s.year && (g.s.pending || g.report) ? g : null; } catch { return null; } },
+  drop() { if (!this.mine()) return; try { localStorage.removeItem(KEY); } catch { /* nothing to drop */ } },
+  shelve() { try { localStorage.setItem(`${KEY}-broken`, localStorage.getItem(KEY)); localStorage.removeItem(KEY); } catch { /* nothing to keep */ } },
 };

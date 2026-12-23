@@ -65,6 +65,9 @@ dress(true);
 let saved = null;
 function drawStart() {
   saved = SAVES ? store.get() : null;
+  try { paintStart(); } catch (e) { console.warn(`the save cannot be read: ${e.message}`); store.shelve(); saved = null; paintStart(); }
+}
+function paintStart() {
   const s = saved?.s ?? newEra(NEW, seed), F = s.people.filter((p) => p.role === 'fighter');
   $('start').querySelectorAll('.v-astro, .v-fig').forEach((e) => e.remove());
   $('start').insertAdjacentHTML('afterbegin', astro() + figure(NEW.content, F[seed % F.length]));
@@ -95,7 +98,9 @@ function enter(mode, from = null) {
   $('nextup').hidden = false;
   document.body.dataset.screen = mode;
   if (from) seed = from.s.seed;
-  if (from) game.start(from.s, from); else game.start(startEra(mode));
+  if (mode === 'era' && SAVES) store.claim();
+  if (!from) return game.start(startEra(mode));
+  try { game.start(from.s, from); } catch (e) { console.warn(`the save cannot be played on: ${e.message}`); store.shelve(); leave(); }
 }
 
 function leave() {
@@ -114,11 +119,17 @@ function leave() {
 }
 
 for (const b of document.querySelectorAll('.mode[data-mode]')) b.addEventListener('click', () => {
+  if (b.dataset.mode === 'era' && !b.classList.contains('ask')) drawStart(); // another tab may have played on
   if (b.dataset.mode === 'era' && saved && !b.classList.contains('ask')) { b.classList.add('ask'); b.querySelector('b').textContent = `Lose year ${saved.s.year}?`; b.querySelector('span').textContent = 'A new era takes the place of the saved one. Tap again to start it.'; askedAt = performance.now(); return; }
   if (b.classList.contains('ask') && performance.now() - askedAt < 500) return; // a double click is not a yes
   enter(b.dataset.mode);
 });
-$('resume').addEventListener('click', () => { if (saved) enter('era', saved); });
+$('resume').addEventListener('click', () => { drawStart(); if (saved) enter('era', saved); });
+addEventListener('storage', () => { // something changed in another tab
+  if (!SAVES) return;
+  if (screen === 'start') drawStart();
+  else if (screen === 'era' && !store.mine()) { leave(); if (saved) $('resume').querySelector('span').textContent = 'Opened in another tab. Tap to play it here instead.'; }
+});
 // Leaving an era that is not being saved loses it, so the eight-year era asks once more. The 20-year version leaves at once, as before.
 let asked = 0, askedAt = 0;
 const calm = () => { clearTimeout(asked); asked = 0; $('back').textContent = '‹ Back'; $('back').classList.remove('ask'); };

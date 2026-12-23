@@ -2,15 +2,20 @@
 // eight-year era is marked (era). How a character's stats, age, bonds and traits turn into these numbers, and the enemy
 // squads of each year, are in src/dynasty/real.js. To try a number: ?tune=combat.classes.rogue.crit:40
 
+import { SIGNS, BONDS, NEW_ABILITIES } from './depth.js';
+
 export const COMBAT = {
+  signs: SIGNS, bonds: BONDS, // the depth pass: signatures and bond reactions (depth.js)
 
   // ---------------------------------------------------------------- THE TIERS
   // What "low", "medium" and "high" mean on every ability.
   damage: { low: 45, medium: 85, high: 125,
     retribution: 60,         // the Paladin's Retribution has its own number: at medium (85) it killed Mages, Hunters and Rogues from full health
     area: 27,                // (era) every attack that hits several enemies: low less 40% (Brian, 2026-12-23: "AoE attacks are overpowered")
-    burst: 27, lance: 55, chain: 23 },   // (era) the gift actions: Wildfire (45 less 40%), Ice Lance, Chain Lightning (38 less 40%). The Gift stat scales them
-  healing: { low: 28, medium: 55, holy: 45 },   // (era) holy: Holy Light, the Light gift's action
+    burst: 27, lance: 55, chain: 23, flame: 14, eye: 32, bolt: 68 },   // (era) the gift actions: Wildfire (45 less 40%), Ice Lance, Chain Lightning (38 less 40%). The Gift stat scales them
+  healing: { small: 14, dawn: 22, low: 28, medium: 55, holy: 45 },   // (era) holy: Holy Light, the Light gift's action
+
+  shield: { low: 18, medium: 45, winter: 18 },   // (era) what the shielding actions give
 
   // ---------------------------------------------------------------- THE CLASSES
   // health    how much damage the unit can take
@@ -44,6 +49,11 @@ export const COMBAT = {
     maxDodge: 75,
     slowAgility: 40,         // (era) a Slowed unit's Agility drops by this much, so it acts last
     shieldCap: 0.5,          // (era) Shield never goes above this share of the unit's full health
+    poisonDamage: 10, poisonTurns: 3,   // (era) poison: like a burn, and the two add up
+    exposed: 30, guard: 50, focus: 50,  // (era) Reckless Swing, Defend, Focus: %
+    brace: 25,               // (era) Brace: a Shield of this % of full health
+    breathBelow: 30, breathHeals: 25, vanishBelow: 50,  // (era) Second Breath and Vanish
+    studentPower: 40, rivalCrit: 15,    // (era) bond reactions: As I Was Taught, Rivalry
     maxRounds: 12,           // safety stop only: a fight this long is called a draw
   },
 
@@ -85,9 +95,9 @@ export const COMBAT = {
     stealth:      { cls: 'rogue', type: 'reaction', name: 'Stealth', text: 'At the start of combat, cannot be targeted until the Rogue next acts.' },
     executor:     { cls: 'rogue', type: 'reaction', name: 'Executor', text: 'When an enemy drops below 15% health, kills it.' },
 
-    fireball:     { cls: 'mage', type: 'regular', name: 'Fireball', damage: 'medium', hits: 'one', target: 'random', burns: true, text: 'Medium damage and burn to a random enemy.' },
-    flamestrike:  { cls: 'mage', type: 'regular', name: 'Flamestrike', damage: 'area', hits: 'all', burns: true, text: 'Minor damage and a weak burn to all enemies.' },
-    missile:      { cls: 'mage', type: 'regular', name: 'Magic Missile', damage: 'low', hits: 'one', target: 'random', shots: 3, text: 'Fires 3 times. Each shot: low damage to a random enemy.' },
+    fireball:     { cls: 'mage', magic: true, type: 'regular', name: 'Fireball', damage: 'medium', hits: 'one', target: 'random', burns: true, text: 'Medium damage and burn to a random enemy.' },
+    flamestrike:  { cls: 'mage', magic: true, type: 'regular', name: 'Flamestrike', damage: 'area', hits: 'all', burns: true, text: 'Minor damage and a weak burn to all enemies.' },
+    missile:      { cls: 'mage', magic: true, type: 'regular', name: 'Magic Missile', damage: 'low', hits: 'one', target: 'random', shots: 3, text: 'Fires 3 times. Each shot: low damage to a random enemy.' },
     counterspell: { cls: 'mage', type: 'reaction', name: 'Counterspell', text: "When an enemy Mage or Priest takes a Regular Action, cancels it." },
     iceblock:     { cls: 'mage', type: 'reaction', name: 'Ice Block', text: 'When a single-target action would kill the Mage: immune, but cannot act, for one turn.' },
     resonance:    { cls: 'mage', type: 'reaction', name: 'Arcane Resonance', text: 'At the end of the 3rd turn, uses the Regular Action in slot 2 again.' },
@@ -100,8 +110,8 @@ export const COMBAT = {
     mark:         { cls: 'hunter', type: 'reaction', name: 'Mark', text: 'When the Hunter damages an enemy, it takes 30% more damage until the end of combat.' },
 
     heal:         { cls: 'priest', type: 'regular', name: 'Heal', healing: 'medium', text: 'Medium healing to the ally with the lowest % health.' },
-    nova:         { cls: 'priest', type: 'regular', name: 'Holy Nova', damage: 'area', healing: 'low', hits: 'front', heals: 'all', text: 'Low healing to all allies and minor damage to the enemy front row.' },
-    nosferatu:    { cls: 'priest', type: 'regular', name: 'Nosferatu', damage: 'low', hits: 'one', target: 'normal', drains: true, text: 'Low damage to one enemy. Heals the Priest for the damage dealt.' },
+    nova:         { cls: 'priest', magic: true, type: 'regular', name: 'Holy Nova', damage: 'area', healing: 'low', hits: 'front', heals: 'all', text: 'Low healing to all allies and minor damage to the enemy front row.' },
+    nosferatu:    { cls: 'priest', magic: true, type: 'regular', name: 'Nosferatu', damage: 'low', hits: 'one', target: 'normal', drains: true, text: 'Low damage to one enemy. Heals the Priest for the damage dealt.' },
     resurrection: { cls: 'priest', type: 'reaction', name: 'Resurrection', text: 'When an ally dies, channels until the end of the round. The ally returns at 50% health at the start of the next turn.' },
     mending:      { cls: 'priest', type: 'reaction', name: 'Prayer of Mending', healing: 'low', text: 'When an ally is damaged by a single-target action, low healing to that ally.' },
     bless:        { cls: 'priest', type: 'reaction', name: 'Bless', text: 'When an ally uses a Reaction, that ally gains 20% to all stats until the end of the round.' },
@@ -116,10 +126,11 @@ export const COMBAT = {
     // (era) THE GIFT ACTIONS: one per gift, a fourth kind of Regular Action, scaled by the Gift stat. From the gift abilities in
     // src/dynasty/content.js and the pitch. Fire's was called Fireball; the Mage already has a Fireball, so it is Wildfire here.
     // hits: 'near' = one enemy and everyone next to it; 'chain' = one enemy, then up to 2 others.
-    wildfire:     { cls: 'fire', gift: true, type: 'regular', name: 'Wildfire', damage: 'burst', hits: 'near', text: 'Minor damage to one enemy and every enemy next to it.' },
-    icelance:     { cls: 'frost', gift: true, type: 'regular', name: 'Ice Lance', damage: 'lance', hits: 'one', target: 'normal', chills: true, text: 'Low damage and Slows: the target acts last. A Slowed target is Frozen instead: it misses its next turn.' },
-    chainlight:   { cls: 'storm', gift: true, type: 'regular', name: 'Chain Lightning', damage: 'chain', hits: 'chain', text: 'Minor damage to one enemy, then jumps to up to 2 others.' },
-    holylight:    { cls: 'light', gift: true, type: 'regular', name: 'Holy Light', healing: 'holy', shields: true, text: 'Heals the ally with the lowest % health. Healing they do not need becomes Shield.' },
+    wildfire:     { cls: 'fire', gift: true, deal: 'start', magic: true, type: 'regular', name: 'Wildfire', damage: 'burst', hits: 'near', text: 'Minor damage to one enemy and every enemy next to it.' },
+    icelance:     { cls: 'frost', gift: true, deal: 'start', magic: true, type: 'regular', name: 'Ice Lance', damage: 'lance', hits: 'one', target: 'normal', chills: true, text: 'Low damage and Slows: the target acts last. A Slowed target is Frozen instead: it misses its next turn.' },
+    chainlight:   { cls: 'storm', gift: true, deal: 'start', magic: true, type: 'regular', name: 'Chain Lightning', damage: 'chain', hits: 'chain', text: 'Minor damage to one enemy, then jumps to up to 2 others.' },
+    holylight:    { cls: 'light', gift: true, deal: 'start', type: 'regular', name: 'Holy Light', healing: 'holy', shields: true, text: 'Heals the ally with the lowest % health. Healing they do not need becomes Shield.' },
+    ...NEW_ABILITIES,
   },
 };
 

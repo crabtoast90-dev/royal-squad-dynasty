@@ -19,8 +19,8 @@ export function rollFamily(data, seed) {
   const cls = shuffle(r, [...classes, ...shuffle(r, classes).slice(0, F.length - classes.length)]), gs = shuffle(r, [...gifts, ...gifts]), ts = shuffle(r, R.family.traits);
   F.forEach((e, i) => {
     e.discipline = cls[i]; e.gift = gs[i]; e.house = houseOf(e.gift);
-    delete e.missing; delete e.trait;
-    if (e.age >= 28) { e.missing = R.family.missing[e.discipline]; e.trait = ts.pop(); }
+    delete e.trait;
+    if (e.age >= 28) e.trait = ts.pop();
   });
   const ec = shuffle(r, classes), eg = shuffle(r, gifts);
   elders.forEach((e, i) => { e.discipline = ec[i]; e.gift = eg[i]; e.house = houseOf(e.gift); });
@@ -35,6 +35,13 @@ export function rollSizes(data, seed) {
   const r = stream(seed, 7013), out = {}; let last = 0;
   for (const [y, list] of Object.entries(data.real.foes.sizes)) { const l = list.filter((n) => n !== last); last = out[y] = pick(r, l.length ? l : list); }
   return out;
+}
+
+// Which of the seven identities each year's enemy has: every one once an era, in a new order; six against two is no fight, so the
+// Swarm waits for a year with at least three of yours *(my call)*. Nothing on screen says what comes later.
+export function rollIdentities(data, seed, sizes) {
+  const r = stream(seed, 7039), ids = Object.keys(data.real.identities), years = Object.keys(data.real.foes.sizes).filter((y) => +y < data.era.years);
+  for (;;) { const l = shuffle(r, ids), out = Object.fromEntries(years.map((y, i) => [y, l[i % l.length]])); if (years.every((y) => out[y] !== 'swarm' || (sizes[y] >= 3 && +y > 1))) return out; }
 }
 
 // A face from the bank: their sex, hair that does not contradict the gift, about their age, and nobody else's this era.

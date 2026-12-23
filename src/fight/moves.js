@@ -52,5 +52,22 @@ export const MOVES = {
   chainlight:   { anim: 'cast', charge: 'text', bolt: 'storm', hit: 'arcane', size: 1.1, snd: ['spell_windup', 'beam', 'spell_hit'] },
   holylight:    { anim: 'cast', charge: 'holy', hit: 'heal', size: 1.2, snd: ['choir', 'bell', 'shimmer'] },
 };
+// The depth pass: every new action wears one of the looks above. [look, changes]
+const LIKE = {
+  cleave: ['consecration', { hit: 'slash', size: 1.2 }], reckless: ['momentous'], brace: ['protector'], retaliate: ['slash', { strike: true }], bloodlust: ['enrage'], breath: ['enrage', { glow: 'good' }],
+  twinstrike: ['stab'], eviscerate: ['stab', { size: 1.5, big: true }], poisoned: ['stab'], evasion: ['stealth', { size: 0.7 }], opportunist: ['followup'], vanish: ['stealth'],
+  bolt: ['missile'], barrage: ['missile', { anim: 'cast', big: true }], pyroblast: ['fireball', { size: 1.7, snd: ['riser', 'spell_cast', 'finisher'] }], manashield: ['iceblock', { effect: 'arcane', frames: undefined, size: 1.2 }], spellecho: ['resonance'], backlash: ['missile', { strike: true }],
+  volley: ['rain'], piercing: ['shoot', { size: 1.1 }], twinshot: ['shoot'], covering: ['teamup'], quickdraw: ['mark', { on: 'self', effect: undefined, glow: 'accent' }], eagleeye: ['teamup'],
+  smite: ['nosferatu', { hit: 'holy' }], renew: ['heal'], sanctuary: ['aura'], guardian: ['resurrection'], purify: ['bless'], wrath: ['nosferatu', { hit: 'holy', strike: true, big: true }],
+  crusader: ['hammer', { hit: 'holy', stars: false }], faith: ['aura', { on: 'target' }], judgment: ['hammer', { hit: 'holy', size: 1.6 }], devotion: ['protector'], oath: ['aura'], rebuke: ['mark', { effect: 'seal', size: 1 }],
+  strike: ['slash', { size: 0.8 }], defend: ['protector'], focus: ['enrage', { glow: 'accent' }], avenge: ['followup'], takecover: ['protector'],
+  flamelash: ['wildfire', { size: 1 }], cinderrain: ['flamestrike', { size: 0.9 }], inferno: ['flamestrike', { size: 1.3 }], combust: ['fireball'], cauterize: ['heal', { charge: 'burn' }], flareup: ['wildfire', { size: 0.9, strike: true }], fanflames: ['wildfire', { size: 0.9, strike: true }], pyre: ['flamestrike', { strike: true }],
+  frostward: ['holylight', { charge: 'reaction' }], frostbreath: ['icelance', { bolt: undefined }], blizzard: ['icelance', { bolt: undefined, size: 1.2, big: true }], icebreaker: ['icelance', { size: 1.4, big: true }], glacialwall: ['aura', { charge: 'reaction' }], chilltouch: ['icelance', { size: 0.9, strike: true }], frostguard: ['aura', { on: 'target' }], coldsnap: ['icelance', { bolt: undefined, strike: true }],
+  thunderbolt: ['chainlight', { size: 1.3 }], shock: ['chainlight'], tempest: ['chainlight'], thunderclap: ['chainlight', { big: true }], stormspear: ['chainlight', { size: 1.6, big: true }], slipstream: ['enrage', { glow: 'accent' }], arc: ['chainlight', { strike: true }], firstbolt: ['chainlight', { strike: true }],
+  sunlance: ['nosferatu', { hit: 'holy' }], daybreak: ['heal'], sunburst: ['nova', { big: true }], truelight: ['nosferatu', { hit: 'holy', size: 1.3 }], cleansing: ['heal'], soothing: ['mending'], halo: ['aura', { on: 'target' }], vigil: ['mending'],
+  livingflame: ['flamestrike', { size: 0.8, big: false }], winter: ['icelance'], stormeye: ['chainlight'], dawn: ['heal'], warm: ['heal'], stormborn: ['chainlight', { size: 0.8 }], radiant: ['nosferatu', { hit: 'holy' }], leech: ['heal'],
+  kinshield: ['protector'], vow: ['followup', { hit: 'slash', big: true }], sibling: ['followup', { hit: 'slash' }], student: ['resonance'], rival: ['enrage'],
+};
+for (const [k, [like, more]] of Object.entries(LIKE)) MOVES[k] = { ...MOVES[like], ...more };
 // milliseconds before the blow that each effect starts, so its brightest frame is the hit
 export const LEAD = { slash: 70, stab: 110, fire: 60, pillar: 170, arcane: 70, holy: 170, quake: 90, heal: 100, shield: 100 };

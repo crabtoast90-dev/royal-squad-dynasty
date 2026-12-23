@@ -2,8 +2,10 @@
 // A bot gets (data, s) with s.pending set and returns the choice choose() expects.
 import { rand, randInt, shuffle } from './rng.js';
 import { byId, fighters, children, pairKey, bond, stat, bestStat, gifts, related } from './people.js';
-import { worth as power, planFor, regulars } from './kit.js';
+import { worth as power, planFor, regulars, reactions, answersIt } from './kit.js';
 import { lineupBlockers } from './sim.js';
+import { COMBAT } from '../combat/data.js';
+import { ACTION_WORTH as ERA_WORTH } from './era8.js';
 
 // The random bot uses its own rng stream so its picks never shift the game's own rolls.
 export function randomBot(data, s) {
@@ -13,22 +15,31 @@ export function randomBot(data, s) {
   return randInt(r, q.options.length);
 }
 
+// The first three of a list that make an order: only one of them may be an action that must be 3rd.
+function topThree(data, list) { const out = [], slot = (k) => data.combat.abilities[k].slot; for (const k of list) if (out.length < 3 && !(slot(k) && out.some(slot))) out.push(k); return out; }
 // Anyone, anywhere, in any order the rules allow.
 function randomPlan(data, s, r, q) {
   const at = shuffle(r, ['F1', 'F2', 'F3', 'B1', 'B2', 'B3']);
   return validLineup(s, shuffle(r, q.available), q.size).map((id, i) => {
-    const own = shuffle(r, regulars(data, byId(s, id))).slice(0, 3), locked = own.find((k) => data.combat.abilities[k].slot);
+    const own = topThree(data, shuffle(r, regulars(data, byId(s, id)))), locked = own.find((k) => data.combat.abilities[k].slot);
     return { id, at: at[i], order: locked ? [...own.filter((k) => k !== locked), locked] : own };
   });
 }
 // Sensible: uses what was just learned, stands in the class's own row, and an order that opens with damage to many and keeps finishing blows for last.
-const EARLY = { chainlight: 1, wildfire: 1, rain: 1, flamestrike: 2, consecration: 1, knives: 2, stunning: 2, hammer: 2, icelance: 3, shadowstep: 3, heal: 4, nova: 4, holylight: 4, nosferatu: 3, layhands: 5, slash: 4, stab: 5, fireball: 3, shoot: 4, missile: 5, momentous: 9, deadly: 9 };
-const WORTH = { momentous: 9, deadly: 9, nova: 8, knives: 8, shoot: 7, hammer: 7, missile: 7, heal: 6, nosferatu: 6, shadowstep: 6, slash: 6, consecration: 6, fireball: 6, holylight: 5, layhands: 5, icelance: 5, stab: 5, stunning: 5, rain: 5, flamestrike: 5, wildfire: 5, chainlight: 5 };
+// What an action is worth to someone who knows nothing about the enemy, and which come early in the order: both read off what it does.
+const TIER = { high: 9, medium: 7, low: 5 };
+export const WORTH = {}, EARLY = {};
+for (const [k, a] of Object.entries(COMBAT.abilities)) if (a.type === 'regular') {
+  WORTH[k] = 5 + 40 * (ERA_WORTH[k] ?? 0); EARLY[k] = a.slot ? 9 : a.hits && a.hits !== 'one' ? 1 : a.steals || a.chills ? 2 : a.shield || a.self ? 3 : a.healing ? 6 : 10 - (TIER[a.damage] ?? 5);
+}
+// Reads the hint: an action this year's enemy is weak to is worth more.
 export function sensiblePlan(data, s, ids) {
+  const I = data.real.identities[s.foes?.id]?.answers, hint = (k) => (I && (I.actions.includes(k) || (I.magic && data.combat.abilities[k].magic)) ? 4 : 0), W = data.real.rating.actions;
   return planFor(data, s, ids).map((u) => {
     const p = byId(s, u.id);
-    const fresh = (k) => (p.fresh?.includes(k) ? 5 : 0), three = [...regulars(data, p)].sort((a, b) => WORTH[b] + fresh(b) - WORTH[a] - fresh(a) || (a < b ? -1 : 1)).slice(0, 3);
-    return { ...u, order: three.sort((a, b) => EARLY[a] - EARLY[b] - (data.combat.abilities[a].slot ? 0 : fresh(a)) + (data.combat.abilities[b].slot ? 0 : fresh(b)) || (a < b ? -1 : 1)) };
+    const fresh = (k) => (p.fresh?.includes(k) ? 5 : 0), three = topThree(data, [...regulars(data, p)].sort((a, b) => WORTH[b] + fresh(b) + hint(b) - WORTH[a] - fresh(a) - hint(a) || (a < b ? -1 : 1)));
+    const react = [...reactions(data, p)].sort((a, b) => (W[b] ?? 0) * 40 + fresh(b) + hint(b) - (W[a] ?? 0) * 40 - fresh(a) - hint(a) || (a < b ? -1 : 1)).slice(0, data.real.reactSlots);
+    return { ...u, react, order: three.sort((a, b) => EARLY[a] - EARLY[b] - (data.combat.abilities[a].slot ? 0 : fresh(a)) + (data.combat.abilities[b].slot ? 0 : fresh(b)) || (a < b ? -1 : 1)) };
   });
 }
 
@@ -69,7 +80,8 @@ export function sensibleBot(data, s) {
   const best = (scores) => scores.indexOf(Math.max(...scores));
   switch (q.type) {
     case 'lineup': {
-      const strong = [...q.available].sort((a, b) => power(data, byId(s, b), s) - power(data, byId(s, a), s));
+      const fit = (id) => power(data, byId(s, id), s) * (data.real && s.foes.id && answersIt(data, s.foes.id, byId(s, id)) ? 1.12 : 1);
+      const strong = [...q.available].sort((a, b) => fit(b) - fit(a));
       let squad = validLineup(s, strong, q.size);
       // Breeding nudge: field a free, unrelated man and woman together if both are among the strongest few.
       const top = strong.slice(0, q.size + 2).map((id) => byId(s, id)).filter((x) => !x.partner && x.age >= data.pairing.minAge);
@@ -101,7 +113,7 @@ export function sensibleBot(data, s) {
     case 'comingofage':
       return best(q.options.map((o) => (data.real ? classNeed(data, s, o.kind) : 0) + gain(data, s, p, (c) => {
         c.discipline = o.kind;
-        if (data.real) c.known = data.real.kits[o.kind].start;
+        if (data.real) { c.known = o.learns; c.order = o.learns.filter((k) => data.combat.abilities[k].type === 'regular'); c.react = o.learns.filter((k) => data.combat.abilities[k].type === 'reaction'); }
         if (o.tags.includes('parent')) c.bonus[C.DISCIPLINES[o.kind].main] += G.parentClassStat;
         if (o.tags.includes('mentor')) c.ranks.discipline += G.mentorRank;
         if (o.tags.includes('fit')) c.unique += G.fitUnique;

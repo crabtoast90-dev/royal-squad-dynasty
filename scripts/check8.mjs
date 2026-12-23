@@ -7,7 +7,7 @@ import { runFight, fightDigest, makeRng } from '../src/combat/sim.js';
 import { randomSquad } from '../src/combat/squads.js';
 import { playEra, eraDigest, newEra, choose, squadProblem, afterPick } from '../src/dynasty/sim.js';
 import { BOTS } from '../src/dynasty/bots.js';
-import { fromCompany, realBattle, allActions, isReaction, giftActions, worth, firstFall } from '../src/dynasty/kit.js';
+import { fromCompany, bondsIn, realBattle, allActions, isReaction, giftActions, worth, firstFall } from '../src/dynasty/kit.js';
 import { applyTune } from '../src/tune.js';
 import { existsSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
@@ -44,7 +44,8 @@ export function node8({ failures, summaries }) {
         if (eraDigest(s) !== was) failures.push(`[node8] seed ${seed}: watching a fight changed the era`);
         if (rep.foes?.units && rep.foes.units.length !== s.foes.units.length) failures.push(`[node8] seed ${seed}: the enemy squad changed between setup and fight`);
         for (const f of rep.fighters) {
-          const p = s.people.find((q) => q.id === f.id), may = new Set([...p.known, ...giftActions(p)]);
+          const p = s.people.find((q) => q.id === f.id), mine = pick.find((u) => u.id === p.id), may = new Set([...mine.order, ...(p.react.includes('bloodlust') ? ['slash'] : []), ...(p.react.includes('quickdraw') ? ['shoot'] : []), ...(pick.find((u) => u.id === p.id).react ?? p.react), ...p.signs, ...bondsIn(s, pick.map((u) => s.people.find((q) => q.id === u.id))).flatMap((l) => (['kinshield', 'student'].includes(l.k) ? [l.a] : [l.a, l.b]).includes(p.id) ? [l.k] : [])]);
+          if ([...mine.order, ...(pick.find((u) => u.id === p.id).react ?? p.react)].some((k) => !p.known.includes(k) && !giftActions(p).includes(k))) failures.push(`[node8] seed ${seed} year ${s.year}: ${p.name} has something ready they never learned`);
           for (const k of Object.keys(f.uses)) if (ERA8.combat.abilities[k]) { fired++; if (!may.has(k)) failures.push(`[node8] seed ${seed} year ${s.year}: ${p.name} used ${k} without having learned it`); }
         }
       }
@@ -75,14 +76,14 @@ function families({ failures, summaries }) {
       if (!isDeepStrictEqual(JSON.parse(JSON.stringify(s)), JSON.parse(JSON.stringify(t)))) { bad(`seed ${seed} year ${t.year}: an era read back from a save is not the same`); break; }
       const pick = BOTS.sensible(ERA8, s); BOTS.sensible(ERA8, t);
       if (q.type === 'lineup') {
-        const n = s.foes.units.length; (sizes[s.year] ??= new Set()).add(n);
-        if (q.size !== n || !ERA8.real.foes.sizes[s.year].includes(n) || (s.year < 8 && s.year > 1 && n === s.sizes[s.year - 1])) bad(`seed ${seed} year ${s.year}: ${n} enemies, room for ${q.size}, last year ${s.sizes[s.year - 1]}`);
+        const n = s.sizes[s.year]; (sizes[s.year] ??= new Set()).add(n);
+        if (q.size !== n || s.foes.units.length !== (s.foes.id ? ERA8.real.identities[s.foes.id].count?.(n) ?? n : n) || !ERA8.real.foes.sizes[s.year].includes(n) || (s.year < 8 && s.year > 1 && n === s.sizes[s.year - 1])) bad(`seed ${seed} year ${s.year}: ${n} enemies, room for ${q.size}, last year ${s.sizes[s.year - 1]}`);
         const f = realBattle(ERA8, s, pick).fight, U = Object.fromEntries(f.units.map((u) => [u.id, u]));
         for (const e of f.events) { // the first turn's hits, before anything is set off: the text's number less the target's armor
-          if (['react', 'death'].includes(e.t) || (e.t === 'turn' && e.n > 1)) break;
-          if (e.t === 'hits' && ERA8.combat.abilities[e.k].damage) for (const h of e.hits) if (h.kind === 'hit' && !U[h.to].boss) {
+          if (['react', 'death', 'stance'].includes(e.t) || (e.t === 'turn' && e.n > 1)) break;
+          if (e.t === 'hits' && ERA8.combat.abilities[e.k].damage && ERA8.combat.abilities[e.k].text) for (const h of e.hits) if (h.kind === 'hit' && !U[h.to].boss && !h.parts?.length && !h.why && !['champion', 'swarm', 'glass', 'duelists', 'wall', 'casters'].includes(s.foes.id)) { // (an identity that changes damage is said in its hint)
             const N = actionNumbers(ERA8, e.k, U[e.by].base), says = h.crit ? N.crit : N.damage; hits++;
-            if (Math.abs(h.amount - says * (1 - U[h.to].base.armor / 100)) > 1.01) bad(`seed ${seed} year ${s.year}: ${e.k} says ${says}, did ${h.amount}`);
+            if (Math.abs(h.amount - says * (1 - (ERA8.combat.abilities[e.k].pierce ? 0 : U[h.to].base.armor) / 100)) > 1.01) bad(`seed ${seed} year ${s.year}: ${e.k} says ${says}, did ${h.amount}`);
           }
         }
       }
@@ -91,7 +92,7 @@ function families({ failures, summaries }) {
     for (const p of s.people) { const f = portraitFile(C, p); if (!existsSync(`public/portraits/${f}.webp`) || !existsSync(`public/figures/${f}.webp`)) bad(`seed ${seed}: ${p.name} has no picture (${f})`); else if ({ ...C.PORTRAITS.bank, ...C.PORTRAITS.bank8 }[f].sex !== p.sex) bad(`seed ${seed}: ${p.name} has a face of the other sex`); }
   }
   if (names.size < 60 || looks.size < 60) bad(`only ${names.size} different families and ${looks.size} different sets of faces in 60 eras`);
-  for (const k of Object.keys(ERA8.combat.abilities)) if (/\b(high|medium|low|minor) (damage|healing)/i.test(actionText(ERA8, k, { power: 100, giftPower: 100, crit: 10 }))) bad(`${k}'s text still says low, medium or high`);
+  for (const k of Object.keys(ERA8.combat.abilities)) if (ERA8.combat.abilities[k].text && /\b(high|medium|low|minor|small) (damage|healing|Shield)/i.test(actionText(ERA8, k, { power: 100, giftPower: 100, crit: 10, health: 200 }))) bad(`${k}'s text still says low, medium or high`);
   if (failures.length === before) summaries.push(`[era8 rules] 60 eras: 60 different families with all six classes, no shared names or faces at the start; sides of ${Object.values(sizes).map((x) => [...x].sort().join('/')).join(', ')} by year; ${hits} first hits did what the action's text says; ${saves} saves read back the same (up to ${Math.round(big / 1024)} KB)`);
 }
 
@@ -129,7 +130,7 @@ export async function resume8(page, name, click, T) {
   await click('#resume'); if ((await state(page)).digest !== end.digest) bad('Continue after Back is not where it was left');
   await page.evaluate(() => localStorage.setItem('royal-squad-era', '[{"broken')); await reload();
   if (await page.isVisible('#resume')) bad('a broken save is offered');
-  await page.evaluate(() => localStorage.setItem('royal-squad-era', '[{"shape":1,"s":{"$":1}},{"people":{"$":2},"year":3,"pending":{"$":3}},[{"$":3}],{}]')); await reload();
+  await page.evaluate(() => localStorage.setItem('royal-squad-era', '[{"shape":2,"s":{"$":1}},{"people":{"$":2},"year":3,"pending":{"$":3}},[{"$":3}],{}]')); await reload();
   if (await page.isVisible('#resume') || await page.isDisabled('.mode[data-mode="era"]')) bad('a damaged save stops the start screen');
   // two tabs: the one that continues takes the era over, and the other goes back to its start screen
   await click('.mode[data-mode="era"]'); const two = await page.context().newPage(); await two.goto(page.url()); await two.waitForFunction(() => window.__game?.state().loaded); await two.click('#resume'); await page.waitForTimeout(300);
@@ -149,15 +150,16 @@ export async function era8(page, name, click, seed, T) {
   await click('.mode[data-mode="era"]');
   await page.waitForFunction(() => window.__game.state().battle.ready, null, { timeout: 60000 });
   const ns = newEra(ERA8, seed), seen = new Set(), once = (k) => (seen.has(k) ? false : (seen.add(k), true)), secs = [];
-  let year = 1, step = 0, unlocks = 0, locked = 0, called = 0, links = 0, injured = 0, rites = 0, births = 0, last = null;
+  let year = 1, step = 0, unlocks = 0, locked = 0, called = 0, links = 0, injured = 0, rites = 0, births = 0, kins = 0, last = null;
 
   async function sheetOf(id, where) {
     const st = await state(page), p = ns.people.find((x) => x.id === id);
     if (st.sheet?.id !== id) return bad(`${where}: the character card of ${p.name} did not open`);
     const ui = await page.$$eval('#sheet .cs-act', (e) => e.map((x) => [x.dataset.action, x.dataset.known === '1', /Locked/.test(x.textContent)]));
-    const want = [...allActions(ERA8, p), ...giftActions(p)];
-    if (ui.length !== want.length || ui.some(([k, on, l]) => on !== (p.known.includes(k) || giftActions(p).includes(k)) || l === on)) bad(`${where}: ${p.name}'s card does not list their actions as the sim has them (${JSON.stringify(ui)})`);
-    locked += ui.filter((x) => !x[1]).length;
+    const want = [...p.known, ...giftActions(p)], rest = await page.$$eval('#sheet .cs-lib span', (e) => e.length), signs = await page.$$eval('#sheet .cs-signs [data-sign]', (e) => e.map((x) => x.dataset.sign));
+    if (signs.join() !== p.signs.join()) bad(`${where}: ${p.name}'s card shows the signatures ${signs}, the sim ${p.signs}`);
+    if (ui.length !== want.length || ui.some(([k, on, l]) => on !== (p.known.includes(k) || giftActions(p).includes(k)) || l === on) || rest !== allActions(ERA8, p).filter((k) => !p.known.includes(k)).length) bad(`${where}: ${p.name}'s card does not list their actions as the sim has them (${JSON.stringify(ui)})`);
+    locked += rest;
     const rating = await page.$eval('#sheet [data-rating]', (e) => e.dataset.rating);
     if (rating !== letter(ERA8.ui.letters.rating, Math.max(1, Math.round(worth(ERA8, p, ns) / ERA8.ui.rating.per)))) bad(`${where}: ${p.name}'s Rating is ${rating}`);
     const top = await page.$$eval('#sheet .cs-right > .cs-sec', (e) => e[0].classList.contains('cs-top')), grades = await page.$$eval('#sheet .cs-grade', (e) => e.map((x) => x.textContent));
@@ -179,6 +181,8 @@ export async function era8(page, name, click, seed, T) {
     if (await mv.count()) { await click(`#${await mv.getAttribute('id')}`); if (JSON.stringify((await plan()).find((u) => u.id === front.id).order) === was) bad('setup: the arrow did not change the order'); } else bad('setup: no order arrow to press');
     const use = page.locator('[data-use]').first();
     if (await use.count()) { const k = await use.getAttribute('data-use'); await click(`[data-use="${k}"]`); if (!(await plan()).find((u) => u.id === front.id).order.includes(k)) bad(`setup: "Use it" did not put ${k} in the order`); }
+    const rest = page.locator('[data-rest]').first(); // a Reaction rested and brought back
+    if (await rest.count()) { const k = await rest.getAttribute('data-rest'), of = async () => (await plan()).find((u) => u.id === front.id).react; await click(`[data-rest="${k}"]`); if ((await of()).includes(k)) bad(`setup: ${k} would not rest`); await click(`[data-ready="${k}"]`); if (!(await of()).includes(k)) bad(`setup: ${k} would not come back`); }
     await click('.su-hero .v-name'); await sheetOf(front.id, 'setup');
     const other = (await plan()).find((u) => u.id !== front.id); // Move, then a taken place: they swap
     await click('#su-move'); await click(`[data-at="${other.at}"]`);
@@ -225,7 +229,7 @@ export async function era8(page, name, click, seed, T) {
     }
     if (a.wait) {
       const rite = await page.evaluate(() => document.querySelector('#v-rite .what')?.textContent ?? null); // the scene when someone learns something
-      if (rite && st.view === 'scene') { births++; const kid = ns.people.at(-1); if (rite !== kid.name || kid.age !== 0) bad(`year ${year}: the birth scene says ${rite}, the child is ${kid.name}`); if (once('born')) { await settle(page); await page.waitForTimeout(900); await shot(page, name, 'era-born'); } }
+      if (rite && st.view === 'scene') { births++; const kid = ns.people.at(-1); if (rite !== kid.name || kid.age !== 0) bad(`year ${year}: the birth scene says ${rite}, the child is ${kid.name}`); const sg = await page.$$eval('#v-rite [data-sign]', (e) => e.map((x) => x.dataset.sign)); if (sg.join() !== kid.signs.join()) bad(`year ${year}: the birth shows the signatures ${sg}, the sim ${kid.signs}`); if (once('born')) { await settle(page); await page.waitForTimeout(900); await shot(page, name, 'era-born'); } }
       else if (rite) { rites++; if (rite !== last) bad(`year ${year}: the scene says ${rite}, the pick was ${last}`); if (once('rite')) { await settle(page); await page.waitForTimeout(900); await shot(page, name, 'era-learned'); } }
       await advance(page, a.wait); continue;
     }
@@ -240,6 +244,12 @@ export async function era8(page, name, click, seed, T) {
       for (const [, who, how, what] of (await page.$$eval('.su-notes p', (e) => e.map((x) => x.textContent).join('\n'))).matchAll(/^(.+) (opens|ends the round) with the new (.+), in /gm)) {
         const u = st.lineup.plan.find((x) => ns.people.find((p) => p.id === x.id).name === who); if (ERA8.combat.abilities[u?.order[how === 'opens' ? 0 : 2]]?.name !== what) bad(`year ${year}: setup says ${who} ${how} with ${what}, the order is ${u?.order}`);
       }
+    }
+    if (st.view === 'lineup') { // the enemy's identity and grade, and the bond reactions
+      const ui = await page.evaluate(() => ({ foe: document.querySelector('.su-heads .foe').textContent, idea: document.querySelector('.su-idea')?.textContent ?? '', grade: document.querySelector('.su-grade')?.dataset.foe, kin: [...document.querySelectorAll('.su-kin [data-kin]')].map((e) => e.dataset.kin).sort().join() })), kin = bondsIn(ns, st.lineup.plan.map((u) => ns.people.find((p) => p.id === u.id))).map((l) => l.k).sort().join();
+      if (ui.foe !== ns.foes.name || !ui.idea.includes(ns.foes.idea) || !/^[SABCD][+-]?$/.test(ui.grade ?? '')) bad(`year ${year}: the enemy reads ${JSON.stringify(ui)}`);
+      if (ui.kin !== kin) bad(`year ${year}: setup lists the bond reactions ${ui.kin || 'none'}, the sim ${kin || 'none'}`); else kins += kin ? 1 : 0;
+      if (kin && once('kin')) await full('era-setup-bonds');
     }
     if (st.view === 'lineup') { // the bond links and the + on each fighter are the sim's
       const plan = st.lineup.plan, of = (id) => ns.people.find((p) => p.id === id), pairs = plan.flatMap((x, i) => plan.slice(i + 1).map((y) => [x.id, y.id])), wed = pairs.filter(([a, b]) => of(a).married && of(a).partner === b), near = pairs.filter(([a, b]) => !wed.some((w) => w[0] === a && w[1] === b) && bond(ns, a, b) >= ERA8.pairing.bondThreshold);
@@ -263,7 +273,7 @@ export async function era8(page, name, click, seed, T) {
       T.last = want; await click('#to-battle'); continue;
     }
     if (st.view === 'card') {
-      if (['childborn', 'anotherchild', 'growingclose'].includes(st.card.type) && (await page.$$('.kin-t tbody tr')).length !== 6) bad(`${st.card.type}: what each parent passes on is missing`);
+      if (['childborn', 'anotherchild', 'growingclose'].includes(st.card.type) && ((await page.$$('.kin-t tbody tr')).length !== 5 || !(await page.$('.sign-odds li')))) bad(`${st.card.type}: what each parent passes on is missing`);
       if (['firststeps', 'giftwakes', 'squire', 'comingofage', 'seasoned', 'mastery'].includes(st.card.type)) { const r = await page.$eval('.v-rating b', (e) => e.textContent).catch(() => null); if (!(ns.people.find((p) => p.id === st.card.subject).discipline ? /^[SABCD][+-]?$/ : /^\?$/).test(r ?? '')) bad(`${st.card.type}: Rating reads ${r}`); }
       if (st.card.type === 'squire') { const d = await page.$$eval('[data-domain]', (e) => e.map((x) => x.dataset.domain)); if (d.join() !== ns.people.find((p) => p.id === st.card.subject).genes.expressed.join()) bad('squire year: the gift domain is missing'); }
       if (JSON.stringify(st.card) !== JSON.stringify(card(ns.pending))) { bad(`year ${year}: the card differs from Node's (${JSON.stringify(st.card)} / ${JSON.stringify(card(ns.pending))})`); break; }
@@ -296,11 +306,12 @@ export async function era8(page, name, click, seed, T) {
   if (st.digest !== eraDigest(ns)) bad(`the finished era differs from Node (${st.digest}, Node ${eraDigest(ns)})`);
   const end = await page.$eval('.report', (e) => e.dataset.result); if (end !== (boss ? 'won' : 'lost')) bad(`the end screen says ${end}`);
   await full('era-end'); await layoutCheck(page, name, 'the end of the era');
+  if (!kins) bad('no bond reaction was ever listed');
   if (!links) bad('no bond between two fielded fighters was ever shown');
   if (await page.evaluate(() => localStorage.getItem('royal-squad-era'))) bad('a test run left a save behind');
   if (!called) bad('no new action was called out in any fight');
   if (rites < unlocks) bad(`${unlocks} actions were learned on cards but only ${rites} scenes played`);
-  if (!locked) bad('no locked action was seen on a character card');
+  if (!locked) bad('no action left to learn was seen on a character card');
   summaries.push(`[${name}] seed ${seed}: all eight years through the buttons, boss ${boss ? 'beaten' : 'not beaten'}, every card and year the same as Node (${st.digest}); ${unlocks} actions unlocked on growth cards; ${injured} times someone sat out injured, marked each time; the fights took ${secs.map((x) => Math.round(x)).join(', ')} s to watch at 1x (${(secs.reduce((x, y) => x + y, 0) / 60).toFixed(1)} minutes)`);
   await click('#again'); await advance(page, 100);
   const nx = await state(page); if (nx.year !== 1 || nx.seed !== seed + 1) bad('Play another era did not start a new one');

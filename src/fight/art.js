@@ -12,7 +12,7 @@ function dusk(im) {
   for (let i = 0; i < a.length; i += 4) { const [r, G, b] = [a[i], a[i + 1], a[i + 2]]; if (r > 60 && r > G * 1.5 && r > b * 1.4) { a[i] = r * 0.52; a[i + 1] = G * 0.45; a[i + 2] = Math.min(255, r * 0.82); } else { a[i] = r * 0.72; a[i + 1] = G * 0.68; a[i + 2] = b * 0.82; } }
   g.putImageData(d, 0, 0); return c;
 }
-export const PLACES = { 'Ember Court': 'ember', 'Night Knives': 'night', 'The Hunt': 'hunt', 'The boss': 'boss' };
+export const PLACES = { 'Ember Court': 'ember', 'Night Knives': 'night', 'The Hunt': 'hunt', 'The boss': 'boss', 'Glass cannons': 'ember', 'Casters and healers': 'ember', Swarm: 'night', Duelists: 'night', 'Dodgers and fliers': 'hunt' };
 export const art = { sheets: {}, fx: {}, portraits: {}, field: null, drawn: Object.keys(COMBAT.classes).filter((c) => READY.includes(`${SHEETS[c]}-pixel-blue`)) };
 // Where a fight happens, by the enemy squad's name. The meadow is the home field, and stands in until another painting has loaded.
 const places = {};

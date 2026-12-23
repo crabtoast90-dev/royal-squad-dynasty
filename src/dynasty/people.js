@@ -17,13 +17,14 @@ export function stat(data, p, k) {
   const { content } = data;
   let v = data.genes.statBase + p.genes.stats[k] * data.genes.statPerGrade + (p.bonus[k] ?? 0);
   for (const t of p.traits) v += content.TRAITS[t]?.flat?.[k] ?? 0;
+  for (const x of p.signs ?? []) v += data.combat.signs[x].flat?.[k] ?? 0; // eight-year era: a signature that shapes a stat
   if (k === 'vigor') v += Math.max(0, p.downs - 1) * 2; // Scarred: +2 Vigor for each further down (first is the trait's own +2)
   return v;
 }
 // Eight-year era: a letter for a number (data.ui.letters: the lowest number for each letter, best first). The same scale at every
 // age: a child's letter is what they have so far, without the traits still hidden, so it climbs as they grow *(my call)*.
 export const letter = (scale, n) => scale.find(([, from]) => n >= from)?.[0] ?? scale.at(-1)[0];
-export const statLetter = (data, p, k, all = p.revealed?.all) => letter(data.ui.letters.stat, all ? stat(data, p, k) : geneStat(data, p.genes.stats[k]) + (p.bonus[k] ?? 0) - (p.traitGrowth?.[k] ?? 0));
+export const statLetter = (data, p, k, all = p.revealed?.all) => letter(data.ui.letters.stat, all ? stat(data, p, k) : geneStat(data, p.genes.stats[k]) + (p.bonus[k] ?? 0) - (p.traitGrowth?.[k] ?? 0) + (p.signs ?? []).reduce((n, x) => n + (data.combat.signs[x].flat?.[k] ?? 0), 0));
 export const geneStat = (data, g) => data.genes.statBase + g * data.genes.statPerGrade;
 export const stats = (data, p) => Object.fromEntries(data.content.STATS.map((k) => [k, stat(data, p, k)]));
 export const bestStat = (data, p, only) => (only ?? data.content.STATS).reduce((b, k) => (stat(data, p, k) > stat(data, p, b) ? k : b));
@@ -40,6 +41,8 @@ export function ageFactor(data, p) {
   const late = p.traits.includes('latebloomer');
   const peak = late ? a.lateBloomer.peakStart : a.peakStart;
   const decline = late ? a.lateBloomer.declineFrom : a.declineFrom;
+  if (p.signs?.includes('ageless')) return (p.age < peak ? a.youngFactor + (1 - a.youngFactor) * Math.max(0, p.age - 16) / (peak - 16) : 1) * (1 + data.real.signs.ageless * Math.max(0, p.age - 16));
+  if (p.age < peak && p.signs?.includes('prodigy')) return 1;
   if (p.age < peak) return a.youngFactor + (1 - a.youngFactor) * Math.max(0, p.age - 16) / (peak - 16);
   if (p.age > decline) return Math.max(0.3, 1 - a.declinePerYear * (p.age - decline));
   return 1;
@@ -83,7 +86,7 @@ export function randomGenes(data, s, giftDomain) {
   const domains = Object.keys(data.content.DOMAINS);
   const hidden = rand(s) < data.genes.hiddenOtherChance ? pick(s, domains.filter((d) => d !== giftDomain)) : giftDomain;
   const innate = [];
-  if (rand(s) < data.genes.innateTraitChance) innate.push(pick(s, ['hardy', 'prodigy', 'quick', 'strongboned', 'latebloomer']));
+  if (!data.real && rand(s) < data.genes.innateTraitChance) innate.push(pick(s, ['hardy', 'prodigy', 'quick', 'strongboned', 'latebloomer']));
   if (rand(s) < data.genes.temperamentChance) innate.push(rand(s) < 0.5 ? 'devoted' : 'restless');
   return {
     gift: [giftDomain, hidden],
@@ -112,6 +115,8 @@ export function inheritGenes(data, s, ma, mb, houseGift) {
   };
 }
 
+// Which stat shows when. Eight-year era: one at a time (Brian, 2026-12-23): one at 4, the Gift with the gift at 8, one at 12, the last at 16.
+export const revealOrder = (data, s) => (data.real ? shuffle(s, data.content.STATS.filter((k) => k !== 'gift')) : shuffle(s, data.content.STATS));
 export function newPerson(data, s, { name, sex, age, house, genes, role, parents = [], generation = 0 }) {
   const id = `p${s.nextId++}`;
   const p = {
@@ -123,8 +128,8 @@ export function newPerson(data, s, { name, sex, age, house, genes, role, parents
     ranks: { gift: 0, discipline: 0 },
     unique: 0, // +x to the unique effect (Natural fit, Signature)
     mastery: null,
-    revealOrder: shuffle(s, data.content.STATS), // which two stats show at 4; Gift shows at 8; the rest at 12 (see shownStats)
-    revealed: { first: age >= 4, gift: age >= 8, second: age >= 12, all: age >= 16 },
+    revealOrder: revealOrder(data, s), // which two stats show at 4; Gift shows at 8; the rest at 12 (see shownStats)
+    revealed: data.real ? { first: age > 4, gift: age > 8, second: age > 12, all: age > 16 } : { first: age >= 4, gift: age >= 8, second: age >= 12, all: age >= 16 }, // (eight-year era) a founder's own card this year does the revealing
     partner: null, married: false, apart: [],
     sitOutYear: 0,
     downs: 0,
@@ -140,6 +145,7 @@ export function newPerson(data, s, { name, sex, age, house, genes, role, parents
 // The stat genes a person's revealed level shows: two at 4 (the first two of revealOrder), Gift
 // with the gift at 8 (again, if it was one of the two), every stat from 12. *(my call)*
 export function shownStats(data, p, knows = (level) => p.revealed[level]) {
+  if (data.real && !knows('all')) { const o = p.revealOrder, on = [knows('first') && o[0], knows('gift') && 'gift', knows('second') && o[1]]; return data.content.STATS.filter((k) => on.includes(k)); }
   if (knows('second') || knows('all')) return [...data.content.STATS];
   const out = knows('first') ? p.revealOrder.slice(0, 2) : [];
   if (knows('gift')) out.push('gift');

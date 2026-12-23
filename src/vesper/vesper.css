@@ -492,3 +492,38 @@ body.vesper:has(.card[data-dies]) .v-sweep { animation: none; } body.vesper:has(
 @media (max-width: 599px) { .vesper .su-size { display: none; } } /* the Fight button says it */
 .vesper .su-web g.long > path { stroke-width: 2; stroke-dasharray: 3 5; }
 @media (max-width: 899px) { .vesper .nu-soon:has(b + b) .nu-size { display: none; } } /* no room for both beside the hoods: the boss countdown wins */
+
+/* ---- the depth pass: signatures, the enemy's grade, bond reactions, resting Reactions ---- */
+.vesper .sign { display: grid; gap: 0 10px; margin: 8px 0; padding: 7px 14px 8px; text-align: left; background: var(--row-a); box-shadow: inset 3px 0 0 var(--color-text-soft), inset 0 0 0 1px var(--white-line); }
+.vesper .sign i, #v-rite .sign i { font: 600 13px/1.3 var(--font-ui); letter-spacing: 1px; color: var(--color-text-soft); }
+.vesper .sign b { font: italic 700 27px/1.05 var(--font-name); color: var(--color-text); }
+.vesper .sign span { font-size: 16px; line-height: 1.3; color: var(--color-ink-soft); }
+.vesper .sign.rare { background: linear-gradient(90deg, var(--rare-deep), var(--row-a)); box-shadow: inset 3px 0 0 var(--rare), inset 0 0 0 1px var(--white-line); } .vesper .sign.rare :is(i, b) { color: var(--rare); }
+.vesper .sign.epic { background: linear-gradient(90deg, var(--epic-deep), var(--row-a)); box-shadow: inset 4px 0 0 var(--epic), inset 0 0 0 1px var(--color-line); } .vesper .sign.epic :is(i, b) { color: var(--epic); }
+.vesper .sign-c { font-weight: 700; color: var(--color-text); } .vesper .sign-c.rare { color: var(--rare); } .vesper .sign-c.epic { color: var(--epic); } .vesper .sign-c.epic::before { content: '\2605\00a0'; }
+.vesper .v-kidsign { margin: 8px 0 0; font-size: 16px; color: var(--color-ink-soft); }
+.vesper .odd.s { white-space: normal; } .vesper .sign-odds { line-height: 1.7; } .vesper .kin-t .sign-c { font-weight: 700; } .vesper .kin-t .sign-c.rare { color: var(--rare); } .vesper .kin-t .sign-c.epic { color: var(--epic); } .vesper .kin-t .sign-c.common { color: var(--color-text); }
+.vesper .v-new .stat { background: var(--color-gilt); color: var(--color-plate-ink); padding: 4px 14px; font-size: 22px; font-weight: 700; } .vesper .v-new .stat b { color: var(--color-plate-ink); } .vesper .v-new { margin-bottom: 6px; animation: v-up 0.5s ease-out; } .vesper .v-old { opacity: 0.85; }
+#v-rite .born-signs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 10px auto 0; max-width: 940px; animation: v-up 0.5s 0.8s ease-out backwards; }
+#v-rite .sign { flex: 0 1 440px; text-align: center; padding: 10px 20px 12px; margin: 0; background: var(--row-a); } #v-rite .sign b { font-size: 38px; } #v-rite .sign span { font-size: 18px; }
+#v-rite .born-go { margin-top: 12px; font-size: 16px; color: var(--color-text-soft); animation: v-up 0.4s 1.2s ease-out backwards; }
+#v-rite.high .sign { animation: v-slam 0.5s 1s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+#v-rite.rare .sign.rare { background: linear-gradient(90deg, transparent, var(--rare-deep), transparent); box-shadow: 0 0 34px color-mix(in srgb, var(--rare) 45%, transparent), inset 0 2px 0 var(--rare), inset 0 -2px 0 var(--rare); }
+#v-rite.rare s { background: var(--rare); }
+#v-rite.epic { background: radial-gradient(ellipse at 50% 40%, var(--epic-2), var(--epic-deep) 70%); } #v-rite.epic .words { background: linear-gradient(transparent, var(--epic-deep) 55%); }
+#v-rite.epic .rays { animation-duration: 14s; opacity: 1; } #v-rite.epic s { width: 11px; height: 11px; animation-duration: 2.4s; animation-delay: 0.9s; }
+#v-rite.epic .flash { animation-duration: 1.1s; animation-delay: 0.95s; }
+#v-rite.epic .sign.epic { background: linear-gradient(90deg, transparent, var(--epic-deep) 20%, var(--epic-deep) 80%, transparent); box-shadow: 0 0 60px color-mix(in srgb, var(--epic) 60%, transparent), inset 0 2px 0 var(--epic), inset 0 -2px 0 var(--epic); }
+#v-rite.epic .sign.epic b { font-size: clamp(46px, 7vw, 76px); text-shadow: 0 0 34px var(--epic-2); } #v-rite.epic .sign.epic i { font-size: 17px; letter-spacing: 4px; }
+#v-rite.double .born-two { flex: 0 0 100%; font: italic 700 clamp(34px, 5vw, 54px)/1 var(--font-name); color: var(--color-gilt-light); animation: v-slam 0.6s 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+#v-rite.double s { width: 10px; height: 10px; animation-duration: 2.6s; } #v-rite.double .v-astro { width: 100vmin; height: 100vmin; margin: -50vmin; }
+.vesper .su-grade { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin: 4px 0 6px; padding: 4px 14px; background: var(--row-a); }
+.vesper .su-grade span { display: flex; align-items: center; gap: 10px; } .vesper .su-grade .foe { justify-content: flex-end; } .vesper .su-grade b { font: italic 700 40px/1.1 var(--font-name); color: var(--color-gilt-light); } .vesper .su-grade .foe b { color: var(--foe); }
+.vesper .su-grade i { font: 400 15px/1.2 var(--font-ui); color: var(--color-text-soft); } .vesper .su-grade em { font: 600 17px/1.2 var(--font-ui); text-align: center; color: var(--color-text); }
+.vesper .su-idea { margin-bottom: 8px; } .vesper .su-idea b { color: var(--foe); }
+.vesper .su-kin ul, .vesper .su-kin-own { list-style: none; margin: 4px 0 6px; padding: 0; } .vesper .kin { padding: 4px 0 4px 12px; margin: 3px 0; font-size: 16px; line-height: 1.3; color: var(--color-ink-soft); box-shadow: inset 3px 0 0 var(--color-line); } .vesper .kin.on { box-shadow: inset 3px 0 0 var(--color-gilt-light); background: var(--row-b); }
+.vesper .kin .kin-n { color: var(--color-gilt-light); } .vesper .kin i { font-style: normal; color: var(--color-text-soft); } .vesper .kin span { display: block; } .vesper .kin span b { color: var(--color-text); font-weight: 600; }
+.vesper .su-kinw { display: block; color: var(--color-gilt); }
+.vesper .cs-lib { margin-top: 8px; color: var(--color-ink-soft); font-size: 16px; } .vesper .cs-lib summary { cursor: pointer; min-height: 40px; line-height: 40px; color: var(--color-gilt); } .vesper .cs-lib p { margin: 0 0 8px; } .vesper .cs-lib p b { display: block; color: var(--color-text); }
+@media (max-width: 899px) { .vesper .su-grade { gap: 6px; padding: 4px 8px; } .vesper .su-grade span { gap: 6px; } .vesper .su-grade i { max-width: 58px; } .vesper .su-grade em { font-size: 16px; } .vesper .kin, .vesper .sign span, .vesper .v-kidsign { font-size: 17px; } #v-rite .sign { flex-basis: 100%; } }
+.vesper .sign-odds ul { list-style: none; margin: 2px 0 6px; padding: 0; } .vesper .sign-odds li { display: grid; grid-template-columns: 52px 1fr; font-size: 16px; line-height: 1.35; padding: 2px 0; color: var(--color-ink-soft); } .vesper .so-n { color: var(--color-text); font-weight: 700; } .vesper .sign-odds .odds-house { margin-top: 6px; }

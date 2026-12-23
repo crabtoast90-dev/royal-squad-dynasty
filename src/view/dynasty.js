@@ -16,7 +16,7 @@ import { renderAftermath, renderEraEnd } from './aftermath-view.js';
 import { realBattle, fighterStats } from '../dynasty/kit.js';
 import { actionText } from '../dynasty/action-text.js';
 import { portraitFile, kidArt } from './portrait.js';
-import { giftsShown } from './shared.js';
+import { giftsShown, signsOf, signHtml } from './shared.js';
 import { tone, figureSrc } from '../vesper/stage.js';
 import { PLACES } from '../fight/art.js';
 
@@ -140,7 +140,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     if (!s) return;
     if (beat?.kind === 'reveal') paintBeat();
     else if (beat?.kind === 'chosen' && now() - beat.start >= dur(B.chosenHold)) { const i = beat.i; beat = null; if (!startRite(i)) commit(i); }
-    else if (beat?.kind === 'born' && now() - beat.start >= B.rite) { beat = null; stage.endRite(); show(); }
+    else if (beat?.kind === 'born' && now() - beat.start >= B.born) { beat = null; stage.endRite(); show(); }
     else if (beat?.kind === 'rite' && now() - beat.start >= B.rite) { const i = beat.i; beat = null; stage.endRite(); commit(i); }
   }
 
@@ -176,11 +176,12 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   function commit(i) {
     const had = data.real ? new Set(s.people.map((p) => p.id)) : null;
     choose(data, s, i); keep();
-    const baby = had && stage && dur(1) ? s.people.find((p) => !had.has(p.id) && p.parents.length && p.age === 0) : null;
+    const baby = had && stage && (dur(1) || data.real) ? s.people.find((p) => !had.has(p.id) && p.parents.length && p.age === 0) : null;
     if (!baby) return show();
-    // A birth introduces the child before the year goes on.
-    const el = stage.rite(data.content, baby, { who: 'A child is born', what: baby.name, does: `${data.content.HOUSES[baby.house].name}. Child of ${baby.parents.map((id) => s.people.find((x) => x.id === id).name).join(' and ')}` });
-    beat = { kind: 'born', start: now() }; battle?.cue('born');
+    // A birth introduces the child, and what they were born with, before the year goes on. It waits for a tap (or a good while).
+    const signs = signsOf(data, baby), top = signs.length > 1 ? 'double' : ['epic', 'rare'].find((r) => signs.some((g) => g.rare === r)) ?? '';
+    const el = stage.rite(data.content, baby, { high: top === 'double' && signs.some((g) => g.rare === 'epic') ? 'epic double' : top, extra: `<div class="born-signs">${top === 'double' ? '<div class="born-two">Two signatures</div>' : ''}${signHtml(data, baby)}</div><div class="born-go">Tap to go on</div>`, who: 'A child is born', what: baby.name, does: `${data.content.HOUSES[baby.house].name}. Child of ${baby.parents.map((id) => s.people.find((x) => x.id === id).name).join(' and ')}` });
+    beat = { kind: 'born', start: now() }; battle?.cue('born'); if (top) battle?.cue(top === 'rare' ? 'rare' : 'epic');
     el.addEventListener('click', () => { if (beat?.kind === 'born' && now() - beat.start > 0.4) beat.start = -1e6; });
   }
   function onToggle(id) {
@@ -250,7 +251,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     if (sheet.isOpen()) return { view: v, clicks: ['#sheet-close'] }; // a card left open: close it first
     const held = now() - Math.max(shownAt, dealt);
     if (held < B.inputHold) return { wait: Math.ceil((B.inputHold - held) * 1000) + 20, view: v };
-    if (beat) return { wait: Math.ceil(((beat.kind === 'reveal' ? revealLength() : beat.kind === 'rite' || beat.kind === 'born' ? B.rite : B.chosenHold) - (now() - beat.start)) * 1000) + 20, view: v };
+    if (beat) return { wait: Math.ceil(((beat.kind === 'reveal' ? revealLength() : beat.kind === 'rite' ? B.rite : beat.kind === 'born' ? B.born : B.chosenHold) - (now() - beat.start)) * 1000) + 20, view: v };
     if (v === 'report') return { view: v, clicks: ['#continue'] };
     if (v === 'over' || v === 'none') return { view: v, clicks: [] };
     const q = s.pending;

@@ -2,7 +2,7 @@
 // Reactions work like a stack: each trigger is answered at once, and a reaction can itself be answered first.
 // Copied from royal-squad-combat. Added for the eight-year era: a unit can carry its own name, stats, reactions and traits
 // (see makeUnits), the four gift actions, Shield, Slowed and Frozen, and a deeds tally. A plain { cls, at, order } unit fights
-// exactly as it did there (npm run check compares 200 such fights with fingerprints taken from that repository).
+// exactly as it did there. The depth pass (depth.js) added signatures, bond reactions, equipment and a larger action library (npm run check compares 200 such fights with fingerprints taken from that repository).
 import { COMBAT, SLOTS } from './data.js';
 
 export function makeRng(seed) {
@@ -21,7 +21,7 @@ export function classAbilities(data, cls, type) {
   let m = LISTS.get(data);
   if (!m) {
     m = {};
-    for (const [k, a] of Object.entries(data.abilities)) ((m[a.cls] ??= { regular: [], reaction: [] })[a.type]).push(k);
+    for (const [k, a] of Object.entries(data.abilities)) if (!a.add) ((m[a.cls] ??= { regular: [], reaction: [] })[a.type]).push(k);
     LISTS.set(data, m);
   }
   return m[cls][type];
@@ -41,24 +41,36 @@ export function squadProblems(data, squad) {
   return out;
 }
 
+// Perks: what a unit's signatures and equipment do in the fight, added up. pk: how much of each; src: which signature or piece it is
+// (so the screen can name it). by: an Heirloom's effect is a tenth stronger. An enemy's identity gives perks too (perk).
+function perks(data, u) {
+  const pk = {}, src = {};
+  const add = (id, fight, by = 1) => { for (const [k, v] of Object.entries(fight ?? {})) { pk[k] = (pk[k] ?? 0) + v * by; src[k] ??= id; } };
+  for (const id of u.signs ?? []) add(id, data.signs[id].fight);
+  for (const g of u.gear ?? []) add(g.id, data.gear[g.id].fight, g.by);
+  add('identity', u.perk);
+  return { pk, src };
+}
 function makeUnits(data, squad, side) {
   const total = {}, seen = {};
   for (const u of squad) if (!u.name) total[u.cls] = (total[u.cls] ?? 0) + 1;
   return [...squad].sort((a, b) => SLOTS.indexOf(a.at) - SLOTS.indexOf(b.at)).map((u) => {
     const c = data.classes[u.cls], slot = SLOTS.indexOf(u.at);
     seen[u.cls] = (seen[u.cls] ?? 0) + 1;
-    const base = { giftPower: 100, ...c, ...u.stats }; // (era) stats: this unit's own numbers over its class's
+    const base = { giftPower: 100, ...c, ...u.stats }, { pk, src } = perks(data, u), kin = u.kin ?? {}; // (era) stats: this unit's own numbers over its class's
     return {
       id: `${side ? 'r' : 'b'}${slot}`, side, cls: u.cls, slot, front: slot < 3, base,
-      ref: u.ref, gift: u.gift, boss: u.boss, fresh: u.fresh, reactions: u.reactions,   // (era) who this is in the dynasty; which reactions they know (none given: all of the class's)
+      ref: u.ref, gift: u.gift, boss: u.boss, huge: u.huge, fresh: u.fresh, reactions: u.reactions,   // (era) who this is in the dynasty; which reactions they know (none given: all of the class's)
       tr: Object.fromEntries((u.traits ?? []).map((t) => [t, true])), bonded: u.bonded ?? [], shield: u.shield ?? 0, slowed: false, iced: false, lastUsed: false, windUsed: false,
+      pk, src, kin, signs: u.signs, gear: u.gear, knows: [...(u.reactions ?? classAbilities(data, u.cls, 'reaction')), ...Object.keys(kin)], // kin: { bond reaction: who with }
+      scale: 1, acted: false, struck: false, charged: false, focus: false, boosted: false, exposed: false, guard: false, rime: 0, poison: 0, poisonBy: null, renew: [], vialed: false, risen: false, turnKill: 0,
       deeds: { saves: 0, turned: [], avenged: 0, bossKill: false, took: 0 },
       name: u.name ?? `${side ? 'Red' : 'Blue'} ${c.name}${total[u.cls] > 1 ? ' ' + seen[u.cls] : ''}`,
       order: [...u.order], next: 0, max: base.health, hp: base.health, alive: true,
       rp: 0, xp: 0, used: {},                       // rp: Regular points, xp: Reaction points, used: reactions used this round
       plus: { dodge: 0, armor: 0 }, rage: 0, vengeance: false, bless: 0,
       burn: 0, marked: false, stealth: false, frozen: 0, immune: 0, channel: null,
-      tally: { damage: 0, healing: 0, kills: 0, uses: {}, denied: {}, missed: {}, dealt: {}, healed: {}, stopped: {}, fellAt: null }, // dealt, healed, stopped: by ability; fellAt: [round, turn]
+      tally: { damage: 0, healing: 0, kills: 0, uses: {}, denied: {}, missed: {}, dealt: {}, healed: {}, stopped: {}, perks: {}, fellAt: null }, // perks: what each signature or piece of equipment added, by its id. dealt, healed, stopped: by ability; fellAt: [round, turn]
     };
   });
 }
@@ -83,6 +95,29 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
   const wounded = (u) => u.bonded.length && units.some((f) => u.bonded.includes(f.ref) && f.hp < f.max);
   const armor = (u) => Math.min(R.maxArmor, stat(u, 'armor'));
   const dodge = (u) => Math.min(R.maxDodge, stat(u, 'dodge'));
+  // Everything a signature, a piece of equipment or a stance multiplies a hit by: [factor, whose, which]. The part each one added is counted.
+  function extras(u, a, f, regular, tier) {
+    const p = u.pk, q = f.pk, out = [], on = (x, who, id) => out.push([1 + x / 100, who, id]);
+    if (u.scale !== 1) out.push([u.scale]);
+    if (u.boosted) on(R.focus);
+    if (f.exposed) on(R.exposed);
+    if (f.guard) out.push([1 - R.guard / 100]);
+    if (p.first && !u.acted && regular) on(p.first, u, u.src.first);
+    if (p.vengeful && units.some((o) => o.side === u.side && !o.alive)) on(p.vengeful, u, u.src.vengeful);
+    if (p.relentless && u.charged && regular) on(p.relentless, u, u.src.relentless);
+    if (p.scorch && f.burn > 0) on(p.scorch, u, u.src.scorch);
+    if (p.shatter && (f.slowed || f.iced || f.rime)) on(p.shatter, u, u.src.shatter);
+    if (p.backRow && !f.front) on(p.backRow, u, u.src.backRow);
+    if (p.finish && share(f) < 0.3) on(p.finish, u, u.src.finish);
+    if (p.reactDamage && a.type === 'reaction') on(p.reactDamage, u, u.src.reactDamage);
+    if (q.hardy) on(-q.hardy, f, f.src.hardy);
+    if (q.plate && !a.magic && !a.pierce) out.push([1 - q.plate / 100]);
+    if (q.crowd && a.hits && a.hits !== 'one') out.push([1 + q.crowd / 100]);
+    if (q.thick && a.hits && a.hits !== 'one') out.push([1 - q.thick / 100]);
+    if (q.brittle && tier === 'high') out.push([1 + q.brittle / 100]);
+    return out;
+  }
+  const helped = (u, id, n) => { if (n > 0) add(u.tally.perks, id, n); };
   const damageMult = (u, a, f) => (stat(u, a.gift ? 'giftPower' : 'power') / 100) * (f.boss && u.tr.giantslayer ? 1 + X.giantslayer / 100 : 1) * (u.tr.avenger && wounded(u) ? 1 + X.avenger / 100 : 1) * (1 + (u.rage * X.enrageDamage) / 100) * (u.vengeance ? 1 + X.vengeanceDamage / 100 : 1);
   const living = (side) => units.filter((u) => u.side === side && u.alive);
   const share = (u) => u.hp / u.max;
@@ -114,8 +149,8 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       const jumps = []; while (jumps.length < 2 && rest.length) jumps.push(...rest.splice(Math.floor(rand() * rest.length), 1));
       return [first, ...jumps];
     }
-    const front = foes.filter((f) => f.front);
-    return front.length ? front : foes;
+    const row = foes.filter((f) => f.front === (a.hits !== 'back'));
+    return row.length ? row : foes;
   }
 
   // ---- reactions
@@ -125,22 +160,24 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     const waiting = [];
     for (const side of [defending, 1 - defending]) for (const u of units) {
       if (u.side !== side || !u.alive) continue;
-      for (const k of u.reactions ?? classAbilities(data, u.cls, 'reaction')) if (test[k]?.(u)) waiting.push([u, k]);
+      for (const k of u.knows) if (test[k]?.(u)) waiting.push([u, k]);
     }
     for (const [u, k] of waiting) {
       if (S.over) return;
       const hit = u.alive && !off?.has(k) && test[k](u);            // still true? an earlier reaction may have changed things
       if (!hit || !canAct(u)) continue;
+      if (AB[k].once && u.tally.uses[k]) continue;
+      if (AB[k].bond && !u.used[k]) { react(u, k, hit, cause); continue; }   // a bond never rolls and costs no point
       if ((u.used[k] ?? 0) >= (k === 'mending' ? X.mendingCharges : 1)) { if (TOLD.has(k)) emit('spent', { u: u.id, k, cause }); continue; }
       if (u.xp <= 0) { u.tally.denied[k] = (u.tally.denied[k] ?? 0) + 1; emit('denied', { u: u.id, k, cause }); continue; }
-      if (rand() * 100 >= X.chance) { u.tally.missed[k] = (u.tally.missed[k] ?? 0) + 1; emit('unlucky', { u: u.id, k, cause, told: TOLD.has(k) }); continue; }   // costs no point and no use: it may still trigger next time
+      if (rand() * 100 >= X.chance + (u.pk.react ?? 0)) { u.tally.missed[k] = (u.tally.missed[k] ?? 0) + 1; emit('unlucky', { u: u.id, k, cause, told: TOLD.has(k) }); continue; }   // costs no point and no use: it may still trigger next time
       react(u, k, hit, cause);
     }
   }
-  const TOLD = new Set(['parry', 'iceblock', 'counterspell', 'protector', 'retribution', 'mending', 'executor']);   // the ones a player waits for: say so when they are used up
+  const TOLD = new Set(['parry', 'iceblock', 'counterspell', 'protector', 'retribution', 'mending', 'executor', 'evasion', 'guardian', 'manashield', 'devotion', 'halo']);   // the ones a player waits for: say so when they are used up
   const DO = {};
   function react(u, k, hit, cause) {
-    u.xp--; u.used[k] = (u.used[k] ?? 0) + 1; count(u, k);
+    if (!AB[k].bond) u.xp--; u.used[k] = (u.used[k] ?? 0) + 1; count(u, k);
     S.chain++; S.longest = Math.max(S.longest, S.chain);
     const target = hit?.id ?? (hit?.u ? hit.u.id : null);
     emit('react', { u: u.id, k, target, cause, depth: S.chain, xp: u.xp });
@@ -148,71 +185,140 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     window(u.side, { why: 'reaction', by: u.id, k }, { bless: (p) => p.side === u.side && p !== u && u });
     if (!S.over && u.alive) DO[k](u, hit, cause);
     emit('done', { u: u.id, k, depth: S.chain });
+    if (!S.over && !AB[k].bond) { const keep = S.redirect; S.redirect = null; window(1 - u.side, { why: 'reaction', by: u.id, k }, { backlash: (p) => p.side !== u.side && u.alive && !u.immune && !u.frozen && u }); S.redirect = keep; }
     S.chain--;
   }
 
   // ---- hurting, healing, dying
-  function roll(u, f, a) {
-    if (rand() * 100 < dodge(f)) return { to: f, kind: 'dodge', amount: 0 };
-    const crit = a.alwaysCrit || rand() * 100 < (a.highCrit ? Math.max(blessed(u, R.highCrit), stat(u, 'crit')) : stat(u, 'crit'));
-    const amount = Math.max(1, Math.round(data.damage[a.damage] * damageMult(u, a, f) * (crit ? R.critDamage : 1) * (1 - armor(f) / 100) * (f.marked ? 1 + X.markDamage / 100 : 1)));
-    return { to: f, kind: 'hit', amount, crit };
+  function roll(u, f, a, regular) {
+    if (!a.sure && !(f.pk.flier && u.cls === 'hunter' && !a.magic) && rand() * 100 < dodge(f)) return { to: f, kind: 'dodge', amount: 0 };
+    const crit = a.type === 'sign' ? false : a.alwaysCrit || rand() * 100 < (a.highCrit ? Math.max(blessed(u, R.highCrit), stat(u, 'crit')) : stat(u, 'crit'));
+    const tier = a.finish && (a.finishIf === 'burn' ? f.burn > 0 : a.finishIf === 'slow' ? f.slowed || f.iced || f.rime > 0 : share(f) < 0.5) ? a.finish : a.damage, more = extras(u, a, f, regular, tier), by = more.reduce((n, x) => n * x[0], 1), extra = u.pk.critDamage ?? 0;
+    const amount = Math.max(1, Math.round(data.damage[tier] * damageMult(u, a, f) * (crit ? R.critDamage + extra : 1) * (1 - (a.pierce ? 0 : armor(f)) / 100) * (f.marked ? 1 + X.markDamage / 100 : 1) * by));
+    const parts = more.filter((x) => x[1]).map(([m, who, id]) => [id, who, m > 1 ? amount * (1 - 1 / m) : amount * (1 / m - 1)]);
+    if (crit && extra) parts.push([u.src.critDamage, u, amount * (extra / (R.critDamage + extra))]);
+    return { to: f, kind: 'hit', amount, crit, parts };
   }
   // One attack on one or more enemies: the "before" reactions, then all the damage at once, then the "after" reactions.
-  function strike(u, k, targets, { regular, single }) {
+  function strike(u, k, targets, { regular, single, quiet }) {
     const a = AB[k], shot = regular && a.shots ? S.shot : undefined;
     if (single && regular) {
       const cause = { why: 'targeted', by: u.id, k, target: targets[0].id, shot };
       window(targets[0].side, cause, { protector: (w) => w.side === targets[0].side && w !== targets[0] && !targets[0].front && !S.redirect && targets[0] });
     }
     if (S.over || !u.alive) return;
-    const spared = single && S.redirect ? targets[0] : null;   // whoever a Protector stepped in front of
-    if (single && S.redirect) { targets = [S.redirect]; S.redirect = null; }
-    const hits = targets.map((f) => (k === 'executor' ? { to: f, kind: 'hit', amount: f.hp, execute: true } : roll(u, f, a)));
+    const spared = single && regular && S.redirect ? targets[0] : null;   // whoever a Protector stepped in front of
+    if (single && regular && S.redirect) { targets = [S.redirect]; S.redirect = null; }
+    const hits = targets.map((f) => (k === 'executor' ? { to: f, kind: 'hit', amount: f.hp, execute: true } : roll(u, f, a, regular)));
     if (spared && hits[0].kind === 'hit' && hits[0].amount >= spared.hp + spared.shield) saved(targets[0], spared, 'protector');
+    const shared = [];   // Devotion: the half a Paladin takes for someone
     for (const h of hits) {
       const f = h.to;
       if (f.immune || f.frozen) { h.kind = 'immune'; h.amount = 0; continue; }
+      if (quiet) continue;   // what a signature does at the end of a turn is nobody's attack: nothing answers it
+      const real = () => h.kind === 'hit' && h.amount > 0;
       window(f.side, { why: 'attacked', by: u.id, k, target: f.id, shot, amount: h.amount, hp: f.hp }, {
         parry: (w) => w === f && h.kind !== 'parry' && h,
+        evasion: (w) => single && w === f && real() && h,
+        manashield: (w) => w === f && real() && h,
+        takecover: (w) => !single && w === f && real() && h,
+        halo: (w) => single && w !== f && w.side === f.side && beside(f, w) && real() && h,
+        devotion: (w) => w !== f && w.side === f.side && beside(f, w) && real() && !h.shared && !h.execute && Object.assign(h, { out: shared }),
         iceblock: (m) => single && m === f && h.kind === 'hit' && h.amount >= f.hp + f.shield && (m.tally.uses.iceblock ?? 0) < X.iceblockPerFight && h,
       });
       if (S.over) return;
+      // would it down them? Those who can still stop that: a parent, then a Guardian Spirit
+      if (real() && h.amount >= f.hp + f.shield && f.alive) window(f.side, { why: 'attacked', by: u.id, k, target: f.id, shot, amount: h.amount, hp: f.hp }, {
+        kinshield: (w) => h.to === f && w !== f && w.kin.kinshield?.includes(f.ref) && real() && h,
+        guardian: (w) => h.to === f && !h.held && w !== f && w.side === f.side && real() && h,
+      });
+      if (S.over) return;
     }
-    const down = [], dealt = [], crossed = [];
+    hits.push(...shared);
+    const down = [], dealt = [], crossed = [], low = [];
     for (const h of hits) {
       const f = h.to;
-      if (h.kind !== 'hit' || !f.alive) { h.amount = 0; h.left = f.hp; continue; }
+      if (h.kind !== 'hit' || !f.alive || (f.hp <= 0 && !h.execute)) { h.amount = 0; h.left = f.hp; continue; }
       const soak = h.execute ? 0 : Math.min(f.shield, h.amount); f.shield -= soak; if (soak) h.soak = soak;
       if (soak && soak >= h.amount) { h.left = f.hp; h.took = 0; continue; }          // the Shield took all of it: not damaged
       const before = share(f); let took = Math.min(f.hp, h.amount - soak);
       if (took >= f.hp && f.tr.laststanding && !f.lastUsed) { f.lastUsed = true; h.survived = true; took = f.hp - 1; }
+      if (took >= f.hp && h.held) took = f.hp - 1;
+      for (const [id, who, n] of h.parts ?? []) helped(who, id, n);
       f.hp -= took; h.left = f.hp; h.took = took; u.tally.damage += took; add(u.tally.dealt, k, took); f.deeds.took += took; dealt.push(f);
       if (f.hp <= 0) down.push(f);
       else if (before * 100 >= X.executorBelow && share(f) * 100 < X.executorBelow) crossed.push(f);
+      if (f.hp > 0) low.push([f, before]);
     }
-    emit('hits', { by: u.id, k, hits: hits.map((h) => ({ to: h.to.id, kind: h.kind, amount: h.amount, crit: !!h.crit, left: h.left, execute: !!h.execute, soak: h.soak, survived: h.survived })) });
+    emit('hits', { by: u.id, k, hits: hits.map((h) => ({ to: h.to.id, kind: h.kind, amount: h.amount, crit: !!h.crit, left: h.left, execute: !!h.execute, soak: h.soak, survived: h.survived, held: h.held || undefined, shared: h.shared, why: h.parts?.length ? [...new Set(h.parts.map((x) => x[0]))] : undefined })) });
     for (const h of hits) if (h.kind === 'hit' && h.to.hp > 0) {
-      if (a.burns) { h.to.burnFor = Math.max(h.to.burn ? h.to.burnFor : 0, a.hits === 'one' ? R.burnDamage : R.areaBurn); h.to.burn = R.burnTurns; h.to.burnBy = u; emit('burning', { u: h.to.id }); }
+      const attack = !quiet && a.type !== 'sign', brand = attack && !a.burns && u.pk.brand;
+      if (a.burns || brand) { h.to.burnFor = Math.max(h.to.burn ? h.to.burnFor : 0, (a.hits === 'one' || a.burnsHard) && !brand ? R.burnDamage : R.areaBurn); h.to.burn = R.burnTurns + (u.pk.burnTurns ?? 0); h.to.burnBy = u; emit('burning', { u: h.to.id }); }
+      if (a.poisons || (attack && u.pk.venom)) { h.to.poison = R.poisonTurns; h.to.poisonBy = u; emit('poisoned', { u: h.to.id }); }
+      if (attack && u.pk.rime && !h.to.rime) { h.to.rime = u.pk.rime; helped(u, u.src.rime, 1); emit('perk', { u: u.id, id: u.src.rime, target: h.to.id }); }
       if (a.steals) losePoint(u, h.to, a.steals);
+      if (a.slows && !h.to.slowed && !h.to.iced) { h.to.slowed = true; emit('slowed', { u: h.to.id }); }
       if (a.chills) {
         if (h.to.slowed) { h.to.slowed = false; h.to.iced = true; emit('iced', { u: h.to.id }); } else if (!h.to.iced) { h.to.slowed = true; emit('slowed', { u: h.to.id }); }
       }
     }
     if (a.drains && dealt.length) restore(u, u, hits[0].took, k);
+    if (a.aids && u.alive) restore(u, lowest(living(u.side)), data.healing[a.aids] * (stat(u, a.gift ? 'giftPower' : 'power') / 100) * u.scale, k);
+    if (a.mends && dealt.length && u.alive) restore(u, u, data.healing[a.mends] * (stat(u, 'power') / 100) * u.scale, k);
+    if (!quiet && u.alive && u.hp > 0) {
+      const mine = hits.filter((h) => h.to.side !== u.side && h.took), bite = mine.reduce((n, h) => n + h.took, 0) * (u.pk.leech ?? 0) / 100, fang = mine.reduce((n, h) => n + (h.crit ? h.took : 0), 0) * (u.pk.fang ?? 0) / 100;
+      for (const [n, id] of [[bite, u.src.leech], [fang, u.src.fang]]) if (n >= 1 && u.hp < u.max) helped(u, id, restore(u, u, n, 'leech', id));
+    }
     for (const f of down) {
       if (!single && f.cls === 'mage' && knows(f, 'iceblock') && !f.used.iceblock && f.xp > 0) emit('note', { u: f.id, k, why: 'area' });
       die(f, u, regular ? null : k);
     }
     if (S.over) return;
+    lowHealth(low);
+    if (quiet) { if (down.length) window(down[0].side, { why: 'damaged', by: u.id, k, targets: dealt.map((f) => f.id), down: down.map((f) => f.id) }, deathTests(down, u)); return; }
+    for (const h of hits) if (h.kind === 'dodge' && h.to.pk.stormborn && h.to.alive && u.alive && !S.over) { const n = u.hp; strike(h.to, 'stormborn', [u], { single: true, quiet: true }); helped(h.to, h.to.src.stormborn, n - u.hp); }
+    if (S.over) return;
+    afterAttack(u, k, { hits, dealt, regular, single });
+    if (S.over) return;
     after(u, k, { dealt, down, crossed, regular, single, shot });
+  }
+  // (depth pass) what answers an attack whether it hurt anyone or not
+  function afterAttack(u, k, { hits, dealt, regular, single }) {
+    const f = hits[0].to, up = (x) => x.alive && !x.immune && !x.frozen, foes = hits.filter((h) => h.to.side !== u.side);
+    const dodged = foes.find((h) => h.kind === 'dodge' && up(h.to))?.to, crit = foes.find((h) => h.crit && h.took && up(h.to))?.to, hurt = foes.find((h) => h.took)?.to;
+    const status = dealt.filter((x) => x.alive && (x.burn > 0 || x.poison > 0 || x.slowed || x.rime));
+    if (foes.length) window(f.side, { why: 'struck', by: u.id, k, target: f.id, targets: foes.map((h) => h.to.id) }, {
+      purify: (r) => (AB[k].burns || AB[k].poisons || AB[k].chills || AB[k].slows || u.pk.brand || u.pk.venom || u.pk.rime) && r.side === f.side && lowest(status.filter((x) => x !== r && x.alive && (x.burn > 0 || x.poison > 0 || x.slowed || x.rime))),
+      covering: (r) => single && r.side === f.side && r !== f && up(u) && u,
+      eagleeye: (r) => dodged && r.side === u.side && r !== u && dodged.alive && dodged,
+      opportunist: (r) => crit && r.side === u.side && r !== u && crit.alive && crit,
+      rebuke: (r) => foes.some((h) => h.crit && h.took && h.to !== r) && r.side === f.side && u.alive && u,
+      retaliate: (r) => single && hurt === r && r.alive && up(u) && u,
+      flareup: (r) => single && hurt === r && r.alive && up(u) && u,
+      chilltouch: (r) => single && hurt === r && r.alive && up(u) && u,
+      fanflames: (r) => r.side === u.side && r !== u && lowest(dealt.filter((x) => up(x) && x.burn > 0)),
+      slipstream: (r) => r.alive && !r.focus && foes.some((h) => h.to === r && h.kind === 'dodge') && r,
+      arc: (r) => foes.some((h) => h.crit && h.took) && r.side === u.side && r !== u && pickOther(foes.filter((h) => h.crit).map((h) => h.to)),
+      sibling: (r) => regular && r.side === u.side && r.kin.sibling?.includes(u.ref) && lowest(dealt.filter(up)),
+    });
+  }
+  const pickOther = (not) => lowest(living(1 - not[0].side).length ? living(not[0].side).filter((f) => !not.includes(f) && !f.stealth && !f.immune && !f.frozen) : []);
+  // (depth pass) someone has just dropped below a line: a Field Vial, Second Breath, Vanish
+  function lowHealth(list) {
+    for (const [f, before] of list) {
+      if (f.pk.vial && !f.vialed && f.alive && share(f) < 0.5) { f.vialed = true; helped(f, f.src.vial, restore(f, f, (f.max * f.pk.vial) / 100, 'leech', f.src.vial)); }
+      const fell = (at) => before * 100 >= at && f.alive && share(f) * 100 < at;
+      if (fell(R.breathBelow) || fell(R.vanishBelow)) window(f.side, { why: 'low', target: f.id, at: fell(R.breathBelow) ? R.breathBelow : R.vanishBelow }, { breath: (r) => r === f && fell(R.breathBelow) && r, vanish: (r) => r === f && fell(R.vanishBelow) && !r.stealth && r,
+        frostguard: (r) => fell(R.vanishBelow) && r !== f && r.side === f.side && f, soothing: (r) => fell(R.vanishBelow) && r !== f && r.side === f.side && f });
+    }
   }
   function after(u, k, { dealt, down, crossed, regular, single, shot }) {
     if (!dealt.length) return;
     const alive = (list) => lowest(list.filter((f) => f.alive && f.hp > 0));     // several to choose from: the lowest % health
     const side = dealt[0].side, foeOf = (r) => r.side !== side;
     window(side, { why: 'damaged', by: u.id, k, shot, targets: dealt.map((f) => f.id), down: down.map((f) => f.id) }, {
-      ...deathTests(down),
+      ...deathTests(down, u),
+      ...killTests(down, u),
       followup: (r) => r === u && regular && alive(dealt),
       executor: (r) => foeOf(r) && alive(crossed.filter((f) => !f.immune && !f.frozen && share(f) * 100 < X.executorBelow)),
       mark: (r) => r === u && alive(dealt.filter((f) => !f.marked)),
@@ -221,7 +327,18 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       retribution: (r) => dealt.includes(r) && r.alive && u.alive && u,
     });
   }
-  const deathTests = (down) => (!down.length ? {} : {
+  // (depth pass) the killer's own answers to a kill
+  const killTests = (down, u) => { const got = down.some((f) => !f.alive && f.side !== u.side); return got ? {
+    bloodlust: (r) => r === u && living(1 - u.side).some((f) => !f.stealth) && r,
+    spellecho: (r) => r === u && r,
+    rival: (r) => r.side === u.side && r.kin.rival?.includes(u.ref) && r,
+  } : {}; };
+  const deathTests = (down, by) => (!down.length ? {} : {
+    avenge: (r) => by && by.alive && by.side !== r.side && r.side === down[0].side && down.some((f) => f !== r && !f.alive) && by,
+    pyre: (r) => r.side === down[0].side && down.some((f) => f !== r && !f.alive) && living(1 - r.side).length > 0 && r,
+    vigil: (r) => r.side === down[0].side && down.some((f) => f !== r && !f.alive) && living(r.side).some((f) => f.hp < f.max) && r,
+    wrath: (r) => by && by.alive && by.side !== r.side && r.side === down[0].side && down.some((f) => f !== r && !f.alive) && by,
+    vow: (r) => r.side === down[0].side && down.some((f) => !f.alive && r.kin.vow?.includes(f.ref)) && (by?.alive && by.side !== r.side ? by : lowest(living(1 - r.side).filter((f) => !f.stealth))),
     enrage: (r) => r.side === down[0].side && down.some((f) => f !== r && !f.alive) && r,
     resurrection: (r) => r.side === down[0].side && down.find((f) => !f.alive && f !== r && !S.revives.some((v) => v.who === f)),
     vengeance: (r) => r.side === down[0].side && !r.vengeance && living(r.side).length === 1 && r,
@@ -229,30 +346,57 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
   // (era) deeds: a killing blow kept from an ally (or from oneself, by a reaction); k: the reaction that did it, or null
   function saved(u, f, k) { if (u !== f) u.deeds.saves++; if (k) u.deeds.turned.push({ k, who: f.ref ?? f.id, name: f.name, did: u === f ? 'survived' : 'saved' }); }
   function die(f, by, k = null) {
+    if (f.pk.phoenix && !f.risen) { f.risen = true; f.hp = Math.round((f.max * f.pk.phoenix) / 100); helped(f, f.src.phoenix, f.hp); emit('rise', { u: f.id, left: f.hp, id: f.src.phoenix }); return; }
+    if (by && by.side !== f.side && by.pk.relentless && !by.charged) { by.charged = true; by.chargedNow = true; emit('perk', { u: by.id, id: by.src.relentless }); }
     f.shield = 0; f.slowed = false; f.iced = false; S.fallen.push({ who: f, by });
     if (by && by.side !== f.side) {
       if (f.boss) by.deeds.bossKill = true;
       if (S.fallen.some((x) => x.by === f && by.bonded.includes(x.who.ref))) by.deeds.avenged++;
       if (k) by.deeds.turned.push({ k, who: f.ref ?? f.id, name: f.name, did: 'killed' });
     }
-    f.alive = false; f.hp = 0; f.burn = 0; f.marked = false; f.stealth = false; f.immune = 0; f.frozen = 0; f.bless = 0;
+    f.alive = false; f.hp = 0; f.burn = 0; f.marked = false; f.stealth = false; f.immune = 0; f.frozen = 0; f.bless = 0; f.poison = 0; f.rime = 0; f.renew = []; f.exposed = false; f.guard = false; f.focus = false;
     f.tally.fellAt = [S.round, S.turn];
     if (by) by.tally.kills++;
     emit('death', { u: f.id, by: by?.id ?? null });
     if (f.channel) { const lost = S.revives.filter((v) => v.by === f); S.revives = S.revives.filter((v) => v.by !== f); f.channel = null; for (const v of lost) emit('revivelost', { u: f.id, target: v.who.id }); }
     if (!living(f.side).length) end(1 - f.side);
   }
-  function restore(u, f, amount, k) {
+  function restore(u, f, amount, k, by) { // by: the signature or equipment it comes from, when it is not an action
     if (u.tr.savior) amount *= 1 + X.savior / 100;
     const got = Math.min(f.max - f.hp, Math.round(amount));
     if (got > 0 && u !== f && share(f) * 100 < X.saveBelow) saved(u, f, AB[k].type === 'reaction' ? k : null);
     f.hp += got; u.tally.healing += got; add(u.tally.healed, k, got);
-    emit('heal', { by: u.id, to: f.id, k, amount: got, left: f.hp });
+    emit('heal', { by: u.id, to: f.id, k, amount: got, left: f.hp, from: by });
     if (AB[k].shields) {
       const add = Math.max(0, Math.min(Math.round(amount) - got, Math.round(f.max * R.shieldCap) - f.shield));
       if (add) { f.shield += add; emit('shield', { by: u.id, u: f.id, k, amount: add, total: f.shield }); }
     }
+    if (u.pk.radiant && by === undefined && !S.over && Math.round(amount) - got >= 1) { // Radiant: what was too much hits an enemy
+      const foes = living(1 - u.side); if (foes.length) { const n = u.tally.damage; pulse(u, 'radiant', [foes[Math.floor(rand() * foes.length)]], Math.round(amount) - got); helped(u, u.src.radiant, u.tally.damage - n); }
+    }
+    return got;
   }
+  // (depth pass) harm that is not an attack: a set amount, less Armor and Shield, and nothing answers it but a death
+  function pulse(u, k, targets, amount) {
+    const down = [], low = [], hits = [];
+    for (const f of targets) {
+      if (f.immune || f.frozen) { hits.push({ to: f.id, kind: 'immune', amount: 0, left: f.hp }); continue; }
+      const n = Math.max(1, Math.round(amount * (1 - armor(f) / 100))), soak = Math.min(f.shield, n), before = share(f), took = Math.min(f.hp, n - soak);
+      f.shield -= soak; f.hp -= took; f.deeds.took += took; u.tally.damage += took; add(u.tally.dealt, k, took); hits.push({ to: f.id, kind: 'hit', amount: n, crit: false, left: f.hp, soak: soak || undefined });
+      if (f.hp <= 0) down.push(f); else if (took) low.push([f, before]);
+    }
+    emit('hits', { by: u.id, k, hits });
+    for (const f of down) die(f, u, k);
+    if (S.over) return;
+    lowHealth(low);
+    if (down.length) window(down[0].side, { why: 'damaged', by: u.id, k, targets: targets.map((f) => f.id), down: down.map((f) => f.id) }, deathTests(down, u));
+  }
+  function shieldUp(u, f, amount, k) {
+    const n = Math.max(0, Math.min(Math.round(amount), Math.round(f.max * R.shieldCap) - f.shield));
+    if (n) { f.shield += n; add(u.tally.healed, k, 0); emit('shield', { by: u.id, u: f.id, k, amount: n, total: f.shield }); }
+    return n;
+  }
+  const scaled = (u, by, fn) => { const was = u.scale; u.scale = was * by; fn(); u.scale = was; };
   function losePoint(u, f, type) {
     const key = type === 'regular' ? 'rp' : 'xp', had = f[key] > 0;
     if (had) f[key]--;
@@ -281,13 +425,65 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     aura: (u) => { for (const f of living(u.side)) f.plus.armor += X.auraArmor; emit('buff', { u: u.id, k: 'aura', all: true }); },
     vengeance: (u) => { u.vengeance = true; u.immune = X.vengeanceTurns + (S.ending && X.vengeanceTurns === 1 ? 1 : 0); emit('buff', { u: u.id, k: 'vengeance' }); },
     retribution: (u, f) => strike(u, 'retribution', [f], { single: true }),
+    // the depth pass
+    retaliate: (u, f) => strike(u, 'retaliate', [f], { single: true }),
+    bloodlust: (u) => perform(u, 'slash', true),
+    breath: (u) => restore(u, u, (u.max * R.breathHeals) / 100, 'breath'),
+    evasion: (u, h) => { if (h.amount >= u.hp + u.shield) saved(u, u, 'evasion'); add(u.tally.stopped, 'evasion', h.amount); h.kind = 'dodge'; h.amount = 0; },
+    opportunist: (u, f) => strike(u, 'opportunist', [f], { single: true }),
+    vanish: (u) => { u.stealth = true; emit('buff', { u: u.id, k: 'vanish' }); },
+    manashield: (u, h) => halve(u, h, 'manashield'),
+    takecover: (u, h) => halve(u, h, 'takecover'),
+    spellecho: (u) => perform(u, u.order[0], true),
+    backlash: (u, f) => strike(u, 'backlash', [f], { single: true }),
+    covering: (u, f) => strike(u, 'covering', [f], { single: true }),
+    quickdraw: (u) => perform(u, 'shoot', true),
+    eagleeye: (u, f) => strike(u, 'eagleeye', [f], { single: true }),
+    guardian: (u, h) => { saved(u, h.to, 'guardian'); h.held = true; },
+    purify: (u, f) => { cleanse(u, f); restore(u, f, data.healing.small * (stat(u, 'power') / 100), 'purify'); },
+    wrath: (u, f) => strike(u, 'wrath', [f], { single: true }),
+    devotion: (u, h) => { const n = Math.floor(h.amount / 2); if (h.amount >= h.to.hp + h.to.shield && h.amount - n < h.to.hp + h.to.shield) saved(u, h.to, 'devotion'); h.amount -= n; add(u.tally.stopped, 'devotion', n); if (n > 0) h.out.push({ to: u, kind: 'hit', amount: n, shared: true }); },
+    oath: (u) => { for (const f of living(u.side)) if (f.front) shieldUp(u, f, data.shield.low * (stat(u, 'power') / 100), 'oath'); },
+    flareup: (u, f) => strike(u, 'flareup', [f], { single: true }),
+    chilltouch: (u, f) => strike(u, 'chilltouch', [f], { single: true }),
+    fanflames: (u, f) => strike(u, 'fanflames', [f], { single: true }),
+    pyre: (u) => strike(u, 'pyre', pickArea(u, { hits: 'front' }), { single: false }),
+    frostguard: (u, f) => shieldUp(u, f, data.shield.low * (stat(u, 'giftPower') / 100), 'frostguard'),
+    coldsnap: (u) => strike(u, 'coldsnap', pickArea(u, { hits: 'front' }), { single: false }),
+    slipstream: (u) => { u.focus = true; emit('stance', { u: u.id, k: 'slipstream' }); },
+    arc: (u, f) => strike(u, 'arc', [f], { single: true }),
+    firstbolt: (u) => { const foes = living(1 - u.side); strike(u, 'firstbolt', [foes[Math.floor(rand() * foes.length)]], { single: true }); },
+    soothing: (u, f) => restore(u, f, data.healing.low * (stat(u, 'giftPower') / 100), 'soothing'),
+    halo: (u, h) => { const n = Math.floor(h.amount / 2); if (h.amount >= h.to.hp + h.to.shield && h.amount - n < h.to.hp + h.to.shield) saved(u, h.to, 'halo'); h.amount -= n; add(u.tally.stopped, 'halo', n); },
+    vigil: (u) => { for (const f of living(u.side)) if (f.hp < f.max) restore(u, f, data.healing.dawn * (stat(u, 'giftPower') / 100), 'vigil'); },
+    rebuke: (u, f) => losePoint(u, f, 'regular'),
+    avenge: (u, f) => strike(u, 'avenge', [f], { single: true }),
+    kinshield: (u, h) => { saved(u, h.to, 'kinshield'); h.to = u; emit('instead', { u: u.id }); },
+    vow: (u, f) => strike(u, 'vow', [f], { single: true }),
+    sibling: (u, f) => strike(u, 'sibling', [f], { single: true }),
+    student: (u, h) => scaled(u, R.studentPower / 100, () => perform(u, h.k, true)),
+    rival: (u) => { u.plus.crit = (u.plus.crit ?? 0) + R.rivalCrit; emit('buff', { u: u.id, k: 'rival' }); },
   });
+  function cleanse(u, f) { if (f.burn || f.poison || f.slowed || f.rime) { f.burn = 0; f.poison = 0; f.slowed = false; f.rime = 0; emit('cleansed', { u: f.id, by: u.id }); } }
+  const shielded = (u, a) => (a.on === 'all' ? living(u.side) : a.on === 'front' && living(u.side).some((f) => f.front) ? living(u.side).filter((f) => f.front) : [lowest(living(u.side))]);
+  function halve(u, h, k) { const n = Math.floor(h.amount / 2); if (h.amount >= u.hp + u.shield && h.amount - n < u.hp + u.shield) saved(u, u, k); h.amount -= n; add(u.tally.stopped, k, n); }
+  // (depth pass) Regular Actions that harm nobody. Each returns true when it is one of them.
+  function stance(u, k, a) {
+    const pow = stat(u, a.gift ? 'giftPower' : 'power') / 100;
+    if (k === 'brace') shieldUp(u, u, (u.max * R.brace * u.scale) / 100, k);
+    else if (k === 'defend') { u.guard = true; emit('stance', { u: u.id, k }); }
+    else if (k === 'focus') { u.focus = true; emit('stance', { u: u.id, k }); }
+    else if (a.shield) for (const f of shielded(u, a)) shieldUp(u, f, data.shield[a.shield] * pow * u.scale, k);
+    else return false;
+    return true;
+  }
 
   // ---- one Regular Action
   function perform(u, k, replay = false) {
     const a = AB[k], act = { cancelled: false };
     let targets = [], fizzle = null;
-    if (a.healing && !a.damage) targets = [lowest(living(u.side))];
+    if (a.self) targets = [u]; else if (a.shield) targets = shielded(u, a);
+    else if (a.healing && !a.damage) targets = a.hits === 'all' ? living(u.side) : [lowest(living(u.side))];
     else if (k === 'layhands') {
       const near = living(u.side).filter((f) => f !== u && beside(u, f));
       if (near.length && !off?.has(k)) targets = [lowest(near)]; else fizzle = 'no ally stands next to them';
@@ -300,15 +496,17 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     if (S.over || !u.alive) return;
     if (act.cancelled) { emit('cancelled', { u: u.id, k }); return; }
     if (fizzle) { emit('fizzle', { u: u.id, k, why: fizzle }); return; }
+    if (stance(u, k, a)) return;
     if (k === 'layhands') return restore(u, targets[0], targets[0].max, k);
     if (a.healing) {
-      const amount = data.healing[a.healing] * (stat(u, a.gift ? 'giftPower' : 'power') / 100);
-      for (const f of (a.heals ?? a.hits) === 'all' ? living(u.side) : targets) restore(u, f, amount, k);
+      const amount = data.healing[a.healing] * (stat(u, a.gift ? 'giftPower' : 'power') / 100) * u.scale;
+      for (const f of (a.heals ?? a.hits) === 'all' ? living(u.side) : targets) { if (a.cleans) cleanse(u, f); restore(u, f, amount, k); if (S.over) return; }
+      if (a.renews) targets[0].renew.push({ by: u, amount, left: 2 });
       if (!a.damage) return;
     }
     if (a.hits !== 'one') return strike(u, k, targets, { regular: true, single: false });
     for (let i = 0; i < (a.shots ?? 1) && !S.over && canAct(u); i++) {
-      const f = i ? pickOne(u, a) : targets[0];
+      const f = i ? (a.same ? (targets[0].alive ? targets[0] : null) : pickOne(u, a)) : targets[0];
       if (!f) break;
       S.shot = i + 1; if (a.shots) emit('shot', { u: u.id, k, n: i + 1, of: a.shots, target: f.id });
       strike(u, k, [f], { regular: true, single: true });
@@ -320,17 +518,25 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     if (u.channel) return emit('skip', { u: u.id, why: 'channel' });
     if (u.iced) { u.iced = false; if (u.rp > 0) u.rp--; return emit('skip', { u: u.id, why: 'iced', rp: u.rp }); }
     if (u.rp <= 0) return emit('skip', { u: u.id, why: 'points' });
-    const k = u.order[u.next], kills = u.tally.kills;
+    const k = u.order[u.next], place = u.next, kills = u.tally.kills, opener = !u.struck; u.struck = true;
     u.rp--; u.next = (u.next + 1) % 3; count(u, k);
     if (u.stealth) { u.stealth = false; emit('unstealth', { u: u.id }); }
+    u.exposed = false; u.guard = false; u.boosted = u.focus; u.focus = false; u.chargedNow = false;
     perform(u, k);
+    u.boosted = false; u.acted = true; if (u.charged && !u.chargedNow) u.charged = false; if (AB[k].exposes && u.alive) { u.exposed = true; emit('stance', { u: u.id, k }); }
+    // Echo and Twinned Blade: the same action again, weaker
+    for (const [n, id, now] of [[u.pk.echo, u.src.echo, place === 2], [u.pk.twinned, u.src.twinned, opener]]) if (n && now && !S.over && canAct(u) && (AB[k].damage || AB[k].healing || AB[k].shield)) {
+      const was = u.tally.damage + u.tally.healing; emit('perk', { u: u.id, id, k }); scaled(u, Math.min(100, n) / 100, () => perform(u, k, true)); helped(u, id, u.tally.damage + u.tally.healing - was);
+    }
+    if (!S.over && u.side === 0 && u.alive) window(u.side, { why: 'acted', by: u.id, k }, { student: (r) => r !== u && r.kin.student?.includes(u.ref) && { k } });
+    if (u.pk.executioner && u.turnKill !== S.turns && !S.over && canAct(u) && u.tally.kills > kills) { u.turnKill = S.turns; u.rp++; helped(u, u.src.executioner, 1); emit('perk', { u: u.id, id: u.src.executioner }); takeTurn(u); return; }
     // (era) Second wind: once per battle, act again after a kill. The extra action costs no point.
     if (u.tr.secondwind && !u.windUsed && !S.over && canAct(u) && u.tally.kills > kills) { u.windUsed = true; u.rp++; emit('again', { u: u.id }); takeTurn(u); }
   }
   // Highest Agility first; tied units alternate sides, starting with the side that won the coin toss.
   function turnOrder() {
     const groups = {};
-    for (const u of units) if (u.alive) (groups[Math.round((stat(u, 'agility') - (u.slowed ? R.slowAgility : 0)) * 100)] ??= [[], []])[u.side].push(u);
+    for (const u of units) if (u.alive) (groups[Math.round((stat(u, 'agility') - (u.slowed ? R.slowAgility : u.rime)) * 100)] ??= [[], []])[u.side].push(u);
     const out = [];
     for (const g of Object.keys(groups).map(Number).sort((a, b) => b - a)) {
       const [a, b] = [groups[g][first], groups[g][1 - first]];
@@ -339,14 +545,38 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     return out;
   }
 
+  // (depth pass) the end of a turn for one unit: poison, Renew, and the signatures that work then
+  function endOfTurn(u) {
+    if (u.alive && u.poison > 0) {
+      u.poison--;
+      if (!u.immune && !u.frozen) {
+        const before = share(u); let took = Math.min(u.hp, R.poisonDamage);
+        if (took >= u.hp && u.tr.laststanding && !u.lastUsed) { u.lastUsed = true; took = u.hp - 1; }
+        u.hp -= took; u.deeds.took += took; u.poisonBy.tally.damage += took; if (u.poisonBy.pk.venom) helped(u.poisonBy, u.poisonBy.src.venom, took);
+        emit('burn', { u: u.id, amount: took, left: u.hp, turns: u.poison, poison: true });
+        if (u.hp <= 0) { die(u, u.poisonBy); if (S.over) return; window(u.side, { why: 'burn', target: u.id, down: [u.id] }, deathTests(u.alive ? [] : [u], u.poisonBy)); }
+        else lowHealth([[u, before]]);
+      }
+    }
+    for (const r of [...u.renew]) { if (S.over || !u.alive) return; if (u.hp < u.max) restore(r.by, u, r.amount, 'renew'); if (--r.left <= 0) u.renew = u.renew.filter((x) => x !== r); }
+    if (!u.alive || S.over || u.frozen || u.channel) return;
+    const p = u.pk, pow = stat(u, 'giftPower') / 100, foes = living(1 - u.side), id = (k) => u.src[k], count2 = (k, fn) => { const d = u.tally.damage + u.tally.healing; fn(); helped(u, id(k), u.tally.damage + u.tally.healing - d); };
+    if (p.warm && u.hp < u.max) count2('warm', () => restore(u, u, (u.max * p.warm) / 100, 'warm', id('warm')));
+    if (p.livingflame && foes.length) count2('livingflame', () => { pulse(u, 'livingflame', pickArea(u, AB.livingflame.hits ? AB.livingflame : { hits: 'front' }), data.damage.flame * pow); if (!S.over && u.alive && u.hp < u.max) restore(u, u, data.healing.small * pow, 'livingflame', id('livingflame')); });
+    if (p.winter && foes.length) { helped(u, id('winter'), shieldUp(u, u, data.shield.winter * pow, 'winter')); const row = pickArea(u, { hits: 'front' }).filter((f) => !f.slowed && !f.iced); for (const f of row) { f.slowed = true; emit('slowed', { u: f.id, by: u.id, k: 'winter' }); } }
+    if (p.stormeye && foes.length) count2('stormeye', () => pulse(u, 'stormeye', [foes[Math.floor(rand() * foes.length)]], data.damage.eye * pow));
+    if (p.dawn && !S.over) count2('dawn', () => { const f = lowest(living(u.side)); if (f.hp < f.max) restore(u, f, data.healing.dawn * pow, 'dawn', id('dawn')); });
+  }
+
   // ---- the fight
-  emit('start', { first, units: units.map((u) => ({ id: u.id, side: u.side, cls: u.cls, slot: u.slot, name: u.name, max: u.max, order: u.order, ref: u.ref, gift: u.gift, boss: u.boss, reactions: u.reactions, fresh: u.fresh, shield: u.shield || undefined })) });
+  emit('start', { first, units: units.map((u) => ({ id: u.id, side: u.side, cls: u.cls, slot: u.slot, name: u.name, max: u.max, order: u.order, ref: u.ref, gift: u.gift, boss: u.boss, huge: u.huge, reactions: u.reactions, fresh: u.fresh, signs: u.signs?.length ? u.signs : undefined, gear: u.gear?.length ? u.gear : undefined, bonds: Object.keys(u.kin).length ? Object.keys(u.kin) : undefined, shield: u.shield || undefined })) });
   while (!S.over && S.round < R.maxRounds) {
     S.round++;
-    for (const u of units) { u.rp = R.regularPoints; u.xp = R.reactionPoints; u.used = {}; u.bless = 0; u.frozen = 0; }
+    for (const u of units) { u.rp = R.regularPoints; u.xp = R.reactionPoints; u.used = {}; u.bless = 0; u.frozen = 0; u.struck = false; if (u.pk.points) u.xp = u.pk.points; }
     for (const u of units) if (u.channel && !S.revives.some((v) => v.by === u)) u.channel = null;
     emit('round', { n: S.round });
-    if (S.round === 1) window(first, { why: 'start' }, { stealth: (r) => r, pack: (r) => r, aura: (r) => r });
+    if (S.round === 1) window(first, { why: 'start' }, { stealth: (r) => r, pack: (r) => r, aura: (r) => r, oath: (r) => r, quickdraw: (r) => r, coldsnap: (r) => r, firstbolt: (r) => r });
+    if (S.over) break;
     for (S.turn = 1; S.turn <= R.turnsPerRound && !S.over; S.turn++) {
       S.turns++;
       const due = S.revives; S.revives = [];
@@ -371,8 +601,9 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
         const down = u.hp <= 0 ? [u] : [];
         if (down.length) die(u, u.burnBy);
         const crossed = u.alive && before * 100 >= X.executorBelow && share(u) * 100 < X.executorBelow;
-        window(u.side, { why: 'burn', target: u.id, down: down.map((f) => f.id) }, { ...deathTests(down), executor: (r) => r.side !== u.side && crossed && u.alive && u });
+        window(u.side, { why: 'burn', target: u.id, down: down.map((f) => f.id) }, { ...deathTests(down, u.burnBy), executor: (r) => r.side !== u.side && crossed && u.alive && u });
       }
+      for (const u of order) if (!S.over) endOfTurn(u);
       if (S.turn === R.turnsPerRound) window(first, { why: 'roundend' }, { resonance: (r) => r });
       for (const u of units) if (u.frozen) { u.frozen--; if (!u.frozen) emit('fade', { u: u.id, k: 'iceblock' }); }
       for (const u of units) if (u.immune) { u.immune--; if (!u.immune) emit('fade', { u: u.id, k: 'vengeance' }); }

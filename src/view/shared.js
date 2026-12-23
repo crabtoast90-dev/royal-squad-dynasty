@@ -1,6 +1,7 @@
 // Small helpers every screen uses. Only reading the sim's state, never changing it.
 import { portraitImg } from './portrait.js';
 import { worth as power } from '../dynasty/kit.js';
+import { RARITY } from '../combat/depth.js';
 import { statLetter, letter } from '../dynasty/people.js';
 
 export const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -33,6 +34,15 @@ export function ratingBadge(data, s, p) {
 }
 // A stat in this version's words: a letter in the eight-year era, a word (Poor to Exceptional) in the 20-year one.
 export const statGrade = (data, p, k, all) => (data.real ? statLetter(data, p, k, all) : grade(data.content, p.genes.stats[k]));
+// A signature (eight-year era): what they were born with. Its rarity is a word and a look, so a high roll is known at a glance.
+export const signsOf = (data, p) => (p.signs ?? []).map((id) => ({ id, ...data.combat.signs[id], rare: data.combat.signs[id].rarity }));
+export const signHtml = (data, p) => signsOf(data, p).map((g) => `<div class="sign ${g.rare}" data-sign="${g.id}"><i>${esc(RARITY[g.rare])}${g.kind === 'stat' ? '' : g.kind === 'gift' ? ` · ${esc(data.content.DOMAINS[g.gift].name)}` : ''} signature</i><b>${esc(g.name)}</b><span>${esc(g.text)}</span></div>`).join('');
+export const signChip = (data, id) => `<span class="sign-c ${data.combat.signs[id].rarity}" title="${esc(data.combat.signs[id].text)}">${esc(data.combat.signs[id].name)}</span>`;
+export const signChips = (data, p) => (p.signs ?? []).map((id) => signChip(data, id)).join(' ');
+// The enemy squad as one letter: the average Rating your squad needs for an even fight that year (measured, real.foes.grade), and yours.
+export const foeGrade = (data, year) => letter(data.ui.letters.rating, data.real.foes.grade[year]);
+export const squadGrade = (data, s, people, size) => (people.length ? letter(data.ui.letters.rating, people.reduce((a, p) => a + power(data, p, s), 0) / size) : '-');
+export const odds = (data, s, people, size) => { const d = people.reduce((a, p) => a + power(data, p, s), 0) / size - data.real.foes.grade[s.year]; return data.ui.odds.find(([from]) => d >= from)[1]; };
 // Why someone cannot fight this year: { hurt, text }, or null (eight-year era).
 export function outWhy(s, p) {
   if (p.sitOutYear < s.year || p.sitOutYear > s.year) return null; // hurt in the fight just over: that is next year

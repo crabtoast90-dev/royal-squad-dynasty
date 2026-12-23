@@ -23,7 +23,7 @@ export function createField(canvas) {
   }
   const home = (u) => { const lane = u.slot % 3, x = (u.slot < 3 ? L.front : L.back) + L.lean[lane] + (u.boss ? L.boss : 0); return [u.side ? L.w - x : x, L.lanes[lane]]; };
   const BOSS = 1.6;                                         // the boss is drawn this much larger
-  const px = (u) => Math.max(1, Math.round(L.sprite * K * (u?.boss ? BOSS : 1)));
+  const px = (u) => Math.max(1, Math.round(L.sprite * K * (u?.boss ? BOSS : u?.huge ? 1.3 : 1)));
   const sheet = (u) => art.sheets[u.boss ? 'boss' : u.cls];
   const tall = (u) => ((sheet(u)?.[0].stand ?? 74) * px(u)) / K;
   const chest = (u) => [u.x, u.y - tall(u) * 0.5];
@@ -68,7 +68,7 @@ export function createField(canvas) {
     const s = sheet(u)?.[u.side], sprite = s && !plain;
     const put = (G, X, Y) => (sprite ? drawFrame(G, s, frameAt(s, ...anim(u)), X, Y, px(u), u.side) : token(G, u, X, Y, K));
     if (u.flash > 0.05) {
-      const R = Math.ceil((u.boss ? 300 : 190) * K); if (scratch.width !== R * 2) scratch.width = scratch.height = R * 2;
+      const R = Math.ceil((u.boss ? 300 : u.huge ? 250 : 190) * K); if (scratch.width !== R * 2) scratch.width = scratch.height = R * 2;
       sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, R * 2, R * 2); put(sg, R, R * 1.7); sg.globalCompositeOperation = 'source-atop'; sg.globalAlpha = u.flash * 0.8; sg.fillStyle = C.text; sg.fillRect(0, 0, R * 2, R * 2); sg.globalAlpha = 1;
       g.drawImage(scratch, Math.round(u.x * K) - R, Math.round(u.y * K) - Math.round(R * 1.7));
     } else put(g, u.x * K, u.y * K);
@@ -95,7 +95,7 @@ export function createField(canvas) {
     if (!u.alive) return; const l = [];
     if (u.channel) l.push([u.channel === 'done' ? 'Busy this round' : 'Channeling', C.holy]); if (u.frozen) l.push(['Ice Block', C.reaction]); if (u.immune) l.push(['Immune', C.holy]); if (u.stealth) l.push(['Stealth', C.text]);
     if (u.iced) l.push(['Frozen', C.reaction]); if (u.slowed) l.push(['Slowed', C.reaction]); if (u.shield > 0) l.push([`Shield ${u.shield}`, C.holy]);
-    if (u.marked) l.push(['Marked', C.mark]); if (u.burn) l.push([`Burn ${u.burn}`, C.burn]); if (u.rage) l.push([`Enraged${u.rage > 1 ? ' x' + u.rage : ''}`, C.mark]); if (u.vengeance) l.push(['Double damage', C.mark]); if (u.bless) l.push(['Blessed', C.holy]);
+    if (u.marked) l.push(['Marked', C.mark]); if (u.burn) l.push([`Burn ${u.burn}`, C.burn]); if (u.poison) l.push([`Poison ${u.poison}`, C.good]); if (u.stance) l.push([u.stance, u.stance === 'Exposed' ? C.mark : C.holy]); if (u.rage) l.push([`Enraged${u.rage > 1 ? ' x' + u.rage : ''}`, C.mark]); if (u.vengeance) l.push(['Double damage', C.mark]); if (u.bless) l.push(['Blessed', C.holy]);
     const z = L.font, d = dir(u);
     l.slice(0, 4).forEach(([t, c], i) => (L.tags === 'side' ? text(t, u.x - d * 54, u.y - tall(u) + 26 + i * z * 1.05, z, c, d > 0 ? 'right' : 'left') : text(t, u.x, u.y - 2 - i * z, z, c)));
   }

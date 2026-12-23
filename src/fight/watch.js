@@ -82,8 +82,8 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   function drawCard() {
     const el = $('card'); el.hidden = !card; if (!card) return; const u = U[card];
     const row = (k, note, off) => `<li class="${off ? 'off' : ''}"><b>${AB[k].name}</b>${u.fresh?.includes(k) ? ' <i class="pill">New</i>' : ''} <em>${note}</em><span>${actionHtml({ combat: data }, k, fight.units.find((x) => x.id === u.id).base, u.boss)}</span></li>`;
-    const reactions = Object.keys(AB).filter((k) => (u.reactions ? u.reactions.includes(k) : AB[k].cls === u.cls && AB[k].type === 'reaction'));
-    el.innerHTML = `<div class="${side(u.side)}"><b>${esc(u.name)}</b> ${u.hp}/${u.max} health<button class="btn" id="fs-card-x" aria-label="Close">Close</button>${u.ref ? `<button class="btn" type="button" data-person="${esc(u.ref)}">Character card</button>` : ''}</div><ol>${u.order.map((k, j) => row(k, j === u.next ? 'next' : '', false)).join('')}</ol><ul>${reactions.map((k) => { const m = k === 'mending' ? data.reactions.mendingCharges : 1, left = m - (u.used[k] ?? 0); return row(k, left > 0 ? 'ready' : 'used this round', left <= 0); }).join('')}</ul>`;
+    const reactions = Object.keys(AB).filter((k) => (u.reactions ? u.reactions.includes(k) : !AB[k].add && AB[k].cls === u.cls && AB[k].type === 'reaction'));
+    el.innerHTML = `<div class="${side(u.side)}"><b>${esc(u.name)}</b> ${u.hp}/${u.max} health<button class="btn" id="fs-card-x" aria-label="Close">Close</button>${u.ref ? `<button class="btn" type="button" data-person="${esc(u.ref)}">Character card</button>` : ''}</div><ol>${u.order.map((k, j) => row(k, j === u.next ? 'next' : '', false)).join('')}</ol><ul>${reactions.map((k) => { const m = k === 'mending' ? data.reactions.mendingCharges : 1, left = m - (u.used[k] ?? 0); return row(k, left > 0 ? 'ready' : 'used this round', left <= 0); }).join('')}${(u.signs ?? []).map((k) => `<li><b>${esc(data.signs[k].name)}</b> <em>signature</em><span>${esc(data.signs[k].text)}</span></li>`).join('')}${(u.gear ?? []).map((g) => `<li><b>${esc(data.gear[g.id].name)}</b> <em>equipment</em><span>${esc(data.gear[g.id].text)}</span></li>`).join('')}${(u.bonds ?? []).map((k) => `<li><b>${esc(AB[k].name)}</b> <em>bond</em><span>Always fires, once a round</span></li>`).join('')}</ul>`;
     $('card-x').onclick = () => { card = null; drawCard(); };
   }
 
@@ -97,7 +97,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   S.next = (e) => { reactor = null; active = e.u; aim = null; aims = []; lastSwing = null; look([U[e.u]], PLAY.camera.act); for (const u of units()) goHome(u); setStrip(e.u, 'now'); return 0; };
   S.turnend = () => { look(); reactor = null; active = null; aim = null; setStrip(null); for (const u of units()) goHome(u); const later = F.slice(i + 1, i + 3); if (later.some((x) => x.t === 'burn')) root('End of the turn', 'Burning units take damage'); else if (turn === data.rules.turnsPerRound) root('End of the round', 'The 3rd turn is over'); return 0; };
   S.act = (e, at) => {
-    const u = U[e.u]; u.rp = e.rp; if (!e.replay) u.next = e.next; const line = T.line(e); log(e, e.replay ? 1 : 0);
+    const u = U[e.u]; if (!e.replay) u.stance = null; u.rp = e.rp; if (!e.replay) u.next = e.next; const line = T.line(e); log(e, e.replay ? 1 : 0);
     if (e.replay) chain.push({ kind: 'sub', depth: 1, head: AB[e.k].name, sub: line, side: side(u.side), state: 'now', k: e.k, u: u.id }); else root(AB[e.k].name, line, u, e.k);
     const first = isNew(u, e.k); drawChain(); banner('act', AB[e.k].name, line.replace(`: ${AB[e.k].name}`, '').replace(' (again)', '') , u, first); active = e.u;
     look([u, ...e.targets.map((t) => U[t])], PLAY.camera.act); aim = e.targets.map((t) => [e.area ? U[t] : u, U[t], U[t].side === u.side ? C.good : C.accent]);
@@ -119,11 +119,11 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
     }
   }
   S.react = (e, at) => {
-    const u = U[e.u], m = MOVES[e.k], small = e.k === 'bless' || e.cause.why === 'start', cutMs = small ? PLAY.cutinSmall : PLAY.cutin; reactor = u.id; aims.push(aim); if (e.target && e.target !== e.u) aim = [[u, U[e.target], C.reaction]]; u.xp = e.xp; u.used[e.k] = (u.used[e.k] ?? 0) + 1; log(e, e.depth);
+    const u = U[e.u], m = MOVES[e.k], small = e.k === 'bless' || AB[e.k].bond || e.cause.why === 'start', cutMs = small ? PLAY.cutinSmall : PLAY.cutin; reactor = u.id; aims.push(aim); if (e.target && e.target !== e.u) aim = [[u, U[e.target], C.reaction]]; u.xp = e.xp; u.used[e.k] = (u.used[e.k] ?? 0) + 1; log(e, e.depth);
     chain.push({ kind: 'react', depth: e.depth, head: `${AB[e.k].name}: ${T.what(e)}`, sub: `${T.n(e.u)}. ${T.why(e)}`, side: side(u.side), state: 'now', id: e.u + e.k, u: e.u, k: e.k, why: T.why(e) }); drawChain();
     const first = isNew(u, e.k); banner('react', `${AB[e.k].name}: ${T.what(e)}`, `${T.n(e.u)} reacts. Why: ${T.why(e)}`, u, first);
     cutIn(u, AB[e.k].name, T.what(e), T.why(e), cutMs, small, first); if (first && !instant) sound.cue('first'); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd(small ? 'swing' : 'impact', u, small ? 0.6 : 0.75);
-    if (m.anim && !m.strike && !['parry', 'protector', 'mending'].includes(e.k)) at(cutMs - 160, () => swing(u, e.k, 280, 760));
+    if (m.anim && !m.strike && !['parry', 'protector', 'mending', 'guardian', 'soothing', 'vigil', 'frostguard'].includes(e.k)) at(cutMs - 160, () => swing(u, e.k, 280, 760));
     at(cutMs - 170, () => look([u, ...(e.target ? [U[e.target]] : [])], PLAY.camera.hit));
     at(cutMs, () => { if (instant) return; const [x, y] = field.chest(u); fx.ring(x, y, 20, 96, C.reaction, 0.5, 9); pop(u, AB[e.k].name, C.reaction, 32); });
     if (m.on) at(cutMs + 120, () => flourish(e));
@@ -131,6 +131,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   };
   S.done = (e) => { const c = [...chain].reverse().find((x) => x.id === e.u + e.k && x.state === 'now'); if (c) c.state = 'done'; const up = [...chain].reverse().find((x) => x.kind === 'react' && x.state === 'now'); reactor = up ? up.u : null; if (aims.length) aim = aims.pop(); drawChain(); return 0; };
   S.redirect = (e) => { const u = U[e.u], f = U[e.from], d = field.dir(f); go(u, f.x + d * 70, f.y + 2); swing(u, 'protector', PLAY.redirect, PLAY.redirect + 300); snd('shield_up', u); look([u, f], PLAY.camera.hit); aims[aims.length - 1] = aims.at(-1)?.map(([a, , c]) => [a, u, c]) ?? null; result(cause('protector', e.u), 'Stepped in front'); return PLAY.redirect; };
+  const owns = (id, x) => U[id].signs?.includes(x) || U[id].gear?.some((g) => g.id === x);
   S.hits = (e, at) => {
     const line = cause(e.k, e.by); reshow(line);
     const u = U[e.by], m = MOVES[e.k], T0 = e.hits.map((h) => U[h.to]), one = T0.length === 1, again = lastSwing === e.by + e.k, wind = again ? PLAY.windupAgain : PLAY.windup, melee = m.anim === 'attack' && !m.bolt;
@@ -153,7 +154,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
         if (h.kind === 'immune') { pop(f, 'Immune', C.holy, 32); snd('shield_up', f); if (!instant) fx.ring(x, y, 20, 90, C.holy, 0.35, 8); continue; }
         if (h.soak) f.shield = Math.max(0, f.shield - h.soak); f.hp = h.left; f.flash = 1; if (f.hp > 0) { f.st = 'flinch'; f.t = 0; } else { f.alive = false; f.t = 0; }
         pop(f, h.execute ? 'Executed' : `${h.amount}${h.crit ? '!' : ''}`, h.crit || h.execute ? C.accent : C.text, h.crit || h.execute ? 54 : 40);
-        if (h.survived) pop(f, 'Last standing', C.holy, 34);
+        if (h.survived) pop(f, 'Last standing', C.holy, 34); if (h.held) pop(f, 'Still standing', C.holy, 34); for (const id of h.why ?? []) if (SIGN[id] || data.gear?.[id]) pop(U[owns(e.by, id) ? e.by : h.to], T.named(id), C.accent, 24);
         if (instant) continue;
         if (h.crit) snd('impact', f); fx.burst(x, y, h.crit ? C.accent : C.text, h.crit ? 14 : 8, h.crit ? 60 : 36); fx.spark(x, y, h.crit ? 60 : 28, m.bolt === 'fire' || m.hit === 'pillar' ? C.burn : m.bolt === 'arcane' ? C.magic : C.text, h.crit ? 380 : 260, 0.5, 300);
         if (m.stars) fx.spark(x, y - 40, 26, C.regular, 150, 0.8, 60);
@@ -167,6 +168,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   S.heal = (e, at) => {
     const line = cause(e.k, e.by); reshow(line);
     const u = U[e.by], m = MOVES[e.k], all = [e]; while (F[i + 1]?.t === 'heal' && F[i + 1].k === e.k && F[i + 1].by === e.by) all.push(F[++i]);
+    if (e.from) { for (const h of all) { const f = U[h.to]; f.hp = h.left; log(h, depthNow()); if (h.amount) { pop(f, `+${h.amount}`, C.good, 32); tell(f, h.from); } } return PLAY.small; }
     const own = AB[e.k].damage && !AB[e.k].healing, wind = own ? 0 : 300; if (!own) { swing(u, e.k, wind, wind + PLAY.heal); lastSwing = e.by + e.k; snd(m.snd[0], u); if (m.charge) charge(u, m.charge); }
     look([u, ...all.map((h) => U[h.to])], PLAY.camera.hit);
     at(Math.max(0, wind - 100), () => { if (!instant) for (const h of all) if (h.amount) field.show('heal', U[h.to], { size: all.length > 1 ? 0.9 : 1.15 }); });
@@ -176,8 +178,16 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   S.point = (e) => { const u = U[e.u]; u[e.type === 'regular' ? 'rp' : 'xp'] = e.left; log(e, depthNow()); result(chain.findLast((c) => AB[c.k]?.steals), T.line(e)); pop(u, e.had ? `−1 ${e.type === 'regular' ? 'Regular' : 'Reaction'}` : 'No point to lose', e.type === 'regular' ? C.regular : C.reaction, 28); return PLAY.small; };
   S.burning = (e) => { U[e.u].burn = data.rules.burnTurns; return 0; };
   S.marked = (e) => { U[e.u].marked = true; if (!instant) { const [x, y] = field.chest(U[e.u]); fx.ring(x, y, 90, 24, C.mark, 0.5, 9); } return 0; };
-  S.buff = (e) => { const u = U[e.u]; if (e.k === 'enrage') u.rage = e.n; if (e.k === 'stealth') u.stealth = true; if (e.k === 'iceblock') u.frozen = true; if (e.k === 'vengeance') { u.vengeance = true; u.immune = true; } if (e.k === 'bless') u.bless = e.n; return 0; };
-  S.shield = (e) => { const u = U[e.u]; u.shield = e.total; log(e, depthNow()); result(cause(e.k, e.by), T.line(e)); pop(u, `Shield ${e.total}`, C.holy, 32); snd('shield_up', u, 0.7); if (!instant) { const [x, y] = field.chest(u); fx.ring(x, y, 20, 90, C.holy, 0.4, 8); } return PLAY.small; };
+  // the depth pass: a signature or a piece of equipment doing its part, by name; stances, poison, cleansing
+  const SIGN = data.signs, tell = (u, id) => { if (!instant && SIGN[id]) { const [x, y] = field.chest(u); fx.ring(x, y, 20, 100, C.accent, 0.5, 8); fx.spark(x, y, 26, C.accent, 170, 0.6, -80); } pop(u, T.named(id), C.accent, 28); };
+  S.perk = (e) => { const u = U[e.u]; log(e, depthNow()); result(chain[0], T.line(e)); tell(u, e.id); if (e.id === 'executioner') u.rp++; if (['executioner', 'echo', 'twinned'].includes(e.id)) { banner('act', T.named(e.id), T.line(e).replace(/^.*?: /, ''), u); snd('riser', u, 0.7); return PLAY.skip; } return PLAY.small; };
+  S.stance = (e) => { const u = U[e.u]; u.stance = { defend: 'Guarding', focus: 'Focused', slipstream: 'Focused', reckless: 'Exposed' }[e.k]; log(e, depthNow()); result(chain[0], T.line(e)); pop(u, u.stance, e.k === 'reckless' ? C.mark : C.holy, 30); return PLAY.small; };
+  S.poisoned = (e) => { U[e.u].poison = data.rules.poisonTurns; log(e, depthNow()); pop(U[e.u], 'Poisoned', C.good, 28); return PLAY.small * 0.6; };
+  S.cleansed = (e) => { Object.assign(U[e.u], { burn: 0, poison: 0, slowed: false }); log(e, depthNow()); pop(U[e.u], 'Cleansed', C.holy, 28); return PLAY.small; };
+  S.instead = () => 0;
+  S.rise = (e) => { const u = U[e.u]; u.alive = true; u.hp = e.left; u.st = 'idle'; log(e, 1); tell(u, e.id); if (!instant) field.show('holy', u, { size: 1.5, ms: 85 }); snd('choir', u); return PLAY.revive; };
+  S.buff = (e) => { const u = U[e.u]; if (e.k === 'vanish') u.stealth = true; if (e.k === 'enrage') u.rage = e.n; if (e.k === 'stealth') u.stealth = true; if (e.k === 'iceblock') u.frozen = true; if (e.k === 'vengeance') { u.vengeance = true; u.immune = true; } if (e.k === 'bless') u.bless = e.n; return 0; };
+  S.shield = (e) => { const u = U[e.u]; if (AB[e.k].type === 'sign') tell(u, e.k); u.shield = e.total; log(e, depthNow()); result(cause(e.k, e.by), T.line(e)); pop(u, `Shield ${e.total}`, C.holy, 32); snd('shield_up', u, 0.7); if (!instant) { const [x, y] = field.chest(u); fx.ring(x, y, 20, 90, C.holy, 0.4, 8); } return PLAY.small; };
   S.slowed = (e) => { const u = U[e.u]; u.slowed = true; log(e, depthNow()); result(chain[0], T.line(e)); pop(u, 'Slowed', C.reaction, 30); return PLAY.small; };
   S.iced = (e) => { const u = U[e.u]; u.slowed = false; u.iced = true; log(e, depthNow()); result(chain[0], T.line(e)); pop(u, 'Frozen', C.reaction, 36); snd('shimmer', u); if (!instant) field.show('ice', u, { size: 1.2, frames: [0, 5] }); return PLAY.small; };
   S.again = (e) => { const u = U[e.u]; u.rp++; log(e); banner('act', 'Second wind', `${u.short} acts again after a kill`, u); return PLAY.skip; };
@@ -195,13 +205,13 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   S.note = (e) => { log(e, 1); banner('act', 'Ice Block did not answer', `${AB[e.k].name} can hit several enemies: it stops only single-target actions`, U[e.u]); return PLAY.note; };
   // who struck the last blow, in words
   const blow = (id) => { for (let j = i; j >= 0 && j > i - 12; j--) { const x = F[j]; if (x.t === 'burn' && x.u === id) return 'Killed by burning'; if (x.t === 'hits' && x.hits.some((h) => h.to === id && h.left <= 0)) return `${T.n(x.by)}: ${AB[x.k].name}`; } return ''; };
-  S.death = (e) => { const u = U[e.u], mine = !!u.ref, boss = u.boss; if (u.alive) { u.alive = false; u.t = 0; } u.hp = 0; u.st = 'idle'; Object.assign(u, { burn: 0, marked: false, stealth: false, frozen: false, immune: false, bless: 0, channel: false, slowed: false, iced: false, shield: 0 }); log(e, depthNow()); drawStrip(); pop(u, boss ? 'The Boss falls' : 'Defeated', boss ? C.accent : C.mark, boss ? 60 : 34); snd('knockout', u); look([u], boss ? PLAY.camera.react : PLAY.camera.hit); goHome(u);
+  S.death = (e) => { const u = U[e.u], mine = !!u.ref, boss = u.boss; if (u.alive) { u.alive = false; u.t = 0; } u.hp = 0; u.st = 'idle'; Object.assign(u, { burn: 0, poison: 0, stance: null, marked: false, stealth: false, frozen: false, immune: false, bless: 0, channel: false, slowed: false, iced: false, shield: 0 }); log(e, depthNow()); drawStrip(); pop(u, boss ? 'The Boss falls' : 'Defeated', boss ? C.accent : C.mark, boss ? 60 : 34); snd('knockout', u); look([u], boss ? PLAY.camera.react : PLAY.camera.hit); goHome(u);
     if (boss) { snd('finisher', u); if (!instant) { field.shake(16); const [x, y] = field.chest(u); fx.ring(x, y, 30, 260, C.accent, 0.9, 14); fx.spark(x, y, 90, C.accent, 460, 1.1, 200); } cutIn(u, 'The Boss falls', blow(e.u), null, PLAY.cutin * 1.25, false, false, true); return PLAY.cutin * 1.25 + 500; }
     if (mine) { cutIn(u, `${u.short} falls`, blow(e.u), null, PLAY.cutinSmall, true, false, true); return PLAY.cutinSmall + 200; }
     return F[i + 1]?.t === 'death' ? 0 : PLAY.death; };
   S.revive = (e) => { const u = U[e.u]; u.alive = true; u.hp = e.left; u.st = 'idle'; if (turn === data.rules.turnsPerRound || F[i - 1]?.t === 'round') U[e.by].channel = false; else if (U[e.by].channel) U[e.by].channel = 'done'; log(e); root('Resurrection completes', T.line(e), u); banner('react', 'Resurrection completes', T.line(e), u); if (!instant) { const [x, y] = field.chest(u); field.show('holy', u, { size: 1.5, ms: 85 }); snd('choir', u); look([u], PLAY.camera.react); fx.ring(x, y, 20, 140, C.holy, 0.7, 12); fx.spark(x, y, 50, C.holy, 260, 0.7, -60); } return PLAY.revive; };
   S.revivelost = (e) => { log(e, 1); pop(U[e.u], 'Revive lost', C.mark, 32); return PLAY.small; };
-  S.burn = (e) => { look(); snd('fire', null, 0.7); banner('burn', 'Burn', 'End of the turn: every burning unit takes damage'); const all = [e]; while (F[i + 1]?.t === 'burn') all.push(F[++i]); for (const b of all) { const u = U[b.u]; u.hp = b.left; u.burn = b.turns; u.flash = 0.7; log(b); pop(u, String(b.amount), C.burn, 32); if (b.left <= 0) { u.alive = false; u.t = 0; } if (!instant) { const [x, y] = field.chest(u); field.show('pillar', u, { size: 0.6, ms: 60 }); fx.spark(x, y, 24, C.burn, 160, 0.6, -120); } } return PLAY.burn; };
+  S.burn = (e) => { look(); snd('fire', null, 0.7); banner('burn', e.poison ? 'Poison' : 'Burn', `End of the turn: ${e.poison ? 'poison does its work' : 'every burning unit takes damage'}`); const all = [e]; while (F[i + 1]?.t === 'burn' && !F[i + 1].poison === !e.poison) all.push(F[++i]); for (const b of all) { const u = U[b.u]; u.hp = b.left; u[b.poison ? 'poison' : 'burn'] = b.turns; u.flash = 0.7; log(b); pop(u, String(b.amount), b.poison ? C.good : C.burn, 32); if (b.left <= 0) { u.alive = false; u.t = 0; } if (!instant) { const [x, y] = field.chest(u); field.show('pillar', u, { size: 0.6, ms: 60 }); fx.spark(x, y, 24, C.burn, 160, 0.6, -120); } } return PLAY.burn; };
   S.end = (e) => { look(); log(e); active = null; aim = null; ended = true; const w = e.winner; if (!instant) sound.sting(w === 0); over = () => banner(`big ${w === 0 ? 'won' : 'lost'}`, w === null ? 'Nobody can win' : `${T.team(w)} wins`, w === null ? `Stopped after ${data.rules.maxRounds} rounds` : `Round ${e.round}, turn ${e.turn}`); over(); return PLAY.end; };
   const MAJOR = new Set(['act', 'react', 'hits', 'heal', 'burn', 'skip', 'death', 'revive', 'note', 'turn', 'round', 'fizzle', 'cancelled', 'end']);
 

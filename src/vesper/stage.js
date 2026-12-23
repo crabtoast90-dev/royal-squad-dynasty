@@ -61,11 +61,13 @@ export function createStage({ reducedMotion }) {
       root.addEventListener('animationend', (e) => { if (e.target === root) root.classList.remove('v-sweep'); });
     },
     // Something learned: { who, what, does }, over a figure. dynasty.js times it on the game clock and ends it.
-    rite(C, p, { who, what, does, rate }) {
+    // extra: more lines, ready-made (a birth's signature); high: how big a moment it is ('rare', 'epic', 'double').
+    rite(C, p, { who, what, does, rate, extra = '', high = '' }) {
       this.endRite();
-      rite = document.createElement('div'); rite.id = 'v-rite';
-      const sparks = Array.from({ length: 26 }, (_, i) => { const a = (i / 26) * 6.2832 + (i % 3) * 0.2, d = 24 + (i % 5) * 9; return `<s style="--x:${(Math.cos(a) * d).toFixed(1)}vmax;--y:${(Math.sin(a) * d).toFixed(1)}vmax"></s>`; }).join('');
-      rite.innerHTML = `<div class="rays"></div>${astro()}${figure(C, p)}${sparks}<div class="words"><div class="lead">${esc(who)}</div><div class="what">${esc(what)}</div><div class="does">${esc(does)}</div>${rate ? `<div class="rate">Rating <b>${rate[0]}</b>${rate[0] === rate[1] ? '' : ` → <b class="up">${rate[1]}</b>`}</div>` : ''}</div><div class="flash"></div>`;
+      rite = document.createElement('div'); rite.id = 'v-rite'; if (high) rite.className = `high ${high}`;
+      const N = { rare: 44, epic: 80, double: 120 }[high.split(' ').at(-1)] ?? 26;
+      const sparks = Array.from({ length: N }, (_, i) => { const a = (i / N) * 6.2832 + (i % 3) * 0.2, d = 24 + (i % 5) * 9; return `<s style="--x:${(Math.cos(a) * d).toFixed(1)}vmax;--y:${(Math.sin(a) * d).toFixed(1)}vmax"></s>`; }).join('');
+      rite.innerHTML = `<div class="rays"></div>${astro()}${figure(C, p)}${sparks}<div class="words"><div class="lead">${esc(who)}</div><div class="what">${esc(what)}</div><div class="does">${esc(does)}</div>${extra}${rate ? `<div class="rate">Rating <b>${rate[0]}</b>${rate[0] === rate[1] ? '' : ` → <b class="up">${rate[1]}</b>`}</div>` : ''}</div><div class="flash"></div>`;
       document.body.append(rite); const mine = rite; setTimeout(() => { if (rite === mine) document.body.classList.add('v-riting'); }, 250); // the page behind stops being drawn once it is covered
       return rite;
     },

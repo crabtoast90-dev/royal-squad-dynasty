@@ -1,7 +1,7 @@
 // After a real fight (eight-year era): what it did to your people. The numbers of the fight itself are on the battle's own
 // results screen; this one is about who they are becoming: deeds, traits earned, who is hurt, and what their new actions did.
 // Also the end of the era. Only reads what the sim holds.
-import { esc, person, chip, rating, statGrade } from './shared.js';
+import { esc, person, chip, rating, statGrade, signsOf, signChips } from './shared.js';
 import { shownStats } from '../dynasty/people.js';
 import { firstFall, impact } from '../dynasty/kit.js';
 import { figure, astro } from '../vesper/stage.js';
@@ -61,8 +61,13 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
         : t === 'gifttouched' ? `about ${share(gift, data.real.traits.gifttouched)} of what their gift action did` : '';
     return `<b>${esc(T.name)}</b> ${esc(T.text)}${what ? `: ${what}` : ''}`;
   }
+  // What a signature did, from the fight's own count (tally.perks): only the ones that did something are named.
+  const DID = { hardy: (n) => `${n} damage shrugged off`, warm: (n) => `${n} healed`, bloodthirsty: (n) => `${n} healed`, dawn: (n) => `${n} healed`, winter: (n) => `Shields of ${n} in all`, livingflame: (n) => `${n} damage and healing`, executioner: (n) => `${n} extra ${n === 1 ? 'action' : 'actions'}`, rimed: (n) => `slowed ${n} ${n === 1 ? 'enemy' : 'enemies'}` };
+  const added = (f, id) => { const n = Math.round(f.perks?.[id] ?? 0); return n > 0 ? (DID[id] ?? ((x) => `${x} more damage`))(n) : ''; };
   const lines = (f) => {
     const out = [];
+    for (const g of signsOf(data, person(s, f.id))) if (added(f, g.id)) out.push(`<span class="sign-c ${g.rare}">${esc(g.name)}</span> ${added(f, g.id)}`);
+    for (const [k, n] of Object.entries(f.uses)) if (AB[k]?.type === 'bond') out.push(`<b>${esc(AB[k].name)}</b> (bond) fired ${times(n)}${f.dealt[k] ? `: ${f.dealt[k]} damage` : ''}`);
     for (const t of newTraits[f.id] ?? []) out.push(`<span class="tag su-new">New</span> ${traitDid(f, t)}`);
     for (const k of news[f.id] ?? []) if (f.uses[k] || !(person(s, f.id).waited?.[k] > 2)) out.push(`<span class="tag su-new">New</span> <b>${esc(AB[k].name)}</b> ${f.uses[k] ? did(f, k) : `did not fire: ${whyNot(f, k)}`}`);
     const turned = {};
@@ -134,7 +139,7 @@ export function renderEraEnd(root, { data, s, onAgain }) {
   const hero = won ? all.find((p) => p.deeds.bossKills) : null; // whoever felled the boss stands on the last page
   // the children the era leaves behind: what the pairings and the childhood picks were for
   const kids = s.people.filter((p) => p.role === 'child').sort((a, b) => b.age - a.age);
-  const kid = (p) => `<li><button class="rep-fighter" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body"><span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.HOUSES[p.house]?.name ?? '')}</span></span>
+  const kid = (p) => `<li><button class="rep-fighter" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body"><span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.HOUSES[p.house]?.name ?? '')}</span> ${signChips(data, p)}</span>
       <span class="f-line f-soft">${[p.revealed.gift ? `${p.genes.expressed.map((g) => C.DOMAINS[g].name).join(' and ')} gift` : 'Gift still asleep', ...shownStats(data, p).map((k) => `${C.STAT_NAMES[k]} ${statGrade(data, p, k)}`)].map(esc).join(' · ')}</span></span><span class="rep-more" aria-hidden="true">›</span></button></li>`;
   root.innerHTML = `
   <section class="report" data-type="over" data-result="${won ? 'won' : 'lost'}">
@@ -143,7 +148,7 @@ export function renderEraEnd(root, { data, s, onAgain }) {
     <p class="lineup-hint">${won ? `${hero ? `${esc(hero.name)} landed the killing blow. ` : ''}Eight years, and your family held.` : 'Your squad fell to the boss. The era is lost.'} ${wins.filter(Boolean).length} of ${wins.length} fights won.</p>
     <ol class="era-years">${wins.map((w, i) => `<li class="${w ? 'won' : 'lost'}"><b>${i + 1 === wins.length ? 'Boss' : `Year ${i + 1}`}</b><span>${w ? 'Won' : 'Lost'}</span></li>`).join('')}</ol></div>
     <ol class="rep-fighters">${all.map((p) => `<li><button class="rep-fighter${p.role === 'dead' ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body">
-      <span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.DISCIPLINES[p.discipline].name)}</span> · ${words[p.role]}</span>
+      <span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.DISCIPLINES[p.discipline].name)}</span> · ${words[p.role]} ${signChips(data, p)}</span>
       <span class="f-line"><span class="rep-n">${p.deeds.kills}</span> ${p.deeds.kills === 1 ? 'kill' : 'kills'}${p.deeds.saves ? ` · ${p.deeds.saves} saved` : ''}${p.downs ? ` · downed ${times(p.downs)}` : ''} · Rating ${rating(data, s, p).value ?? '?'}</span>
       ${known(p).length ? `<span class="f-line f-soft">Learned ${known(p).map(esc).join(', ')}</span>` : ''}
       ${p.traits.filter((t) => C.TRAITS[t]?.deed).length ? `<span class="f-line rep-earned">${p.traits.filter((t) => C.TRAITS[t]?.deed).map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</span>` : ''}

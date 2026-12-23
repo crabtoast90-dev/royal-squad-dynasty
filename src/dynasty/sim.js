@@ -14,11 +14,12 @@
 import { rand, randInt, pick, shuffle } from './rng.js';
 import {
   onRoster, fighters, children, elders, byId, pairKey, bond, addBond, stat, bestStat, gifts, isDual, mainStat,
-  giftOdds, randomGenes, inheritGenes, newPerson, randomName, related, className, shownStats, statLetter,
+  giftOdds, randomGenes, inheritGenes, revealOrder, newPerson, randomName, related, className, shownStats, statLetter,
 } from './people.js';
 import { resolveBattle, power } from './battle.js';
-import { rollFamily, rollSizes, giveFace } from './family.js';
-import { worth, learn, learnClass, learnForAge, lockedActions, isReaction, giftActions, makeFoes, planProblem, realBattle } from './kit.js';
+import { rollFamily, rollSizes, rollIdentities, giveFace } from './family.js';
+import { freshFor, inheritSigns, signOdds, dealKit, dealGrowth, dealGift, RANK, rarityOf } from './library.js';
+import { worth, learn, learnClass, learnForAge, extraAt16, isReaction, giftActions, makeFoes, planProblem, realBattle } from './kit.js';
 
 // ---------- setup ----------
 
@@ -30,7 +31,7 @@ export function newEra(data, seed = 1, opts = {}) {
     cardsThisYear: 0, cardLog: [], log: [], metrics: newMetrics(),
   };
   const keyToId = {}, start = data.real ? rollFamily(data, seed) : data.start;
-  if (data.real) s.sizes = rollSizes(data, seed);
+  if (data.real) { s.sizes = rollSizes(data, seed); s.idents = rollIdentities(data, seed, s.sizes); }
   for (const e of start) {
     const parents = (e.parents ?? []).map((k) => byId(s, keyToId[k]));
     let genes;
@@ -40,6 +41,7 @@ export function newEra(data, seed = 1, opts = {}) {
     } else genes = randomGenes(data, s, e.gift);
     const p = newPerson(data, s, { name: e.name, sex: e.sex, age: e.age, house: e.house, genes, role: e.role, parents: parents.map((x) => x.id) });
     keyToId[e.key] = p.id;
+    if (data.real) { if (parents.length) { const m = parents.find((x) => x.sex === 'f'), f = parents.find((x) => x.sex === 'm'); p.signs = inheritSigns(data, s, m, f, gifts(p)); } else freshFor(data, s, p); }
     if (e.discipline) { p.discipline = e.discipline; p.startClass = true; } // class (and cards) filled in by backfill, not picked in play
     backfill(data, s, p, e);
     if (data.real) { giveFace(data, s, p); if (e.role === 'elder') p.startElder = true; }
@@ -49,6 +51,12 @@ export function newEra(data, seed = 1, opts = {}) {
     const p = byId(s, keyToId[e.key]);
     p.partner = keyToId[e.partner];
     p.married = true;
+  }
+  if (data.real) {
+    // Ties the starting family has: a brother and sister among the fighters, and who squired under whom. (The parents of the siblings are long gone.)
+    for (const e of start) { const p = byId(s, keyToId[e.key]); if (e.sibling) { const o = byId(s, keyToId[e.sibling]); p.parents = ['old-1', 'old-2']; o.parents = ['old-1', 'old-2']; } if (e.under) p.squireUnder = keyToId[e.under]; }
+    // Every family has somebody to build around: if no fighter was born with an Epic signature, one is *(my call)*.
+    const able = fighters(s).filter((p) => p.age < 36); if (!fighters(s).some((p) => p.signs.some((x) => rarityOf(data, x) === 'epic'))) freshFor(data, s, pick(s, able), 'epic');
   }
   const fs = fighters(s);
   for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) {
@@ -70,7 +78,7 @@ function backfill(data, s, p, start = {}) {
   if (p.age >= 12) p.bonus[main] += G.squireStat;
   if (data.real && p.discipline) { // eight-year era: the growth moments gave actions, not stats; only a card already due this year is still to come
     p.dueNow = p.role === 'fighter' && p.age % 4 === 0;
-    learnForAge(data, p, start);
+    learnForAge(data, s, p, start);
     delete p.dueNow;
     if (p.age > 32) { p.mastery = 'paragon'; p.bonus[main] += G.paragon; }
     return;
@@ -109,7 +117,7 @@ export function choose(data, s, choice, { hold = false } = {}) {
   if (q.type === 'lineup') {
     const problem = squadProblem(data, s, q, choice);
     if (problem) throw new Error(`bad lineup ${JSON.stringify(choice)}: ${problem}`);
-    if (data.real) for (const u of choice) { const p = byId(s, u.id); p.at = u.at; p.order = [...u.order]; } // remembered for next year
+    if (data.real) for (const u of choice) { const p = byId(s, u.id); p.at = u.at; p.order = [...u.order]; if (u.react) p.react = [...u.react]; } // remembered for next year
     if (data.real) s.lastSquad = choice.map((u) => u.id);
     fight(data, s, choice);
   } else {
@@ -194,7 +202,7 @@ function buildCard(data, s, item) {
     case 'firststeps': {
       p.revealed.first = true;
       const opts = shuffle(s, Object.keys(C.UPBRINGINGS)).slice(0, 3);
-      return card('firststeps', { subject: p.id, reveal: { stats: p.revealOrder.slice(0, 2) }, options: opts.map((k) => ({ kind: k, label: C.UPBRINGINGS[k].name, text: C.UPBRINGINGS[k].text })) });
+      return card('firststeps', { subject: p.id, reveal: { stats: p.revealOrder.slice(0, data.real ? 1 : 2) }, options: opts.map((k) => ({ kind: k, label: C.UPBRINGINGS[k].name, text: C.UPBRINGINGS[k].text })) });
     }
     case 'giftwakes': {
       p.revealed.gift = true;
@@ -211,24 +219,26 @@ function buildCard(data, s, item) {
       p.revealed.second = true;
       const fs = shuffle(s, fighters(s).filter((f) => f.id !== p.id)).slice(0, 3);
       return card('squire', {
-        subject: p.id, reveal: { stats: C.STATS.filter((k) => !before.includes(k)) },
+        subject: p.id, reveal: { stats: shownStats(data, p).filter((k) => !before.includes(k)) },
         options: fs.map((f) => ({ kind: data.content.DISCIPLINES[f.discipline].main, fighter: f.id, label: `${f.name}, ${className(data, f)}`, text: `+${data.growth.squireStat * (f.mastery === 'teacher' ? data.growth.teacherMult : 1)} ${C.STAT_NAMES[mainStat(data, f)]}, a bond with ${f.name}${data.real && !f.traits.some((x) => C.TRAITS[x]?.inherited) ? '' : ', and maybe one of their traits'}` })),
       });
     }
     case 'comingofage': {
+      const hidden = C.STATS.filter((k) => !shownStats(data, p).includes(k));
       p.revealed.all = true;
+      if (data.real) dealGift(data, s, p); // which of their gift's three actions they have: the same whatever class they take
       const mentors = [...elders(s), p.squireUnder ? byId(s, p.squireUnder) : null].filter((m) => m && onRoster(m) && m.discipline);
       const parentDiscs = p.parents.map((id) => byId(s, id)).filter((x) => x?.discipline).map((x) => x.discipline);
       const best = bestStat(data, p);
       const opts = Object.keys(C.DISCIPLINES).map((d) => {
         const tags = [];
-        const real = data.real && { learns: [...data.real.kits[d].start, ...giftActions(p)], label: C.DISCIPLINES[d].name, text: C.DISCIPLINES[d].identity };
+        const real = data.real && { learns: [...dealKit(data, s, d, extraAt16(p)), ...giftActions(p)], label: C.DISCIPLINES[d].name, text: C.DISCIPLINES[d].identity };
         if (mentors.some((m) => m.discipline === d)) tags.push('mentor');
         if (parentDiscs.includes(d)) tags.push('parent');
         if (C.DISCIPLINES[d].main === best) tags.push('fit');
         return { kind: d, label: gifts(p).map((g) => C.CLASSES[g][d].name).join(' / '), discipline: C.DISCIPLINES[d].name, text: gifts(p).map((g) => C.CLASSES[g][d].text).join(' '), tags, ...real };
       });
-      return card('comingofage', { subject: p.id, reveal: { everything: true }, options: opts });
+      return card('comingofage', { subject: p.id, reveal: { everything: true, ...(data.real ? { stats: hidden } : {}) }, options: opts });
     }
     case 'seasoned': {
       if (data.real) return card('seasoned', { subject: p.id, reveal: { deeds: { ...p.deeds } }, options: growthOptions(data, s, p) });
@@ -248,7 +258,7 @@ function buildCard(data, s, item) {
       return card('seasoned', { subject: p.id, reveal: { deeds: { ...p.deeds } }, options });
     }
     case 'mastery': {
-      const locked = data.real ? unlockOptions(data, p).slice(0, 1) : []; // still something to learn: it takes one of the three places
+      const locked = data.real ? unlockOptions(data, s, p, 1) : []; // still something to learn: it takes one of the three places
       const opts = shuffle(s, Object.keys(C.MASTERIES)).slice(0, 3 - locked.length);
       return card('mastery', { subject: p.id, reveal: { career: { ...p.deeds } }, options: [...locked, ...opts.map((k) => ({ kind: k, label: C.MASTERIES[k].name, text: C.MASTERIES[k].text }))] });
     }
@@ -262,7 +272,7 @@ function buildCard(data, s, item) {
       if (!pairs.length) return null;
       const [a, b] = pairs[0];
       return card('growingclose', {
-        subject: a.id, subject2: b.id, bond: bond(s, a.id, b.id), marryOdds: marryOdds(data, s, a, b), giftOdds: oddsByHouse(data, a, b),
+        subject: a.id, subject2: b.id, bond: bond(s, a.id, b.id), marryOdds: marryOdds(data, s, a, b), giftOdds: oddsByHouse(data, a, b), signOdds: signsByHouse(data, a, b),
         options: [{ kind: 'together', label: 'Guide them together', text: data.real && s.year + 1 === s.years ? 'A child next year. The parent who raises it misses the boss fight.' : data.real ? 'A child next year, and one of them misses that fight to raise the child. Then they wed, or part and cannot share a squad ' + (s.year + 2 === s.years ? 'against the boss.' : 'for the next few fights.') : 'A child next year; then they wed or part.' }, { kind: 'apart', label: 'Guide them apart', text: 'They will not be offered to each other again.' }],
       });
     }
@@ -271,7 +281,7 @@ function buildCard(data, s, item) {
       const parents = [byId(s, pr.a), byId(s, pr.b)];
       const rear = parents.filter((x) => x.role === 'fighter' || x.role === 'elder');
       if (!rear.length) { birth(data, s, pr, parents.find((x) => x.sex === 'f') ?? parents[0], false); return null; }
-      return card('childborn', { subject: pr.a, subject2: pr.b, giftOdds: oddsByHouse(data, parents[0], parents[1]), options: rear.map((x) => ({ kind: x.sex === 'f' ? 'mother' : 'father', parent: x.id, label: `${x.name} takes the year off`, text: `The child joins ${data.content.HOUSES[x.house]?.name ?? x.house}.` })), pair: pr });
+      return card('childborn', { subject: pr.a, subject2: pr.b, giftOdds: oddsByHouse(data, parents[0], parents[1]), signOdds: signsByHouse(data, parents[0], parents[1]), options: rear.map((x) => ({ kind: x.sex === 'f' ? 'mother' : 'father', parent: x.id, label: `${x.name} takes the year off`, text: `The child joins ${data.content.HOUSES[x.house]?.name ?? x.house}.` })), pair: pr });
     }
     case 'wedorparted': {
       const pr = item.pair;
@@ -286,7 +296,7 @@ function buildCard(data, s, item) {
       const pr = s.pairs.find((x) => x.status === 'married' && anotherChildReady(data, s, x) && rand(s) < data.pairing.anotherChildChance);
       if (!pr) return null;
       const parents = [byId(s, pr.a), byId(s, pr.b)].filter((x) => x.role === 'fighter' || x.role === 'elder');
-      return card('anotherchild', { subject: pr.a, subject2: pr.b, giftOdds: oddsByHouse(data, byId(s, pr.a), byId(s, pr.b)), pair: pr, options: [...parents.map((x) => ({ kind: x.sex === 'f' ? 'mother' : 'father', parent: x.id, label: `Yes: ${x.name} takes the year off`, text: 'A child is born this year.' })), { kind: 'notnow', label: 'Not now', text: data.real ? 'No child this year.' : 'Both keep fighting.' }] });
+      return card('anotherchild', { subject: pr.a, subject2: pr.b, giftOdds: oddsByHouse(data, byId(s, pr.a), byId(s, pr.b)), signOdds: signsByHouse(data, byId(s, pr.a), byId(s, pr.b)), pair: pr, options: [...parents.map((x) => ({ kind: x.sex === 'f' ? 'mother' : 'father', parent: x.id, label: `Yes: ${x.name} takes the year off`, text: 'A child is born this year.' })), { kind: 'notnow', label: 'Not now', text: data.real ? 'No child this year.' : 'Both keep fighting.' }] });
     }
     case 'recruiting': {
       const short = data.roster.fighterCap - fighters(s).length;
@@ -308,11 +318,11 @@ function buildCard(data, s, item) {
   return null;
 }
 
-// Eight-year era: what a growth moment offers. Every action still locked, and a trait earned in battle if there is one;
-// when that leaves fewer than three, general traits fill the rest, so it is always a choice *(my call)*.
-const unlockOptions = (data, p) => lockedActions(data, p).map((k) => ({ kind: 'unlock', action: k, type: isReaction(data, k) ? 'Reaction' : 'Regular Action', label: data.combat.abilities[k].name, text: data.combat.abilities[k].text }));
+// Eight-year era: what a growth moment offers. Three actions of their library they do not know, and any trait earned in battle
+// (one more choice); a general trait fills in if fewer than three are left *(my call)*.
+const unlockOptions = (data, s, p, n = 3) => dealGrowth(data, s, p, n).map((k) => ({ kind: 'unlock', action: k, type: isReaction(data, k) ? 'Reaction' : 'Regular Action', label: data.combat.abilities[k].name, text: data.combat.abilities[k].text }));
 function growthOptions(data, s, p) {
-  const T = data.content.TRAITS, options = unlockOptions(data, p);
+  const T = data.content.TRAITS, options = unlockOptions(data, s, p);
   for (const t of p.pendingDeeds) if (options.length < data.real.maxGrowth) options.push({ kind: 'deed', trait: t, label: T[t].name, text: T[t].text });
   const pool = shuffle(s, Object.keys(T).filter((t) => T[t].general && !p.traits.includes(t)));
   while (options.length < 3 && pool.length) { const t = pool.pop(); options.push({ kind: 'general', trait: t, label: T[t].name, text: T[t].text }); }
@@ -451,12 +461,12 @@ function birth(data, s, pr, rearer, sitOut) {
   const genes = inheritGenes(data, s, a.genes, b.genes, data.content.HOUSES[rearer.house]?.gift);
   const sex = rand(s) < 0.5 ? 'm' : 'f';
   const child = newPerson(data, s, { name: randomName(data, s, sex), sex, age: 0, house: rearer.house, genes, role: 'child', parents: [a.id, b.id], generation: Math.max(a.generation, b.generation) + 1 });
-  if (data.real) giveFace(data, s, child);
+  if (data.real) { const m = a.sex === 'f' ? a : b; child.signs = inheritSigns(data, s, m, m === a ? b : a, gifts(child)); giveFace(data, s, child); }
   if (sitOut) rearer.sitOutYear = Math.max(rearer.sitOutYear, s.year);
   if (pr.status === 'courting') { pr.status = 'born'; pr.birthYear = s.year; }
   pr.lastChild = s.year;
   const founding = data.content.HOUSES[child.house]?.gift;
-  s.metrics.births.push({ year: s.year, offHouse: !gifts(child).includes(founding), dual: isDual(child), generation: child.generation });
+  s.metrics.births.push({ year: s.year, offHouse: !gifts(child).includes(founding), dual: isDual(child), generation: child.generation, ...(data.real ? { signs: [...child.signs] } : {}) });
   s.log.push(`${s.year}: ${child.name} born to ${a.name} and ${b.name}`);
 }
 
@@ -470,11 +480,12 @@ function makeRecruit(data, s) {
   const p = {
     id, name: randomName(data, s, sex), sex, age, house, role: 'recruit', genes: randomGenes(data, s, gift), parents: [], generation: 0,
     bornYear: s.year - age, traits: [], bonus: { might: 0, finesse: 0, vigor: 0, gift: 0 }, discipline: null, ranks: { gift: 0, discipline: 0 }, unique: 0, mastery: null, known: null, order: null, at: null,
-    revealOrder: shuffle(s, data.content.STATS), revealed: { first: true, gift: true, second: false, all: false },
+    revealOrder: revealOrder(data, s), revealed: { first: true, gift: true, second: false, all: false },
     partner: null, married: false, apart: [], sitOutYear: 0, downs: 0,
     deeds: { battles: 0, kills: 0, downs: 0, bossKills: 0, untouched: 0, saves: 0, avenged: 0, lastStanding: 0 }, pendingDeeds: [], squireUnder: null, history: [],
   };
   p.traits = [...p.genes.innate];
+  if (data.real) freshFor(data, s, p);
   const best = bestStat(data, p);
   p.discipline = pick(s, Object.keys(data.content.DISCIPLINES).filter((d) => data.content.DISCIPLINES[d].main === best));
   backfill(data, s, p);
@@ -488,6 +499,8 @@ function makeRecruit(data, s) {
 function oddsByHouse(data, a, b) {
   return [...new Set([a.house, b.house])].map((h) => ({ house: h, odds: giftOdds(data, a, b, data.content.HOUSES[h]?.gift) }));
 }
+
+const signsByHouse = (data, a, b) => { if (!data.real) return undefined; const [m, f] = a.sex === 'f' ? [a, b] : [b, a]; return [...new Set([a.house, b.house])].map((h) => ({ house: h, ...signOdds(data, m, f, data.content.HOUSES[h]?.gift) })); };
 
 const threshold = (data, s) => (children(s).length < data.pairing.shortChildren ? data.pairing.shortBondThreshold : data.pairing.bondThreshold);
 
@@ -526,7 +539,7 @@ function takeClass(data, p, o) {
   if (o.tags.includes('parent')) p.bonus[data.content.DISCIPLINES[o.kind].main] += G.parentClassStat;
   if (o.tags.includes('mentor')) p.ranks.discipline += G.mentorRank;
   if (o.tags.includes('fit')) p.unique += G.fitUnique;
-  if (data.real) learnClass(data, p);
+  if (data.real) learnClass(data, p, o.learns.filter((k) => !giftActions(p).includes(k)));
 }
 // The same person as they would be with that class: the card shows the Rating each class would give. Changes nobody.
 export const asClass = (data, p, o) => { const q = structuredClone(p); growthAtCard(data, q); takeClass(data, q, o); return q; };
@@ -569,7 +582,7 @@ function askLineup(data, s) {
   // Nobody left standing: the injured fight rather than nobody (eight-year era) *(my call)*.
   if (data.real && fs.length && fs.every((f) => f.sitOutYear >= s.year)) { s.allHurt = s.year; const hurt = fs.filter((f) => f.hurtUntil >= s.year); for (const f of hurt.length ? hurt : fs) { f.sitOutYear = s.year - 1; f.hurtUntil = s.year - 1; } }
   const available = fs.filter((f) => f.sitOutYear < s.year).map((f) => f.id);
-  s.pending = { type: 'lineup', title: 'The lineup', year: s.year, available, size: data.real ? s.foes.units.length : data.roster.squadSize, apart: Object.entries(s.noDeploy).filter(([, y]) => y >= s.year).map(([k]) => k.split('|')) };
+  s.pending = { type: 'lineup', title: 'The lineup', year: s.year, available, size: data.real ? s.sizes[s.year] : data.roster.squadSize, apart: Object.entries(s.noDeploy).filter(([, y]) => y >= s.year).map(([k]) => k.split('|')) };
 }
 
 // The same question for either era: the lineup is a list of ids, or a plan (eight-year era).
@@ -657,7 +670,7 @@ export { worth as power };
 
 // A short fingerprint of an era (for the check: browser and Node must match).
 export function eraDigest(s) {
-  const text = JSON.stringify([s.cardLog, s.metrics.wins, s.people.map((p) => [p.id, p.role, p.age, p.discipline, ...(p.known ? [p.known, p.order, p.at, p.traits] : [])]), ...(s.battles ?? [])]);
+  const text = JSON.stringify([s.cardLog, s.metrics.wins, s.people.map((p) => [p.id, p.role, p.age, p.discipline, ...(p.signs ? [p.signs] : []), ...(p.known ? [p.known, p.gifted, p.order, p.at, p.traits, p.react] : [])]), ...(s.battles ?? [])]);
   let h = 2166136261;
   for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return `${s.cardLog.length} picks #${(h >>> 0).toString(16)}`;

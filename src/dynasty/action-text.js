@@ -6,7 +6,8 @@ export function actionNumbers(data, k, who) {
   const D = data.combat, A = D.abilities[k], mult = ((A.gift ? who.giftPower ?? 100 : who.power ?? 100)) / 100, sum = (n) => Math.max(1, Math.round(n * mult));
   return {
     damage: A.damage ? sum(D.damage[A.damage]) : null, crit: A.damage ? sum(D.damage[A.damage] * D.rules.critDamage) : null, heal: A.healing ? Math.max(1, Math.round(D.healing[A.healing] * mult * (who.heals ?? 1))) : null,
-    critChance: Math.max(D.rules.highCrit, who.crit ?? 0), burn: A.burns ? (A.hits === 'one' ? D.rules.burnDamage : D.rules.areaBurn) : null,
+    critChance: Math.max(D.rules.highCrit, who.crit ?? 0), burn: A.burns ? (A.hits === 'one' || A.burnsHard ? D.rules.burnDamage : D.rules.areaBurn) : null,
+    finish: A.finish ? sum(D.damage[A.finish]) : null, shield: A.shield && D.shield[A.shield] ? sum(D.shield[A.shield]) : null,
   };
 }
 export function actionText(data, k, who, boss = false) {
@@ -16,16 +17,21 @@ export function actionText(data, k, who, boss = false) {
     if (A.alwaysCrit) t = t.replace(/\w+ damage, always a crit/i, `${n.crit} damage, always a crit`);
     else if (n.damage) t = t.replace(/\b(high|medium|low|minor) damage/i, `${n.damage} damage`).replace(/damages the attacker back \(.*?\)/, `deals ${n.damage} damage back to the attacker`);
     if (A.highCrit) t = t.replace('high crit chance', `${n.critChance}% chance to crit for ${n.crit}`);
-    if (n.heal) t = t.replace(/\b(high|medium|low) healing/i, `${n.heal} healing`).replace(/^Heals the ally with the lowest % health/, `Heals the ally with the lowest % health for ${n.heal}`);
-    if (n.burn) t = t.replace(/(a weak )?burn\b/, `a burn (${n.burn} a turn, ${D.rules.burnTurns} turns)`);
+    if (n.heal) t = t.replace(/\b(high|medium|low|small) healing/i, `${n.heal} healing`).replace(/^Heals the ally with the lowest % health/, `Heals the ally with the lowest % health for ${n.heal}`);
+    if (n.finish) t = t.replace(/, or high if/, `, or ${n.finish} damage if`);
+    if (n.shield) t = t.replace(/\ba (medium|low) Shield\b/i, `a Shield of ${n.shield}`).replace(/^a/, 'A');
+    if (A.mends || A.aids) t = t.replace(/small healing/, `${Math.max(1, Math.round(D.healing[A.mends ?? A.aids] * (A.gift ? who.giftPower ?? 100 : who.power ?? 100) / 100 * (who.heals ?? 1)))} healing`);
+    if (who.health) t = t.replace(/a quarter of full Health/, `${Math.round(who.health * (k === 'breath' ? D.rules.breathHeals : D.rules.brace) / 100)} Health`).replace(/worth (\d+) Health/, 'of $1');
+    if (A.poisons) t = t.replace(/\bpoison\b/, `poison (${D.rules.poisonDamage} a turn, ${D.rules.poisonTurns} turns)`);
+    if (n.burn) t = t.replace(/(a weak |a )?burn\b/, `a burn (${n.burn} a turn, ${D.rules.burnTurns} turns)`);
   }
   return boss ? t.replace(/the (Warrior|Paladin)\b/, 'the boss') : t;
 }
 // The same as HTML, with the numbers picked out.
 const safe = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-export const actionHtml = (data, k, who, boss) => { const h = safe(actionText(data, k, who, boss)); return who ? h.replace(/\b\d+(?= (?:damage|healing)\b)|(?<=% health for )\d+|(?<=crit for )\d+/g, '<em class="act-n">$&</em>') : h; };
+export const actionHtml = (data, k, who, boss) => { const h = safe(actionText(data, k, who, boss)); return who ? h.replace(/\b\d+(?= (?:damage|healing)\b)|(?<=Shield of )\d+|(?<=% health for )\d+|(?<=crit for )\d+/g, '<em class="act-n">$&</em>') : h; };
 // "81 damage", "3 x 40 damage", "52 healing", or '' for an action with no number of its own.
 export function actionShort(data, k, who) {
   const A = data.combat.abilities[k], n = actionNumbers(data, k, who);
-  return [n.damage ? `${A.shots ? `${A.shots} × ` : ''}${A.alwaysCrit ? n.crit : n.damage} damage` : '', n.heal ? `${n.heal} healing` : ''].filter(Boolean).join(', ');
+  return [n.damage ? `${A.shots ? `${A.shots} × ` : ''}${A.alwaysCrit ? n.crit : n.damage} damage` : '', n.heal ? `${n.heal} healing` : '', n.shield ? `Shield ${n.shield}` : ''].filter(Boolean).join(', ');
 }

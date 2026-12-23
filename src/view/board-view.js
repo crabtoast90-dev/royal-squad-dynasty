@@ -3,7 +3,7 @@
 // at 8, the rest of the stats at 12, everything at 16. Unrevealed cells show "?".
 // hide = { id, level }: the card on screen is about to reveal this level for this child (its beat
 // has not played), so the board keeps it hidden too.
-import { esc, chip, statGrade } from './shared.js';
+import { esc, chip, statGrade, signChips } from './shared.js';
 import { shownStats } from '../dynasty/people.js';
 
 const LEVELS = ['first', 'gift', 'second', 'all'];
@@ -24,12 +24,12 @@ export function renderBoard(root, { data, s, open, hide, onToggle }) {
     }).join('');
     const g = knows(p, 'gift') ? p.genes.expressed : [];
     const gift = g.length ? g.map((x) => `<span class="nu-gift" style="--gift:${C.DOMAINS[x].hairColor}">${esc(C.DOMAINS[x].name)}</span>`).join(' ') : '?';
-    const traits = knows(p, 'all') ? (p.traits.map((t) => C.TRAITS[t]?.name).filter(Boolean).join(', ') || 'none') : '?';
+    const traits = data.real ? '' : knows(p, 'all') ? (p.traits.map((t) => C.TRAITS[t]?.name).filter(Boolean).join(', ') || 'none') : '?';
     return `<li class="nu-row" data-id="${p.id}">
       <button class="nu-who" type="button" data-person="${esc(p.id)}" aria-label="${esc(p.name)}: character card">${chip(C, { ...p, revealed: { ...p.revealed, all: knows(p, 'all') } }, { hide: !g.length })}</button>
       <span class="nu-body">
         <span class="nu-head"><b>${esc(p.name)}</b> ${p.age} · ${esc(C.HOUSES[p.house]?.name ?? '')}<span class="nu-next">${esc(nextCard(p))}</span></span>
-        <span class="nu-grid">${stats}<span class="nu-cell${g.length ? '' : ' unknown'}"><b>${data.real ? 'Domain' : 'The gift'}</b>${gift}</span><span class="nu-cell wide${traits === '?' ? ' unknown' : ''}"><b>Traits</b>${esc(traits)}</span></span>
+        <span class="nu-grid">${stats}<span class="nu-cell${g.length ? '' : ' unknown'}"><b>${data.real ? 'Domain' : 'The gift'}</b>${gift}</span>${data.real ? `<span class="nu-cell wide"><b>Signature</b>${signChips(data, p)}</span>` : `<span class="nu-cell wide${traits === '?' ? ' unknown' : ''}"><b>Traits</b>${esc(traits)}</span>`}</span>
       </span>
     </li>`;
   };

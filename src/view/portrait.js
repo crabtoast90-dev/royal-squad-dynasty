@@ -49,7 +49,7 @@ export function portraitSvg({ child, hair = NO_GIFT_HAIR, streak = null, house =
 
 // Children of the eight-year era (content.cloaks): no stand-in portrait shows a child, so until 16 they are a small
 // hooded figure with a lantern, lit in their gift's color once it wakes. At 16 the hood comes off *(my call)*.
-export const cloaked = (C, p) => !!C.cloaks && p.age < 16;
+export const cloaked = (C, p) => !!C.cloaks && (p.age < 16 || (p.age === 16 && !p.revealed?.all && !p.discipline));
 const KIDS = { small: { lamp: 735, crop: '130 24 380 556' }, older: { lamp: 652, crop: '150 24 340 498' } }; // drawn for this game (public/figures/child-*.webp); lamp: where the glass is
 export const kidArt = ['small', 'older'].flatMap((k) => [`${BASE}figures/child-${k}.webp`, `${BASE}figures/child-${k}-glass.webp`]);
 export function cloakSvg(p, colors = [], { small = false } = {}) {

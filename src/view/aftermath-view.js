@@ -18,6 +18,8 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     const fell = f.fellAt ? `${esc(f.name)} fell on turn ${f.fellAt[1]}${f.fellAt[0] > 1 ? ` of round ${f.fellAt[0]}` : ''}` : '';
     if (AB[k].type === 'reaction') return f.missed[k] ? `its moment came ${times(f.missed[k])}, but the ${data.combat.reactions.chance}% roll failed` : f.denied[k] ? 'no reaction points were left' : fell ? `${fell} before its moment came` : 'its moment never came';
     const i = f.order.indexOf(k);
+    const place = ['first', 'second', 'third'][i], busy = rep.fight.events.some((e) => e.t === 'channel' && e.u === f.unit);
+    if (i >= 0 && !fell && busy) return `it was ${place} in the order, and ${esc(f.name)} was busy with Resurrection`;
     return i < 0 ? 'it was not in the order' : fell ? `${fell}, and it was ${['first', 'second', 'third'][i]} in the order` : `it was ${['first', 'second', 'third'][i]} in the order, and the fight ended first`;
   }
   // What a new trait did. Shares are worked back from the totals, so they say "about".

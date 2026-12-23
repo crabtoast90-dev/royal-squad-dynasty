@@ -175,10 +175,10 @@ export async function era8(page, name, click, seed, T) {
       if (o?.kind === 'unlock') unlocks++;
       if (['seasoned', 'mastery'].includes(st.card.type)) { // each pick says what it does to the Rating, and it is true
         const p = ns.people.find((x) => x.id === st.card.subject), R = (z, q) => rating(ERA8, z, q).value, says = await page.$$eval('.options .opt-rate', (e) => e.map((x) => x.textContent));
-        const want = ns.pending.options.map((x) => { const n = afterPick(ERA8, ns, ns.pending, x), a = R(ns, p), b = R(n.s, n.p); return a === b ? `Rating stays ${a}` : `Rating ${a} → ${b}`; });
+        const want = ns.pending.options.map((x) => { const n = afterPick(ERA8, ns, ns.pending, x), a = R(ns, p), b = R(n.s, n.p); return a !== b ? `Rating ${a} → ${b}` : ['tactician', 'inspiring', 'teacher'].includes(x.trait ?? x.kind) ? 'Not counted in the Rating' : `Rating stays ${a}` ; });
         if (says.join() !== want.join()) bad(`${st.card.type}: the picks say ${says}, the sim ${want}`);
       }
-      last = o?.label;
+      last = st.card.type === 'stepsdown' ? 'Farewell' : o?.label;
       const kids = ns.people.filter((p) => p.age < 16).map((p) => p.id), faces = await page.$$eval('.chip', (e) => e.filter((x) => x.querySelector('img')).map((x) => x.dataset.id));
       if (faces.some((id) => kids.includes(id))) bad(`year ${year}: a child is shown with an adult portrait`);
       if (once(`card-${st.card.type}`)) { await full(`era-card-${st.card.type}`); await layoutCheck(page, name, st.card.title); }
@@ -187,7 +187,7 @@ export async function era8(page, name, click, seed, T) {
     if (st.view === 'report') {
       if (st.report.now !== st.report.year) bad(`year ${st.report.year}: the after-fight page already stands in year ${st.report.now}`);
       const text = await page.textContent('.report'); if (/undefined|NaN|\[object/.test(text)) bad(`year ${year}: the after-fight page has blanks`);
-      if (once('report')) { await full('era-report'); await layoutCheck(page, name, 'after the fight'); const id = await page.$eval('.rep-fighter', (e) => e.dataset.person); await click('.rep-fighter'); await sheetOf(id, 'report'); }
+      if (once('report')) { await full('era-report'); await layoutCheck(page, name, 'after the fight'); const ids = await page.$$eval('.rep-fighter', (e) => e.map((x) => x.dataset.person)), id = ids.find((q) => { const p = ns.people.find((x) => x.id === q); return allActions(ERA8, p).some((k) => !p.known.includes(k)); }) ?? ids[0]; await click(`.rep-fighter[data-person="${id}"]`); await sheetOf(id, 'report'); }
     }
     for (const c of a.clicks) await click(c);
   }

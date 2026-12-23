@@ -32,7 +32,7 @@ const content = {
   // The same three bonuses, saying what they do in the real fight.
   TRAITS: { ...CONTENT.TRAITS, tactician: { ...CONTENT.TRAITS.tactician, text: '+20% damage while fielded with a bonded ally' }, gifttouched: { ...CONTENT.TRAITS.gifttouched, text: 'The gift action is 30% stronger' }, scarred: { ...CONTENT.TRAITS.scarred, gained: 'Was Downed', text: '+2 Vigor. Each time they are Downed costs them the next fight; the third is death' } },
   CLASS_TAGS: {
-    mentor: { name: "Mentor's class", short: 'class actions +10%', text: 'Class actions hit and heal 10% harder' },
+    mentor: { name: "Mentor's class", short: 'class actions +10%', text: 'A mentor or the fighter they squired under has this class: its actions hit and heal 10% harder' },
     parent: { name: "Parent's class", short: '+2 to its main stat', text: "+2 to that class's main stat" },
     fit: { name: 'Natural fit', short: 'gift action +10%', text: 'The gift action is 10% stronger' },
   },
@@ -44,7 +44,8 @@ const content = {
   },
   MILESTONES: {
     ...CONTENT.MILESTONES,
-    comingofage: { ...CONTENT.MILESTONES.comingofage, pick: 'A class' },
+    giftwakes: { ...CONTENT.MILESTONES.giftwakes, reveal: 'The gift and its grade' }, // hair waits for the real portraits: the stand-ins do not follow the gift
+    comingofage: { ...CONTENT.MILESTONES.comingofage, reveal: 'Everything about them', pick: 'A class' },
     seasoned: { ...CONTENT.MILESTONES.seasoned, pick: 'What they learn' },
     mastery: { ...CONTENT.MILESTONES.mastery, pick: 'What they master' },
   },

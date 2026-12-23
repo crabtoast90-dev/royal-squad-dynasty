@@ -124,7 +124,7 @@ export function createSheet({ data, getEra, canOpen }) {
     const gift = gs.length
       ? gs.map((g) => {
         const d = C.DOMAINS[g];
-        return `<div class="cs-gift" data-gift="${g}" style="--gift:${d.hairColor}"><div class="cs-gift-name">${esc(d.name)}<span class="gift-hair">${esc(d.hair)}</span></div>
+        return `<div class="cs-gift" data-gift="${g}" style="--gift:${d.hairColor}"><div class="cs-gift-name">${esc(d.name)}${C.cloaks ? '' : `<span class="gift-hair">${esc(d.hair)}</span>`}</div>
           <div class="cs-ability"><b>${esc(d.ability.name)}</b>${p.ranks.gift ? ` <span class="tag">Rank +${p.ranks.gift}</span>` : ''} ${esc(d.ability.text)}</div>
           ${data.real ? '' : `<div class="gift-id">${esc(d.identity)}</div>`}</div>`;
       }).join('')

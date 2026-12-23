@@ -26,7 +26,7 @@ export function renderBoard(root, { data, s, open, hide, onToggle }) {
     const gift = g.length ? g.map((x) => `<span class="nu-gift" style="--gift:${C.DOMAINS[x].hairColor}">${esc(C.DOMAINS[x].name)}</span>`).join(' ') : '?';
     const traits = knows(p, 'all') ? (p.traits.map((t) => C.TRAITS[t]?.name).filter(Boolean).join(', ') || 'none') : '?';
     return `<li class="nu-row" data-id="${p.id}">
-      <button class="nu-who" type="button" data-person="${esc(p.id)}" aria-label="${esc(p.name)}: character card">${chip(C, p, { hide: !g.length })}</button>
+      <button class="nu-who" type="button" data-person="${esc(p.id)}" aria-label="${esc(p.name)}: character card">${chip(C, { ...p, revealed: { ...p.revealed, all: knows(p, 'all') } }, { hide: !g.length })}</button>
       <span class="nu-body">
         <span class="nu-head"><b>${esc(p.name)}</b> ${p.age} · ${esc(C.HOUSES[p.house]?.name ?? '')}<span class="nu-next">${esc(nextCard(p))}</span></span>
         <span class="nu-grid">${stats}<span class="nu-cell${g.length ? '' : ' unknown'}"><b>${data.real ? 'Domain' : 'The gift'}</b>${gift}</span><span class="nu-cell wide${traits === '?' ? ' unknown' : ''}"><b>Traits</b>${esc(traits)}</span></span>
@@ -40,7 +40,7 @@ export function renderBoard(root, { data, s, open, hide, onToggle }) {
   root.innerHTML = `
     <button class="nu-bar" type="button" aria-expanded="${open}" id="nextup-toggle">
       <span class="nu-title">Next up</span>
-      <span class="nu-chips">${kids.map((p) => chip(C, p, { hide: !knows(p, 'gift') })).join('')}</span>${soon || boss ? `<span class="nu-soon">${[boss, soon].filter(Boolean).join(' · ')}</span>` : ''}
+      <span class="nu-chips">${kids.map((p) => chip(C, { ...p, revealed: { ...p.revealed, all: knows(p, 'all') } }, { hide: !knows(p, 'gift') })).join('')}</span>${soon || boss ? `<span class="nu-soon">${[boss, soon].filter(Boolean).join(' · ')}</span>` : ''}
       <span class="nu-arrow" aria-hidden="true">${open ? '▾' : '▴'}</span>
     </button>
     <div class="nu-drawer"${open ? '' : ' hidden'}>

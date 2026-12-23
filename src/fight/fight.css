@@ -77,3 +77,5 @@
   #fs-strip { gap: 3px; } #fs-strip li { flex: 1 1 0; grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 3px 1px; font-size: 12px; text-align: center; } #fs-strip img { grid-row: auto; } #fs-strip li b { max-width: 100%; } #fs-strip li span { display: none; }
   #fs-callout.big b { font-size: 28px; } .fight .key { width: auto; flex: 1; padding-left: 0; } .fight .tip { display: none; } #fs-bar .mute { margin-left: 48px; } .fight .acts .btn { flex: 1; } #fs-continue { order: -1; flex-basis: 100% !important; }
 }
+/* a phone's banner says what happened; who and why are on the card right under the field, and the fighters' heads stay in sight */
+@media (max-width: 900px) and (orientation: portrait) { #fs-callout:not(.big) span { display: none; } #fs-callout:not(.big) { top: 4px; padding-block: 1px; } }

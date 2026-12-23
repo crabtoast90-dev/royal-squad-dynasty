@@ -8,7 +8,7 @@ import { regulars, reactions } from '../dynasty/kit.js';
 import { shownStats, letter, geneStat } from '../dynasty/people.js';
 import { figure, astro, nameplate, tags as factTags } from '../vesper/stage.js';
 import { asClass, afterPick } from '../dynasty/sim.js';
-import { esc, person, pct, rating, ratingBadge, giftsShown, giftColors, giftNames, statGrade, chip, infoBtn } from './shared.js';
+import { esc, person, pct, rating, ratingBadge, giftsShown, giftColors, giftNames, statGrade, chip, infoBtn, outWhy } from './shared.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 const NO_PICK = new Set(['wedorparted', 'downed']);
@@ -100,7 +100,7 @@ function optionHtml(data, s, card, o, i) {
     ${o.discipline ? `<span class="opt-disc">${esc(o.discipline)}</span>` : ''}
     ${data.real && o.parent ? parentText(data, s, card, who) : `<span class="opt-text">${esc(data.real ? o.text.replace('Placeholder: ', '').replace(/^./, (c) => c.toUpperCase()) : o.text)}</span>`}
     ${MOVES.has(card.type) && data.real ? `<span class="opt-disc">${o.kind === 'deed' ? 'A trait earned in battle' : card.type === 'mastery' ? 'A mastery' : 'A trait'}${rateHtml(rateMove(data, s, card, o), o)}</span>` : ''}
-    ${data.real && o.fighter && card.type === 'stepsdown' ? `<span class="opt-big">${rating(data, s, who).value ?? '?'}<i>Rating</i></span><span class="opt-text su-stats">${letters(data, who)}</span><span class="opt-text">Knows ${esc([...regulars(data, who), ...reactions(data, who)].map((k) => data.combat.abilities[k].name).join(', '))}</span>` : ''}
+    ${data.real && o.fighter && card.type === 'stepsdown' ? `<span class="opt-big">${rating(data, s, who).value ?? '?'}<i>Rating</i></span>${outWhy(s, who) ? `<span class="opt-text"><b class="opt-hurt">${esc(outWhy(s, who).text)} this year</b></span>` : ''}<span class="opt-text su-stats">${letters(data, who)}</span><span class="opt-text">Knows ${esc([...regulars(data, who), ...reactions(data, who)].map((k) => data.combat.abilities[k].name).join(', '))}</span>` : ''}
     ${tags ? `<span class="opt-tags">${tags}</span>` : ''}</span>
   </button>${who ? infoBtn(who) : ''}</li>`;
 }
@@ -161,7 +161,7 @@ function revealHtml(data, s, card, p, p2) {
     case 'giftwakes': return label(C.MILESTONES.giftwakes.reveal) + r.gift.map((g, i) => {
       const d = C.DOMAINS[g];
       return `<div class="gift" style="--gift:${d.hairColor}">
-        <div class="gift-name">${esc(d.name)}<span class="gift-hair">${esc(d.hair)}</span>${i === 0 ? statLine(data, p, r.stats).replace('class="stat"', 'class="stat gift-grade"') : ''}</div>
+        <div class="gift-name">${esc(d.name)}${C.cloaks ? '' : `<span class="gift-hair">${esc(d.hair)}</span>`}${i === 0 ? statLine(data, p, r.stats).replace('class="stat"', 'class="stat gift-grade"') : ''}</div>
         <div class="gift-ability"><b>${esc(d.ability.name)}</b> ${esc(d.ability.text)}</div>
         <div class="gift-id">${esc(d.identity)}</div>
       </div>`;

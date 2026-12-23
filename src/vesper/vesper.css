@@ -381,3 +381,9 @@ body.vesper .nextup:has([aria-expanded='false']) { position: static; } body.vesp
 @media (min-width: 900px) { .vesper :is(.card, .card-left, .report) { min-height: calc(100vh - 158px); } }
 @media (min-width: 1700px) and (min-height: 900px) { .vesper .report { min-height: calc((100vh - 158px) / 1.16); } .vesper .rep-top { min-height: calc((100vh - 240px) / 1.16); } }
 @media (min-width: 900px) { .vesper .setup .su-notes { min-height: 24px; } }
+.vesper .opt-hurt { color: var(--foe); }
+/* a phone card: a smaller portrait and tighter facts, so the choices are in reach */
+@media (max-width: 899px) {
+  .vesper .card:not(.pair, .no-subject, [data-type='comingofage']) .card-left { height: min(33vh, 280px); } .vesper .card:not(.pair) .v-name .name { font-size: 50px; }
+  .vesper .card .odds .odd { padding: 0 6px; } .vesper .card .reveal { font-size: 16px; } .vesper .option { padding-top: 5px; padding-bottom: 6px; min-height: 58px; }
+}

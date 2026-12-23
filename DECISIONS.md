@@ -291,7 +291,7 @@ Claude's calls, all *(my call)*:
   - Field dressings name their number. Lines of a long reaction chain no longer slide over each other.
 - **After an eighth player, the first in real time (big screen, an odd squad, impatient clicking)** *(my call)*:
   - Back asks once ("Lose this era?") before it drops an era under way, and the browser asks before closing or reloading the page. There is no save yet.
-  - A run of clicks that began on one screen never picks on the next.
+  - A run of fast clicks that began on one screen does not pick on the next until its choices have been up for more than a second.
   - "New" goes away after two fights even if the action never fired. Its first firing is still called out in the fight.
   - A trait that only works with others always says "Not counted in the Rating".
 - **The Rating was wrong, and is measured now.** Replaying thousands of fights showed it rated Warriors far too high and Mages far too low, and gave every unlock the same gain. It now follows what each class and each action really does to the win chance (`real.rating` in `era8.js`). A person's Rating matches their real worth about 0.8 instead of 0.6 (1 is perfect).

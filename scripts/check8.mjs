@@ -180,7 +180,7 @@ export async function era8(page, name, click, seed, T) {
       if (o?.kind === 'unlock') unlocks++;
       if (['seasoned', 'mastery'].includes(st.card.type)) { // each pick says what it does to the Rating, and it is true
         const p = ns.people.find((x) => x.id === st.card.subject), R = (z, q) => rating(ERA8, z, q).value, says = await page.$$eval('.options .opt-rate', (e) => e.map((x) => x.textContent));
-        const want = ns.pending.options.map((x) => { const n = afterPick(ERA8, ns, ns.pending, x), a = R(ns, p), b = R(n.s, n.p); return a !== b ? `Rating ${a} → ${b}` : ['tactician', 'inspiring', 'teacher'].includes(x.trait ?? x.kind) ? 'Not counted in the Rating' : `Rating stays ${a}` ; });
+        const want = ns.pending.options.map((x) => { const n = afterPick(ERA8, ns, ns.pending, x), a = R(ns, p), b = R(n.s, n.p); return ['tactician', 'inspiring', 'teacher'].includes(x.trait ?? x.kind) ? 'Not counted in the Rating' : a !== b ? `Rating ${a} → ${b}` : `Rating stays ${a}`; });
         if (says.join() !== want.join()) bad(`${st.card.type}: the picks say ${says}, the sim ${want}`);
       }
       last = st.card.type === 'stepsdown' ? 'Farewell' : o?.label;

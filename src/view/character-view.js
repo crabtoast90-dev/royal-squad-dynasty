@@ -130,7 +130,7 @@ export function createSheet({ data, getEra, canOpen }) {
       }).join('')
       : `<p class="cs-unknown" data-gift="none">? <span>The gift wakes at 8.</span></p>`;
 
-    const actions = data.real && disc ? actionsHtml(p) : '';
+    const actions = data.real && disc ? actionsHtml(s, p) : '';
     const classHtml = disc && data.real
       ? `<div class="cs-class-name">${esc(disc.name)}</div><p class="cs-note">${esc(disc.identity)}. ${esc(C.STAT_NAMES[disc.main])} makes its actions stronger.</p>${p.ranks.discipline ? `<div class="cs-ability"><b>Mentored</b> Class actions hit and heal ${Math.round(p.ranks.discipline * data.real.rankPower * 100)}% harder</div>` : ''}${p.mastery ? `<div class="cs-ability"><b>Mastery: ${esc(C.MASTERIES[p.mastery].name)}</b> ${esc(C.MASTERIES[p.mastery].text)}</div>` : ''}${fightHtml(s, p)}`
       : disc
@@ -205,7 +205,7 @@ export function createSheet({ data, getEra, canOpen }) {
     return w || d || p.sitOutYear > s.year ? `<p class="v-hurt${w?.hurt || !w ? '' : ' away'}">${esc([p.role === 'fighter' && p.sitOutYear > s.year && p.downs < data.roster.deathOnDown && s.year < s.years ? 'Injured: cannot fight next year' : '', w ? `Cannot fight this year: ${w.text}` : '', d].filter(Boolean).join('. '))}.</p>` : '';
   }
   // Eight-year era: every action the class has, and the gift's. The ones not learned yet are shown, locked, with when they can be.
-  function actionsHtml(p) {
+  function actionsHtml(s, p) {
     const AB = data.combat.abilities, li = (k, on, note = '') => `<li class="cs-act${on ? '' : ' locked'}" data-action="${k}" data-known="${on ? 1 : 0}"><b>${on ? '' : '<span class="cs-lock" aria-hidden="true"></span>'}${esc(AB[k].name)}</b>${note}<span>${esc(AB[k].text)}</span></li>`;
     const all = allActions(data, p), gift = p.genes.expressed.map((g) => C.DOMAINS[g].action), nth = (k) => (p.order.includes(k) ? ` <span class="tag">${['1st', '2nd', '3rd'][p.order.indexOf(k)]}</span>` : '');
     const part = (react) => all.filter((k) => isReaction(data, k) === react).sort((a, b) => p.known.includes(b) - p.known.includes(a)).map((k) => li(k, p.known.includes(k), p.known.includes(k) ? nth(k) : ' <span class="cs-locked">Locked</span>')).join('');

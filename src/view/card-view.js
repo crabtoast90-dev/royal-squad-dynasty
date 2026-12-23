@@ -4,7 +4,7 @@
 // decided; picking an option calls onPick(index). The reveal beat (The gift wakes, Coming of
 // age) is timed by the dynasty screen through CSS variables on the card (see dynasty.js).
 import { portraitImg, shieldSvg } from './portrait.js';
-import { regulars, reactions, pushedOut, fighterStats } from '../dynasty/kit.js';
+import { regulars, reactions, pushedOut, waits, fighterStats } from '../dynasty/kit.js';
 import { actionHtml, actionText, actionShort } from '../dynasty/action-text.js';
 import { giftPool } from '../dynasty/library.js';
 import { shownStats, letter, geneStat } from '../dynasty/people.js';
@@ -113,10 +113,11 @@ function unlockNote(data, k, year) {
   const A = data.combat.abilities[k];
   if (/^At the start of combat/.test(A.text)) return ` <i>${data.combat.reactions.chance}% chance, once, as the fight starts.</i>`;
   if (A.type === 'reaction') return ` <i>${data.combat.reactions.chance}% chance when its moment comes; at most once a round.</i>`;
+  if (waits(k)) return ' <i>Kept in reserve: put it in their order on the squad screen.</i>';
   return A.slot ? ' <i>It waits for the third turn, so it needs someone who lasts that long.</i>' + (year <= 3 ? ' <i>Most fights in the first years end sooner.</i>' : '') : ' <i>Goes first in their order; you can move it.</i>';
 }
 function classOption(data, s, card, o, i) {
-  const C = data.content, AB = data.combat.abilities, who = fighterStats(data, asClass(data, person(s, card.subject), o), s), of = (t) => o.learns.filter((k) => AB[k].type === t && !AB[k].gift).map((k) => { const n = actionShort(data, k, who); return `${AB[k].name}${n ? ` (${n})` : ''}`; }).join(', ');
+  const C = data.content, AB = data.combat.abilities, who = fighterStats(data, asClass(data, person(s, card.subject), o), s), of = (t) => o.learns.filter((k) => AB[k].type === t && !AB[k].gift).map((k) => { const n = actionShort(data, k, who); return n ? `${AB[k].name} (${n})` : `${AB[k].name}: ${actionText(data, k, who).replace(/\.$/, '')}`; }).join('; ');
   const tags = o.tags.map((t) => `<span class="tag" title="${esc(C.CLASS_TAGS[t].text)}">${esc(C.CLASS_TAGS[t].name)}: ${esc(C.CLASS_TAGS[t].short)}</span>`).join(' ');
   return `<li><button class="option" data-i="${i}" type="button"><span class="opt-num">${ROMAN[i]}</span><span class="opt-body"><span class="opt-label">${esc(o.label)}</span><span class="opt-disc">${C.DISCIPLINES[o.kind].row === 'F' ? 'Front row' : 'Back row'} · leans on ${esc(C.STAT_NAMES[C.DISCIPLINES[o.kind].main])}<b class="opt-rate">Rating ${rating(data, s, asClass(data, person(s, card.subject), o)).value}</b></span>
     <span class="opt-text">${esc(o.text)}.</span><span class="opt-text"><b>Actions</b> ${esc(of('regular'))} · <b>Reaction</b> ${esc(of('reaction'))}</span>${tags ? `<span class="opt-tags">${tags}</span>` : ''}</span></button></li>`;

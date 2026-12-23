@@ -39,7 +39,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     const p = person(s, f.id), shield = rep.fight.events.reduce((a, e) => a + (e.t === 'shield' && e.by === f.unit && e.k === k ? e.amount : 0), 0), got = [f.dealt[k] ? `${f.dealt[k]} damage` : '', f.healed[k] ? `${f.healed[k]} healed` : '', f.stopped[k] ? `${f.stopped[k]} damage blocked` : '', shield ? `a Shield of ${shield}` : ''].filter(Boolean).join(', ');
     const sig = AB[k].gift && p.mastery === 'signature' ? Math.round(((f.dealt[k] ?? 0) + (f.healed[k] ?? 0)) * data.growth.signature / (1 + p.unique)) : 0;
     const end = ends(f, k), none = !got && !end ? nothing(f, k) : '';
-    return `fired ${times(f.uses[k])}${none ? `, ${none}` : ''}${got ? `: ${got}` : ''}${end ? `${got ? ', and ' : ': '}${end}` : ''}${sig ? `, about ${sig} of it from Signature` : ''}`;
+    return `fired ${times(f.uses[k])}${none ? `, ${none}` : ''}${got ? `: ${got}` : ''}${end ? `${got ? ', and ' : ': '}${end}` : ''}${sig ? `, about ${sig} of it from Gift mastery` : ''}`;
   }
   function whyNot(f, k) {
     const fell = f.fellAt ? `${esc(f.name)} fell on turn ${f.fellAt[1]}${f.fellAt[0] > 1 ? ` of round ${f.fellAt[0]}` : ''}` : '';
@@ -75,7 +75,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     for (const [key, who] of Object.entries(turned)) {
       if (key.endsWith('|killed') && (news[f.id] ?? []).includes(key.split('|')[0])) continue; // its own line has said so
       const [k, did] = key.split('|'), names = [...new Set(who.map((n) => n.replace(/^Red /, 'the enemy ').replace(/^The Boss$/, 'the boss')))].join(' and ');
-      out.push(did === 'killed' ? `<b>${esc(AB[k].name)}</b> killed ${esc(names)}` : did === 'saved' && k === 'resurrection' ? `<b>${esc(AB[k].name)}</b> brought ${esc(names)} back` : did === 'saved' && k === 'protector' ? `<b>${esc(AB[k].name)}</b> stepped in front of a killing blow meant for ${esc(names)}` : did === 'saved' ? `<b>${esc(AB[k].name)}</b> healed ${esc(names)} back from the edge` : `<b>${esc(AB[k].name)}</b> kept them alive${who.length > 1 ? ` ${times(who.length)}` : ''}`);
+      out.push(did === 'killed' ? `<b>${esc(AB[k].name)}</b> killed ${esc(names)}` : did === 'saved' && k === 'resurrection' ? `<b>${esc(AB[k].name)}</b> brought ${esc(names)} back` : did === 'saved' && k === 'protector' ? `<b>${esc(AB[k].name)}</b> stepped in front of a killing blow meant for ${esc(names)}` : did === 'saved' && !AB[k].healing ? `<b>${esc(AB[k].name)}</b> kept ${esc(names)} standing` : did === 'saved' ? `<b>${esc(AB[k].name)}</b> healed ${esc(names)} back from the edge` : `<b>${esc(AB[k].name)}</b> kept them alive${who.length > 1 ? ` ${times(who.length)}` : ''}`);
     }
     const bySaves = f.saves - f.turned.filter((t) => t.did === 'saved').length;
     if (bySaves > 0) out.push(`Healed an ally back from the edge${bySaves > 1 ? ` ${times(bySaves)}` : ''}`);

@@ -49,6 +49,7 @@ export const COMBAT = {
     maxDodge: 75,
     slowAgility: 40,         // (era) a Slowed unit's Agility drops by this much, so it acts last
     shieldCap: 0.5,          // (era) Shield never goes above this share of the unit's full health
+    radiantCap: 50,        // (era) the most one overflowing heal can do as Radiant damage
     poisonDamage: 10, poisonTurns: 3,   // (era) poison: like a burn, and the two add up
     exposed: 30, guard: 50, focus: 50,  // (era) Reckless Swing, Defend, Focus: %
     brace: 25,               // (era) Brace: a Shield of this % of full health

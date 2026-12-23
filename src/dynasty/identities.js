@@ -61,7 +61,7 @@ export const IDENTITIES = {
     squads: { 1: 'F2 champion', 2: 'F1 champion, F3 titan' },
   },
   casters: {
-    name: 'Casters and healers', hint: "Mages burn you while Priests undo your damage. High-damage hits break their casters fast, and Counterspell stops a spell cold.", sizes: { 2: 0.74, 3: 0.76, 4: 0.81, 5: 0.84, 6: 0.86 },
+    name: 'Casters and healers', hint: "Mages burn you while Priests undo your damage. Heavy hits break them fast, and Counterspell stops a spell cold.", sizes: { 2: 0.74, 3: 0.76, 4: 0.81, 5: 0.84, 6: 0.86 },
     answers: { classes: [], actions: ['counterspell', 'momentous', 'pyroblast', 'deadly', 'judgment', 'reckless', 'stormspear', 'eviscerate', 'executor', 'combust', 'icebreaker'] },
     squads: { 2: 'F2 healer, B2 burner', 3: 'F2 healer, B1 burner, B3 burner', 4: 'F1 healer, F3 binder, B1 burner, B3 burner', 5: 'F1 healer, F3 binder, B1 burner, B2 healer, B3 burner', 6: 'F1 healer, F2 burner, F3 binder, B1 burner, B2 healer, B3 burner' },
   },
@@ -71,7 +71,7 @@ export const IDENTITIES = {
     squads: { 2: 'F2 dancer, B2 hawk', 3: 'F1 dancer, F3 dancer, B2 hawk', 4: 'F1 dancer, F3 dancer, B1 hawk, B3 hawk', 5: 'F1 dancer, F2 dancer, F3 dancer, B1 hawk, B3 hawk', 6: 'F1 dancer, F2 dancer, F3 dancer, B1 hawk, B2 hawk, B3 hawk' },
   },
   duelists: {
-    name: 'Duelists', hint: "They answer every single-target attack, twice a round each. Hit several at once, or take their Reaction points away.", sizes: { 2: 0.52, 3: 0.63, 4: 0.66, 5: 0.7, 6: 0.73 },
+    name: 'Duelists', hint: "Their Reactions always fire, and hit hard. Hit several at once, which hurts them far more, or take their Reaction points away.", sizes: { 2: 0.52, 3: 0.63, 4: 0.66, 5: 0.7, 6: 0.73 },
     answers: { classes: [], actions: ['stunning', 'shock', 'thunderclap', 'backlash', 'nova', 'flamestrike', 'knives', 'rain', 'volley', 'barrage', 'cleave', 'consecration', 'wildfire', 'chainlight', 'inferno', 'blizzard', 'sunburst', 'cinderrain', 'frostbreath'] },
     squads: { 2: 'F1 duelist, F3 fencer', 3: 'F1 duelist, F2 avenger, F3 fencer', 4: 'F1 duelist, F2 avenger, F3 fencer, B2 fencer', 5: 'F1 duelist, F2 avenger, F3 duelist, B1 fencer, B3 fencer', 6: 'F1 duelist, F2 avenger, F3 duelist, B1 fencer, B2 avenger, B3 fencer' },
   },

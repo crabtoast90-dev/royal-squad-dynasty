@@ -5,7 +5,7 @@ import { esc, person, chip, rating, outWhy, downsNote, signHtml, signsOf, foeGra
 import { lineupBlockers, squadProblem } from '../dynasty/sim.js';
 import { bond, gifts } from '../dynasty/people.js';
 import { actionHtml } from '../dynasty/action-text.js';
-import { fromCompany, bondsIn, kinIn, regulars, reactions, freePlace, openingPlan, worth, fighterStats } from '../dynasty/kit.js';
+import { fromCompany, bondsIn, kinIn, regulars, reactions, freePlace, openingPlan, worth, fighterStats, answersIt } from '../dynasty/kit.js';
 import { face } from '../fight/art.js';
 import { figure, nameplate, figureSrc } from '../vesper/stage.js';
 
@@ -39,7 +39,7 @@ export function openSetup(data, s, q) {
     if (p.swapped && p.fresh?.includes(p.swapped.in) && !p.tried?.includes(p.swapped.in) && u.order[A[p.swapped.in].slot ? 2 : 0] === p.swapped.in) notes.push(`${p.name} opens with the new ${A[p.swapped.in].name}, in ${A[p.swapped.out].name}'s place.`.replace('opens with', A[p.swapped.in].slot ? 'ends the round with' : 'opens with'));
   }
   const was = s.lastSquad ? s.sizes[s.year - 1] : null, N = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
-  if (was && was !== q.size) notes.unshift(`${N[q.size].replace(/^./, (c) => c.toUpperCase())} a side this year${was > q.size ? `: your ${N[plan.length]} strongest from last year's squad stand ready` : ''}.`);
+  if (was && was !== q.size) notes.unshift(`${N[q.size].replace(/^./, (c) => c.toUpperCase())} fighters this year${was > q.size ? `: your ${N[plan.length]} strongest from last year's squad stand ready` : ''}.`);
   if (plan.length < q.size) {
     const kept = q.available.filter((id) => !plan.some((u) => u.id === id)).map((id) => [id, lineupBlockers(s, plan.map((u) => u.id), id)[0]?.id]).find(([, b]) => b);
     notes.unshift(kept ? `Only ${N[plan.length]} can fight together, against ${N[q.size]}: ${person(s, kept[0]).name} and ${person(s, kept[1]).name} parted.` : `You have only ${N[plan.length]} who can fight, against ${N[q.size]}.`);
@@ -53,6 +53,9 @@ export function openSetup(data, s, q) {
   return { plan, notes: notes.filter(Boolean), added, sel: { team: 'mine', id: plan[0]?.id ?? q.available[0] } };
 }
 
+// What this year's identity gives an enemy, in words.
+const perkLines = (k = {}) => [k.plate && `Plate armor: weapon hits do ${k.plate}% less. Magic, gifts and hits that ignore Armor do not care`, k.crowd && `Takes ${k.crowd}% more from actions that hit several`, k.thick && `Takes ${k.thick}% less from actions that hit several`,
+  k.brittle && `Takes ${k.brittle}% more from heavy hits`, k.flier && "Hunters' shots, and anything that cannot be dodged, always hit", k.react && `Reactions always fire, and hit ${k.reactDamage}% harder (counted below)`].filter(Boolean);
 let weaving = null; // the one listener that redraws the bond lines
 export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   const C = data.content, AB = data.combat.abilities, foes = s.foes, P = data.pairing;
@@ -114,8 +117,8 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   const takes = (u, k) => (AB[k].slot || !AB[u.order[2]].slot ? 2 : 1); // the place in the order that "Use it" fills
   function editor() {
     if (ui.sel.team === 'foe') {
-      const u = foes.units[ui.sel.id], c = data.combat.classes[u.cls], st = { ...c, ...u.stats };
-      return `<div class="reveal-label">${u.boss ? 'The boss' : 'Enemy'}</div><h3 class="su-name">${esc(u.name ?? c.name)}</h3><p class="su-line">Health ${Math.round(st.health * (1 + (s.supplies.foeHp ?? 0)))} · Agility ${st.agility}${u.boss ? ' · towers over everyone here' : ''}</p>
+      const u = foes.units[ui.sel.id], c = data.combat.classes[u.cls], st = { ...c, ...u.stats, reactDamage: u.perk?.reactDamage };
+      return `<div class="reveal-label">${u.boss ? 'The boss' : 'Enemy'}</div><h3 class="su-name">${esc(u.name ?? c.name)}</h3><p class="su-line">Health ${Math.round(st.health * (1 + (s.supplies.foeHp ?? 0)))} · Agility ${st.agility}${st.dodge ? ` · Dodge ${st.dodge}%` : ''}${u.boss ? ' · towers over everyone here' : ''}</p>${perkLines(u.perk).map((t) => `<p class="su-line su-perk">${esc(t)}</p>`).join('')}
         <div class="reveal-label">Regular Actions, in order</div><ol class="su-order">${u.order.map((k, i) => `<li><span class="su-n"><span>${i + 1}</span></span>${about(k, st, '', u.boss)}</li>`).join('')}</ol>
         <div class="reveal-label">Reactions</div>${u.reactions.map((k) => about(k, st, '', u.boss)).join('') || '<p class="su-line">Knows none.</p>'}`;
     }
@@ -130,7 +133,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     return `<div class="su-hero" style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}">${figure(C, p)}${nameplate(p, [cls(p.id), `Age ${p.age}`, gifts(p).map((g) => C.DOMAINS[g].name).join(' and '), `Rating ${rating(data, s, p).value ?? '?'}`])}
         ${u ? `<span class="su-tools"><button class="btn su-btn" id="su-move" type="button" aria-pressed="${!!ui.moving}">${ui.moving ? 'Cancel' : 'Move'}</button><button class="btn su-btn" id="su-out" type="button">Leave out</button></span>` : ''}</div>
       ${signHtml(data, p)}<p class="su-line su-own">Health ${own.health} · Agility ${own.agility} (the highest acts first)</p>${risk ? `<p class="v-hurt">${CROSS}${esc(risk)}</p>` : ''}${why ? `<p class="f-why">${esc(why)}</p>` : !u ? `<p class="su-line">${ui.plan.length < q.size ? 'Tap an empty place to add them.' : 'Tap a place on your side: they take it from whoever stands there.'}</p>` : ''}
-      <div class="reveal-label">Regular Actions, in order: one each turn, three a round</div><p class="su-line su-hint">Damage is before the target's Armor${u && bonds.length ? ', with their bonds counted in' : ''}. ${own.crit}% of hits crit, for ${Math.round((data.combat.rules.critDamage - 1) * 100)}% more.</p>
+      <div class="reveal-label">Regular Actions, in order: one each turn, three a round</div><p class="su-line su-hint">Damage is before the target's Armor${u && bonds.length ? ', with their bonds counted in' : ''}. ${own.crit}% of hits crit, for ${Math.round((data.combat.rules.critDamage + (own.critDamage ?? 0) - 1) * 100)}% more.</p>
       <ol class="su-order">${order.map((k, i) => { const lock = AB[k].slot, up = u && !lock && i > 0, down = u && !lock && i < 2 && !AB[order[i + 1]].slot;
         return `<li><span class="su-n"><span>${i + 1}</span></span>${about(k, own, tag(k))}${lock ? '<em>Always 3rd</em>' : u ? `<button class="btn su-ico" id="su-up-${i}" type="button" ${up ? '' : 'disabled'} aria-label="${esc(AB[k].name)} earlier">${arrow(true)}</button><button class="btn su-ico" id="su-down-${i}" type="button" ${down ? '' : 'disabled'} aria-label="${esc(AB[k].name)} later">${arrow(false)}</button>` : ''}</li>`; }).join('')}</ol>
       ${spare.length ? `<div class="reveal-label">Knows, but not using</div>${spare.map((k) => `<div class="su-spare">${about(k, own, tag(k))}${u ? `<button class="btn su-btn" type="button" data-use="${k}"><span>Use it<small>replaces ${esc(AB[u.order[takes(u, k)]].name)}</small></span></button>` : ''}</div>`).join('')}` : ''}
@@ -139,6 +142,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
       ${bonds.length ? `<p class="su-line">Bonds in this squad: ${bonds.map(([o, v]) => `${esc(o.name)} ${fmt(v)}`).join(', ')}. ${(() => { const g = fromCompany(data, p, s, ui.plan.map((x) => person(s, x.id))), parts = [`${pcOf(g.bonds)} from bonds${g.most ? ' (the most bonds give)' : ''}`, g.spouse && `${pcOf(g.spouse)} from fighting with ${esc(wed.name)}, their spouse`, g.tactician && `${pcOf(g.tactician)} as a Tactician beside a close friend`].filter(Boolean); return `They hit ${pcOf(g.all)} harder: ${parts.join(', ')}.`; })()}</p>` : ''}`;
   }
 
+  const answers = foes.id ? ui.plan.filter((u) => answersIt(data, foes.id, { ...person(s, u.id), order: u.order, react: u.react })).map((u) => person(s, u.id).name) : [];
   const said = ui.notes.filter((n) => !/ stands? in for /.test(n) || ui.added.every(mine)).filter((n) => !/ with the new /.test(n) || ui.plan.some((u) => n.startsWith(`${person(s, u.id).name} `))); // no longer true once one of them is left out
   const problem = squadProblem(data, s, q, ui.plan);
   root.innerHTML = `
@@ -149,7 +153,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     <div class="su-main">
       <div class="su-field reveal"><div class="su-heads"><b>Your squad</b><i class="su-size">${ui.plan.length} against ${foes.units.length}</i><b class="foe">${esc(foes.name)}</b></div>
         <div class="su-grade" data-foe="${foeGrade(data, s.year)}"><span><b>${squadGrade(data, s, ui.plan.map((u) => person(s, u.id)), q.size)}</b><i>your average</i></span><em>${esc(odds(data, s, ui.plan.map((u) => person(s, u.id)), q.size))}</em><span class="foe"><i>their grade</i><b>${foeGrade(data, s.year)}</b></span></div>
-        <p class="su-line su-idea"><b>${esc(foes.name)}.</b> ${esc(foes.idea)}</p>${board}${kinHtml}
+        <p class="su-line su-idea"><b>${esc(foes.name)}.</b> ${esc(foes.idea)}${answers.length ? ` <span class="su-answers">In your squad, ${esc(answers.join(', ').replace(/, ([^,]*)$/, ' and $1'))} ${answers.length > 1 ? 'bring' : 'brings'} an answer.</span>` : foes.id ? ' <span class="su-answers none">Nobody in your squad has an answer to them.</span>' : ''}</p>${board}${kinHtml}
         <p class="su-line su-sum">Total Health: <b>${ui.plan.reduce((n, u) => n + fighterStats(data, person(s, u.id), s).health, 0)}</b> against <b class="foe">${foes.units.reduce((n, u) => n + Math.round((u.stats?.health ?? data.combat.classes[u.cls].health) * (1 + (s.supplies.foeHp ?? 0))), 0)}</b></p>
         <p class="su-line" role="status">${ui.msg ? `<b class="su-msg">${esc(ui.msg)}</b> ` : ui.moving ? '<b class="su-go">Tap the place they should stand. Anyone there swaps with them.</b> ' : picking ? `<b class="su-go">Tap a lit place to put ${esc(person(s, picking).name)} there.</b> ` : s.year === 1 ? 'Drag a fighter to move or swap them. ' : ''} Enemies pick the front row more often.${s.year === 1 ? ' <b>Anyone who falls misses next year. A third fall is death.</b>' : ''} Tap an enemy to see what it does.</p></div>
       <div class="su-edit reveal">${editor()}</div>

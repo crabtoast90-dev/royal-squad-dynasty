@@ -13,9 +13,9 @@ export const SIGNS = {
   sturdy:   { name: 'Sturdy', kind: 'stat', rarity: 'common', text: '+3 Vigor and +8% Health', flat: { vigor: 3 }, stats: { health: 0.08 }, worth: 0 },
   strong:   { name: 'Strong', kind: 'stat', rarity: 'common', text: '+3 Might, and hits 5% harder', flat: { might: 3 }, stats: { power: 0.05 }, worth: 0 },
   quick:    { name: 'Quick', kind: 'stat', rarity: 'common', text: 'Acts earlier in every turn: +25 Agility', stats: { agility: 25 }, worth: 0.01 },
-  deadly:   { name: 'Deadly', kind: 'stat', rarity: 'rare', text: 'Crits deal 50% more', fight: { critDamage: 0.5 }, worth: 0.02 },
+  deadly:   { name: 'Deadly', kind: 'stat', rarity: 'rare', text: 'Crits do 125% more damage, not 75%', fight: { critDamage: 0.5 }, worth: 0.02 },
   gifted:   { name: 'Gifted', kind: 'stat', rarity: 'rare', text: 'Gift up a letter grade, and the gift action is 20% stronger', flat: { gift: 3 }, stats: { gift: 0.2 }, worth: 0.0 },
-  hardy:    { name: 'Hardy', kind: 'stat', rarity: 'rare', text: 'Takes 15% less damage', fight: { hardy: 15 }, worth: 0.0 },
+  hardy:    { name: 'Hardy', kind: 'stat', rarity: 'rare', text: 'Takes 15% less damage from every attack', fight: { hardy: 15 }, worth: 0.0 },
   titan:    { name: "Titan's Blood", kind: 'stat', rarity: 'epic', text: 'Might and Vigor each up a letter grade, and 12% more damage and Health', flat: { might: 3, vigor: 3 }, stats: { power: 0.12, gift: 0.12, health: 0.12 }, worth: 0 },
   ageless:  { name: 'Ageless', kind: 'stat', rarity: 'epic', text: 'Never declines with age: 1% stronger for every year past 16', worth: 0.06 },
   prodigy:  { name: 'Prodigy', kind: 'stat', rarity: 'epic', text: 'Full adult strength from 16 and 10% more for life, and knows one extra action at 16', stats: { power: 0.1, gift: 0.1, health: 0.1 }, worth: 0.0 },
@@ -27,8 +27,8 @@ export const SIGNS = {
   scorch:   { name: 'Scorch', kind: 'gift', gift: 'fire', rarity: 'rare', text: '30% more damage to burning enemies', fight: { scorch: 30 }, worth: 0.02 },
   shatter:  { name: 'Shatter', kind: 'gift', gift: 'frost', rarity: 'rare', text: '50% more damage to slowed or frozen enemies', fight: { shatter: 50 }, worth: 0.03 },
   stormborn: { name: 'Stormborn', kind: 'gift', gift: 'storm', rarity: 'rare', text: 'Each dodge strikes the attacker with lightning', stats: { dodge: 8 }, fight: { stormborn: 1 }, worth: 0.04 },
-  radiant:  { name: 'Radiant', kind: 'gift', gift: 'light', rarity: 'rare', text: 'Healing beyond full Health hits a random enemy', fight: { radiant: 1 }, worth: 0.04 },
-  livingflame: { name: 'Living Flame', kind: 'gift', gift: 'fire', rarity: 'epic', text: 'At the end of each turn, burns the enemy front row and heals themselves', fight: { livingflame: 1 }, worth: 0.12 },
+  radiant:  { name: 'Radiant', kind: 'gift', gift: 'light', rarity: 'rare', text: 'Healing beyond full Health hits a random enemy, for up to 50', fight: { radiant: 1 }, worth: 0.04 },
+  livingflame: { name: 'Living Flame', kind: 'gift', gift: 'fire', rarity: 'epic', text: 'At the end of each turn, flames hurt the enemy front row and heal them a little', fight: { livingflame: 1 }, worth: 0.12 },
   winter:   { name: 'Heart of Winter', kind: 'gift', gift: 'frost', rarity: 'epic', text: 'At the end of each turn, gains a Shield and slows the enemy front row', fight: { winter: 1 }, worth: 0.13 },
   stormeye: { name: 'Eye of the Storm', kind: 'gift', gift: 'storm', rarity: 'epic', text: 'At the end of each turn, lightning strikes a random enemy', fight: { stormeye: 1 }, worth: 0.1 },
   dawn:     { name: 'Dawn', kind: 'gift', gift: 'light', rarity: 'epic', text: 'At the end of each turn, heals the ally with the lowest % Health', fight: { dawn: 1 }, worth: 0.11 },
@@ -39,7 +39,7 @@ export const SIGNS = {
   relentless: { name: 'Relentless', kind: 'combat', rarity: 'rare', text: 'After a kill, the next action deals 50% more', fight: { relentless: 50 }, worth: 0.01 },
   bloodthirsty: { name: 'Bloodthirsty', kind: 'combat', rarity: 'rare', text: 'Heals for 20% of the damage they deal', fight: { leech: 20 }, worth: 0.04 },
   unshakable: { name: 'Unshakable', kind: 'combat', rarity: 'epic', text: 'Their reactions always fire and deal 30% more, and +8% Health', fight: { react: 50, reactDamage: 30 }, stats: { health: 0.08 }, worth: 0.05 },
-  echo:     { name: 'Echo', kind: 'combat', rarity: 'epic', text: 'The Regular Action in slot 3 fires a second time, at 80% strength', fight: { echo: 80 }, worth: 0.04 },
+  echo:     { name: 'Echo', kind: 'combat', rarity: 'epic', text: 'The Regular Action in slot 3 fires a second time, at 80% strength, if it hits, heals or shields', fight: { echo: 80 }, worth: 0.04 },
   executioner: { name: 'Executioner', kind: 'combat', rarity: 'epic', text: '15% more damage. A kill grants an immediate extra action, once per turn', stats: { power: 0.15, gift: 0.15 }, fight: { executioner: 1 }, worth: 0.06 },
 };
 export const RARITY = { common: 'Common', rare: 'Rare', epic: 'Epic' };
@@ -89,7 +89,7 @@ const NEW = {
   smite:      { cls: 'priest', type: 'regular', name: 'Smite', damage: 'medium', hits: 'one', target: 'normal', magic: true, text: 'Medium damage to one enemy.' },
   renew:      { cls: 'priest', type: 'regular', name: 'Renew', healing: 'low', renews: true, text: 'Low healing to the ally with the lowest % health, now and at the end of the next two turns.' },
   sanctuary:  { cls: 'priest', type: 'regular', name: 'Sanctuary', shield: 'low', on: 'all', text: 'A low Shield on all allies.' },
-  guardian:   { cls: 'priest', type: 'reaction', name: 'Guardian Spirit', once: true, text: 'When an ally would be downed, they stay up at 1 Health. Once a fight.' },
+  guardian:   { cls: 'priest', type: 'reaction', name: 'Guardian Spirit', once: true, text: 'When an attack would down an ally, they stay up at 1 Health. Once a fight.' },
   purify:     { cls: 'priest', type: 'reaction', name: 'Purify', healing: 'small', text: 'When an ally is burned, poisoned or slowed, removes it. Small healing to that ally.' },
   wrath:      { cls: 'priest', type: 'reaction', name: 'Divine Wrath', damage: 'medium', magic: true, text: 'When an ally is downed, medium damage to the killer.' },
 
@@ -116,7 +116,7 @@ const NEW = {
   cauterize:  { cls: 'fire', gift: true, deal: 'later', type: 'regular', name: 'Cauterize', healing: 'low', cleans: true, text: 'Low healing to the ally with the lowest % health. Removes burn, poison and Slow from them.' },
   flareup:    { cls: 'fire', gift: true, deal: 'later', magic: true, type: 'reaction', name: 'Flare Up', damage: 'flame', burns: true, burnsHard: true, text: 'When damaged by a single-target action, deals minor damage and a burn to the attacker.' },
   fanflames:  { cls: 'fire', gift: true, deal: 'later', magic: true, type: 'reaction', name: 'Fan the Flames', damage: 'eye', text: 'When an ally hits a burning enemy, deals minor damage to that enemy.' },
-  pyre:       { cls: 'fire', gift: true, deal: 'later', magic: true, type: 'reaction', name: 'Pyre', damage: 'burst', burns: true, text: 'When an ally is downed, minor damage and a weak burn to the enemy front row.' },
+  pyre:       { cls: 'fire', gift: true, deal: 'later', magic: true, type: 'reaction', name: 'Pyre', sweeps: true, damage: 'burst', burns: true, text: 'When an ally is downed, minor damage and a weak burn to the enemy front row.' },
 
   frostward:  { cls: 'frost', gift: true, deal: 'start', type: 'regular', name: 'Frost Ward', shield: 'medium', on: 'lowest', text: 'A medium Shield on the ally with the lowest % health.' },
   frostbreath: { cls: 'frost', gift: true, deal: 'start', magic: true, type: 'regular', name: 'Frost Breath', damage: 'flame', hits: 'front', slows: true, text: 'Minor damage to the enemy front row, and Slows them: they act last.' },
@@ -125,7 +125,7 @@ const NEW = {
   glacialwall: { cls: 'frost', gift: true, deal: 'later', type: 'regular', name: 'Glacial Wall', shield: 'low', on: 'front', text: 'A low Shield on every ally in the front row.' },
   chilltouch: { cls: 'frost', gift: true, deal: 'later', magic: true, type: 'reaction', name: 'Chilling Touch', damage: 'flame', slows: true, text: 'When damaged by a single-target action, deals minor damage to the attacker and Slows them.' },
   frostguard: { cls: 'frost', gift: true, deal: 'later', type: 'reaction', name: 'Frostguard', shield: 'low', text: 'When an ally drops below half Health, gives them a low Shield.' },
-  coldsnap:   { cls: 'frost', gift: true, deal: 'later', magic: true, type: 'reaction', name: 'Cold Snap', damage: 'flame', slows: true, text: 'At the start of combat, minor damage to the enemy front row, and Slows them.' },
+  coldsnap:   { cls: 'frost', gift: true, deal: 'later', magic: true, type: 'reaction', name: 'Cold Snap', sweeps: true, damage: 'flame', slows: true, text: 'At the start of combat, minor damage to the enemy front row, and Slows them.' },
 
   thunderbolt: { cls: 'storm', gift: true, deal: 'start', magic: true, sure: true, type: 'regular', name: 'Thunderbolt', damage: 'bolt', hits: 'one', target: 'normal', text: 'Low damage to one enemy. Cannot be dodged.' },
   shock:      { cls: 'storm', gift: true, deal: 'start', magic: true, type: 'regular', name: 'Shock', damage: 'lance', hits: 'one', target: 'normal', steals: 'reaction', text: 'Low damage to one enemy, who loses a Reaction point.' },

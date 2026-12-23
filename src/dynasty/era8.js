@@ -22,10 +22,10 @@ const content = {
     .map(([g, k]) => [g, { ...D[g], action: k, ability: { name: COMBAT.abilities[k].name, text: COMBAT.abilities[k].text } }])),
   // The combat prototype's six classes. main: the stat that sets how hard the class's own actions hit or heal *(my call)*.
   DISCIPLINES: {
-    warrior: { name: 'Warrior', main: 'might', row: 'F', identity: 'Holds the front row and takes hits for the back row' },
-    paladin: { name: 'Paladin', main: 'vigor', row: 'F', identity: 'Front row: strikes back, steals points, protects the squad' },
+    warrior: { name: 'Warrior', main: 'might', row: 'F', identity: 'Holds the front row and hits hard' },
+    paladin: { name: 'Paladin', main: 'vigor', row: 'F', identity: 'Front row: tough, strikes back and protects the squad' },
     rogue: { name: 'Rogue', main: 'finesse', row: 'F', identity: 'Fast crits that finish off the wounded' },
-    hunter: { name: 'Hunter', main: 'finesse', row: 'B', identity: 'Acts first, Marks a target for the whole squad' },
+    hunter: { name: 'Hunter', main: 'finesse', row: 'B', identity: 'Acts first, and strikes hard from the back row' },
     mage: { name: 'Mage', main: 'gift', row: 'B', identity: 'The most damage, spread around; frail' },
     priest: { name: 'Priest', main: 'gift', row: 'B', identity: 'Keeps the squad standing' },
   },

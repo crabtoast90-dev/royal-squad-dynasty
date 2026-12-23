@@ -3,9 +3,9 @@
 // Brian, 2026-12-23). The same sum the fight does (combat/sim.js), before the target's armor and anything set off mid-fight.
 // who: { power, giftPower, crit } from fighterStats, or an enemy's stats over its class's. Pure.
 export function actionNumbers(data, k, who) {
-  const D = data.combat, A = D.abilities[k], mult = ((A.gift ? who.giftPower ?? 100 : who.power ?? 100)) / 100, sum = (n) => Math.max(1, Math.round(n * mult));
+  const D = data.combat, A = D.abilities[k], mult = ((A.gift ? who.giftPower ?? 100 : who.power ?? 100)) / 100, sum = (n) => Math.max(1, Math.round(n * mult * (A.type === 'reaction' ? 1 + (who.reactDamage ?? 0) / 100 : 1))), crits = D.rules.critDamage + (who.critDamage ?? 0);
   return {
-    damage: A.damage ? sum(D.damage[A.damage]) : null, crit: A.damage ? sum(D.damage[A.damage] * D.rules.critDamage) : null, heal: A.healing ? Math.max(1, Math.round(D.healing[A.healing] * mult * (who.heals ?? 1))) : null,
+    damage: A.damage ? sum(D.damage[A.damage]) : null, crit: A.damage ? sum(D.damage[A.damage] * crits) : null, heal: A.healing ? Math.max(1, Math.round(D.healing[A.healing] * mult * (who.heals ?? 1))) : null,
     critChance: Math.max(D.rules.highCrit, who.crit ?? 0), burn: A.burns ? (A.hits === 'one' || A.burnsHard ? D.rules.burnDamage : D.rules.areaBurn) : null,
     finish: A.finish ? sum(D.damage[A.finish]) : null, shield: A.shield && D.shield[A.shield] ? sum(D.shield[A.shield]) : null,
   };
@@ -15,10 +15,10 @@ export function actionText(data, k, who, boss = false) {
   if (who) {
     const n = actionNumbers(data, k, who);
     if (A.alwaysCrit) t = t.replace(/\w+ damage, always a crit/i, `${n.crit} damage, always a crit`);
-    else if (n.damage) t = t.replace(/\b(high|medium|low|minor) damage/i, `${n.damage} damage`).replace(/damages the attacker back \(.*?\)/, `deals ${n.damage} damage back to the attacker`);
+    else if (n.damage) t = t.replace(/\b(high|medium|low|minor) damage/i, (m) => `${n.damage} damage${/high/i.test(m) ? ' (heavy)' : ''}`).replace(/damages the attacker back \(.*?\)/, `deals ${n.damage} damage back to the attacker`);
     if (A.highCrit) t = t.replace('high crit chance', `${n.critChance}% chance to crit for ${n.crit}`);
     if (n.heal) t = t.replace(/\b(high|medium|low|small) healing/i, `${n.heal} healing`).replace(/^Heals the ally with the lowest % health/, `Heals the ally with the lowest % health for ${n.heal}`);
-    if (n.finish) t = t.replace(/, or high if/, `, or ${n.finish} damage if`);
+    if (n.finish) t = t.replace(/, or high if/, `, or ${n.finish} damage${A.finish === 'high' ? ' (heavy)' : ''} if`);
     if (n.shield) t = t.replace(/\ba (medium|low) Shield\b/i, `a Shield of ${n.shield}`).replace(/^a/, 'A');
     if (A.mends || A.aids) t = t.replace(/small healing/, `${Math.max(1, Math.round(D.healing[A.mends ?? A.aids] * (A.gift ? who.giftPower ?? 100 : who.power ?? 100) / 100 * (who.heals ?? 1)))} healing`);
     if (who.health) t = t.replace(/a quarter of full Health/, `${Math.round(who.health * (k === 'breath' ? D.rules.breathHeals : D.rules.brace) / 100)} Health`).replace(/worth (\d+) Health/, 'of $1');

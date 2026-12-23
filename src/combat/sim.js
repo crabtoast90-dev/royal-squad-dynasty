@@ -97,7 +97,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
   const dodge = (u) => Math.min(R.maxDodge, stat(u, 'dodge'));
   // Everything a signature, a piece of equipment or a stance multiplies a hit by: [factor, whose, which]. The part each one added is counted.
   function extras(u, a, f, regular, tier) {
-    const p = u.pk, q = f.pk, out = [], on = (x, who, id) => out.push([1 + x / 100, who, id]);
+    const p = u.pk, q = f.pk, many = (a.hits && a.hits !== 'one') || a.sweeps, out = [], on = (x, who, id) => out.push([1 + x / 100, who, id]);
     if (u.scale !== 1) out.push([u.scale]);
     if (u.boosted) on(R.focus);
     if (f.exposed) on(R.exposed);
@@ -112,9 +112,9 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     if (p.reactDamage && a.type === 'reaction') on(p.reactDamage, u, u.src.reactDamage);
     if (q.hardy) on(-q.hardy, f, f.src.hardy);
     if (q.plate && !a.magic && !a.pierce) out.push([1 - q.plate / 100]);
-    if (q.crowd && a.hits && a.hits !== 'one') out.push([1 + q.crowd / 100]);
-    if (q.thick && a.hits && a.hits !== 'one') out.push([1 - q.thick / 100]);
-    if (q.brittle && tier === 'high') out.push([1 + q.brittle / 100]);
+    if (q.crowd && many) out.push([1 + q.crowd / 100, f, 'identity']);
+    if (q.thick && many) out.push([1 - q.thick / 100]);
+    if (q.brittle && tier === 'high') out.push([1 + q.brittle / 100, f, 'identity']);
     return out;
   }
   const helped = (u, id, n) => { if (n > 0) add(u.tally.perks, id, n); };
@@ -219,7 +219,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       const real = () => h.kind === 'hit' && h.amount > 0;
       window(f.side, { why: 'attacked', by: u.id, k, target: f.id, shot, amount: h.amount, hp: f.hp }, {
         parry: (w) => w === f && h.kind !== 'parry' && h,
-        evasion: (w) => single && w === f && real() && h,
+        evasion: (w) => single && w === f && !a.sure && !(f.pk.flier && u.cls === 'hunter' && !a.magic) && real() && h,
         manashield: (w) => w === f && real() && h,
         takecover: (w) => !single && w === f && real() && h,
         halo: (w) => single && w !== f && w.side === f.side && beside(f, w) && real() && h,
@@ -244,7 +244,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       const before = share(f); let took = Math.min(f.hp, h.amount - soak);
       if (took >= f.hp && f.tr.laststanding && !f.lastUsed) { f.lastUsed = true; h.survived = true; took = f.hp - 1; }
       if (took >= f.hp && h.held) took = f.hp - 1;
-      for (const [id, who, n] of h.parts ?? []) helped(who, id, n);
+      for (const [id, who, n] of h.parts ?? []) helped(who, id, who === u ? (n * took) / (h.amount || 1) : n); // (only the Health really taken counts)
       f.hp -= took; h.left = f.hp; h.took = took; u.tally.damage += took; add(u.tally.dealt, k, took); f.deeds.took += took; dealt.push(f);
       if (f.hp <= 0) down.push(f);
       else if (before * 100 >= X.executorBelow && share(f) * 100 < X.executorBelow) crossed.push(f);
@@ -347,7 +347,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
   function saved(u, f, k) { if (u !== f) u.deeds.saves++; if (k) u.deeds.turned.push({ k, who: f.ref ?? f.id, name: f.name, did: u === f ? 'survived' : 'saved' }); }
   function die(f, by, k = null) {
     if (f.pk.phoenix && !f.risen) { f.risen = true; f.hp = Math.round((f.max * f.pk.phoenix) / 100); helped(f, f.src.phoenix, f.hp); emit('rise', { u: f.id, left: f.hp, id: f.src.phoenix }); return; }
-    if (by && by.side !== f.side && by.pk.relentless && !by.charged) { by.charged = true; by.chargedNow = true; emit('perk', { u: by.id, id: by.src.relentless }); }
+    if (by && by.side !== f.side && by.pk.relentless && !by.chargedNow) { by.charged = true; by.chargedNow = true; emit('perk', { u: by.id, id: by.src.relentless }); }
     f.shield = 0; f.slowed = false; f.iced = false; S.fallen.push({ who: f, by });
     if (by && by.side !== f.side) {
       if (f.boss) by.deeds.bossKill = true;
@@ -372,7 +372,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       if (add) { f.shield += add; emit('shield', { by: u.id, u: f.id, k, amount: add, total: f.shield }); }
     }
     if (u.pk.radiant && by === undefined && !S.over && Math.round(amount) - got >= 1) { // Radiant: what was too much hits an enemy
-      const foes = living(1 - u.side); if (foes.length) { const n = u.tally.damage; pulse(u, 'radiant', [foes[Math.floor(rand() * foes.length)]], Math.round(amount) - got); helped(u, u.src.radiant, u.tally.damage - n); }
+      const foes = living(1 - u.side); if (foes.length) { const n = u.tally.damage; pulse(u, 'radiant', [foes[Math.floor(rand() * foes.length)]], Math.min(R.radiantCap, Math.round(amount) - got)); helped(u, u.src.radiant, u.tally.damage - n); }
     }
     return got;
   }
@@ -521,14 +521,15 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     const k = u.order[u.next], place = u.next, kills = u.tally.kills, opener = !u.struck; u.struck = true;
     u.rp--; u.next = (u.next + 1) % 3; count(u, k);
     if (u.stealth) { u.stealth = false; emit('unstealth', { u: u.id }); }
-    u.exposed = false; u.guard = false; u.boosted = u.focus; u.focus = false; u.chargedNow = false;
+    u.exposed = false; u.guard = false; u.boosted = u.focus && !!AB[k].damage; if (u.boosted) u.focus = false; // Focus waits for an action that does damage
+     u.chargedNow = false;
     perform(u, k);
     u.boosted = false; u.acted = true; if (u.charged && !u.chargedNow) u.charged = false; if (AB[k].exposes && u.alive) { u.exposed = true; emit('stance', { u: u.id, k }); }
     // Echo and Twinned Blade: the same action again, weaker
-    for (const [n, id, now] of [[u.pk.echo, u.src.echo, place === 2], [u.pk.twinned, u.src.twinned, opener]]) if (n && now && !S.over && canAct(u) && (AB[k].damage || AB[k].healing || AB[k].shield)) {
+    for (const [n, id, now] of [[u.pk.echo, u.src.echo, place === 2], [u.pk.twinned, u.src.twinned, opener]]) if (n && now && !S.over && canAct(u) && (AB[k].damage || AB[k].healing || AB[k].shield || k === 'brace')) {
       const was = u.tally.damage + u.tally.healing; emit('perk', { u: u.id, id, k }); scaled(u, Math.min(100, n) / 100, () => perform(u, k, true)); helped(u, id, u.tally.damage + u.tally.healing - was);
     }
-    if (!S.over && u.side === 0 && u.alive) window(u.side, { why: 'acted', by: u.id, k }, { student: (r) => r !== u && r.kin.student?.includes(u.ref) && { k } });
+    if (!S.over && u.side === 0 && u.alive) window(u.side, { why: 'acted', by: u.id, k }, { student: (r) => r !== u && r.kin.student?.includes(u.ref) && (AB[k].damage || AB[k].healing || AB[k].shield || k === 'brace') && { k } });
     if (u.pk.executioner && u.turnKill !== S.turns && !S.over && canAct(u) && u.tally.kills > kills) { u.turnKill = S.turns; u.rp++; helped(u, u.src.executioner, 1); emit('perk', { u: u.id, id: u.src.executioner }); takeTurn(u); return; }
     // (era) Second wind: once per battle, act again after a kill. The extra action costs no point.
     if (u.tr.secondwind && !u.windUsed && !S.over && canAct(u) && u.tally.kills > kills) { u.windUsed = true; u.rp++; emit('again', { u: u.id }); takeTurn(u); }
@@ -602,6 +603,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
         if (down.length) die(u, u.burnBy);
         const crossed = u.alive && before * 100 >= X.executorBelow && share(u) * 100 < X.executorBelow;
         window(u.side, { why: 'burn', target: u.id, down: down.map((f) => f.id) }, { ...deathTests(down, u.burnBy), executor: (r) => r.side !== u.side && crossed && u.alive && u });
+        if (u.alive && !S.over) lowHealth([[u, before]]);
       }
       for (const u of order) if (!S.over) endOfTurn(u);
       if (S.turn === R.turnsPerRound) window(first, { why: 'roundend' }, { resonance: (r) => r });

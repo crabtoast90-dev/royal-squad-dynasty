@@ -220,7 +220,7 @@ function buildCard(data, s, item) {
       const fs = shuffle(s, fighters(s).filter((f) => f.id !== p.id)).slice(0, 3);
       return card('squire', {
         subject: p.id, reveal: { stats: shownStats(data, p).filter((k) => !before.includes(k)) },
-        options: fs.map((f) => ({ kind: data.content.DISCIPLINES[f.discipline].main, fighter: f.id, label: `${f.name}, ${className(data, f)}`, text: `+${data.growth.squireStat * (f.mastery === 'teacher' ? data.growth.teacherMult : 1)} ${C.STAT_NAMES[mainStat(data, f)]}, a bond with ${f.name}${data.real && !f.traits.some((x) => C.TRAITS[x]?.inherited) ? '' : ', and maybe one of their traits'}` })),
+        options: fs.map((f) => ({ kind: data.content.DISCIPLINES[f.discipline].main, fighter: f.id, label: `${f.name}, ${className(data, f)}`, text: `+${data.growth.squireStat * (f.mastery === 'teacher' ? data.growth.teacherMult : 1)} ${C.STAT_NAMES[mainStat(data, f)]}, a bond with ${f.name}${data.real ? `, and in a fight together one repeats the other's actions (As I Was Taught)` : ''}${data.real && !f.traits.some((x) => C.TRAITS[x]?.inherited) ? '' : ', and maybe one of their traits'}` })),
       });
     }
     case 'comingofage': {

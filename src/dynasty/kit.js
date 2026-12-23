@@ -58,12 +58,16 @@ export const extraAt16 = (p) => (p.signs?.includes('prodigy') ? 1 : 0);
 // player moves it (the two that must be 3rd go 3rd): swapped = what it pushed out *(my call)*.
 // What a new Regular Action would push out of the order. null: nothing. A reaction takes a free slot, or the oldest one's.
 export function pushedOut(data, p, k) {
+  if (waits(k)) return null;
   if (isReaction(data, k)) return p.react.length >= data.real.reactSlots ? p.react[0] : null;
   const lock = (x) => !!AB(data)[x].slot;
   return lock(k) || !lock(p.order[2]) ? p.order[2] : p.order[1];
 }
+// Defend and Focus only help beside the right action, so they wait in reserve until the player puts them in *(my call)*.
+export const waits = (k) => k === 'defend' || k === 'focus';
 export function learn(data, p, k) {
   p.known.push(k);
+  if (waits(k)) return;
   (p.fresh ??= []).push(k);
   if (isReaction(data, k)) { const out = pushedOut(data, p, k); p.react = [...p.react.filter((x) => x !== out), k]; return; }
   const lock = (x) => !!AB(data)[x].slot, out = pushedOut(data, p, k), rest = p.order.filter((x) => x !== out);
@@ -101,6 +105,7 @@ export function fromCompany(data, p, s, allies) {
   const tactician = p.traits.includes('tactician') && mates.some((o) => bond(s, p.id, o.id) >= P.bondThreshold) ? data.real.traits.tactician : 0;
   return { bonds, most: all >= P.bondBonusCap, spouse, tactician, all: bonds + spouse + tactician };
 }
+const fromSigns = (data, p) => { const o = {}; for (const x of p.signs ?? []) for (const k of ['critDamage', 'reactDamage']) if (data.combat.signs[x].fight?.[k]) o[k] = data.combat.signs[x].fight[k]; return o; }; // for the action texts; the fight reads the signature itself
 // allies: who else is in the squad (bond bonuses). Every number the fight reads for them, already rounded.
 export function fighterStats(data, p, s, allies = []) {
   const K = data.real.stats, c = data.combat.classes[p.discipline];
@@ -119,7 +124,7 @@ export function fighterStats(data, p, s, allies = []) {
     dodge: Math.max(0, Math.round(c.dodge + K.dodge * over('finesse') + (has('swift') ? 10 : 0) + (has('untouched') ? 15 : 0) + sum('dodge'))),
     armor: c.armor + (has('battlehardened') ? 10 : 0) + sum('armor'),
     agility: Math.round(c.agility + K.agility * over('finesse') + sum('agility')),
-    presence: c.presence,
+    presence: c.presence, ...fromSigns(data, p),
     ...(has('savior') ? { heals: 1 + data.combat.reactions.savior / 100 } : {}), // for the action texts; the fight reads the trait itself
   };
 }

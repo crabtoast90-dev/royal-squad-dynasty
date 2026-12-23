@@ -68,7 +68,7 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 
 ## Next session starts here
 R8 is live. Brian's fun score and his two answers (who he built around; whether the enemy changed his squad) come first, then:
-1. "Different squads" is the one target not reached: `BALANCE.md` has three sets.
+1. Two targets are not reached, both narrowly: "different squads" (`BALANCE.md` has three sets, none better than the current one) and builds worth more than their parts (needs a rule that ties equipment to signatures, Brian's call).
 2. A child born during an era never comes of age in it, so an epic birth pays off only once there is more than one era.
 3. Training offers up to twenty actions at once; shorten the list if he finds it long.
 Later changes to what an era remembers can break old saves: raise `SHAPE` in `src/save.js` when they do.

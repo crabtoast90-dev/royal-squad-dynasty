@@ -15,7 +15,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   }
   function whyNot(f, k) {
     const fell = f.fellAt ? `${esc(f.name)} fell on turn ${f.fellAt[1]}${f.fellAt[0] > 1 ? ` of round ${f.fellAt[0]}` : ''}` : '';
-    if (AB[k].type === 'reaction') return f.denied[k] ? 'no reaction points were left' : fell ? `${fell} before its moment came` : 'its moment never came';
+    if (AB[k].type === 'reaction') return f.missed[k] ? `its moment came ${times(f.missed[k])}, but the ${data.combat.reactions.chance}% roll failed` : f.denied[k] ? 'no reaction points were left' : fell ? `${fell} before its moment came` : 'its moment never came';
     const i = f.order.indexOf(k);
     return i < 0 ? 'it was not in the order' : fell ? `${fell}, and it was ${['first', 'second', 'third'][i]} in the order` : `it was ${['first', 'second', 'third'][i]} in the order, and the fight ended first`;
   }
@@ -52,14 +52,14 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   const row = (f) => {
     const p = person(s, f.id), l = lines(f);
     const got = (earned[f.id] ?? []).filter((t) => t !== 'scarred').map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span>`).join(' ');
-    const hurt = f.downed ? (p.role === 'dead' ? 'Dead' : 'Downed') : f.fell ? 'Fell, but will be back next year' : '';
+    const hurt = f.downed ? (p.role === 'dead' || p.downs >= data.roster.deathOnDown ? 'Killed: their third time down' : s.over ? 'Downed' : 'Injured: cannot fight next year') : f.fell ? 'Fell, but can fight next year' : '';
     return `<li><button class="rep-fighter${f.downed ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">
       ${chip(C, p)}
       <span class="f-body">
         <span class="f-line"><b class="f-name">${esc(f.name)}</b> <span class="f-class">${esc(f.cls)}</span>${hurt ? ` · <span class="rep-down">${hurt}</span>` : ''}</span>
         <span class="f-line"><span class="rep-n">${f.kills}</span> ${f.kills === 1 ? 'kill' : 'kills'} · ${f.damage} damage${f.healing ? ` · ${f.healing} healed` : ''}</span>
         ${l.map((x) => `<span class="f-line f-soft">${x}</span>`).join('')}
-        ${(earned[f.id] ?? []).includes('scarred') ? `<span class="f-line f-soft"><b>Scarred:</b> ${esc(C.TRAITS.scarred.text)}</span>` : ''}
+        ${(earned[f.id] ?? []).includes('scarred') && p.downs < data.roster.deathOnDown ? `<span class="f-line f-soft"><b>Scarred:</b> ${esc(C.TRAITS.scarred.text)}</span>` : ''}
         ${got ? `<span class="f-line rep-earned">Earned: ${got}</span>` : ''}
       </span>
       <span class="rep-more" aria-hidden="true">›</span>
@@ -74,7 +74,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     <div class="rep-top">${astro()}${figure(C, person(s, best.id))}<header class="card-title"><h2>${rep.boss ? 'The boss fight' : `Year ${year}, after the fight`}</h2></header>
     <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Victory' : 'Defeat'}</div>
     <p class="v-best"><b>${esc(best.name)}</b> ${bestWords}</p></div>
-    <p class="lineup-hint">${[anyTrait ? 'A trait earned in battle is offered at their next growth moment.' : '', fell || down ? `The first ${data.real.maxDowned} to fall and not get up are Downed${s.over ? '' : ': Scarred, and out next year'}.` : '', !rep.win && !s.over ? 'A lost fight brings no Spoils.' : ''].filter(Boolean).join(' ')}</p>
+    <p class="lineup-hint">${[anyTrait ? 'A trait earned in battle is offered at their next growth moment.' : '', fell || down ? `The first ${data.real.maxDowned} to fall and not get up are injured${s.over ? '' : ': Scarred, and out of next year\'s fight'}.` : '', !rep.win && !s.over ? 'A lost fight brings no Spoils.' : ''].filter(Boolean).join(' ')}</p>
     <ol class="rep-fighters">${rep.fighters.map(row).join('')}</ol>
     <div class="go-bar"><button id="continue" class="btn primary go" type="button">Continue</button></div>
   </section>`;

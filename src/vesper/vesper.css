@@ -318,3 +318,30 @@ body.fighting #v-bg i, body.sheet-open #v-bg i { animation-play-state: paused; }
 }
 @media (min-width: 900px) { .vesper .card.no-subject .card-left { align-self: center; } }
 @media (min-width: 900px) { .vesper .card.no-subject .card-title h2 { margin: 0; } }
+
+/* ---- Brian's second set of notes (2026-12-23): sound button, who is hurt, what parents pass on ---- */
+#mute { display: none; }
+body.vesper #mute { position: absolute; top: max(10px, env(safe-area-inset-top)); right: var(--space-3); z-index: 5; width: 44px; height: 44px; padding: 10px; display: grid; place-items: center; }
+body.vesper[data-screen] #mute { right: 104px; }
+#mute svg { width: 24px; height: 24px; fill: currentColor; } #mute .on, #mute .off { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#mute[aria-pressed='true'] .off, #mute[aria-pressed='false'] .on { display: none; }
+.vesper .su-cross { width: 15px; height: 15px; fill: var(--foe); vertical-align: -2px; margin-right: 5px; flex: 0 0 auto; }
+.vesper .su-outs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font: 600 17px var(--font-ui); color: var(--color-text); }
+.vesper .su-outs span { display: inline-flex; align-items: center; padding: 4px 12px 5px; background: var(--glass); box-shadow: inset 4px 0 0 var(--color-line); } .vesper .su-outs .hurt { color: var(--foe); box-shadow: inset 4px 0 0 var(--foe); }
+.vesper .v-hurt { margin: 6px 0; padding: 6px 12px; font: 600 17px/1.25 var(--font-ui); color: var(--foe); background: var(--glass); box-shadow: inset 4px 0 0 var(--foe); text-align: left; } .vesper .v-hurt.away { color: var(--color-text); box-shadow: inset 4px 0 0 var(--color-line); }
+.vesper .su-chip { position: relative; display: grid; flex: 0 0 auto; } .vesper .su-chip > .su-cross { position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; margin: 0; stroke: var(--color-bg); stroke-width: 2; paint-order: stroke; }
+.vesper .fighter.out { opacity: 1; } .vesper .fighter.out .chip { filter: grayscale(1) brightness(0.6); } .vesper .fighter.out .f-name { color: var(--color-text-soft); }
+.vesper .su-tag { font-weight: 700; color: var(--color-text-soft); } .vesper .su-tag.hurt { color: var(--foe); }
+.vesper .su-near { display: inline-block; font: 700 13px/1.2 var(--font-ui); color: var(--color-plate-ink); background: var(--foe); padding: 1px 6px; margin-left: 6px; } .vesper .su-slot .su-near { position: absolute; z-index: 3; top: 4px; left: 8px; margin: 0; }
+.vesper .su-slot.can { box-shadow: inset 0 0 0 2px var(--color-gilt); } .vesper .su-slot.cannot { filter: grayscale(0.8) brightness(0.55); }
+.vesper .su-msg { color: var(--foe); }
+.vesper .kin-t { width: 100%; border-collapse: collapse; margin: 4px 0; font: 400 17px/1.25 var(--font-ui); text-align: left; table-layout: fixed; }
+.vesper .kin-t th, .vesper .kin-t td { padding: 5px 8px 5px 0; border-top: 1px solid var(--color-line); vertical-align: baseline; } .vesper .kin-t thead th { border: 0; font: italic 700 26px/1 var(--font-name); color: var(--color-text); }
+.vesper .kin-t tbody th { font-weight: 600; color: var(--color-gilt); } .vesper .kin-t th:first-child { width: 17%; } .vesper .kin-t td { font-weight: 700; } .vesper .kin-t .hi { color: var(--color-gilt-light); } .vesper .kin-t .hi::after { content: ' ★'; font-size: 13px; }
+.vesper .kin-t span { font-weight: 400; color: var(--color-ink-soft); } .vesper .kin-t .odd { color: inherit; } .vesper .kin-t .tr td { font-weight: 400; font-size: 15px; } .vesper .kin-t .kid b { color: var(--glow); }
+.vesper .v-small { margin: 4px 0 0; font-size: 15px; color: var(--color-ink-soft); }
+.vesper .cs-top .cs-grade { font: 700 34px/1.1 var(--font-ui); color: var(--color-text); }
+@media (max-width: 899px) { .vesper .yearbar { letter-spacing: 1px; padding-left: 84px; padding-right: 148px; } .vesper .kin-t { font-size: 16px; } .vesper .kin-t thead th { font-size: 22px; } body.vesper[data-screen] #mute { right: 96px; } }
+.vesper .odd { white-space: nowrap; }
+@media (min-width: 900px) { .vesper .su-notes p { display: inline; } .vesper .su-notes p + p::before { content: '·'; margin: 0 8px; } .vesper .su-notes { max-width: 74%; } .vesper .setup { gap: 8px; } }
+@media (min-width: 900px) and (max-height: 860px) { .vesper .su-slot { height: 88px; } .vesper .su-slot.foe img { width: 58px; height: 58px; } }

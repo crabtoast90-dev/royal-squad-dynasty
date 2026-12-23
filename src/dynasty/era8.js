@@ -29,6 +29,7 @@ const content = {
   },
   CLASSES: { fire: plain(CLASS_NAMES), frost: plain(CLASS_NAMES), storm: plain(CLASS_NAMES), light: plain(CLASS_NAMES) },
   // The same three bonuses, saying what they do in the real fight.
+  TRAITS: { ...CONTENT.TRAITS, scarred: { ...CONTENT.TRAITS.scarred, gained: 'Was Downed', text: '+2 Vigor. Each time they are Downed costs them the next fight; the third is death' } },
   CLASS_TAGS: {
     mentor: { name: "Mentor's class", text: 'Class actions hit and heal 10% harder' },
     parent: { name: "Parent's class", text: "+2 to that class's main stat" },
@@ -54,6 +55,7 @@ export const ERA8 = {
   combat: COMBAT,
   era: { ...DYNASTY.era, years: 8, bossEvery: 8 },
   simEras: 1000,
+  roster: { ...DYNASTY.roster, squadSize: 4 }, // "Lets lower it to 4 allies per fight, and also max of 4 enemies" (Brian, 2026-12-23)
 
   real: {
     // ---- what a class starts with at 16: two Regular Actions and one Reaction *(my call)*.
@@ -74,16 +76,16 @@ export const ERA8 = {
     shieldPerSupply: 1.5, // Field dressings: 10 x this = the Shield each fighter starts with
     maxDowned: 2, // the first this many to fall and stay down are Downed (Scarred, out for a year); anyone else who fell is back next year *(my call)*
 
-    // ---- the enemy, year by year. size: units. health and power: % of the class sheet. reactions: how many each knows.
+    // ---- the enemy, year by year. size: units. health and power: % of the class sheet. reactions: how many the whole squad knows between them (a boss's own are extra).
     foes: {
-      size: { 1: 3, 2: 3, 3: 4, 4: 4, 5: 5, 6: 5, 7: 6 },
-      health: { 1: 280, 2: 295, 3: 215, 4: 212, 5: 155, 6: 146, 7: 114, 8: 120 },
-      power: { 1: 108, 2: 112, 3: 95, 4: 96, 5: 83, 6: 80, 7: 68, 8: 78 },
-      reactions: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2, 7: 2, 8: 1 },
-      boss: { health: 500, power: 110, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
+      size: { 1: 3, 2: 3, 3: 4, 4: 4, 5: 4, 6: 4, 7: 4 },
+      health: { 1: 240, 2: 252, 3: 170, 4: 172, 5: 162, 6: 172, 7: 160, 8: 170 },
+      power: { 1: 108, 2: 110, 3: 83, 4: 83, 5: 82, 6: 86, 7: 85, 8: 78 },
+      reactions: { 1: 2, 2: 2, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 1 },
+      boss: { health: 600, power: 110, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
     },
 
-    // The combat prototype's four squads, at each size. The 3s and 6s are its own; the 4s and 5s are made from them *(my call)*.
+    // The combat prototype's four squads. The 3s are its own; the 4s are made from its 3s and 6s *(my call)*.
     squads: {
       3: [
         ['Shield Wall', 'The Warrior takes hits for the back row and the Priest patches them up.', 'F2 warrior, F1 paladin, B2 priest'],
@@ -97,21 +99,9 @@ export const ERA8 = {
         ['Night Knives', 'Rogues jump your back row while a Hunter softens the front.', 'F1 rogue, F3 rogue, B2 priest, B3 hunter'],
         ['The Hunt', 'Hunters Mark a target; the Rogue finishes it.', 'F2 paladin, F3 rogue, B1 hunter, B3 hunter'],
       ],
-      5: [
-        ['Shield Wall', 'A full front row, with a Priest and a Mage behind it.', 'F1 warrior, F2 paladin, F3 warrior, B1 priest, B2 mage'],
-        ['Ember Court', 'Three Mages: damage to everyone, every turn.', 'F1 warrior, F3 warrior, B1 mage, B2 mage, B3 mage'],
-        ['Night Knives', 'Three Rogues jump your back row while a Hunter softens the front.', 'F1 rogue, F2 paladin, F3 rogue, B2 rogue, B1 hunter'],
-        ['The Hunt', 'Three Hunters Mark targets and Team-up on every hit.', 'F1 warrior, F2 paladin, B1 hunter, B2 hunter, B3 hunter'],
-      ],
-      6: [
-        ['Shield Wall', 'Two Warriors and a Paladin in front; two Priests and a Mage behind them.', 'F1 warrior, F2 paladin, F3 warrior, B1 priest, B2 mage, B3 priest'],
-        ['Ember Court', 'Three Mages: damage to everyone, every turn.', 'F1 warrior, F2 paladin, F3 warrior, B1 mage, B2 mage, B3 mage'],
-        ['Night Knives', 'Three Rogues jump the back row while Hunters soften the front.', 'F1 rogue, F2 paladin, F3 rogue, B1 hunter, B2 rogue, B3 hunter'],
-        ['The Hunt', 'Three Hunters Mark targets and Team-up on every hit.', 'F1 warrior, F2 paladin, F3 rogue, B1 hunter, B2 hunter, B3 hunter'],
-      ],
-      boss: ['The boss', 'One huge fighter and five guards. The boss hits the whole front row, then one of you very hard, and blocks one attack every round.', 'F2 boss, F1 warrior, F3 paladin, B1 mage, B2 priest, B3 hunter'],
+      boss: ['The boss', 'One huge fighter and three guards. The boss hits the whole front row, then one of you very hard, and may block an attack each round.', 'F2 boss, F1 paladin, B1 mage, B3 priest'],
     },
-    bossUnit: { cls: 'warrior', name: 'The Boss', order: ['consecration', 'stunning', 'momentous'], reactions: ['parry', 'retribution', 'enrage'] },
+    bossUnit: { cls: 'warrior', name: 'The Boss', order: ['consecration', 'stunning', 'momentous'], reactions: ['parry', 'retribution'] },
     deeds: { veteran: 10, untouched: 3, savior: 3 }, // how many battles or saves earn each trait (the pitch's own counts)
   },
 
@@ -146,13 +136,13 @@ export const ERA8 = {
     yearlyWin: { sensibleMin: 75, sensibleMax: 90 },
     unlockRuns: 90, // % of eras in which every character gets at least one action unlock
     eraMinutes: { min: 25, max: 40 },
-    reactions: { at3: 7, at6: 16 }, // "near what scored 4.7"
+    reactions: { ally: 1.5, enemy: 0.5 }, // "about 1.5 per allied character per fight and .5 per enemy character on average"
   },
-  ui: { ...DYNASTY.ui, beat: { ...DYNASTY.ui.beat, rite: 2.6 }, rating: { per: 1 }, time: { card: 10, noPick: 4, classCard: 25, reveal: 5, setup: 45, report: 15, fight: 8, act: 3.35, react: 3.2 } },
-  // Offered to Brian because the first two fights fire more reactions than what scored 4.7. All three change years 1 and 2 only.
-  candidates: {
-    'A. Quiet enemies': 'real.foes.reactions.1:0,real.foes.reactions.2:0',
-    'B. Quicker, sharper fights': 'real.foes.health.1:160,real.foes.health.2:165,real.foes.power.1:140,real.foes.power.2:146',
-    'C. Both': 'real.foes.reactions.1:0,real.foes.reactions.2:0,real.foes.health.1:190,real.foes.health.2:200,real.foes.power.1:140,real.foes.power.2:145',
-  },
+  ui: { ...DYNASTY.ui, beat: { ...DYNASTY.ui.beat, rite: 2.6 }, rating: { per: 1 },
+    // Letters instead of numbers (Brian, 2026-12-23). The lowest number that earns each, best first. A stat point is about one step.
+    letters: {
+      stat: [['S+', 22], ['S', 20], ['S-', 18], ['A+', 16], ['A', 14], ['A-', 13], ['B+', 12], ['B', 11], ['B-', 10], ['C+', 9], ['C', 8], ['C-', 7], ['D+', 6], ['D', 5], ['D-', 0]],
+      rating: [['S+', 118], ['S', 112], ['S-', 106], ['A+', 100], ['A', 94], ['A-', 88], ['B+', 82], ['B', 76], ['B-', 71], ['C+', 66], ['C', 62], ['C-', 58], ['D+', 54], ['D', 50], ['D-', 0]],
+    }, time: { card: 10, noPick: 4, classCard: 25, reveal: 5, setup: 45, report: 15, fight: 8, act: 3.35, react: 3.2 } },
+  candidates: {}, // three sets for Brian to choose from when a target fails; none does now
 };

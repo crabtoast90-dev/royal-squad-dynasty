@@ -19,7 +19,7 @@ function run(data, bot) {
   const cards = eras.map((s) => s.cardLog.reduce((a, c) => a + (NOPICK.has(c.type) ? T.noPick : c.type === 'comingofage' ? T.classCard + T.reveal : T.card + (c.type === 'giftwakes' ? T.reveal : 0)), 0));
   const fightSecs = M.map((m) => m.squads.reduce((a, q, y) => a + T.fight + q.acts * T.act + m.reactions[y] * T.react, 0));
   return {
-    boss: avg(M.map((m) => +!!m.boss)), yearly: avg(M.flatMap((m) => m.wins.slice(0, 7).map(Number))), win: yr((m, y) => +m.wins[y]), react: yr((m, y) => m.reactions[y]), turned: yr((m, y) => m.turned[y]), fell: yr((m, y) => m.squads[y].fell),
+    boss: avg(M.map((m) => +!!m.boss)), yearly: avg(M.flatMap((m) => m.wins.slice(0, 7).map(Number))), win: yr((m, y) => +m.wins[y]), react: yr((m, y) => m.reactions[y]), ally: yr((m, y) => m.squads[y].react[0] / m.squads[y].mine), enemy: yr((m, y) => m.squads[y].react[1] / m.squads[y].theirs), turned: yr((m, y) => m.turned[y]), fell: yr((m, y) => m.squads[y].fell),
     all: avg(all.map(Number)), perEra: avg(M.map((m) => Object.values(m.unlocks).flat().filter((k) => k !== 'class').length)), fired: avg(fresh.map((x) => +x.fired)),
     coa: avg(M.map((m) => m.comingOfAge.length)), coaMin: Math.min(...M.map((m) => m.comingOfAge.length)), deaths: avg(M.map((m) => m.deaths.length)), cards: avg(M.flatMap((m) => m.cardsPerYear)),
     fight: avg(fightSecs) / 60, minutes: (avg(fightSecs) + avg(cards) + 8 * (T.setup + T.report)) / 60,
@@ -27,15 +27,15 @@ function run(data, bot) {
   };
 }
 function targets(data, S, R) {
-  const t = data.targets, near = (x, a) => x >= a * 0.6 && x <= a * 1.4, at3 = (S.react[0] + S.react[1]) / 2, at6 = (S.react[6] + S.react[7]) / 2;
+  const t = data.targets, near = (x, a) => x >= a * 0.8 && x <= a * 1.2;
   return [
     ['A sensible player beats the year-8 boss 50% to 70% of the time', S.boss * 100 >= t.bossWinSensible.min && S.boss * 100 <= t.bossWinSensible.max, pc(S.boss)],
     ['A random player beats it under 25% of the time', R.boss * 100 < t.bossWinRandom.max, pc(R.boss)],
     ["A sensible player wins a normal year's fight 75% to 90% of the time", S.yearly * 100 >= t.yearlyWin.sensibleMin && S.yearly * 100 <= t.yearlyWin.sensibleMax, pc(S.yearly)],
     ['Every character gets at least one action unlock, in at least 90% of runs', S.all * 100 >= t.unlockRuns, pc(S.all)],
     ['An era takes 25 to 40 minutes', S.minutes >= t.eraMinutes.min && S.minutes <= t.eraMinutes.max, `about ${Math.round(S.minutes)} minutes`],
-    ['Reactions per fight near 7 at three enemies (within 40%)', near(at3, t.reactions.at3), f1(at3)],
-    ['Reactions per fight near 16 at six enemies (within 40%)', near(at6, t.reactions.at6), f1(at6)],
+    ['About 1.5 reactions for each of your fighters per fight (within 20%)', near(avg(S.ally), t.reactions.ally), avg(S.ally).toFixed(2)],
+    ['About 0.5 reactions for each enemy per fight (within 20%)', near(avg(S.enemy), t.reactions.enemy), avg(S.enemy).toFixed(2)],
     ['At least two children come of age', S.coaMin >= 2, `${f1(S.coa)} on average, never fewer than ${S.coaMin}`],
   ];
 }
@@ -44,14 +44,14 @@ const same = [1, 2, 3].every((i) => eraDigest(playEra(D, i, BOTS.sensible)) === 
 const sets = Object.entries(ERA8.candidates).map(([name, tune]) => { const d = applyTune(D, tune), s = run(d, 'sensible'), r = run(d, 'random'); return { name, tune, s, r, t: targets(d, s, r) }; });
 const head = `The current numbers pass ${T.filter((x) => x[1]).length} of ${T.length} targets. A sensible player beats the boss ${pc(S.boss)} of the time and a random one ${pc(R.boss)}; a sensible player wins ${pc(S.yearly)} of normal years.`;
 p('# Balance report: the eight-year era', '', `Written by \`npm run sim\` on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC from ${N} seeded eras per player${TUNE ? `, with --tune=${TUNE}` : ''}. Do not edit by hand. The 20-year prototype's report is in BALANCE-20-YEARS.md.`, '');
-p('"Sensible" is a simple scripted player that fields its strongest five, puts them in the row their class wants and picks good unlocks. "Random" picks everything at random within the rules.', '');
+p('"Sensible" is a simple scripted player that fields its strongest four, puts them in the row their class wants and picks good unlocks. "Random" picks everything at random within the rules.', '');
 p('## Headline', '', `- **${head}**`, ...T.filter((x) => !x[1]).map((x) => `- Fails: ${x[0]} (${x[2]}).`), `- Same seed and same picks give the same era: ${same ? 'yes' : 'NO'}.`, '');
 p('## The targets', '', '| Target | Result | Pass |', '|---|---|---|', ...T.map((x) => `| ${x[0]} | ${x[2]} | ${x[1] ? 'yes' : '**NO**'} |`), '');
 const row = (n, a, f) => `| ${n} | ${a.map(f).join(' | ')} |`;
-p('## Year by year', '', '| | Year 1 | 2 | 3 | 4 | 5 | 6 | 7 | Boss |', '|---|---|---|---|---|---|---|---|---|', row('Enemies', years, (y) => D.real.foes.size[y + 1] ?? 6), row('Sensible wins', S.win, pc), row('Random wins', R.win, pc), row('Reactions fired (sensible, both sides)', S.react, f1), row('Reactions that killed or saved someone (yours)', S.turned, f1), row('Your fighters who fell', S.fell, f1), '');
-p(`The combat prototype averaged about 7 reactions at 3 against 3 and 16 at 6 against 6, with a 50% chance and every unit carrying all three. Here they always fire, but most units have fewer, and it is five of yours against three to six.`, '');
+p('## Year by year', '', '| | Year 1 | 2 | 3 | 4 | 5 | 6 | 7 | Boss |', '|---|---|---|---|---|---|---|---|---|', row('Enemies', years, (y) => D.real.foes.size[y + 1] ?? D.real.squads.boss[2].split(', ').length), row('Sensible wins', S.win, pc), row('Random wins', R.win, pc), row('Reactions for each of your fighters', S.ally, f1), row('Reactions for each enemy', S.enemy, f1), row('Reactions that killed or saved someone (yours)', S.turned, f1), row('Your fighters who fell', S.fell, f1), '');
+p('Reactions have a 50% chance to trigger. The combat prototype, with the same 50%, averaged about 7 a fight at 3 against 3 and 16 at 6 against 6.', '');
 p('## Growth', '', `- Actions unlocked on growth cards per era: ${f1(S.perEra)}. Children who come of age and get a class: ${f1(S.coa)}.`, `- When the owner of a new action fights that year, the action fires ${pc(S.fired)} of the time (sensible player).`, `- Fighters who die in an era: ${f1(S.deaths)} (sensible), ${f1(R.deaths)} (random). Cards per year: ${f1(S.cards)}.`, `- Deed traits earned per era (sensible): ${Object.entries(S.deeds).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${ERA8.content.TRAITS[k]?.name ?? k} ${f1(v)}`).join(', ')}.`, '');
 p('## How long an era takes', '', `About ${Math.round(S.minutes)} minutes: ${f1(S.fight)} minutes of watching the eight fights at normal speed (from the length measured on the real screen), and the rest an estimate: ${D.ui.time.setup} seconds a year on setup, ${D.ui.time.report} on the results, ${D.ui.time.card} a card and ${D.ui.time.classCard} on a class card.`, '');
-if (sets.length) p('## Candidate sets', '', 'All three change only the enemies of years 1 and 2, to bring their reactions down towards 7. A: those enemies know no Reactions, so only yours fire. B: they have less health and hit harder, so the fight is shorter. C: both.', '', '| | Current | ' + sets.map((x) => x.name).join(' | ') + ' |', `|---|---|${sets.map(() => '---|').join('')}`, ...T.map((x, i) => `| ${x[0]} | ${x[2]}${x[1] ? '' : ' **NO**'} | ${sets.map((c) => `${c.t[i][2]}${c.t[i][1] ? '' : ' **NO**'}`).join(' | ')} |`), '');
+if (sets.length) p('## Candidate sets', '', 'Three ways to put the failing target right.', '', '| | Current | ' + sets.map((x) => x.name).join(' | ') + ' |', `|---|---|${sets.map(() => '---|').join('')}`, ...T.map((x, i) => `| ${x[0]} | ${x[2]}${x[1] ? '' : ' **NO**'} | ${sets.map((c) => `${c.t[i][2]}${c.t[i][1] ? '' : ' **NO**'}`).join(' | ')} |`), '');
 if (!TUNE) writeFileSync('BALANCE.md', out.join('\n'));
 console.log(TUNE ? out.join('\n') : `${head}\n${T.map((x) => `${x[1] ? 'pass' : 'FAIL'}  ${x[0]}: ${x[2]}`).join('\n')}`);

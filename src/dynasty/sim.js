@@ -14,7 +14,7 @@
 import { rand, randInt, pick, shuffle } from './rng.js';
 import {
   onRoster, fighters, children, elders, byId, pairKey, bond, addBond, stat, bestStat, gifts, isDual, mainStat,
-  giftOdds, randomGenes, inheritGenes, newPerson, randomName, related, className, shownStats,
+  giftOdds, randomGenes, inheritGenes, newPerson, randomName, related, className, shownStats, statLetter,
 } from './people.js';
 import { resolveBattle, power } from './battle.js';
 import { worth, learn, learnClass, learnForAge, lockedActions, isReaction, giftActions, makeFoes, planProblem, realBattle } from './kit.js';
@@ -262,7 +262,7 @@ function buildCard(data, s, item) {
       const parents = [byId(s, pr.a), byId(s, pr.b)];
       const rear = parents.filter((x) => x.role === 'fighter' || x.role === 'elder');
       if (!rear.length) { birth(data, s, pr, parents.find((x) => x.sex === 'f') ?? parents[0], false); return null; }
-      return card('childborn', { subject: pr.a, subject2: pr.b, options: rear.map((x) => ({ kind: x.sex === 'f' ? 'mother' : 'father', parent: x.id, label: `${x.name} takes the year off`, text: `The child joins ${data.content.HOUSES[x.house]?.name ?? x.house}.` })), pair: pr });
+      return card('childborn', { subject: pr.a, subject2: pr.b, giftOdds: oddsByHouse(data, parents[0], parents[1]), options: rear.map((x) => ({ kind: x.sex === 'f' ? 'mother' : 'father', parent: x.id, label: `${x.name} takes the year off`, text: `The child joins ${data.content.HOUSES[x.house]?.name ?? x.house}.` })), pair: pr });
     }
     case 'wedorparted': {
       const pr = item.pair;
@@ -284,12 +284,12 @@ function buildCard(data, s, item) {
       if (short <= 0) return null;
       if (rand(s) >= (short >= 2 ? data.recruiting.veryShortChance : data.recruiting.shortChance)) return null;
       const cands = Array.from({ length: data.recruiting.candidates }, () => makeRecruit(data, s));
-      return card('recruiting', { candidates: cands, options: cands.map((c) => ({ kind: c.discipline, recruit: c, label: `${c.name}, ${c.age}, ${className(data, c)}`, text: `${data.content.DOMAINS[gifts(c)[0]].name} gift; ${shownStats(data, c).map((k) => `${data.content.STAT_NAMES[k]} ${data.content.GRADES[c.genes.stats[k]]}`).join(', ')}; the rest unknown` })) });
+      return card('recruiting', { candidates: cands, options: cands.map((c) => ({ kind: c.discipline, recruit: c, label: `${c.name}, ${c.age}, ${className(data, c)}`, text: `${data.content.DOMAINS[gifts(c)[0]].name} gift; ${shownStats(data, c).map((k) => `${data.content.STAT_NAMES[k]} ${data.real ? statLetter(data, c, k) : data.content.GRADES[c.genes.stats[k]]}`).join(', ')}; the rest unknown` })) });
     }
     case 'downed': {
       const d = byId(s, item.who);
       const dies = d.downs >= data.roster.deathOnDown;
-      return card('downed', { subject: d.id, dies, options: [{ kind: 'continue', label: 'Continue', text: dies ? `${d.name} falls for the third time and dies.` : `${d.name} gains Scarred and sits out next year.` }] });
+      return card('downed', { subject: d.id, dies, options: [{ kind: 'continue', label: 'Continue', text: dies ? `${d.name} falls for the third time and dies.` : data.real ? `${d.name} is Scarred and cannot fight next year.` : `${d.name} gains Scarred and sits out next year.` }] });
     }
     case 'spoils': {
       const opts = shuffle(s, Object.keys(C.SPOILS)).slice(0, 3);
@@ -313,7 +313,7 @@ function growthOptions(data, s, p) {
 // ---------- applying picks ----------
 
 function growthAtCard(data, p) {
-  for (const t of p.traits) { const g = data.content.TRAITS[t]?.growth; if (g) p.bonus[g] += data.growth.traitGrowth; }
+  for (const t of p.traits) { const g = data.content.TRAITS[t]?.growth; if (g) { p.bonus[g] += data.growth.traitGrowth; (p.traitGrowth ??= {})[g] = (p.traitGrowth[g] ?? 0) + data.growth.traitGrowth; } } // traitGrowth: kept apart so a child's letters do not give a hidden trait away
 }
 function addStats(p, add) { for (const [k, v] of Object.entries(add)) p.bonus[k] += v; }
 
@@ -572,7 +572,7 @@ function fight(data, s, choice) {
   if (rep.real) {
     s.metrics.reactions.push(rep.reactions);
     s.metrics.turned.push(rep.fighters.reduce((a, r) => a + r.turned.length, 0));
-    s.metrics.squads.push({ mine: ids.length, theirs: rep.foes.units.length, rounds: rep.rounds, turn: rep.turn, fell: rep.fighters.filter((r) => r.fell).length, acts: rep.acts });
+    s.metrics.squads.push({ mine: ids.length, theirs: rep.foes.units.length, rounds: rep.rounds, turn: rep.turn, react: rep.bySide, fell: rep.fighters.filter((r) => r.fell).length, acts: rep.acts });
     for (const p of squad) for (const k of p.fresh ?? []) s.metrics.fresh.push({ k, fired: !!rep.fighters.find((r) => r.id === p.id).uses[k], first: p.known.length === 3 });
     for (const p of squad) { p.fresh = []; p.freshTraits = []; } // their new actions have been in a fight now
   }
@@ -603,6 +603,7 @@ function fight(data, s, choice) {
       if (!p.traits.includes('scarred')) p.traits.push('scarred');
       s.metrics.deedsEarned.scarred = (s.metrics.deedsEarned.scarred ?? 0) + 1;
       p.sitOutYear = s.year + 1;
+      p.hurtUntil = s.year + 1; // injured, as opposed to raising a child
       if (!last || p.downs >= data.roster.deathOnDown) after.push({ type: 'downed', who: p.id });
     }
   }

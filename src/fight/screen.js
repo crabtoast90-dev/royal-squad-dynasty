@@ -12,6 +12,7 @@ import { art, loadArt } from './art.js';
 import { createField } from './field.js';
 import { createWatch } from './watch.js';
 import { sound } from './sound.js';
+let quiet = 0; // the wait before the quiet track after a fight
 
 const HTML = `
 <div id="fs-wait">Loading the battlefield…</div>
@@ -49,13 +50,13 @@ export function createFightScreen({ data, isCovered = () => false }) {
     waiting = null; $('wait').hidden = true; $('summary').hidden = true; $('card').hidden = true; playing = true;
     field ??= createField(canvas); field.fit();
     $('foe-name').textContent = now.name; $('seed').textContent = `Year ${now.year}`;
-    sound.music('battle');
+    clearTimeout(quiet); sound.music('battle');
     watch = createWatch({ data: data.combat, fight: now.rep.fight, field, $, plain: false, speed, onDone: summary, faceOf: now.faceOf });
     buttons();
   }
   function summary() {
     const { rep } = now, fight = rep.fight, w = fight.winner;
-    sound.music(null); sound.play(w === 0 ? 'win' : 'loss');
+    sound.music(null); sound.play(w === 0 ? 'win' : 'loss'); clearTimeout(quiet); quiet = setTimeout(() => sound.music('menu'), 2600); // the sting, then the quiet track under the results
     const rows = (s) => fight.units.filter((u) => u.side === s).map((u) => { const r = Object.entries(u.tally.uses).filter(([k]) => AB[k]?.type === 'reaction'); return `<tr class="${u.alive ? '' : 'out'}"><th>${esc(u.name.replace(/^Red /, ''))}</th><td>${u.tally.damage}</td><td>${u.tally.healing}</td><td>${u.tally.kills}</td><td>${r.map(([k, n]) => AB[k].name + (n > 1 ? ` x${n}` : '')).join(', ') || 'none'}</td></tr>`; }).join('');
     const team = (s, n) => `<table class="${s ? 'red' : 'blue'}"><thead><tr><th>${esc(n)}</th><th>Damage</th><th>Healing</th><th>Kills</th><th>Reactions fired</th></tr></thead><tbody>${rows(s)}</tbody></table>`;
     const top = [...fight.units].sort((a, b) => b.tally.damage - a.tally.damage)[0];
@@ -64,7 +65,7 @@ export function createFightScreen({ data, isCovered = () => false }) {
     $('tables').innerHTML = team(0, 'Your squad') + team(1, now.name);
     $('summary').hidden = false; buttons();
   }
-  function close() { const done = now?.onDone; watch = null; now = null; waiting = null; field?.clear(); root.hidden = true; document.body.classList.remove('fighting'); sound.music(null); done?.(); }
+  function close() { const done = now?.onDone; watch = null; now = null; waiting = null; field?.clear(); root.hidden = true; document.body.classList.remove('fighting'); done?.(); }
   function buttons() {
     const over = !!watch?.state().finished; $('play').textContent = over ? 'Results' : playing ? 'Pause' : 'Play'; $('step').disabled = $('skip').disabled = over;
     for (const b of $('speeds').children) b.setAttribute('aria-pressed', String(+b.dataset.x === speed));
@@ -80,7 +81,7 @@ export function createFightScreen({ data, isCovered = () => false }) {
   addEventListener('keydown', (e) => { if (!live() || document.querySelector('#fb-window') || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName)) return; if (e.key === ' ') { e.preventDefault(); toggle(); } if (e.key === 'ArrowRight') step(); if (e.key === 'm') { sound.mute(!sound.muted); muteText(); } });
   addEventListener('resize', () => { if (watch) { field.fit(); watch.resize(); } });
   // Sound: every .mute button in the game, and a click on any button in the setup or the fight.
-  function muteText() { for (const b of document.querySelectorAll('.mute')) { b.textContent = sound.muted ? 'Sound: off' : 'Sound: on'; b.setAttribute('aria-pressed', String(!sound.muted)); } }
+  function muteText() { for (const b of document.querySelectorAll('.mute')) { const w = sound.muted ? 'Sound: off' : 'Sound: on'; if (b.id === 'mute') b.setAttribute('aria-label', w); else b.textContent = w; b.setAttribute('aria-pressed', String(!sound.muted)); } }
   document.addEventListener('click', (e) => { if (e.target.closest?.('.mute')) { sound.mute(!sound.muted); muteText(); } if (e.target.closest?.('.fight button, .vesper button')) sound.play('button'); });
   // hovering answers too, softly (the Vesper look)
   document.addEventListener('pointerover', (e) => { const b = e.pointerType === 'mouse' && e.target.closest?.('.vesper :is(.option, .su-slot, .fighter, .rep-fighter, .btn.go, .mode)'); if (b && !b.contains(e.relatedTarget)) sound.play('hover', 0.4); });
@@ -91,7 +92,7 @@ export function createFightScreen({ data, isCovered = () => false }) {
     isOpen: () => !root.hidden,
     close: () => { if (now) now.onDone = null; if (!root.hidden) close(); },
     update: (dt) => { if (!root.hidden && !isCovered()) watch?.update(dt * 1000); },
-    music: (name) => sound.music(name),
+    music: (name) => { clearTimeout(quiet); sound.music(name); },
     play: (name) => sound.play(name),
     state: () => ({ ready, failed: failed?.message ?? null, open: !root.hidden, summary: !root.hidden && !!watch && !$('summary').hidden, playing, speed, watch: root.hidden ? null : watch?.state() ?? null, sound: sound.state(), portraits: Object.values(art.portraits).flat().length, drawn: art.drawn }),
   };

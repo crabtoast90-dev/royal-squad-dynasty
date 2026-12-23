@@ -47,6 +47,8 @@ const games = { era: createDynasty({ data: NEW, battle, stage, onAgain: () => { 
 let game = games.era;
 
 let screen = 'start';
+battle.music('menu'); // starts at the first tap: browsers allow no sound before one
+battle.muteText();
 // The Vesper look covers the start screen and the eight-year era; the 20-year version keeps its own.
 function dress(on) { document.body.classList.toggle('vesper', on); if (on && screen === 'start') document.body.dataset.tone = 'fire'; }
 dress(true);
@@ -66,6 +68,7 @@ function enter(mode) {
   if (mode === 'era') { game = games.era; DYNASTY = NEW; } else { game = games.old ??= createDynasty({ data: OLD, ...parts }); DYNASTY = OLD; }
   screen = mode;
   dress(mode === 'era');
+  battle.music(mode === 'era' ? 'menu' : null); // the 20-year version stays as it was
   $('start').hidden = true;
   $('table').hidden = false;
   $('back').hidden = false;
@@ -77,6 +80,7 @@ function enter(mode) {
 function leave() {
   game.sheet.close();
   game.stop();
+  battle.music('menu');
   screen = 'start';
   dress(true);
   delete document.body.dataset.screen;

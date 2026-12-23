@@ -207,6 +207,19 @@ Claude's calls, all *(my call)*:
 - After a second fresh tester (phone and laptop, on the new look, 4 out of 5 for it): on a phone, tapping a fighter brings their details up under the board, and Move brings the board back; an action order survives being left out; new traits are listed in setup and the report says what each did ("about 27 of their damage"); figures fade at the sides; a scar says what it does. Left alone, because the battle screen stays as it scored: units cropped by the fight camera, and sprites that do not resemble the portraits.
 - Reactions at three enemies average well above the "about 7" target. The numbers stay; three candidate sets are in `BALANCE.md` for Brian to pick from.
 
+## Brian's notes on the eight-year era (R3, 2026-12-23): fun 4.2
+- **Brian**, fun 4.2: "the fights felt a little too noisy with so many units and so many reactions, and I didn't feel like I was getting the information I wanted from the screen when trying to make decisions about my characters. If we solve that it'll be in a good spot for a prototype."
+- **Brian**: 4 allies per fight and at most 4 enemies ("Fights feel a little congested with 5 allies"). AoE damage down 40% across the board; Holy Nova damages only the enemy front row. The 50% trigger rule is back, enemies know fewer reactions, Prayer of Mending fires once a round, not twice. Target: about 1.5 reactions per allied character per fight and 0.5 per enemy character. Scarred means no fight the next year.
+- **Brian**: age on the pre-fight page, music on every screen, each parent's gift domain, rating and standout genes on the child cards, the gift domain on the Squire year, stats at the top of the character card, letter grades for stats (children too) and for the overall Rating, with + and -.
+- *(my call)* "AoE" is every action that hits several enemies: Fan of Knives, Flamestrike, Rain of Arrows, Consecration, Holy Nova, Wildfire, Chain Lightning, the boss's Consecration too. Flamestrike's burn is also 40% weaker. The cards call the new tier "minor". Holy Nova still heals the whole squad.
+- *(my call)* Letters run D- to S+ on one scale at every age, about a step a stat point, so a trained child's letter climbs. The numbers behind them: `ui.letters` in `era8.js`. A child's letter leaves out traits still hidden.
+- *(my call)* The child cards show the grades each parent was born with, because training is not passed on, and the range the child will land in. Each option says the gift odds in that house and who misses this year's fight.
+- *(my call)* Enemy reactions are counted for the whole squad (2 at three enemies, 3 at four), dealt to random units; the boss knows two (Parry, Retribution) and each guard one. The boss has three guards: Paladin, Mage, Priest.
+- *(my call)* Still only the first two to fall in a fight are injured and Scarred. That was already "one fight off"; it was not said clearly enough on screen.
+- *(my call)* The enemy numbers of every year were set again for 4 a side. The first years are a little harder than before and the later ones flatter.
+- *(my call)* The menu track plays on every screen outside the fight, with a sound button at the top right. The 20-year version stays silent, as it was.
+- **The setup that would not change (his note 9).** Three causes that all looked like nothing happening: with a full squad, putting someone in an empty place was refused without a word; so was fielding two people who had parted; and a shaky tap counted as a drag and was swallowed. Refusals now say why and what to do, the places that work light up, and a shaky tap is a tap.
+
 ## Ambiguities and contradictions in the pitch (for Brian)
 1. "Every card is a pick of one from three", but Coming of age shows six, Growing close and A child is born two, and Wed or parted and Downed have no pick. Built as the card set says.
 2. Main stats are used but never named (see above).

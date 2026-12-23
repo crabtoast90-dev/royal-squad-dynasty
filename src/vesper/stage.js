@@ -20,7 +20,7 @@ export function nameplate(p, tags = [], { id = p.id, more = true } = {}) {
   const inner = `<span class="name${p.name.length > 7 ? ' long' : ''}">${esc(p.name)}</span><span class="meta">${tags.filter(Boolean).map((t, i) => `<span class="tag${i ? '' : ' g'}">${esc(t)}</span>`).join('')}${more ? '<span class="plate-more">Card ›</span>' : ''}</span>`;
   return more ? `<button class="v-name plate-v" type="button" data-person="${esc(id)}" aria-label="${esc(p.name)}: open their character card">${inner}</button>` : `<div class="v-name">${inner}</div>`;
 }
-export const tags = (C, p) => [p.discipline ? C.DISCIPLINES[p.discipline].name : null, `Age ${p.age}`, C.HOUSES[p.house]?.name];
+export const tags = (C, p, hideGift = false) => [p.discipline ? C.DISCIPLINES[p.discipline].name : null, `Age ${p.age}`, p.revealed?.gift && !hideGift ? `${p.genes.expressed.map((g) => C.DOMAINS[g].name).join(' and ')} gift` : null, C.HOUSES[p.house]?.name];
 export const tone = (gifts) => { document.body.dataset.tone = gifts?.[0] ?? 'none'; };
 
 export function createStage({ reducedMotion }) {

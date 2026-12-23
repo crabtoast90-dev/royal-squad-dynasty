@@ -186,13 +186,14 @@ export function createFeedback({ canvas, params, commit, game, enabled, getFeedb
     confirmText.textContent = `Delete all ${notes.length} saved notes? `;
     confirm.hidden = false;
   };
-  no.onclick = () => { confirm.hidden = true; };
+  no.onclick = () => { confirm.hidden = true; win.focus(); }; // the button just hid itself: without focus in the window, Esc would not close it
   yes.onclick = () => {
     notes = saveNotes(localStorage, KEY, []).notes;
     confirm.hidden = true;
     manual.hidden = true;
     refresh();
     say('All notes cleared.');
+    win.focus();
   };
   button.onclick = open;
   addEventListener('keydown', (e) => {

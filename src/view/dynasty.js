@@ -59,7 +59,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     show();
   }
 
-  function stop() { stage?.endRite(); sheet.close(); sheet.mount(false); beat = null; fighting = null; battle?.close(); battle?.music(null); s = null; }
+  function stop() { stage?.endRite(); sheet.close(); sheet.mount(false); beat = null; fighting = null; battle?.close(); s = null; }
 
   const view = () => (!s ? 'none' : fighting ? 'fight' : report ? 'report' : s.over ? 'over' : s.pending?.type === 'lineup' ? 'lineup' : 'card');
 
@@ -68,7 +68,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     const v = view();
     root.dataset.view = v;
     yearEl.textContent = `Year ${report ? report.year : s.year} of ${s.years}`;
-    battle?.music(v === 'lineup' ? 'menu' : null);
+    battle?.music('menu'); // every screen outside the fight (Brian, 2026-12-23: "some screens with no music, lets fix that")
     if (v === 'report' && data.real) renderAftermath(root, { data, s, rep: report.rep, year: report.year, earned: report.earned, news: report.news, newTraits: report.newTraits, onContinue });
     else if (v === 'over' && data.real) renderEraEnd(root, { data, s, onAgain });
     else if (v === 'lineup' && data.real) { setup = { q: s.pending, ...openSetup(data, s, s.pending) }; drawSetup(); }
@@ -93,7 +93,6 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
 
   function drawSetup() {
     renderSetup(root, { data, s, q: s.pending, ui: setup, redraw: drawSetup, onGo: onFight });
-    battle.muteText();
   }
 
   function drawBoard() {

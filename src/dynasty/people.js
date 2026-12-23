@@ -20,6 +20,11 @@ export function stat(data, p, k) {
   if (k === 'vigor') v += Math.max(0, p.downs - 1) * 2; // Scarred: +2 Vigor for each further down (first is the trait's own +2)
   return v;
 }
+// Eight-year era: a letter for a number (data.ui.letters: the lowest number for each letter, best first). The same scale at every
+// age: a child's letter is what they have so far, without the traits still hidden, so it climbs as they grow *(my call)*.
+export const letter = (scale, n) => scale.find(([, from]) => n >= from)?.[0] ?? scale.at(-1)[0];
+export const statLetter = (data, p, k, all = p.revealed?.all) => letter(data.ui.letters.stat, all ? stat(data, p, k) : geneStat(data, p.genes.stats[k]) + (p.bonus[k] ?? 0) - (p.traitGrowth?.[k] ?? 0));
+export const geneStat = (data, g) => data.genes.statBase + g * data.genes.statPerGrade;
 export const stats = (data, p) => Object.fromEntries(data.content.STATS.map((k) => [k, stat(data, p, k)]));
 export const bestStat = (data, p, only) => (only ?? data.content.STATS).reduce((b, k) => (stat(data, p, k) > stat(data, p, b) ? k : b));
 

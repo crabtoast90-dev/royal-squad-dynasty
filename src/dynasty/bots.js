@@ -23,7 +23,7 @@ function randomPlan(data, s, r, q) {
 }
 // Sensible: uses what was just learned, stands in the class's own row, and an order that opens with damage to many and keeps finishing blows for last.
 const EARLY = { chainlight: 1, wildfire: 1, rain: 1, flamestrike: 2, consecration: 1, knives: 2, stunning: 2, hammer: 2, icelance: 3, shadowstep: 3, heal: 4, nova: 4, holylight: 4, nosferatu: 3, layhands: 5, slash: 4, stab: 5, fireball: 3, shoot: 4, missile: 5, momentous: 9, deadly: 9 };
-const WORTH = { momentous: 9, deadly: 9, nova: 7, layhands: 5, fireball: 7, missile: 7, flamestrike: 7, knives: 6, wildfire: 6, chainlight: 6, icelance: 6, holylight: 5, heal: 5, slash: 5, shoot: 5, stab: 5, stunning: 6, rain: 6, consecration: 6, hammer: 6, shadowstep: 6, nosferatu: 4 };
+const WORTH = { momentous: 9, deadly: 9, nova: 8, knives: 8, shoot: 7, hammer: 7, missile: 7, heal: 6, nosferatu: 6, shadowstep: 6, slash: 6, consecration: 6, fireball: 6, holylight: 5, layhands: 5, icelance: 5, stab: 5, stunning: 5, rain: 5, flamestrike: 5, wildfire: 5, chainlight: 5 };
 export function sensiblePlan(data, s, ids) {
   return planFor(data, s, ids).map((u) => {
     const p = byId(s, u.id);

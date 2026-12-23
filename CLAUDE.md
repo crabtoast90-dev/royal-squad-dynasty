@@ -4,7 +4,7 @@ When the user asks for ideas, options, or a plan, give them that and stop.
 
 ## The game
 Two versions, both on the start screen. Design: `docs/Royal_Squad_Pitch.pdf`, read it first.
-- **The eight-year era (current, `?mode=era`).** Joins the dynasty with royal-squad-combat: each year brings cards, a setup (up to 5 of 8 fighters, two rows, an order of three Regular Actions), a real auto-battle with reactions, and what it did to your people. Growth moments at 16, 20, 24 and 28 unlock actions. Year 8 is a boss. The question: does building and growing a squad across many real fights stay interesting? Feel target: unlock an action, then watch it fire in the next fight.
+- **The eight-year era (current, `?mode=era`).** Joins the dynasty with royal-squad-combat: each year brings cards, a setup (up to 4 of 8 fighters, two rows, an order of three Regular Actions), a real auto-battle with reactions, and what it did to your people. Growth moments at 16, 20, 24 and 28 unlock actions. Year 8 is a boss. The question: does building and growing a squad across many real fights stay interesting? Feel target: unlock an action, then watch it fire in the next fight.
 - **The 20-year version (`?mode=dynasty`).** The first prototype, with simulated battles. Kept reachable; do not change how it plays or looks.
 - Not in this prototype (log in `IDEAS.md`): grid combat, equipment, heirlooms, narrative, meta progression, Stone and Shadow, mission choice, same-sex pairings.
 - Placeholders, flagged on screen: Spoils rewards, portraits.

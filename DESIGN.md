@@ -78,6 +78,7 @@ Copied from royal-squad-combat as it scored 4.7. Its look lives in `src/fight/th
 
 Brian, 2026-12-23: "the vesper hall UI yes, for the out of combat aspects". The studio recipe is KellyNToast1 `recipes/interface.md`. It applies while the page has the class `vesper`; the 20-year version keeps the Frame look above.
 
+- **Letters and marks (2026-12-23):** stats and the Rating are letters, D- to S+. Red (`--foe`) with a cross means injured; a gold star marks a parent's strong gene; places a benched fighter can take are outlined in gold.
 - **Where it lives:** `src/vesper/theme.css` holds every color and font. It gives new values to the names in the table above and adds a few of its own. `src/vesper/vesper.css` is layout and motion and holds no colors. `src/vesper/stage.js` draws the figures, the instrument, the sweep and the rite.
 - **The person is the page.** One large cut-out figure (`public/figures/`), breathing, with the instrument turning behind them. The name is huge italic type over the figure. Everything else is arranged round that.
 - **One color owns each screen** (`data-tone` on the page): fire red, frost cyan, storm blue, light gold, violet when no gift is known, grey for a loss.

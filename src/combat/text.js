@@ -46,7 +46,7 @@ export function createText(start) {
     switch (e.t) {
       case 'round': return `Round ${e.n}`;
       case 'turn': return `Turn ${e.n}`;
-      case 'act': return `${n(e.u)}: ${AB[e.k].name}${e.replay ? ' (again)' : ''}${e.targets.length === 1 ? ` on ${n(e.targets[0])}` : AB[e.k].healing && AB[e.k].damage ? ': heals every ally, hits every enemy' : AB[e.k].hits === 'near' ? ` on ${n(e.targets[0])} and ${e.targets.length > 2 ? 'the enemies' : 'the enemy'} beside them` : AB[e.k].hits === 'chain' ? ` on ${e.targets.map(n).join(', then ')}` : e.area && AB[e.k].hits === 'front' ? ' on the front row' : e.area ? ' on all enemies' : ''}`;
+      case 'act': return `${n(e.u)}: ${AB[e.k].name}${e.replay ? ' (again)' : ''}${e.targets.length === 1 ? ` on ${n(e.targets[0])}` : AB[e.k].healing && AB[e.k].damage ? ': heals every ally, hits the front row' : AB[e.k].hits === 'near' ? ` on ${n(e.targets[0])} and ${e.targets.length > 2 ? 'the enemies' : 'the enemy'} beside them` : AB[e.k].hits === 'chain' ? ` on ${e.targets.map(n).join(', then ')}` : e.area && AB[e.k].hits === 'front' ? ' on the front row' : e.area ? ' on all enemies' : ''}`;
       case 'react': return `${AB[e.k].name}: ${what(e)} (${n(e.u)}). Why: ${why(e)}`;
       case 'hits': return e.hits.map((h) => hit({ ...h, burns: AB[e.k].burns && h.kind === 'hit' && h.left > 0 })).join(', ');
       case 'heal': return e.amount ? `${n(e.to)} +${e.amount} health` : `${n(e.to)} is already at full health`;
@@ -56,7 +56,7 @@ export function createText(start) {
       case 'again': return `Second wind: ${n(e.u)} acts again after a kill`;
       case 'unstealth': return `${n(e.u)} leaves Stealth to act`;
       case 'shot': return `Shot ${e.n} of ${e.of} on ${n(e.target)}`;
-      case 'spent': return `${n(e.u)} already used ${AB[e.k].name}${e.k === 'mending' ? ' twice' : ''} this round`;
+      case 'spent': return `${n(e.u)} already used ${AB[e.k].name} this round`;
       case 'point': return e.had ? `${n(e.u)} loses a ${e.type === 'regular' ? 'Regular' : 'Reaction'} point` : `${n(e.u)} had no ${e.type === 'regular' ? 'Regular' : 'Reaction'} point to lose`;
       case 'cancelled': return `${AB[e.k].name} is cancelled. The point is spent`;
       case 'fizzle': return `${AB[e.k].name} fizzles: ${e.why}`;

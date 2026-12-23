@@ -5,7 +5,7 @@
 // changes it (no sim call here but pure reads). Only what the sim has revealed is shown:
 // stats by shownStats(), the gift from revealed.gift, innate traits from 16 (revealed.all).
 import { portraitImg, shieldSvg } from './portrait.js';
-import { esc, giftsShown, giftColors, giftNames, grade, chip, rating } from './shared.js';
+import { esc, giftsShown, giftColors, giftNames, statGrade, chip, rating, outWhy, downsNote } from './shared.js';
 import { shownStats, stat } from '../dynasty/people.js';
 import { figure, astro, nameplate, tags } from '../vesper/stage.js';
 import { className } from '../dynasty/sim.js';
@@ -117,8 +117,8 @@ export function createSheet({ data, getEra, canOpen }) {
       const on = known.includes(k);
       // The grade shows when the sim reveals the stat; the number (with every card's bonus) only
       // from 16, when hidden traits that feed it are known too *(my call)*.
-      const val = on && all ? `<span class="cs-val">${Math.round(stat(data, p, k))}</span>` : '';
-      return `<div class="cs-stat${on ? '' : ' unknown'}" data-stat="${k}" data-known="${on ? 1 : 0}"><b>${esc(C.STAT_NAMES[k])}</b><span class="cs-grade">${on ? esc(grade(C, p.genes.stats[k])) : '?'}</span>${val}</div>`;
+      const val = on && all && !data.real ? `<span class="cs-val">${Math.round(stat(data, p, k))}</span>` : '';
+      return `<div class="cs-stat${on ? '' : ' unknown'}" data-stat="${k}" data-known="${on ? 1 : 0}"><b>${esc(C.STAT_NAMES[k])}</b><span class="cs-grade">${on ? esc(statGrade(data, p, k)) : '?'}</span>${val}</div>`;
     }).join('');
 
     const gift = gs.length
@@ -176,6 +176,7 @@ export function createSheet({ data, getEra, canOpen }) {
 
     const story = (p.history ?? []).map((h) => { const m = h.match(/^(\d+): (.*)$/); return `<li>${m ? `<b>Year ${m[1]}</b> ${esc(m[2])}` : esc(h)}</li>`; });
 
+    const statsHtml = `<section class="reveal cs-sec cs-top"><div class="reveal-label">Stats</div><div class="cs-stats">${stats}</div>${all ? '' : '<p class="cs-note">"?": not revealed yet. Two grades show at 4, the Gift at 8, the rest at 12.</p>'}</section>`;
     return `<article class="cs" data-person-card="${esc(p.id)}" data-role="${esc(p.role)}">
       <div class="cs-left">
         ${data.real ? `<header class="card-title"><h2>${esc(ROLE[p.role] ?? p.role)}</h2></header>${astro()}${figure(C, p)}${nameplate(p, tags(C, p), { more: false })}` : `<header class="ribbon card-title"><h2>${esc(ROLE[p.role] ?? p.role)}</h2></header>
@@ -184,9 +185,10 @@ export function createSheet({ data, getEra, canOpen }) {
         <div class="cs-rating" data-rating="${r.value ?? '?'}"><span class="cs-rating-n">${r.value ?? '?'}</span><span class="cs-rating-l">Rating</span>${r.why ? `<span class="cs-rating-why">${esc(r.why)}</span>` : ''}</div>
       </div>
       <div class="cs-right">
+        ${data.real ? health(s, p) + statsHtml : ''}
         <section class="reveal cs-sec"><div class="reveal-label">Class</div>${classHtml}</section>
         ${actions}
-        <section class="reveal cs-sec"><div class="reveal-label">Stats</div><div class="cs-stats">${stats}</div>${all ? '' : '<p class="cs-note">"?": not revealed yet. Two grades show at 4, the Gift at 8, the rest at 12.</p>'}</section>
+        ${data.real ? '' : statsHtml}
         <section class="reveal cs-sec"><div class="reveal-label">The gift</div>${gift}</section>
         <section class="reveal cs-sec cs-traits"><div class="reveal-label">Traits</div>${traits}</section>
         ${p.role === 'child' ? '' : `<section class="reveal cs-sec"><div class="reveal-label">Deeds</div><div class="stats">${deeds}</div></section>`}
@@ -197,6 +199,11 @@ export function createSheet({ data, getEra, canOpen }) {
     </article>`;
   }
 
+  // Hurt, away, or one step from death: the first thing on the card.
+  function health(s, p) {
+    const w = p.role === 'fighter' ? outWhy(s, p) : null, d = p.role === 'fighter' ? downsNote(data, p) : '';
+    return w || d || p.sitOutYear > s.year ? `<p class="v-hurt${w?.hurt || !w ? '' : ' away'}">${esc([p.role === 'fighter' && p.sitOutYear > s.year && p.downs < data.roster.deathOnDown && s.year < s.years ? 'Injured: cannot fight next year' : '', w ? `Cannot fight this year: ${w.text}` : '', d].filter(Boolean).join('. '))}.</p>` : '';
+  }
   // Eight-year era: every action the class has, and the gift's. The ones not learned yet are shown, locked, with when they can be.
   function actionsHtml(p) {
     const AB = data.combat.abilities, li = (k, on, note = '') => `<li class="cs-act${on ? '' : ' locked'}" data-action="${k}" data-known="${on ? 1 : 0}"><b>${on ? '' : '<span class="cs-lock" aria-hidden="true"></span>'}${esc(AB[k].name)}</b>${note}<span>${esc(AB[k].text)}</span></li>`;
@@ -204,7 +211,7 @@ export function createSheet({ data, getEra, canOpen }) {
     const part = (react) => all.filter((k) => isReaction(data, k) === react).sort((a, b) => p.known.includes(b) - p.known.includes(a)).map((k) => li(k, p.known.includes(k), p.known.includes(k) ? nth(k) : ' <span class="cs-locked">Locked</span>')).join('');
     const next = p.role === 'fighter' && all.some((k) => !p.known.includes(k)) ? p.age + (4 - (p.age % 4)) : 0;
     return `<section class="reveal cs-sec cs-actions"><div class="reveal-label">Regular Actions: three in order, each round</div><ul>${gift.map((k) => li(k, true, ` <span class="tag su-gift">Gift</span>${nth(k)}`)).join('')}${part(false)}</ul>
-      <div class="reveal-label">Reactions: they fire by themselves, each once a round</div><ul>${part(true)}</ul>${next ? `<p class="cs-note">Next growth moment at ${next}: one more can be learned.</p>` : ''}</section>`;
+      <div class="reveal-label">Reactions: ${data.combat.reactions.chance}% chance each time their moment comes, once a round</div><ul>${part(true)}</ul>${next ? `<p class="cs-note">Next growth moment at ${next}: one more can be learned.</p>` : ''}</section>`;
   }
   // The numbers the fight will use, from stats, age, traits and class (bonds are added by who stands beside them).
   function fightHtml(s, p) {

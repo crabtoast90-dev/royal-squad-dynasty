@@ -80,7 +80,7 @@ export function fighterStats(data, p, s, allies = []) {
     presence: c.presence,
   };
 }
-const OFFENCE = { warrior: 0.95, rogue: 1, mage: 1.1, hunter: 1.05, priest: 0.95, paladin: 0.9 }; // rough worth of a class's actions, for the Rating and the bots only
+const OFFENCE = { warrior: 0.82, rogue: 1, mage: 1.05, hunter: 1.1, priest: 1.05, paladin: 0.98 }; // rough worth of a class's actions, for the Rating and the bots only
 
 // The Rating: how much this fighter is worth in a fight, roughly (the number on the character card, and what the bots go by).
 export function strength(data, p, s) {
@@ -95,10 +95,12 @@ export function strength(data, p, s) {
 const parse = (text) => text.split(', ').map((x) => { const [at, cls] = x.split(' '); return { at, cls }; });
 export function makeFoes(data, s) {
   const R = data.real, y = s.year, F = R.foes, final = y === data.era.years;
-  const n = Math.min(6, F.size[y] ?? 6);
+  const n = F.size[y];
   const last = s.foes?.name;
   const [name, idea, text] = final ? R.squads.boss : pick(s, R.squads[n].filter((q) => q[0] !== last));
-  const units = parse(text).map(({ at, cls }) => {
+  // How many Reactions the squad knows between them, dealt one at a time to units in random order (a boss's own are extra).
+  const places = parse(text), deal = shuffle(s, places.filter((u) => u.cls !== 'boss').map((u) => u.at)), knows = (at) => { let n = 0; for (let i = 0; i < F.reactions[y]; i++) if (deal[i % deal.length] === at) n++; return n; };
+  const units = places.map(({ at, cls }) => {
     if (cls === 'boss') {
       const b = R.bossUnit;
       return { cls: b.cls, at, name: b.name, boss: true, order: [...b.order], reactions: [...b.reactions], stats: { ...F.boss } };
@@ -107,7 +109,7 @@ export function makeFoes(data, s) {
     const own = all.filter((k) => !isReaction(data, k)), locked = own.find((k) => AB(data)[k].slot);
     const free = shuffle(s, own.filter((k) => k !== locked));
     return {
-      cls, at, order: locked ? [...free, locked] : free, reactions: all.filter((k) => isReaction(data, k)).slice(0, F.reactions[y] ?? 3),
+      cls, at, order: locked ? [...free, locked] : free, reactions: all.filter((k) => isReaction(data, k)).slice(0, knows(at)),
       stats: { health: Math.round((c.health * F.health[y]) / 100), power: Math.round((c.power * F.power[y]) / 100) },
     };
   });
@@ -142,7 +144,7 @@ export function planFor(data, s, ids) {
   for (const p of ps) if (!plan.some((u) => u.id === p.id)) plan.push({ id: p.id, at: freePlace(data, p, plan.map((u) => u.at)), order: [...p.order] });
   return plan;
 }
-// What the setup screen opens with: last year's squad, less anyone who cannot fight. In year 1, a sensible five.
+// What the setup screen opens with: last year's squad, less anyone who cannot fight. In year 1, a sensible squad.
 export function openingPlan(data, s, q, suggest) {
   const ids = (s.lastSquad ?? suggest()).filter((id) => q.available.includes(id)).slice(0, q.size);
   return planFor(data, s, ids);
@@ -173,10 +175,10 @@ export function realBattle(data, s, plan, { log = true } = {}) {
   const react = (u) => Object.entries(u.tally.uses).filter(([k]) => AB(data)[k]?.type === 'reaction');
   return {
     real: true, win, boss: foes.boss, foes, fight, digest: log ? fightDigest(fight.events) : null, rounds: fight.rounds, turn: fight.turn,
-    reactions: fight.units.reduce((a, u) => a + react(u).reduce((b, [, n]) => b + n, 0), 0),
+    reactions: fight.units.reduce((a, u) => a + react(u).reduce((b, [, n]) => b + n, 0), 0), bySide: [0, 1].map((d) => fight.units.filter((u) => u.side === d).reduce((a, u) => a + react(u).reduce((b, [, n]) => b + n, 0), 0)),
     acts: fight.units.reduce((a, u) => a + Object.entries(u.tally.uses).reduce((b, [k, n]) => b + (AB(data)[k]?.type === 'regular' ? n : 0), 0), 0),
     fighters: mine.map((u) => ({
-      id: u.ref, unit: u.id, name: u.name, cls: data.combat.classes[u.cls].name, kills: u.tally.kills, damage: u.tally.damage, healing: u.tally.healing, uses: { ...u.tally.uses }, dealt: u.tally.dealt, healed: u.tally.healed, stopped: u.tally.stopped, denied: u.tally.denied, fellAt: u.alive ? null : u.tally.fellAt, order: plan.find((x) => x.id === u.ref).order,
+      id: u.ref, unit: u.id, name: u.name, cls: data.combat.classes[u.cls].name, kills: u.tally.kills, damage: u.tally.damage, healing: u.tally.healing, uses: { ...u.tally.uses }, dealt: u.tally.dealt, healed: u.tally.healed, stopped: u.tally.stopped, denied: u.tally.denied, missed: u.tally.missed, fellAt: u.alive ? null : u.tally.fellAt, order: plan.find((x) => x.id === u.ref).order,
       reactions: react(u), turned: u.deeds.turned, saves: u.deeds.saves, avenged: u.deeds.avenged, bossKill: u.deeds.bossKill,
       untouched: u.deeds.took === 0, fell: !u.alive, downed: downed.includes(u.id), lastStanding: win && u.alive && mine.length > 1 && mine.filter((x) => x.alive).length === 1,
       bonded: people(data, s, plan, u.ref), share: 0, actives: 0,

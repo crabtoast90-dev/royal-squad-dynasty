@@ -3,7 +3,7 @@
 // at 8, the rest of the stats at 12, everything at 16. Unrevealed cells show "?".
 // hide = { id, level }: the card on screen is about to reveal this level for this child (its beat
 // has not played), so the board keeps it hidden too.
-import { esc, chip, grade } from './shared.js';
+import { esc, chip, statGrade } from './shared.js';
 import { shownStats } from '../dynasty/people.js';
 
 const LEVELS = ['first', 'gift', 'second', 'all'];
@@ -20,7 +20,7 @@ export function renderBoard(root, { data, s, open, hide, onToggle }) {
     const known = shownStats(data, p, (level) => knows(p, level));
     const stats = C.STATS.map((k) => {
       const shown = known.includes(k);
-      return `<span class="nu-cell${shown ? '' : ' unknown'}"><b>${esc(C.STAT_NAMES[k])}</b>${shown ? esc(grade(C, p.genes.stats[k])) : '?'}</span>`;
+      return `<span class="nu-cell${shown ? '' : ' unknown'}"><b>${esc(C.STAT_NAMES[k])}</b>${shown ? esc(statGrade(data, p, k, knows(p, 'all'))) : '?'}</span>`;
     }).join('');
     const g = knows(p, 'gift') ? p.genes.expressed : [];
     const gift = g.length ? g.map((x) => `<span class="nu-gift" style="--gift:${C.DOMAINS[x].hairColor}">${esc(C.DOMAINS[x].name)}</span>`).join(' ') : '?';

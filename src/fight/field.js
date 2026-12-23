@@ -4,8 +4,8 @@ import { art, animOf, frameAt, drawFrame } from './art.js';
 import { PLAY } from '../combat/playback.js';
 
 const LAYOUT = {   // places for the blue side; red mirrors them. The height follows the screen. sprite: field pixels per art pixel
-  wide: { w: 1440, minH: 700, maxH: 900, front: 480, back: 215, top: 326, foot: 66, lean: [40, 0, -40], sprite: 2, font: 22, strike: 112, tags: 'side' },
-  tall: { w: 900, minH: 780, maxH: 1040, front: 318, back: 108, top: 330, foot: 72, lean: [0, 0, 0], sprite: 2, font: 26, strike: 96, tags: 'top' },
+  wide: { w: 1440, minH: 700, maxH: 900, front: 480, back: 215, boss: 170, plate: 1.8, pic: 2.3, top: 326, foot: 66, lean: [40, 0, -40], sprite: 2, font: 22, strike: 112, tags: 'side' },
+  tall: { w: 900, minH: 780, maxH: 1040, front: 318, back: 108, boss: 96, plate: 1.1, pic: 1.65, top: 330, foot: 72, lean: [0, 0, 0], sprite: 2, font: 26, strike: 96, tags: 'top' },
 };
 export function createField(canvas) {
   const g = canvas.getContext('2d'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, fx = createFx(g, reduce);
@@ -21,7 +21,7 @@ export function createField(canvas) {
     K = Math.min(w / L.w, h / L.h) * 2;                       // always drawn at double size, so the pixels stay even on any screen
     const W = Math.round(L.w * K), H = Math.round(L.h * K); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
   }
-  const home = (u) => { const lane = u.slot % 3, x = (u.slot < 3 ? L.front : L.back) + L.lean[lane]; return [u.side ? L.w - x : x, L.lanes[lane]]; };
+  const home = (u) => { const lane = u.slot % 3, x = (u.slot < 3 ? L.front : L.back) + L.lean[lane] + (u.boss ? L.boss : 0); return [u.side ? L.w - x : x, L.lanes[lane]]; };
   const BOSS = 1.6;                                         // the boss is drawn this much larger
   const px = (u) => Math.max(1, Math.round(L.sprite * K * (u?.boss ? BOSS : 1)));
   const sheet = (u) => art.sheets[u.boss ? 'boss' : u.cls];
@@ -74,7 +74,7 @@ export function createField(canvas) {
     } else put(g, u.x * K, u.y * K);
   }
   function plate(u, now, reacting) {          // name, health, points and conditions, under the feet
-    const [hx, hy] = home(u), w = L.font * 5.6, x = hx - w / 2, y = hy + 12, f = L.font, bh = f * 0.42;
+    const [hx, hy] = home(u), w = L.font * 5.6 * (u.boss ? L.plate : 1), x = hx - w / 2, y = hy + 12, f = L.font, bh = f * 0.42;
     g.globalAlpha = u.alive ? 1 : 0.45;
     g.fillStyle = C.ink; g.globalAlpha *= 0.92; g.fillRect(x - 6, y - 5, w + 12, f * 2.3); g.globalAlpha = u.alive ? 1 : 0.45;
     if (now || reacting) { g.strokeStyle = reacting ? C.reaction : C.accent; g.lineWidth = reacting ? 5 : 3; g.strokeRect(x - 6, y - 5, w + 12, f * 2.3); }
@@ -84,6 +84,10 @@ export function createField(canvas) {
     for (let i = 0; i < 3; i++) {
       const a = x + i * (s + 5); g.fillStyle = i < u.rp ? C.regular : C.track; g.fillRect(a, py, s, s);
       const b = x + w - s / 2 - i * (s + 6), m = py + s / 2, r = s * 0.62; g.fillStyle = 2 - i < u.xp ? C.reaction : C.track; g.beginPath(); g.moveTo(b, m - r); g.lineTo(b + r, m); g.lineTo(b, m + r); g.lineTo(b - r, m); g.fill();
+    }
+    if (u.pic?.naturalWidth) {               // their portrait: two of a class are two people
+      const p = f * L.pic, m = u.pic, c = m.naturalWidth * 0.56; g.drawImage(m, (m.naturalWidth - c) / 2, m.naturalHeight * 0.04, c, c, x - 6 - p, y - 5, p, p);
+      g.strokeStyle = reacting ? C.reaction : now ? C.accent : C.blue; g.lineWidth = 3; g.strokeRect(x - 6 - p + 1.5, y - 3.5, p - 3, p - 3);
     }
     g.globalAlpha = 1;
   }

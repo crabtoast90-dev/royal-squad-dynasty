@@ -1,7 +1,7 @@
 // Plays a finished fight back, one event at a time. It never decides anything: every number shown comes from the sim's events.
 import { COMBAT } from '../combat/data.js';
 import { PLAY } from '../combat/playback.js';
-import { art, animOf, frameAt } from './art.js';
+import { art, animOf, frameAt, face } from './art.js';
 import { MOVES, LEAD } from './moves.js';
 import { sound } from './sound.js';
 import { createText } from '../combat/text.js';
@@ -18,6 +18,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
       burn: 0, marked: false, stealth: false, frozen: false, immune: false, channel: false, slowed: false, iced: false, shield: u.shield ?? 0, rage: 0, vengeance: false, bless: 0, x: 0, y: 0, move: null };
   });
   let aims = [], reactor = null, i = 0, beat = null, playing = true, stepping = false, ended = false, active = null, aim = null, isPlain = plain, rate = speed, round = 0, turn = 0, card = null, lastSwing = null, chain = [], strip = [], instant = false, finished = false;
+  for (const u of Object.values(U)) { const src = faceOf(u); if (src) { u.pic = new Image(); u.pic.src = src; } }   // your own people wear their portrait on their name plate
   const fx = field.fx, C = field.colors, units = () => Object.values(U);
 
   function place() { for (const u of units()) if (!u.move) [u.x, u.y] = field.home(u); }
@@ -33,10 +34,10 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   let cut = null; const cuts = [], cutEl = $('cutin'), cutImg = cutEl.querySelector('img');
   // an action unlocked since the last fight is called out the first time it fires
   const fresh = [], isNew = (u, k) => { if (!u.fresh?.includes(k) || fresh.some((f) => f.u === u.id && f.k === k)) return false; fresh.push({ u: u.id, k }); return true; };
-  function cutIn(u, name, what, why, ms, small, isNew) {
-    cuts.push(u.cls); if (instant) return; const own = faceOf(u), im = own ? { src: own } : art.portraits[u.cls]?.[u.side];
-    cut = { t: 0, ms }; cutEl.className = `${side(u.side)}${small ? ' small' : ''}${u.slot % 3 ? ' high' : ''}${own ? ' own' : ''}${u.boss ? ' boss' : ''}${isNew ? ' new' : ''}`; cutImg.hidden = !im; if (im) cutImg.src = im.src;
-    cutEl.querySelector('b').textContent = name; cutEl.querySelector('em').textContent = what; cutEl.querySelector('span').textContent = `Why: ${why}`; $('callout').hidden = true; cutEl.hidden = false; cutStyle();
+  function cutIn(u, name, what, why, ms, small, isNew, falls) {
+    cuts.push(u.cls); if (instant) return; const own = faceOf(u), im = own ? { src: own } : u.boss ? art.portraits.boss : art.portraits[u.cls]?.[u.side];
+    cut = { t: 0, ms }; cutEl.className = `${side(u.side)}${small ? ' small' : ''}${u.slot % 3 ? ' high' : ''}${own ? ' own' : ''}${u.boss ? ' boss' : ''}${isNew ? ' new' : ''}${falls ? ' falls' : ''}`; cutImg.hidden = !im; if (im) cutImg.src = im.src;
+    cutEl.querySelector('b').textContent = name; cutEl.querySelector('em').textContent = what; cutEl.querySelector('span').textContent = why ? `Why: ${why}` : ''; $('callout').hidden = true; cutEl.hidden = false; cutStyle();
   }
   function cutStyle() {
     const p = cut.t / cut.ms, a = 1 - (1 - Math.min(1, p / 0.18)) ** 3, z = Math.max(0, (p - 0.88) / 0.12), S1 = cutEl.style;
@@ -53,7 +54,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
     const who = U[e.u ?? e.by ?? e.to]; if (who && ['act', 'react', 'skip', 'death', 'revive'].includes(e.t)) p.classList.add(side(who.side));
     logEl.append(p); if (!instant) logEl.scrollTop = logEl.scrollHeight;
   }
-  let shown = '';
+  let shown = '', over = null, owed = 0;
   function banner(kind, head, sub, who, isNew) {
     shown = head;
     if (instant) return;
@@ -72,7 +73,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   const reshow = (c) => { if (c?.kind === 'react' && shown !== c.head) banner('react', c.head, `${T.n(c.u)} reacts. Why: ${c.why}`, U[c.u]); };   // back to this reaction after a Bless answered it
   function drawStrip() {
     if (instant) return;
-    $('strip').innerHTML = strip.map((c) => { const u = U[c.id]; return `<li class="${side(u.side)} ${c.state} ${u.alive ? '' : 'out'}" data-id="${u.id}"><b>${esc(u.short)}</b><span>${esc(c.text)}</span></li>`; }).join('');
+    $('strip').innerHTML = strip.map((c) => { const u = U[c.id]; return `<li class="${side(u.side)} ${c.state} ${u.alive ? '' : 'out'}" data-id="${u.id}">${u.pic || face(u.boss ? 'boss' : u.cls, u.side) ? `<img src="${u.pic?.src ?? face(u.boss ? 'boss' : u.cls, u.side, 60)}" alt="">` : ''}<b>${esc(u.short)}</b><span>${esc(c.text)}</span></li>`; }).join('');
     $('strip').querySelector('.now')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   const setStrip = (id, state) => { for (const c of strip) { if (c.state === 'now' && c.id !== id) c.state = 'done'; if (c.id === id) c.state = state; } drawStrip(); };
@@ -88,16 +89,19 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   const S = {};
   const run = (e, at) => S[e.t]?.(e, at) ?? 0;
   const depthNow = () => chain.filter((c) => c.kind === 'react' && c.state === 'now').length;
-  S.round = (e) => { look(); round = e.n; for (const u of units()) { u.rp = data.rules.regularPoints; u.xp = data.rules.reactionPoints; u.used = {}; u.bless = 0; if (u.frozen) u.frozen = false; } log(e); $('when').textContent = `Round ${round}`; banner('big', `Round ${e.n}`, e.n > 1 ? 'All points and abilities are restored' : `${T.team(fight.first)} goes first when Agility is tied`); root(e.n > 1 ? `Round ${e.n} begins` : 'Combat starts', 'Points and abilities are full'); { const t = F.slice(i).find((x) => x.t === 'turn'); if (t) line1(t); } return PLAY.round; };
+  S.round = (e) => { look(); round = e.n; for (const u of units()) { u.rp = data.rules.regularPoints; u.xp = data.rules.reactionPoints; u.used = {}; u.bless = 0; if (u.frozen) u.frozen = false; } log(e); $('when').textContent = `Round ${round}`; const boss = e.n === 1 && units().find((u) => u.boss); banner('big', e.n > 1 ? `Round ${e.n}` : $('foe-name').textContent, e.n > 1 ? 'All points and abilities are restored' : 'Round 1'); root(e.n > 1 ? `Round ${e.n} begins` : 'Combat starts', e.n > 1 ? 'Points and abilities are full' : `${T.team(fight.first)} goes first when Agility is tied`); { const t = F.slice(i).find((x) => x.t === 'turn'); if (t) line1(t); } if (boss) { cutIn(boss, 'The Boss', `${boss.max} health, twice the size of anyone here`, null, PLAY.cutin); look([boss], PLAY.camera.react, -0.2); snd('taiko', boss); return PLAY.cutin + 250; } return PLAY.round; };
   const line1 = (e) => { strip = e.order.map((id) => { const u = U[id]; return { id, state: 'wait', text: u.channel ? 'busy this round' : u.frozen ? 'in Ice Block' : u.rp > 0 ? AB[u.order[u.next]].name : 'no points' }; }); drawStrip(); };
   S.turn = (e) => { turn = e.n; $('when').textContent = `Round ${round}, turn ${turn} of ${data.rules.turnsPerRound}`; log(e); line1(e); banner('small', `Turn ${e.n}`, `${T.n(e.order[0])} is first: highest Agility`); return PLAY.turn; };
   S.next = (e) => { reactor = null; active = e.u; aim = null; aims = []; lastSwing = null; look([U[e.u]], PLAY.camera.act); for (const u of units()) goHome(u); setStrip(e.u, 'now'); return 0; };
   S.turnend = () => { look(); reactor = null; active = null; aim = null; setStrip(null); for (const u of units()) goHome(u); const later = F.slice(i + 1, i + 3); if (later.some((x) => x.t === 'burn')) root('End of the turn', 'Burning units take damage'); else if (turn === data.rules.turnsPerRound) root('End of the round', 'The 3rd turn is over'); return 0; };
-  S.act = (e) => {
+  S.act = (e, at) => {
     const u = U[e.u]; u.rp = e.rp; if (!e.replay) u.next = e.next; const line = T.line(e); log(e, e.replay ? 1 : 0);
     if (e.replay) chain.push({ kind: 'sub', depth: 1, head: AB[e.k].name, sub: line, side: side(u.side), state: 'now', k: e.k, u: u.id }); else root(AB[e.k].name, line, u, e.k);
-    drawChain(); banner('act', AB[e.k].name, line.replace(`: ${AB[e.k].name}`, '').replace(' (again)', '') , u, isNew(u, e.k)); active = e.u;
-    look([u, ...e.targets.map((t) => U[t])], PLAY.camera.act); aim = e.targets.map((t) => [e.area ? U[t] : u, U[t], U[t].side === u.side ? C.good : C.accent]); return PLAY.act;
+    const first = isNew(u, e.k); drawChain(); banner('act', AB[e.k].name, line.replace(`: ${AB[e.k].name}`, '').replace(' (again)', '') , u, first); active = e.u;
+    look([u, ...e.targets.map((t) => U[t])], PLAY.camera.act); aim = e.targets.map((t) => [e.area ? U[t] : u, U[t], U[t].side === u.side ? C.good : C.accent]);
+    // the first time ever: the full portrait band, like a reaction's
+    if (first) { cutIn(u, AB[e.k].name, `${u.short}'s first time`, null, PLAY.cutin, false, true); look([u], PLAY.camera.react, u.slot % 3 ? -0.24 : 0.24); snd('riser', u); snd('impact', u); at(PLAY.cutin - 170, () => look([u, ...e.targets.map((t) => U[t])], PLAY.camera.act)); return PLAY.cutin + PLAY.act * 0.35; }
+    return PLAY.act;
   };
   S.shot = (e) => { const u = U[e.u], head = `${AB[e.k].name}, shot ${e.n} of ${e.of}`; aim = [[u, U[e.target], C.accent]]; log(e, 1); chain.push({ kind: 'sub', depth: 1, head, sub: `${T.n(e.u)} on ${T.n(e.target)}`, side: side(u.side), state: 'now', k: e.k, u: e.u }); drawChain(); banner('act', head, `${T.n(e.u)} on ${T.n(e.target)}`, u); return PLAY.shot; };
   // a reaction's own look, for the ones that are not a blow or a heal
@@ -185,11 +189,16 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   S.unlucky = (e) => { log(e, depthNow() + 1); if (e.told) result(chain.findLast((x) => x.state === 'now') ?? chain[0], T.line(e)); return 0; };
   S.denied = (e) => { log(e, depthNow() + 1); result(chain.at(-1), T.line(e)); pop(U[e.u], 'No Reaction points', C.reaction, 26); return PLAY.small; };
   S.note = (e) => { log(e, 1); banner('act', 'Ice Block did not answer', `${AB[e.k].name} hits an area. Area actions target no one`, U[e.u]); return PLAY.note; };
-  S.death = (e) => { const u = U[e.u]; if (u.alive) { u.alive = false; u.t = 0; } u.hp = 0; u.st = 'idle'; Object.assign(u, { burn: 0, marked: false, stealth: false, frozen: false, immune: false, bless: 0, channel: false, slowed: false, iced: false, shield: 0 }); log(e, depthNow()); drawStrip(); pop(u, 'Defeated', C.mark, 34); snd('knockout', u); look([u], PLAY.camera.hit); goHome(u); return F[i + 1]?.t === 'death' ? 0 : PLAY.death; };
+  // who struck the last blow, in words
+  const blow = (id) => { for (let j = i; j >= 0 && j > i - 12; j--) { const x = F[j]; if (x.t === 'burn' && x.u === id) return 'Burned down'; if (x.t === 'hits' && x.hits.some((h) => h.to === id && h.left <= 0)) return `${T.n(x.by)}: ${AB[x.k].name}`; } return ''; };
+  S.death = (e) => { const u = U[e.u], mine = !!u.ref, boss = u.boss; if (u.alive) { u.alive = false; u.t = 0; } u.hp = 0; u.st = 'idle'; Object.assign(u, { burn: 0, marked: false, stealth: false, frozen: false, immune: false, bless: 0, channel: false, slowed: false, iced: false, shield: 0 }); log(e, depthNow()); drawStrip(); pop(u, boss ? 'The Boss falls' : 'Defeated', boss ? C.accent : C.mark, boss ? 60 : 34); snd('knockout', u); look([u], boss ? PLAY.camera.react : PLAY.camera.hit); goHome(u);
+    if (boss) { snd('finisher', u); if (!instant) { field.shake(16); const [x, y] = field.chest(u); fx.ring(x, y, 30, 260, C.accent, 0.9, 14); fx.spark(x, y, 90, C.accent, 460, 1.1, 200); } cutIn(u, 'The Boss falls', blow(e.u), null, PLAY.cutin * 1.25, false, false, true); return PLAY.cutin * 1.25 + 500; }
+    if (mine) { cutIn(u, `${u.short} falls`, blow(e.u), null, PLAY.cutinSmall, true, false, true); return PLAY.cutinSmall + 200; }
+    return F[i + 1]?.t === 'death' ? 0 : PLAY.death; };
   S.revive = (e) => { const u = U[e.u]; u.alive = true; u.hp = e.left; u.st = 'idle'; if (turn === data.rules.turnsPerRound || F[i - 1]?.t === 'round') U[e.by].channel = false; else if (U[e.by].channel) U[e.by].channel = 'done'; log(e); root('Resurrection completes', T.line(e), u); banner('react', 'Resurrection completes', T.line(e), u); if (!instant) { const [x, y] = field.chest(u); field.show('holy', u, { size: 1.5, ms: 85 }); snd('choir', u); look([u], PLAY.camera.react); fx.ring(x, y, 20, 140, C.holy, 0.7, 12); fx.spark(x, y, 50, C.holy, 260, 0.7, -60); } return PLAY.revive; };
   S.revivelost = (e) => { log(e, 1); pop(U[e.u], 'Revive lost', C.mark, 32); return PLAY.small; };
   S.burn = (e) => { look(); snd('fire', null, 0.7); banner('burn', 'Burn', 'End of the turn: every burning unit takes damage'); const all = [e]; while (F[i + 1]?.t === 'burn') all.push(F[++i]); for (const b of all) { const u = U[b.u]; u.hp = b.left; u.burn = b.turns; u.flash = 0.7; log(b); pop(u, String(b.amount), C.burn, 32); if (b.left <= 0) { u.alive = false; u.t = 0; } if (!instant) { const [x, y] = field.chest(u); field.show('pillar', u, { size: 0.6, ms: 60 }); fx.spark(x, y, 24, C.burn, 160, 0.6, -120); } } return PLAY.burn; };
-  S.end = (e) => { look(); log(e); active = null; aim = null; ended = true; const w = e.winner; banner('big', w === null ? 'Nobody can win' : `${T.team(w)} wins`, w === null ? `Stopped after ${data.rules.maxRounds} rounds` : `Round ${e.round}, turn ${e.turn}`); return PLAY.end; };
+  S.end = (e) => { look(); log(e); active = null; aim = null; ended = true; const w = e.winner; over = () => banner(`big ${w === 0 ? 'won' : 'lost'}`, w === null ? 'Nobody can win' : `${T.team(w)} wins`, w === null ? `Stopped after ${data.rules.maxRounds} rounds` : `Round ${e.round}, turn ${e.turn}`); over(); return PLAY.end; };
   const MAJOR = new Set(['act', 'react', 'hits', 'heal', 'burn', 'skip', 'death', 'revive', 'note', 'turn', 'round', 'fizzle', 'cancelled', 'end']);
 
   function begin() {
@@ -211,7 +220,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   }
   cutEl.hidden = true; field.clear(); place(); begin();
   return {
-    update(real) {
+    update(real, seen = true) {   // seen: is this frame looked at? The test clock runs many steps and draws only the last.
       real /= PLAY.pace; let ms = playing || stepping ? real * rate : 0; const shown = playing || stepping ? ms : 0;
       while (ms > 0 && (playing || stepping)) {
         if (!beat) { begin(); if (!beat) break; }
@@ -221,11 +230,12 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
       }
       if (finished) move(real);
       if (!playing && !stepping && !finished) for (const u of units()) u.flash = Math.max(0, u.flash - real / 160);
-      field.draw(U, { dt: playing || stepping ? Math.max(shown, 0.001) : real, plain: isPlain, active, aim, reactor });
+      owed += playing || stepping ? Math.max(shown, 0.001) : real; if (!seen) return; const dt = owed; owed = 0;
+      field.draw(U, { dt, plain: isPlain, active, aim, reactor });
     },
     play(on) { playing = on; if (on) stepping = false; },
     step() { playing = false; stepping = true; if (beat && beat.t > 0 && !beat.marks.length) { beat = null; begin(); } },
-    skip() { cutEnd(); instant = true; if (beat) { for (const m of beat.marks) m.fn(); beat = null; } begin(); instant = false; for (const u of units()) { u.move = null; u.st = 'idle'; } place(); field.clear(); logEl.scrollTop = logEl.scrollHeight; drawStrip(); drawChain(); },
+    skip() { cutEnd(); instant = true; if (beat) { for (const m of beat.marks) m.fn(); beat = null; } begin(); instant = false; for (const u of units()) { u.move = null; u.st = 'idle'; } place(); field.clear(); logEl.scrollTop = logEl.scrollHeight; drawStrip(); drawChain(); over?.(); },
     setSpeed(v) { rate = v; }, setPlain(v) { isPlain = v; }, resize() { for (const u of units()) u.move = null; place(); },
     tap(x, y) { const u = units().map((v) => { const [hx, hy] = field.home(v); return [Math.hypot(hx - x, (hy - 60 - y) * 0.8), v]; }).sort((a, b) => a[0] - b[0])[0]; card = u && u[0] < 110 && card !== u[1].id ? u[1].id : null; drawCard(); },
     state: () => ({ landed, fresh, cuts, cutin: !!cut, effects: field.effects(), zoom: field.zoom, field: [field.layout.w, field.layout.h], applied: i, of: F.length, playing, stepping, ended, finished, round, turn, callout: $('callout').textContent, units: units().map((u) => ({ id: u.id, name: u.name, ref: u.ref ?? null, boss: !!u.boss, shield: u.shield, hp: u.hp, alive: u.alive, rp: u.rp, xp: u.xp, st: u.st, home: field.home(u), x: Math.round(u.x) })) }),

@@ -218,6 +218,7 @@ async function run(name, contextOptions, script, extra = '') {
   url.search = `?test${/[?&]seed=/.test(`&${extra}`) ? '' : `&seed=${SEED}`}${extra}`;
   await page.goto(url.href.replace('test=', 'test'));
   await page.waitForFunction(() => window.__game?.state().loaded, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__game.state().battle?.ready !== false, null, { timeout: 60000 }); // the battle's art loads behind the first screen
   await script(page, name);
   await context.close();
 }

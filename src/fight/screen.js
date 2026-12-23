@@ -57,11 +57,11 @@ export function createFightScreen({ data, isCovered = () => false }) {
   function summary() {
     const { rep } = now, fight = rep.fight, w = fight.winner;
     sound.music(null); sound.play(w === 0 ? 'win' : 'loss'); clearTimeout(quiet); quiet = setTimeout(() => sound.music('menu'), 2600); // the sting, then the quiet track under the results
-    const rows = (s) => fight.units.filter((u) => u.side === s).map((u) => { const r = Object.entries(u.tally.uses).filter(([k]) => AB[k]?.type === 'reaction'); return `<tr class="${u.alive ? '' : 'out'}"><th>${esc(u.name.replace(/^Red /, ''))}</th><td>${u.tally.damage}</td><td>${u.tally.healing}</td><td>${u.tally.kills}</td><td>${r.map(([k, n]) => AB[k].name + (n > 1 ? ` x${n}` : '')).join(', ') || 'none'}</td></tr>`; }).join('');
-    const team = (s, n) => `<table class="${s ? 'red' : 'blue'}"><thead><tr><th>${esc(n)}</th><th>Damage</th><th>Healing</th><th>Kills</th><th>Reactions fired</th></tr></thead><tbody>${rows(s)}</tbody></table>`;
+    const rows = (s) => fight.units.filter((u) => u.side === s).map((u) => { const r = Object.entries(u.tally.uses).filter(([k]) => AB[k]?.type === 'reaction'); return `<tr class="${u.alive ? '' : 'out'}"><th>${esc(u.name.replace(/^Red /, ''))}</th><td>${u.tally.damage}</td><td>${u.deeds.took}</td><td>${u.tally.healing}</td><td>${u.tally.kills}</td><td>${r.map(([k, n]) => AB[k].name + (n > 1 ? ` x${n}` : '')).join(', ') || 'none'}</td></tr>`; }).join('');
+    const team = (s, n) => `<table class="${s ? 'red' : 'blue'}"><thead><tr><th>${esc(n)}</th><th>Damage</th><th>Taken</th><th>Healing</th><th>Kills</th><th>Reactions fired</th></tr></thead><tbody>${rows(s)}</tbody></table>`;
     const top = [...fight.units].sort((a, b) => b.tally.damage - a.tally.damage)[0];
     $('result').textContent = w === 0 ? 'Victory' : 'Defeat'; $('result').className = w === 0 ? 'good' : 'bad';
-    $('story').textContent = `${w === null ? `Nobody could win, and it was stopped after ${fight.rounds} rounds: that counts as a loss.` : `${w ? now.name : 'Your squad'} won in round ${fight.rounds}, turn ${fight.turn}.`} Most damage: ${top.name}, ${top.tally.damage}.`;
+    $('story').textContent = `${w === null ? `Nobody could win, and it was stopped after ${fight.rounds} rounds: that counts as a loss.` : `${w ? now.name : 'Your squad'} won in round ${fight.rounds}, turn ${fight.turn}.`} Most damage: ${top.name.replace(/^Red /, 'Enemy ')}, ${top.tally.damage}.`;
     $('tables').innerHTML = team(0, 'Your squad') + team(1, now.name);
     $('summary').hidden = false; buttons();
   }
@@ -91,7 +91,7 @@ export function createFightScreen({ data, isCovered = () => false }) {
     open, muteText, loading, canvas,
     isOpen: () => !root.hidden,
     close: () => { if (now) now.onDone = null; if (!root.hidden) close(); },
-    update: (dt) => { if (!root.hidden && !isCovered()) watch?.update(dt * 1000); },
+    update: (dt, seen) => { if (!root.hidden && !isCovered()) watch?.update(dt * 1000, seen); },
     music: (name) => { clearTimeout(quiet); sound.music(name); },
     play: (name) => sound.play(name),
     state: () => ({ ready, failed: failed?.message ?? null, open: !root.hidden, summary: !root.hidden && !!watch && !$('summary').hidden, playing, speed, watch: root.hidden ? null : watch?.state() ?? null, sound: sound.state(), portraits: Object.values(art.portraits).flat().length, drawn: art.drawn }),

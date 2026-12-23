@@ -25,7 +25,7 @@ export async function loadArt() {
   await Promise.all(jobs);
   if (art.sheets.warrior) art.sheets.boss = art.sheets.warrior.map((m) => ({ ...m, im: dusk(m.im) }));
   // the portraits come right after, so the page opens sooner; a cut-in that is not here yet shows its words alone
-  for (const c of Object.keys(COMBAT.classes)) ['blue', 'red'].forEach((t, i) => loadImage(`cutins/${c}-${t}.webp`).then((im) => { (art.portraits[c] ??= [])[i] = im; }).catch((e) => console.warn(e.message)));
+  for (const c of Object.keys(COMBAT.classes)) ['blue', 'red'].forEach((t, i) => loadImage(`cutins/${c}-${t}.webp`).then((im) => { (art.portraits[c] ??= [])[i] = im; if (c === 'warrior' && i) { const d = document.createElement('img'); d.src = dusk(im).toDataURL('image/webp', 0.9); art.portraits.boss = d; } }).catch((e) => console.warn(e.message)));
 }
 // the drawing an ability uses, if this class has it
 export const animOf = (sheet, k) => (sheet?.anims[MOVES[k]?.anim] ? MOVES[k].anim : 'attack');

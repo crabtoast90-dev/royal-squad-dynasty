@@ -95,10 +95,10 @@ $('back').addEventListener('click', leave);
 
 const debug = params.has('debug') ? createDebugOverlay($('fps')) : null; // ?debug: FPS
 let paused = false; // the feedback window pauses everything that runs through step()
-function step(dt) {
+function step(dt, seen = true) {
   if (paused) return;
   clock.tick(dt);
-  if (screen !== 'start') { game.tick(); battle.update(dt); }
+  if (screen !== 'start') { game.tick(); battle.update(dt, seen); }
 }
 
 function summaryLines() {
@@ -179,7 +179,7 @@ window.__game = {
   bot: () => (screen === 'start' ? { clicks: [`.mode[data-mode="era"]`] } : game.bot()),
   // Test clock: advance simulated time in fixed steps.
   advance(ms) {
-    for (let t = 0; t < ms / 1000 - 1e-9; t += STEP) step(STEP);
+    for (let t = 0; t < ms / 1000 - 1e-9; t += STEP) step(STEP, t + STEP >= ms / 1000 - 1e-9);
   },
 };
 

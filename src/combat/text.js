@@ -3,7 +3,7 @@ import { COMBAT } from './data.js';
 const AB = COMBAT.abilities;
 
 export function createText(start) {
-  const N = Object.fromEntries(start.units.map((u) => [u.id, u.name]));
+  const N = Object.fromEntries(start.units.map((u) => [u.id, start.units.some((x) => x.ref) ? u.name.replace(/^Red /, 'Enemy ') : u.name]));   // (era) not a colour
   const n = (id) => N[id] ?? '?';
   const O = Object.fromEntries(start.units.map((u) => [u.id, u.order]));
   const own = start.units.some((u) => u.ref), team = (w) => (own ? (w ? 'The enemy' : 'Your squad') : w ? 'Red' : 'Blue');   // (era) your squad has names

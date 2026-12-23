@@ -81,7 +81,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     }
     const p = person(s, ui.sel.id); if (!p) return '<p>Tap a fighter.</p>';
     const own = fighterStats(data, p, s), u = mine(p.id), out = !q.available.includes(p.id), blockers = u || out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), p.id);
-    const fresh = p.fresh ?? [], tag = (k) => (fresh.includes(k) ? (AB[k].gift && p.mastery === 'signature' ? ' <span class="tag su-new">New: 50% stronger</span>' : ` ${pill}`) : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
+    const fresh = p.fresh ?? [], tag = (k) => (fresh.includes(k) ? (AB[k].gift && p.mastery === 'signature' ? ' <span class="tag su-new">New: 50% stronger</span>' : `${AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : ''} ${pill}`) : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
     const order = u ? u.order : orderOf(p), spare = regulars(data, p).filter((k) => !order.includes(k));
     const bonds = u ? ui.plan.filter((x) => x.id !== p.id).map((x) => [person(s, x.id), bond(s, p.id, x.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
     const wed = p.married && u && mine(p.partner) ? person(s, p.partner) : null;

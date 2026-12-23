@@ -387,3 +387,10 @@ body.vesper .nextup:has([aria-expanded='false']) { position: static; } body.vesp
   .vesper .card:not(.pair, .no-subject, [data-type='comingofage']) .card-left { height: min(33vh, 280px); } .vesper .card:not(.pair) .v-name .name { font-size: 50px; }
   .vesper .card .odds .odd { padding: 0 6px; } .vesper .card .reveal { font-size: 16px; } .vesper .option { padding-top: 5px; padding-bottom: 6px; min-height: 58px; }
 }
+/* the feedback button goes with the bar it sits on */
+body.vesper:has(#nextup:not([hidden]) [aria-expanded='false']) { position: relative; height: auto; min-height: 100%; }
+body.vesper:has(#nextup:not([hidden]) [aria-expanded='false']) > .table { min-height: calc(100vh - 50px); min-height: calc(100dvh - 50px); }
+body.vesper:has(#nextup:not([hidden]) [aria-expanded='false']) > .fb-btn { position: absolute; }
+/* a phone's titles run beside or across the figure: a dark edge keeps them readable */
+@media (max-width: 899px) { .vesper .card .card-title h2 { padding: 2px 8px; margin-left: -4px; background: color-mix(in srgb, var(--color-bg) 62%, transparent); width: fit-content; } }
+@media (max-width: 899px) { .vesper .card .v-name .name { text-shadow: 0 0 5px var(--color-bg), 0 0 12px var(--color-bg), 0 2px 26px var(--color-bg); } }

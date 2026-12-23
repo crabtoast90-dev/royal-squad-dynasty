@@ -28,6 +28,8 @@ export function openSetup(data, s, q) {
     const left = gone.map((id) => person(s, id)).filter((p) => p.role !== 'fighter').map((p) => `${p.name} ${p.role === 'dead' ? 'has died' : 'has stepped down'}.`); // the injured and the away have their own line (outs)
     if (left.length) notes.push(left.join(' '));
     if (gone.length) notes.push([added.length ? `${names(added)} ${added.length > 1 ? 'stand' : 'stands'} in for ${names(gone)}.` : ''].filter(Boolean).join(' '));
+    const back = s.people.filter((p) => p.role === 'fighter' && q.available.includes(p.id) && !ids.includes(p.id) && s.year > 1 && p.sitOutYear === s.year - 1).sort((a, b) => worth(data, b, s) - worth(data, a, s));
+    if (back.length) notes.push(`${back.map((p) => `${p.name} (${rating(data, s, p).value ?? '?'})`).join(', ').replace(/, ([^,]*)$/, ' and $1')} can fight again. Tap them below, then a place, to bring them in.`);
   } else notes.push(`Your ${['no', 'one', 'two', 'three', 'four', 'five', 'six'][plan.length]} strongest, to start with. Change anyone.`);
   for (const u of plan) {
     const p = person(s, u.id), A = data.combat.abilities;
@@ -36,7 +38,7 @@ export function openSetup(data, s, q) {
   if (s.year === s.years - 1) notes.push('Next year is the boss. Anyone who falls now misses it.');
   if (s.allHurt === s.year) notes.push('Nobody is fit to fight, so the injured fight this year.');
   if (s.supplies.dmg && !s.supplies.bond) notes.push('Whetstones: +10% damage this fight.');
-  if (s.supplies.shield) notes.push('Field dressings: everyone starts with a small Shield.');
+  if (s.supplies.shield) notes.push('Field dressings: everyone starts with a Shield of ' + Math.round(s.supplies.shield * data.real.shieldPerSupply) + '.');
   if (s.supplies.foeHp) notes.push("Scouts' report: enemies have 10% less health.");
   if (s.supplies.bond) notes.push('New banners: +1 bond between everyone in the squad, and +8% damage.');
   return { plan, notes: notes.filter(Boolean), added, sel: { team: 'mine', id: plan[0]?.id ?? q.available[0] } };

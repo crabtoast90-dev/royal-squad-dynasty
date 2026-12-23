@@ -14,7 +14,7 @@ const CLASS_NAMES = { warrior: 'Warrior', rogue: 'Rogue', mage: 'Mage', hunter: 
 const content = {
   cloaks: true, // under 16, a small hooded figure stands in for the portrait (portrait.js)
   ...CONTENT,
-  SPOILS: { ...CONTENT.SPOILS, banners: { name: 'New banners', text: 'Placeholder: +1 bond between every pair fielded next battle, and +8% damage', next: { bond: 1, dmg: 0.08 } }, bandages: { ...CONTENT.SPOILS.bandages, next: { shield: 7 } } }, // measured: the four are now worth about the same
+  SPOILS: { ...CONTENT.SPOILS, banners: { name: 'New banners', text: 'Placeholder: +1 bond between every pair fielded next battle, and +8% damage', next: { bond: 1, dmg: 0.08 } }, bandages: { ...CONTENT.SPOILS.bandages, text: 'Placeholder: every fighter starts the next battle with a Shield of 11', next: { shield: 7 } } }, // measured: the four are now worth about the same
   // The gifts keep their names, hair and identity; their ability is now the gift's Regular Action.
   // The Fire gift's was called Fireball. The Mage has a Fireball of its own, so the gift's is Wildfire *(my call)*.
   DOMAINS: Object.fromEntries(Object.entries({ fire: 'wildfire', frost: 'icelance', storm: 'chainlight', light: 'holylight' })
@@ -87,7 +87,7 @@ export const ERA8 = {
     traits: { tactician: 0.2, gifttouched: 0.3 }, // the two general traits that were too weak to pick (0.1 and 0.15 before)
     stats: { par: 8, power: 0.03, gift: 0.04, health: 0.03, crit: 0.8, agility: 0.6, dodge: 0.3 },
     rankPower: 0.1, // Mentor's class: +10%
-    shieldPerSupply: 1.5, // Field dressings: 7 x this = the Shield each fighter starts with
+    shieldPerSupply: 1.5, // Field dressings: 7 x this = the Shield each fighter starts with (11, which their text says)
 
     // ---- the enemy, year by year. size: units. health and power: % of the class sheet. reactions: how many the whole squad knows between them (a boss's own are extra).
     foes: {

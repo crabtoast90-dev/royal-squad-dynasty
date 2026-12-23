@@ -25,11 +25,20 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     }
     return [killed.length ? `killed ${list(killed)}` : '', cancelled.length ? `cancelled ${list(cancelled)}` : '', stopped.length ? `froze ${list(stopped)}` : ''].filter(Boolean).join(', ');
   }
+  // It fired and achieved nothing: say why. Empty when that cannot be said (a buff has no numbers).
+  function nothing(f, k) {
+    const E = rep.fight.events, kinds = new Set(E.filter((e) => e.t === 'hits' && e.by === f.unit && e.k === k).flatMap((e) => e.hits.map((h) => h.kind)));
+    if (kinds.size && !kinds.has('hit')) return `but the blow was ${list([kinds.has('parry') ? 'blocked' : '', kinds.has('dodge') ? 'dodged' : '', kinds.has('immune') ? 'stopped by Ice Block' : ''].filter(Boolean))}`;
+    const heals = E.filter((e) => e.t === 'heal' && e.by === f.unit && e.k === k);
+    return heals.length && heals.every((e) => !e.amount) ? 'but nobody it reached needed healing' : '';
+  }
+  // Someone who fell while a Resurrection was on its way, but the fight ended first.
+  const tooLate = (f) => { const E = rep.fight.events, c = E.filter((e) => e.t === 'channel' && e.target === f.unit).at(-1); return c && !E.slice(E.indexOf(c)).some((e) => e.t === 'revive' && e.u === f.unit) && !E.slice(E.indexOf(c)).some((e) => e.t === 'revivelost' && e.target === f.unit) ? rep.fighters.find((o) => o.unit === c.u)?.name : ''; };
   function did(f, k) {
     const p = person(s, f.id), got = [f.dealt[k] ? `${f.dealt[k]} damage` : '', f.healed[k] ? `${f.healed[k]} healed` : '', f.stopped[k] ? `${f.stopped[k]} damage blocked` : ''].filter(Boolean).join(', ');
     const sig = AB[k].gift && p.mastery === 'signature' ? Math.round(((f.dealt[k] ?? 0) + (f.healed[k] ?? 0)) * data.growth.signature / (1 + p.unique)) : 0;
-    const end = ends(f, k);
-    return `fired ${times(f.uses[k])}${got ? `: ${got}` : ''}${end ? `${got ? ', and ' : ': '}${end}` : ''}${sig ? `, about ${sig} of it from Signature` : ''}`;
+    const end = ends(f, k), none = !got && !end ? nothing(f, k) : '';
+    return `fired ${times(f.uses[k])}${none ? `, ${none}` : ''}${got ? `: ${got}` : ''}${end ? `${got ? ', and ' : ': '}${end}` : ''}${sig ? `, about ${sig} of it from Signature` : ''}`;
   }
   function whyNot(f, k) {
     const fell = f.fellAt ? `${esc(f.name)} fell on turn ${f.fellAt[1]}${f.fellAt[0] > 1 ? ` of round ${f.fellAt[0]}` : ''}` : '';
@@ -90,6 +99,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
       <span class="f-body">
         <span class="f-line"><b class="f-name">${esc(f.name)}</b> <span class="f-class">${esc(f.cls)}</span>${hurt ? ` · <span class="rep-down">${hurt}</span>` : ''}</span>
         <span class="f-line"><span class="rep-n">${f.kills}</span> ${f.kills === 1 ? 'kill' : 'kills'} · ${f.damage} damage${f.healing ? ` · ${f.healing} healed` : ''}${stops(f) ? ` · ${stops(f)} blocked` : ''}</span>
+        ${f.downed && tooLate(f) ? `<span class="f-line f-soft">${esc(tooLate(f))}'s Resurrection was under way, but the fight ended first</span>` : ''}
         ${l.map((x) => `<span class="f-line f-soft">${x}</span>`).join('')}
         ${(earned[f.id] ?? []).includes('scarred') && p.downs < data.roster.deathOnDown && !over ? '<span class="f-line f-soft"><b>Scarred:</b> +2 Vigor for good</span>' : ''}
         ${got ? `<span class="f-line rep-earned">Earned: ${got}</span>` : ''}
@@ -107,7 +117,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Victory' : 'Defeat'}</div>
     <p class="v-best"><b>${esc(best.name)}</b> ${bestWords}</p></div>
     ${rep.win ? '' : `<p class="lineup-hint v-why">${why()}</p>`}
-    <p class="lineup-hint">${[down && !over ? `Anyone who falls and does not get up misses next year. The third fall is death.` : '', !rep.win && !over ? 'A lost fight brings no Spoils.' : ''].filter(Boolean).join(' ')}</p>
+    <p class="lineup-hint">${[s.year === 1 ? 'Damage counts only the Health really taken.' : '', down && !over ? `Anyone who falls and does not get up misses next year. The third fall is death.` : '', !rep.win && !over ? 'A lost fight brings no Spoils.' : ''].filter(Boolean).join(' ')}</p>
     <ol class="rep-fighters">${rep.fighters.map(row).join('')}</ol>
     <div class="go-bar"><button id="continue" class="btn primary go" type="button">Continue</button></div>
   </section>`;

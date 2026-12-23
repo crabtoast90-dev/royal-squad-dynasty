@@ -285,6 +285,10 @@ Claude's calls, all *(my call)*:
   - In the fight, a Health bar and its number turn orange under a quarter.
 - **Three small fight fixes** *(my call; the battle's look and its cut-ins are otherwise as Brian scored them)*: whoever's turn it is stays in the picture while others react; defenders step back between Magic Missile's shots, so nobody stands on top of anybody; "already used Parry this round" is said once a round, in grey.
 - **A proofread of every sentence in the era.** About twenty lines were made shorter or truer. Ability texts and the pitch's own words were left alone.
+- **After a seventh player (phone, won all eight years; fun 4, fights 4, decisions 3.5, look 4)** *(my call)*:
+  - The squad screen says when someone is fit to fight again, with their Rating. It still opens as last year's squad stood, so the player brings them back.
+  - The after-fight page says when an action fired and achieved nothing, and why; when a Resurrection was cut short by the end of the fight; and that damage counts only the Health really taken.
+  - Field dressings name their number. Lines of a long reaction chain no longer slide over each other.
 - **The Rating was wrong, and is measured now.** Replaying thousands of fights showed it rated Warriors far too high and Mages far too low, and gave every unlock the same gain. It now follows what each class and each action really does to the win chance (`real.rating` in `era8.js`). A person's Rating matches their real worth about 0.8 instead of 0.6 (1 is perfect).
 - **A child you raised is worth fielding sooner.** At 16 they fight at 95% of their adult strength (80% before). About two in three of them now fight before the era ends.
 - **Corwin starts at 21, not 20**, so the boss year always has an action to unlock. Before, it only offered traits.

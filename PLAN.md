@@ -61,6 +61,16 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 - [x] **R3. Brian's twelve notes on R1 (fun 4.2).** *Done 2026-12-23.* Four a side, weaker area attacks, the 50% roll back, fewer enemy reactions, letter grades, what each parent passes on, injured markers, music everywhere, a setup screen that says why it refuses. `DECISIONS.md` has his words and the calls.
 
 - [x] **R4. Brian's four notes on R3 (fun 4.4, tentative).** *Done 2026-12-23.* Ratings on growth cards and squad places, half the enemy health in years 1 and 2, no limit on Scarred. `DECISIONS.md` has the calls.
+- [x] **R5. The overnight polish Brian asked for.** *Done 2026-12-23.* Seven rounds of fresh players, fixes and reviews across play, screens, battle and sound. `DECISIONS.md`, "The overnight polish", has every call.
 
 ## Next session starts here
-Ask Brian whether years 1 and 2 are now too easy (the simple scripted player wins 99%, in about one round), and for a firm fun score. Then what is left of R2. The eight-year era lives in `src/dynasty/era8.js` (numbers and content), `src/dynasty/kit.js` (from people to fighters and back), `src/combat/` (the fight), `src/fight/` (the battle screen), `src/view/setup-view.js` and `aftermath-view.js`, and `src/vesper/` (the look). The 20-year items above (D2, D3, E1) are on hold: the eight-year era replaces that direction unless Brian says otherwise.
+The overnight polish (R5) is live: seven players, a reviewer for every round, 8 of 8 targets. Get Brian's firm fun score, then his answers to these, which the players and the measurements raised:
+1. Coming of age forces out one of the three oldest, often the best fighter. Let the player choose anyone, or decline?
+2. Childhood cards, another child and a year off barely change an eight-year era, because children born in it never fight. Fewer of them, or make them matter?
+3. One fighter in front and three behind is the best formation in about two setups of three. Should rows be worth more?
+4. A wipe leaves exactly four who can fight, so next year has no squad choice, and a lost year 7 halves the odds against the boss (31% against 64%). Is that right?
+5. Years 1 and 2 are won 99% of the time. Fine as a warm-up?
+6. Every era opens with the same people. The players' main reason not to start a third one.
+7. Save and resume (in `IDEAS.md`): closing the page loses the era.
+Known and left alone: his class sheet's weak reactions (Vengeance, Lay on Hands, Enrage, Protector, Stealth, Arcane Resonance), cut-ins that cover fighters, stand-in portraits that do not match a person's gift.
+The eight-year era lives in `src/dynasty/era8.js` (numbers and content), `src/dynasty/kit.js` (from people to fighters and back), `src/combat/` (the fight), `src/fight/` (the battle screen), `src/view/setup-view.js` and `aftermath-view.js`, and `src/vesper/` (the look). The 20-year items above (D2, D3, E1) are on hold: the eight-year era replaces that direction unless Brian says otherwise.

@@ -418,3 +418,4 @@ body.vesper:has(#nextup:not([hidden]) [aria-expanded='false']) > .fb-btn { posit
 }
 .vesper .report[data-type='over'][data-result='lost'] .v-fig img { filter: grayscale(0.85) brightness(0.62); }
 @media (min-width: 900px) { .vesper .v-best { margin-top: 30px; } } /* clear of the tail of an f or a y */
+@media (min-width: 900px) and (max-width: 1800px) { .vesper .screen h1 { max-width: 5ch; font-size: min(13.5vw, 25vh); } .vesper .screen .v-fig { right: -8%; } .vesper .screen .v-astro { right: -2%; } } /* the title beside the face, not across it */

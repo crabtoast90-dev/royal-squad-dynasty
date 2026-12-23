@@ -78,7 +78,8 @@ export function createFightScreen({ data, isCovered = () => false }) {
   $('play').onclick = toggle; $('step').onclick = step; $('skip').onclick = () => { watch?.skip(); buttons(); };
   $('again').onclick = begin; $('see-log').onclick = () => { $('summary').hidden = true; }; $('continue').onclick = close;
   canvas.addEventListener('click', (e) => { const r = canvas.getBoundingClientRect(); watch?.tap(((e.clientX - r.left) / r.width) * field.layout.w, ((e.clientY - r.top) / r.height) * field.layout.h); });
-  addEventListener('keydown', (e) => { if (!live() || document.querySelector('#fb-window') || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName)) return; if (e.key === ' ') { e.preventDefault(); toggle(); } if (e.key === 'ArrowRight') step(); if (e.key === 'm') { sound.mute(!sound.muted); muteText(); } });
+  addEventListener('keydown', (e) => { if (!live() || document.querySelector('#fb-window') || /INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName)) return; if (e.key === ' ') { e.preventDefault(); toggle(); } if (e.key === 'ArrowRight') step(); });
+  addEventListener('keydown', (e) => { if (e.key !== 'm' || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('#fb-window') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return; sound.mute(!sound.muted); muteText(); }); // M mutes on every screen
   addEventListener('resize', () => { if (watch) { field.fit(); watch.resize(); } });
   // Sound: every .mute button in the game, and a click on any button in the setup or the fight.
   function muteText() { for (const b of document.querySelectorAll('.mute')) { const w = sound.muted ? 'Sound: off' : 'Sound: on'; if (b.id === 'mute') b.setAttribute('aria-label', w); else b.textContent = w; b.setAttribute('aria-pressed', String(!sound.muted)); } }

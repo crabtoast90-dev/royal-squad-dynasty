@@ -30,7 +30,7 @@ export function openSetup(data, s, q) {
   } else notes.push(`Your ${['no', 'one', 'two', 'three', 'four', 'five', 'six'][plan.length]} strongest, to start with. Change anyone.`);
   for (const u of plan) {
     const p = person(s, u.id), A = data.combat.abilities;
-    if (p.swapped && p.fresh?.includes(p.swapped.in)) notes.push(`${p.name} opens with the new ${A[p.swapped.in].name}, in ${A[p.swapped.out].name}'s place.`.replace('opens with', A[p.swapped.in].slot ? 'ends the round with' : 'opens with'));
+    if (p.swapped && p.fresh?.includes(p.swapped.in) && !p.tried?.includes(p.swapped.in) && u.order[A[p.swapped.in].slot ? 2 : 0] === p.swapped.in) notes.push(`${p.name} opens with the new ${A[p.swapped.in].name}, in ${A[p.swapped.out].name}'s place.`.replace('opens with', A[p.swapped.in].slot ? 'ends the round with' : 'opens with'));
   }
   if (s.allHurt === s.year) notes.push('Nobody is fit to fight, so the injured fight this year.');
   if (s.supplies.dmg && !s.supplies.bond) notes.push('Whetstones: +10% damage this fight.');

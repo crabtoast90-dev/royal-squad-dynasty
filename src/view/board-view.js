@@ -13,7 +13,7 @@ export function renderBoard(root, { data, s, open, hide, onToggle }) {
   const kids = s.people.filter((p) => p.role === 'child').sort((a, b) => b.age - a.age || (a.id < b.id ? -1 : 1));
   const knows = (p, level) => p.revealed[level] && !(hide && hide.id === p.id && LEVELS.indexOf(level) >= LEVELS.indexOf(hide.level));
   const nextCard = (p) => {
-    const m = Object.entries(C.MILESTONES).find(([, x]) => typeof x.age === 'number' && x.age > p.age);
+    const m = Object.entries(C.MILESTONES).find(([, x]) => typeof x.age === 'number' && x.age > p.age && (!data.real || (s.year + x.age - p.age < s.years + (x.age === 16 ? 1 : 0) && !(s.year + 16 - p.age > s.years && data.real.quietAges.includes(x.age)))));
     return m ? `${m[1].name} at ${m[1].age}` : '';
   };
   const row = (p) => {
@@ -35,7 +35,7 @@ export function renderBoard(root, { data, s, open, hide, onToggle }) {
   };
   // The two nearest moments, in words, beside the hoods (eight-year era).
   const WORDS = { 4: (n) => `${n}'s first steps`, 8: (n) => `${n}'s gift wakes`, 12: (n) => `${n}'s squire year`, 16: (n) => `${n} comes of age` };
-  const left = s.years - s.year, boss = !data.real || left > 3 ? '' : left ? `<b>The boss comes ${left === 1 ? 'next year' : `in ${left} years`}</b>` : '<b>The boss is here</b>';
+  const left = s.years - s.year, boss = !data.real || left > 3 || s.metrics.wins.length >= s.years ? '' : left ? `<b>The boss comes ${left === 1 ? 'next year' : `in ${left} years`}</b>` : '<b>The boss is here</b>';
   const soon = !data.real ? '' : kids.map((p) => { const at = [4, 8, 12, 16].find((a) => a > p.age && !(s.year + 16 - p.age > s.years && data.real.quietAges.includes(a))); return [at - p.age, WORDS[at]?.(p.name)]; }).filter(([n, w]) => w && (w.includes('of age') ? s.year + n <= s.years : s.year + n < s.years)).sort((a, b) => a[0] - b[0]).slice(0, 2).map(([n, w]) => `${esc(w)} ${n === 1 ? 'next year' : `in ${n} years`}`).join(' · ');
   root.innerHTML = `
     <button class="nu-bar" type="button" aria-expanded="${open}" id="nextup-toggle">

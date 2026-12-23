@@ -382,7 +382,7 @@ function applyCard(data, s, card, o) {
     }
     case 'mastery': {
       p.mastery = o.kind;
-      if (o.kind === 'signature') { p.unique += G.signature; if (data.real) (p.fresh ??= []).push(...giftActions(p)); } // eight-year era: the gift action counts as new again
+      if (o.kind === 'signature') { p.unique += G.signature; if (data.real) p.fresh = [...new Set([...(p.fresh ?? []), ...giftActions(p)])]; } // eight-year era: the gift action counts as new again
       if (o.kind === 'paragon') p.bonus[mainStat(data, p)] += G.paragon;
       if (!data.real) p.pendingDeeds = [];
       break;
@@ -594,8 +594,8 @@ function fight(data, s, choice) {
     s.metrics.reactions.push(rep.reactions);
     s.metrics.turned.push(rep.fighters.reduce((a, r) => a + r.turned.length, 0));
     s.metrics.squads.push({ mine: ids.length, theirs: rep.foes.units.length, rounds: rep.rounds, turn: rep.turn, react: rep.bySide, fell: rep.fighters.filter((r) => r.fell).length, acts: rep.acts });
-    for (const p of squad) for (const k of p.fresh ?? []) s.metrics.fresh.push({ k, fired: !!rep.fighters.find((r) => r.id === p.id).uses[k], first: p.known.length === 3 });
-    for (const p of squad) { const used = rep.fighters.find((r) => r.id === p.id).uses; p.fresh = (p.fresh ?? []).filter((k) => !used[k]); p.freshTraits = []; } // an action stays new until it has fired
+    for (const p of squad) for (const k of (p.fresh ?? []).filter((x) => !p.tried?.includes(x))) s.metrics.fresh.push({ k, fired: !!rep.fighters.find((r) => r.id === p.id).uses[k], first: p.known.length === 3 });
+    for (const p of squad) { const used = rep.fighters.find((r) => r.id === p.id).uses; p.tried = [...(p.fresh ?? [])]; p.fresh = p.tried.filter((k) => !used[k]); p.freshTraits = []; } // an action stays new until it has fired
   }
   const N = data.real?.deeds ?? { veteran: 10, untouched: 3, savior: 3 };
   const last = data.real && s.year === s.years;

@@ -3,6 +3,7 @@
 // Also the end of the era. Only reads what the sim holds.
 import { esc, person, chip, rating, statGrade } from './shared.js';
 import { shownStats } from '../dynasty/people.js';
+import { firstFall } from '../dynasty/kit.js';
 import { figure, astro } from '../vesper/stage.js';
 
 const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
@@ -56,10 +57,10 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   const over = s.over || rep.boss, stops = (f) => Object.values(f.stopped ?? {}).reduce((a, n) => a + n, 0);
   // why it was lost, from the fight itself: who fell first and to what, and how the reactions went
   const why = () => {
-    const E = rep.fight.events, mine = new Set(rep.fighters.map((f) => f.unit)), i = E.findIndex((e) => e.t === 'death' && mine.has(e.u)); if (i < 0) return '';
-    const by = E[0].units.find((u) => u.id === E[i].by), act = E.slice(0, i).reverse().find((e) => (e.t === 'act' || e.t === 'react') && e.u === E[i].by), first = rep.fighters.find((f) => f.unit === E[i].u), sum = (o) => Object.values(o ?? {}).reduce((a, n) => a + n, 0);
+    const F = firstFall(rep), sum = (o) => Object.values(o ?? {}).reduce((a, n) => a + n, 0); if (!F) return '';
+    const by = rep.fight.units.find((u) => u.id === F.by), first = rep.fighters.find((f) => f.unit === F.unit), what = F.k === 'burn' ? ', burning' : by ? `, to ${by.boss ? 'the boss' : `the enemy ${esc(by.name.replace(/^Red /, ''))}`}'s ${esc(AB[F.k].name)}` : '';
     const fired = rep.fighters.reduce((a, f) => a + f.reactions.reduce((b, [, n]) => b + n, 0), 0), missed = rep.fighters.reduce((a, f) => a + sum(f.missed) + sum(f.denied), 0);
-    return `<b>${esc(first.name)}</b> fell first, on turn ${first.fellAt?.[1] ?? '?'}${by && act ? `, to ${by.boss ? 'the boss' : `the enemy ${esc(by.name.replace(/^Red /, ''))}`}'s ${esc(AB[act.k].name)}` : ''}. ${fired} of your ${fired + missed} chances to react came off.`;
+    return `<b>${esc(first.name)}</b> fell first, on turn ${F.turn}${F.round > 1 ? ` of round ${F.round}` : ''}${what}. ${fired} of your ${fired + missed} chances to react came off.`;
   };
   const whenOf = (p, t) => { const y = Math.ceil((p.age + 1) / 4) * 4 - p.age; return over || p.role !== 'fighter' || (p.pendingDeeds[0] ?? t) !== t ? '' : year + y > s.years ? '. Too late to learn in this era' : `. Offered ${y === 1 ? 'next year' : `in ${y} years`}`; };
   const row = (f) => {

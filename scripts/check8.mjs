@@ -7,7 +7,7 @@ import { runFight, fightDigest, makeRng } from '../src/combat/sim.js';
 import { randomSquad } from '../src/combat/squads.js';
 import { playEra, eraDigest, newEra, choose, squadProblem, afterPick } from '../src/dynasty/sim.js';
 import { BOTS } from '../src/dynasty/bots.js';
-import { realBattle, allActions, isReaction, giftActions, worth } from '../src/dynasty/kit.js';
+import { realBattle, allActions, isReaction, giftActions, worth, firstFall } from '../src/dynasty/kit.js';
 import { applyTune } from '../src/tune.js';
 import { rating } from '../src/view/shared.js';
 import { letter, statLetter } from '../src/dynasty/people.js';
@@ -151,6 +151,11 @@ export async function era8(page, name, click, seed, T) {
       if (hurt.some((p) => ns.pending.available.includes(p.id))) bad(`year ${year}: someone Scarred last year can fight`);
       if (hurt.length && once('hurt')) await full('era-setup-injured');
     }
+    if (st.view === 'lineup') { // what the page says about a new action's place is true of the order it opens with
+      for (const [, who, how, what] of (await page.$$eval('.su-notes p', (e) => e.map((x) => x.textContent).join('\n'))).matchAll(/^(.+) (opens|ends the round) with the new (.+), in /gm)) {
+        const u = st.lineup.plan.find((x) => ns.people.find((p) => p.id === x.id).name === who); if (ERA8.combat.abilities[u?.order[how === 'opens' ? 0 : 2]]?.name !== what) bad(`year ${year}: setup says ${who} ${how} with ${what}, the order is ${u?.order}`);
+      }
+    }
     if (st.view === 'lineup') {
       const want = BOTS.sensible(ERA8, ns);
       if (JSON.stringify(a.pick) !== JSON.stringify(want)) { bad(`year ${year}: the browser bot's squad differs from Node's`); break; }
@@ -187,6 +192,8 @@ export async function era8(page, name, click, seed, T) {
     if (st.view === 'report') {
       if (st.report.now !== st.report.year) bad(`year ${st.report.year}: the after-fight page already stands in year ${st.report.now}`);
       const text = await page.textContent('.report'); if (/undefined|NaN|\[object/.test(text)) bad(`year ${year}: the after-fight page has blanks`);
+      const lost = ns.lastBattle, F = lost && !lost.win ? firstFall(lost) : null, says = F && (await page.$eval('.v-why', (e) => e.textContent).catch(() => ''));
+      if (F) { const f = lost.fighters.find((x) => x.unit === F.unit), died = lost.fight.events.findIndex((e) => e.t === 'death' && e.u === F.unit); let turn = 0; for (const e of lost.fight.events.slice(0, died)) if (e.t === 'turn') turn = e.n; if (turn !== F.turn || !says.startsWith(`${f.name} fell first, on turn ${turn}`)) bad(`year ${year}: why it was lost reads "${says}", ${f.name} fell on turn ${turn}`); }
       if (once('report')) { await full('era-report'); await layoutCheck(page, name, 'after the fight'); const ids = await page.$$eval('.rep-fighter', (e) => e.map((x) => x.dataset.person)), id = ids.find((q) => { const p = ns.people.find((x) => x.id === q); return allActions(ERA8, p).some((k) => !p.known.includes(k)); }) ?? ids[0]; await click(`.rep-fighter[data-person="${id}"]`); await sheetOf(id, 'report'); }
     }
     for (const c of a.clicks) await click(c);

@@ -185,5 +185,13 @@ export function realBattle(data, s, plan, { log = true } = {}) {
   };
 }
 
+// Who of yours fell first, when, and to what (an ability, or 'burn'): read from the fight's own events. Null if nobody fell.
+export function firstFall(rep) {
+  const E = rep.fight.events, mine = new Set(rep.fighters.map((f) => f.unit)), i = E.findIndex((e) => e.t === 'death' && mine.has(e.u));
+  if (i < 0) return null;
+  const before = E.slice(0, i).reverse(), when = before.find((e) => e.t === 'turn'), hurt = before.find((e) => (e.t === 'burn' && e.u === E[i].u) || (e.t === 'hits' && e.hits.some((h) => h.to === E[i].u && h.kind === 'hit')));
+  return { unit: E[i].u, round: when?.round ?? 1, turn: when?.n ?? 1, by: hurt?.t === 'hits' ? hurt.by : null, k: hurt?.t === 'hits' ? hurt.k : 'burn' };
+}
+
 // How strong someone is, in either era: the Rating on the character card, and what the bots go by.
 export const worth = (data, p, s) => (data.real ? strength(data, p, s) : power(data, p, s));

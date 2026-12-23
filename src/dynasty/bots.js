@@ -54,6 +54,7 @@ function gain(data, s, p, mutate) {
 
 // Worth keeping: strength now, plus the good years still ahead, plus being the last of a domain.
 function keepValue(data, s, p) {
+  if (data.real) return power(data, p, s); // eight years are too short to wait for the young: the weakest goes
   const yearsLeft = Math.max(0, data.aging.declineFrom + 5 - p.age);
   return power(data, p, s) * (1 + yearsLeft / 15) * (lastOfDomain(data, s, p) ? 1.5 : 1);
 }

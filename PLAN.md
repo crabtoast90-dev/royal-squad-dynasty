@@ -62,10 +62,11 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 
 - [x] **R4. Brian's four notes on R3 (fun 4.4, tentative).** *Done 2026-12-23.* Ratings on growth cards and squad places, half the enemy health in years 1 and 2, no limit on Scarred. `DECISIONS.md` has the calls.
 - [x] **R5. The overnight polish Brian asked for.** *Done 2026-12-23.* Nine rounds of fresh players, fixes and reviews across play, screens, battle and sound. `DECISIONS.md`, "The overnight polish", has every call.
+- [x] **R6. Retire anyone (Brian's call).** *Done 2026-12-23.* `DECISIONS.md` has what it did to the odds.
 
 ## Next session starts here
-The overnight polish (R5) is live: nine players, a reviewer for every round, 8 of 8 targets. Get Brian's firm fun score, then his answers to these, which the players and the measurements raised:
-1. Coming of age forces out one of the three oldest, often the best fighter. Let the player choose anyone, or decline?
+The overnight polish (R5) is live: nine players, a reviewer for every round, 7 of 8 targets (R6: see 1). Get Brian's firm fun score, then his answers to these, which the players and the measurements raised:
+1. Anyone can be retired now (R6), and the best choice is the last child who came of age, before their first unlock. Keep everyone until 20 (`stepDownMinAge`), make 16-year-olds stronger, or leave it?
 2. Childhood cards, another child and a year off barely change an eight-year era, because children born in it never fight. Fewer of them, or make them matter?
 3. One fighter in front and three behind is the best formation in about two setups of three. Should rows be worth more?
 4. A wipe leaves exactly four who can fight, so next year has no squad choice, and a lost year 7 halves the odds against the boss (31% against 64%). Is that right?

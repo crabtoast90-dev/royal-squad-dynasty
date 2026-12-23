@@ -297,6 +297,9 @@ Claude's calls, all *(my call)*:
 - **After a ninth player (a phone held sideways, a tablet, keyboard only)** *(my call)*:
   - Buttons covered by the fight cannot be reached with Tab any more: one of them was Back.
   - On a phone held sideways the title, the newest reaction and Continue are always in view, and a swipe on a fighter scrolls. Upright is still the better way to hold it.
+- **R6. Anyone can be retired.** "Let me retire anyone" (Brian, 2026-12-23), when a child comes of age and the roster is full. The newcomer is the one exception *(my call)*. The card shows everyone in two columns on a laptop.
+  - What it did to the odds: the best choice is now the weakest, usually the child who came of age before. With the old numbers that player beat the boss 86% of the time. Enemies from year 3 have about 8% more Health and damage, the boss 6% more Health and 15% more damage *(my call)*; the scripted sensible player now retires the weakest too.
+  - One target fails because of it: "every character gets an action unlock" is 15% of runs, since that child leaves before their first unlock at 20. `stepDownMinAge: 20` in `era8.js` would pass it with the same numbers. Brian's to decide.
 - **The Rating was wrong, and is measured now.** Replaying thousands of fights showed it rated Warriors far too high and Mages far too low, and gave every unlock the same gain. It now follows what each class and each action really does to the win chance (`real.rating` in `era8.js`). A person's Rating matches their real worth about 0.8 instead of 0.6 (1 is perfect).
 - **A child you raised is worth fielding sooner.** At 16 they fight at 95% of their adult strength (80% before). About two in three of them now fight before the era ends.
 - **Corwin starts at 21, not 20**, so the boss year always has an action to unlock. Before, it only offered traits.

@@ -59,7 +59,7 @@ export const ERA8 = {
   era: { ...DYNASTY.era, years: 8, bossEvery: 8 },
   simEras: 1000,
   aging: { ...DYNASTY.aging, youngFactor: 0.95 }, // strength at 16 (0.8 in the 20-year version): with eight years, a child you raised should be worth fielding soon *(my call)*
-  roster: { ...DYNASTY.roster, squadSize: 4, downedCard: 'deaths' }, // downedCard: only a death gets a card; an injury is told on the after-fight page *(my call)*. 'all' brings the others back
+  roster: { ...DYNASTY.roster, squadSize: 4, stepDownChoices: 8, stepDownMinAge: 0, downedCard: 'deaths' }, // stepDownChoices: anyone but the newcomer ("Let me retire anyone", Brian, 2026-12-23). stepDownMinAge: 20 would keep everyone until their first unlock. downedCard: only a death gets a card; an injury is told on the after-fight page *(my call)*. 'all' brings the others back
   // "Lets lower it to 4 allies per fight, and also max of 4 enemies" (Brian, 2026-12-23)
 
   real: {
@@ -92,10 +92,10 @@ export const ERA8 = {
     // ---- the enemy, year by year. size: units. health and power: % of the class sheet. reactions: how many the whole squad knows between them (a boss's own are extra).
     foes: {
       size: { 1: 3, 2: 3, 3: 4, 4: 4, 5: 4, 6: 4, 7: 4 },
-      health: { 1: 120, 2: 126, 3: 150, 4: 172, 5: 190, 6: 198, 7: 204, 8: 215 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23)
-      power: { 1: 108, 2: 110, 3: 88, 4: 90, 5: 82, 6: 86, 7: 82, 8: 68 },
+      health: { 1: 120, 2: 126, 3: 162, 4: 186, 5: 205, 6: 214, 7: 220, 8: 228 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23). From year 3: harder since anyone can be retired (R6) *(my call)*
+      power: { 1: 108, 2: 110, 3: 95, 4: 97, 5: 89, 6: 93, 7: 89, 8: 78 },
       reactions: { 1: 2, 2: 2, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 1 },
-      boss: { health: 890, power: 95, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
+      boss: { health: 943, power: 109, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
     },
 
     // The combat prototype's four squads. The 3s are its own; the 4s are made from its 3s and 6s *(my call)*.

@@ -84,6 +84,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     const fresh = p.fresh ?? [], tag = (k) => (fresh.includes(k) ? (AB[k].gift && p.mastery === 'signature' ? ' <span class="tag su-new">New: 50% stronger</span>' : ` ${pill}`) : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
     const order = u ? u.order : orderOf(p), spare = regulars(data, p).filter((k) => !order.includes(k));
     const bonds = u ? ui.plan.filter((x) => x.id !== p.id).map((x) => [person(s, x.id), bond(s, p.id, x.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
+    const wed = p.married && u && mine(p.partner) ? person(s, p.partner) : null;
     const gone = out ? outWhy(s, p) : null, ex = blockers.map((b) => person(s, b.id).name).join(' and ');
     const why = out ? `Cannot fight this year: ${gone?.text ?? 'away'}.${gone?.hurt ? ' Back next year.' : ''}` : blockers.length ? `${p.name} and ${ex} parted, and will not fight side by side ${Math.max(...blockers.map((b) => b.until)) >= s.years ? 'again this era' : `until year ${Math.max(...blockers.map((b) => b.until)) + 1}`}. ${blockers.length > 1 ? `Leave ${ex} out first.` : `${p.name} can take ${ex}'s place.`}` : '', risk = downsNote(data, p);
     return `<div class="su-hero" style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}">${figure(C, p)}${nameplate(p, [cls(p.id), `Age ${p.age}`, gifts(p).map((g) => C.DOMAINS[g].name).join(' and '), `Rating ${rating(data, s, p).value ?? '?'}`])}
@@ -95,7 +96,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
       ${spare.length ? `<div class="reveal-label">Knows, but not using</div>${spare.map((k) => `<div class="su-spare">${about(k, tag(k))}${u ? `<button class="btn su-btn" type="button" data-use="${k}"><span>Use it<small>replaces ${esc(AB[u.order[takes(u, k)]].name)}</small></span></button>` : ''}</div>`).join('')}` : ''}
       <div class="reveal-label">Reactions: they fire by themselves</div><p class="su-line">When its moment comes, each has a ${data.combat.reactions.chance}% chance to fire, at most once a round. Each costs one of their ${data.combat.rules.reactionPoints} reaction points for the round.</p>${reactions(data, p).map((k) => about(k, tag(k))).join('')}
       ${p.traits.length ? `<div class="reveal-label">Traits</div><p class="su-line su-traits">${p.traits.map((t) => `<b>${esc(C.TRAITS[t].name)}</b>${(p.freshTraits ?? []).includes(t) ? ` ${pill}` : ''} ${esc(C.TRAITS[t].text)}`).join('<br>')}</p>` : ''}
-      ${bonds.length ? `<p class="su-line">Bonds in this squad: ${bonds.map(([o, v]) => `${esc(o.name)} ${fmt(v)}`).join(', ')}. ${data.real && P.bondBonusPerPoint ? `They hit ${Math.round(100 * Math.min(P.bondBonusCap, bonds.reduce((a, [, v]) => a + v, 0) * P.bondBonusPerPoint))}% harder for it.` : ''}</p>` : ''}`;
+      ${bonds.length ? `<p class="su-line">Bonds in this squad: ${bonds.map(([o, v]) => `${esc(o.name)} ${fmt(v)}`).join(', ')}. They hit ${Math.round(100 * (Math.min(P.bondBonusCap, bonds.reduce((a, [, v]) => a + v, 0) * P.bondBonusPerPoint) + (wed ? P.marriedTogether : 0)))}% harder for it${wed ? `, married to ${esc(wed.name)}` : ''}.</p>` : ''}`;
   }
 
   const said = ui.notes.filter((n) => !/ stands? in for /.test(n) || ui.added.every(mine)); // no longer true once one of them is left out

@@ -146,7 +146,7 @@ export function createSheet({ data, getEra, canOpen }) {
     const pending = all ? (p.pendingDeeds ?? []).filter((t) => C.TRAITS[t] && !p.traits.includes(t)) : [];
     const traits = all
       ? `${visible.length ? visible.map((t) => `<div class="trait" data-trait="${t}"><b>${esc(C.TRAITS[t].name)}</b> ${esc(C.TRAITS[t].text)} <i>(${esc(C.TRAITS[t].gained)})</i></div>`).join('') : '<div class="trait">No traits</div>'}
-      ${pending.length ? `<div class="trait">Earned, offered at the next adult card: ${pending.map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</div>` : ''}`
+      ${pending.length ? `<div class="trait">Earned, offered at the next Seasoned card: ${pending.map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</div>` : ''}`
       : '<p class="cs-unknown" data-traits-hidden="1">? <span>Traits show when everything is known (16).</span></p>';
 
     const d = p.deeds ?? {};

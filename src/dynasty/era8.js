@@ -73,8 +73,8 @@ export const ERA8 = {
       paladin: { start: ['consecration', 'hammer', 'retribution'], later: ['aura', 'layhands', 'vengeance'] },
     },
     quietAges: [4, 12], // no card at these ages for a child who cannot reach 16 in this era (empty: every card comes)
-    unlockAges: [20, 24, 28],
-    maxGrowth: 4, // the most a growth card offers: every locked action, then the traits earned in battle // one unlock each; at 32 and later a card still offers whatever is left
+    unlockAges: [20, 24, 28], // one unlock each; at 32 and later a card still offers whatever is left
+    maxGrowth: 4, // the most a growth card offers: every locked action, then the traits earned in battle
 
     // ---- from a person to a fighter. A stat of 8 is the class sheet as written; each point above or below changes it by this.
     // The Rating (and what the scripted players go by): how much a class's own actions are worth, and what each unlock adds.

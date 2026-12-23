@@ -419,3 +419,10 @@ body.vesper:has(#nextup:not([hidden]) [aria-expanded='false']) > .fb-btn { posit
 .vesper .report[data-type='over'][data-result='lost'] .v-fig img { filter: grayscale(0.85) brightness(0.62); }
 @media (min-width: 900px) { .vesper .v-best { margin-top: 30px; } } /* clear of the tail of an f or a y */
 @media (min-width: 900px) and (max-width: 1800px) { .vesper .screen h1 { max-width: 5ch; font-size: min(13.5vw, 25vh); } .vesper .screen .v-fig { right: -8%; } .vesper .screen .v-astro { right: -2%; } } /* the title beside the face, not across it */
+@media (max-width: 899px) {
+  .vesper .options li.has-who .opt-body:has(.opt-big) { position: static; padding-right: 0; } .vesper .options li.has-who .opt-big { margin: 0; right: 18px; top: 58px; bottom: auto; }
+  .vesper .su-slot .su-near { top: auto; bottom: 39px; left: 50%; transform: translateX(-50%); font-size: 12px; padding: 0 5px; white-space: nowrap; } .vesper .su-hero .plate-more { white-space: nowrap; }
+}
+@media (max-width: 380px) { .vesper .card .parents { display: none; } .vesper .su-tools { bottom: 6px; } }
+@media (min-width: 560px) and (max-width: 899px) { .vesper .options li.has-who > .option { padding-right: 140px; } .vesper .options li.has-who .opt-big { right: 78px; top: 14px; } }
+@media (max-width: 380px) { .vesper .su-hero { height: 194px; } }

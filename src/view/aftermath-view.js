@@ -17,7 +17,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   }
   function whyNot(f, k) {
     const fell = f.fellAt ? `${esc(f.name)} fell on turn ${f.fellAt[1]}${f.fellAt[0] > 1 ? ` of round ${f.fellAt[0]}` : ''}` : '';
-    if (AB[k].type === 'reaction') return f.missed[k] ? `its moment came ${times(f.missed[k])}, but the ${data.combat.reactions.chance}% roll failed` : f.denied[k] ? 'no reaction points were left' : k === 'counterspell' && rep.fighters.some((o) => o.id !== f.id && o.uses[k]) ? 'another Mage\'s came first' : fell ? `${fell} before its moment came` : 'its moment never came';
+    if (AB[k].type === 'reaction') return f.missed[k] ? `its moment came ${times(f.missed[k])}, but the ${data.combat.reactions.chance}% roll failed` : f.denied[k] ? 'no reaction points were left' : k === 'counterspell' && !f.fellAt && rep.fighters.some((o) => o.id !== f.id && o.uses[k]) ? 'another Mage\'s came first' : fell ? `${fell} before its moment came` : 'its moment never came';
     const i = f.order.indexOf(k);
     const place = ['first', 'second', 'third'][i], busy = rep.fight.events.some((e) => e.t === 'channel' && e.u === f.unit);
     if (i >= 0 && !fell && busy) return `it was ${place} in the order, and ${esc(f.name)} was busy with Resurrection`;
@@ -62,7 +62,8 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     const fired = rep.fighters.reduce((a, f) => a + f.reactions.reduce((b, [, n]) => b + n, 0), 0), missed = rep.fighters.reduce((a, f) => a + sum(f.missed) + sum(f.denied), 0);
     return `<b>${esc(first.name)}</b> fell first, on turn ${F.turn}${F.round > 1 ? ` of round ${F.round}` : ''}${what}. ${fired} of your ${fired + missed} chances to react came off.`;
   };
-  const whenOf = (p, t) => { const y = Math.ceil((p.age + 1) / 4) * 4 - p.age; return over || p.role !== 'fighter' || p.traits.includes(t) ? '' : year + y > s.years ? '. Too late to learn in this era' : `. Offered ${y === 1 ? 'next year' : `in ${y} years`}`; };
+  const whenOf = (p, t) => { let y = Math.ceil((p.age + 1) / 4) * 4 - p.age; if (p.age + y === 32) y += 4; // the Mastery card at 32 has its own list
+    return over || p.role !== 'fighter' || p.traits.includes(t) ? '' : year + y > s.years ? '. Too late to learn in this era' : `. Offered ${y === 1 ? 'next year' : `in ${y} years`}`; };
   const row = (f) => {
     const p = person(s, f.id), l = lines(f);
     const got = (earned[f.id] ?? []).filter((t) => t !== 'scarred').map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span> ${esc(C.TRAITS[t]?.text ?? '')}${whenOf(p, t)}`).join(' ');

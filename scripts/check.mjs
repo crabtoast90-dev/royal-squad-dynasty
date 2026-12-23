@@ -594,7 +594,8 @@ async function characterCards(page, name, click) {
     if (after.sheet || !(await page.isHidden('#sheet'))) failures.push(`[${name}] ${label}: the card did not close (${close === 'esc' ? 'Esc' : 'Close button'})`);
     delete after.sheet;
     after.battle.sound = JSON.parse(before).battle.sound; // sounds load in their own time
-    if (JSON.stringify(after) !== before) failures.push(`[${name}] ${label}: opening and closing the card changed the game (before ${before}, after ${JSON.stringify(after)})`);
+    const settled = (x) => x.replace(/"portraits":\d+/, ''); // pictures still downloading are not the game changing
+    if (settled(JSON.stringify(after)) !== settled(before)) failures.push(`[${name}] ${label}: opening and closing the card changed the game (before ${before}, after ${JSON.stringify(after)})`);
   }
 
   await advance(page, 100);

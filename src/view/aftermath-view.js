@@ -52,7 +52,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   const row = (f) => {
     const p = person(s, f.id), l = lines(f);
     const got = (earned[f.id] ?? []).filter((t) => t !== 'scarred').map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span>`).join(' ');
-    const hurt = f.downed ? (p.role === 'dead' || p.downs >= data.roster.deathOnDown ? 'Killed: their third time down' : s.over ? 'Downed' : 'Injured: cannot fight next year') : f.fell ? 'Fell, but can fight next year' : '';
+    const hurt = f.downed ? (p.role === 'dead' || p.downs >= data.roster.deathOnDown ? 'Killed: their third time down' : s.over ? 'Downed' : 'Injured: cannot fight next year') : '';
     return `<li><button class="rep-fighter${f.downed ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">
       ${chip(C, p)}
       <span class="f-body">
@@ -68,13 +68,13 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   // the figure on this page: whoever shaped the fight most (kills, saves and turned moments first, then damage and healing)
   const best = [...rep.fighters].sort((a, b) => b.kills * 2 + b.saves * 2 + b.turned.length - a.kills * 2 - a.saves * 2 - a.turned.length || b.damage + b.healing - a.damage - a.healing)[0];
   const bestWords = [best.kills ? `${best.kills} ${best.kills === 1 ? 'kill' : 'kills'}` : '', best.saves ? `${best.saves} saved` : '', `${best.damage} damage`].filter(Boolean).join(', ');
-  const anyTrait = Object.values(earned).flat().some((t) => t !== 'scarred'), down = rep.fighters.some((f) => f.downed), fell = rep.fighters.some((f) => f.fell && !f.downed);
+  const anyTrait = Object.values(earned).flat().some((t) => t !== 'scarred'), down = rep.fighters.some((f) => f.downed);
   root.innerHTML = `
   <section class="report" data-type="report" data-result="${rep.win ? 'won' : 'lost'}">
     <div class="rep-top">${astro()}${figure(C, person(s, best.id))}<header class="card-title"><h2>${rep.boss ? 'The boss fight' : `Year ${year}, after the fight`}</h2></header>
     <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Victory' : 'Defeat'}</div>
     <p class="v-best"><b>${esc(best.name)}</b> ${bestWords}</p></div>
-    <p class="lineup-hint">${[anyTrait ? 'A trait earned in battle is offered at their next growth moment.' : '', fell || down ? `The first ${data.real.maxDowned} to fall and not get up are injured${s.over ? '' : ': Scarred, and out of next year\'s fight'}.` : '', !rep.win && !s.over ? 'A lost fight brings no Spoils.' : ''].filter(Boolean).join(' ')}</p>
+    <p class="lineup-hint">${[anyTrait ? 'A trait earned in battle is offered at their next growth moment.' : '', down ? `Anyone who falls and does not get up is injured${s.over ? '' : ': Scarred, and out of next year\'s fight'}.` : '', !rep.win && !s.over ? 'A lost fight brings no Spoils.' : ''].filter(Boolean).join(' ')}</p>
     <ol class="rep-fighters">${rep.fighters.map(row).join('')}</ol>
     <div class="go-bar"><button id="continue" class="btn primary go" type="button">Continue</button></div>
   </section>`;

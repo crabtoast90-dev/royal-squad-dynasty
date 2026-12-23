@@ -193,7 +193,7 @@ Claude's calls, all *(my call)*:
 - **Ages:** Edmund 14, Isolde 12 and Hal 10 come of age in years 3, 5 and 7. Agatha is 7, Maren 4, Osmund 1.
 - A growth card with fewer than three unlocks left is filled up with a deed trait, then general traits. After 28 the mastery card also offers any action still locked.
 - A newly learned Regular Action goes first in the order, so it is seen in the next fight; the player can move it. Momentous Blow and Deadly Shot stay 3rd, as on Brian's sheet, and their cards say so.
-- **Downed:** only the first two to fall and stay down are Downed (Scarred, out next year, the third time dead). With six enemies on the field a lost fight would otherwise empty the roster. *This narrows an earlier rule: Brian to confirm.*
+- **Downed** (replaced by Brian's call in R4: no limit)**:** only the first two to fall and stay down are Downed (Scarred, out next year, the third time dead). With six enemies on the field a lost fight would otherwise empty the roster. *This narrows an earlier rule: Brian to confirm.*
 - A fight that turns: a Reaction that killed, or kept someone from falling, counts as a deed. A save counts below 25% health or against a killing blow. A deed trait that was earned but not yet offered now waits for the next card instead of being lost.
 - Last standing also survives burning. Divine Vengeance set off by burning lasts through the next turn, not zero turns.
 - The fight's result reaches the character cards only after it has been watched.
@@ -215,10 +215,19 @@ Claude's calls, all *(my call)*:
 - *(my call)* Letters run D- to S+ on one scale at every age, about a step a stat point, so a trained child's letter climbs. The numbers behind them: `ui.letters` in `era8.js`. A child's letter leaves out traits still hidden.
 - *(my call)* The child cards show the grades each parent was born with, because training is not passed on, and the range the child will land in. Each option says the gift odds in that house and who misses this year's fight.
 - *(my call)* Enemy reactions are counted for the whole squad (2 at three enemies, 3 at four), dealt to random units; the boss knows two (Parry, Retribution) and each guard one. The boss has three guards: Paladin, Mage, Priest.
-- *(my call)* Still only the first two to fall in a fight are injured and Scarred. That was already "one fight off"; it was not said clearly enough on screen.
+- *(my call, replaced in R4)* Still only the first two to fall in a fight are injured and Scarred. That was already "one fight off"; it was not said clearly enough on screen.
 - *(my call)* The enemy numbers of every year were set again for 4 a side. The first years are a little harder than before and the later ones flatter.
 - *(my call)* The menu track plays on every screen outside the fight, with a sound button at the top right. The 20-year version stays silent, as it was.
 - **The setup that would not change (his note 9).** Three causes that all looked like nothing happening: with a full squad, putting someone in an empty place was refused without a word; so was fielding two people who had parted; and a shaky tap counted as a drag and was swallowed. Refusals now say why and what to do, the places that work light up, and a shaky tap is a tap.
+
+## Brian's notes on R3 (R4, 2026-12-23): fun 4.4, tentative
+- **Brian**: "When I'm choosing growth options, I want to see their overall rank displayed prominently", and in the active squad on the setup screen too.
+- **Brian**: "Early fights are too hard, enemies have like 3x my health. Half their HP." Years 1 and 2 are exactly half (240 and 252% of the class sheet to 120 and 126%). *(my call)* Years 3 and 4 came down too (170 to 115, 172 to 140), so year 3 is not a wall; year 4 hits a touch harder (power 83 to 87) and year 7 is a touch easier (health 160 to 154, power 85 to 82).
+- **Brian**: "Get rid of the first two limit for scarred. If you have less than 4 to field then so be it." Everyone who falls and stays down is Scarred and out of the next fight. The third time is still death.
+- *(my call)* A recruit's stats are partly hidden on their card, and known in full once they join, so they have a Rating.
+- *(my call)* If nobody at all could fight, the injured fight that year.
+- *(my call)* The boss fight was set again to hold his targets: the boss and guards have more health (boss 600 to 760) and hit about a fifth softer, so it runs longer.
+- *(my call)* A child has no Rating until a class at 16, so their cards show "?" and say so. The class card shows the Rating each class would give.
 
 ## Ambiguities and contradictions in the pitch (for Brian)
 1. "Every card is a pick of one from three", but Coming of age shows six, Growing close and A child is born two, and Wed or parted and Downed have no pick. Built as the card set says.

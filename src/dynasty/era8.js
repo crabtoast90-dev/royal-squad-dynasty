@@ -74,15 +74,14 @@ export const ERA8 = {
     stats: { par: 8, power: 0.03, gift: 0.04, health: 0.03, crit: 0.8, agility: 0.6, dodge: 0.3 },
     rankPower: 0.1, // Mentor's class: +10%
     shieldPerSupply: 1.5, // Field dressings: 10 x this = the Shield each fighter starts with
-    maxDowned: 2, // the first this many to fall and stay down are Downed (Scarred, out for a year); anyone else who fell is back next year *(my call)*
 
     // ---- the enemy, year by year. size: units. health and power: % of the class sheet. reactions: how many the whole squad knows between them (a boss's own are extra).
     foes: {
       size: { 1: 3, 2: 3, 3: 4, 4: 4, 5: 4, 6: 4, 7: 4 },
-      health: { 1: 240, 2: 252, 3: 170, 4: 172, 5: 162, 6: 172, 7: 160, 8: 170 },
-      power: { 1: 108, 2: 110, 3: 83, 4: 83, 5: 82, 6: 86, 7: 85, 8: 78 },
+      health: { 1: 120, 2: 126, 3: 115, 4: 140, 5: 162, 6: 172, 7: 154, 8: 225 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23)
+      power: { 1: 108, 2: 110, 3: 83, 4: 87, 5: 82, 6: 86, 7: 82, 8: 60 },
       reactions: { 1: 2, 2: 2, 3: 3, 4: 3, 5: 3, 6: 3, 7: 3, 8: 1 },
-      boss: { health: 600, power: 110, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
+      boss: { health: 760, power: 90, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
     },
 
     // The combat prototype's four squads. The 3s are its own; the 4s are made from its 3s and 6s *(my call)*.

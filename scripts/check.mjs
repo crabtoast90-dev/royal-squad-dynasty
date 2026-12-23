@@ -775,14 +775,20 @@ const DEVICES = {
 };
 const T8 = { lengths: [], failures, summaries, state, advance, shot, settle, layoutCheck, OUT };
 if (!ONLY || 'load'.includes(ONLY)) await loadTime(browser, base, T8);
-for (const [name, [opts, input]] of Object.entries(DEVICES)) {
+// Three walks at once, each on its own page: the eight-year era on a laptop, the same on a phone, and the 20-year version on both.
+const era = async (name, [opts, input]) => {
   await run(`${name}-era8`, opts, (page) => era8(page, `${name}-era8`, input(page), name === 'phone' ? WINS : LOSES, T8), `&seed=${name === 'phone' ? WINS : LOSES}`);
-  await run(name, opts, (page) => walk(page, name, input(page)));
-  await run(`${name}-tune`, opts, (page) => tuned(page, `${name}-tune`), `&mode=sample&tune=${TUNE}`);
-  await run(`${name}-apart`, opts, (page) => apartPair(page, `${name}-apart`, input(page)), '&seed=21&mode=dynasty&year=5');
-  await run(`${name}-character`, opts, (page) => characterCards(page, `${name}-character`, input(page)), '&mode=dynasty&year=3');
-  await run(`${name}-character-beat`, opts, (page) => giftBeatTap(page, `${name}-character-beat`, input(page)), '&mode=sample');
-}
+};
+const old = async () => {
+  for (const [name, [opts, input]] of Object.entries(DEVICES)) {
+    await run(name, opts, (page) => walk(page, name, input(page)));
+    await run(`${name}-tune`, opts, (page) => tuned(page, `${name}-tune`), `&mode=sample&tune=${TUNE}`);
+    await run(`${name}-apart`, opts, (page) => apartPair(page, `${name}-apart`, input(page)), '&seed=21&mode=dynasty&year=5');
+    await run(`${name}-character`, opts, (page) => characterCards(page, `${name}-character`, input(page)), '&mode=dynasty&year=3');
+    await run(`${name}-character-beat`, opts, (page) => giftBeatTap(page, `${name}-character-beat`, input(page)), '&mode=sample');
+  }
+};
+await Promise.all([...Object.entries(DEVICES).map(([name, d]) => era(name, d)), old()]);
 await run('laptop-feedback', { ...DEVICES.laptop[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'laptop-feedback', DEVICES.laptop[1](page), true), '&mode=sample&feedbacktest');
 await run('phone-feedback', { ...DEVICES.phone[0], permissions: ['clipboard-read', 'clipboard-write'] }, (page) => feedbackFlow(page, 'phone-feedback', DEVICES.phone[1](page), false), '&mode=sample&feedbacktest');
 await run('laptop-debug', DEVICES.laptop[0], (page) => debugOverlay(page, 'laptop-debug'), '&debug');

@@ -356,12 +356,9 @@ function applyCard(data, s, card, o) {
       break;
     }
     case 'comingofage': {
-      p.discipline = o.kind;
-      if (o.tags.includes('parent')) p.bonus[C.DISCIPLINES[o.kind].main] += G.parentClassStat;
-      if (o.tags.includes('mentor')) p.ranks.discipline += G.mentorRank;
-      if (o.tags.includes('fit')) p.unique += G.fitUnique;
+      takeClass(data, p, o);
       p.role = 'fighter';
-      if (data.real) { learnClass(data, p); (s.metrics.unlocks[p.id] ??= []).push('class'); }
+      if (data.real) { (s.metrics.unlocks[p.id] ??= []).push('class'); }
       s.metrics.comingOfAge.push(s.year);
       s.metrics.coaGen.push({ year: s.year, generation: p.generation });
       if (fighters(s).length > data.roster.fighterCap) s.queue.unshift({ type: 'stepsdown', newcomer: p.id });
@@ -397,6 +394,7 @@ function applyCard(data, s, card, o) {
     case 'recruiting': {
       const r = o.recruit;
       r.role = 'fighter';
+      if (data.real) r.revealed.all = true; // once they have joined you know them, so they have a Rating like anyone else *(my call)*
       r.bornYear = s.year - r.age;
       s.people.push(r);
       s.log.push(`${s.year}: ${r.name} recruited`);
@@ -507,6 +505,18 @@ function anotherChildReady(data, s, pr) {
   return s.year - last >= data.pairing.anotherChildGap;
 }
 
+// Coming of age: the class picked, with what its tags add.
+function takeClass(data, p, o) {
+  const G = data.growth;
+  p.discipline = o.kind;
+  if (o.tags.includes('parent')) p.bonus[data.content.DISCIPLINES[o.kind].main] += G.parentClassStat;
+  if (o.tags.includes('mentor')) p.ranks.discipline += G.mentorRank;
+  if (o.tags.includes('fit')) p.unique += G.fitUnique;
+  if (data.real) learnClass(data, p);
+}
+// The same person as they would be with that class: the card shows the Rating each class would give. Changes nobody.
+export const asClass = (data, p, o) => { const q = structuredClone(p); growthAtCard(data, q); takeClass(data, q, o); return q; };
+
 // ---------- lineup and battle ----------
 
 // Lineup legality, one place for choose(), the view, the bots and the check.
@@ -542,6 +552,8 @@ function askLineup(data, s) {
   M.fightersPerYear.push(fs.length);
   M.childrenPerYear.push(children(s).length);
   M.allDomainsYears.push(Object.keys(data.content.DOMAINS).every((d) => fs.some((f) => gifts(f).includes(d))));
+  // Nobody left standing: the injured fight rather than nobody (eight-year era) *(my call)*.
+  if (data.real && fs.length && fs.every((f) => f.sitOutYear >= s.year)) { s.allHurt = s.year; const hurt = fs.filter((f) => f.hurtUntil >= s.year); for (const f of hurt.length ? hurt : fs) { f.sitOutYear = s.year - 1; f.hurtUntil = s.year - 1; } }
   const available = fs.filter((f) => f.sitOutYear < s.year).map((f) => f.id);
   s.pending = { type: 'lineup', title: 'The lineup', year: s.year, available, size: data.roster.squadSize, apart: Object.entries(s.noDeploy).filter(([, y]) => y >= s.year).map(([k]) => k.split('|')) };
 }

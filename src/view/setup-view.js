@@ -32,6 +32,7 @@ export function openSetup(data, s, q) {
     const p = person(s, u.id), A = data.combat.abilities;
     if (p.swapped && p.fresh?.includes(p.swapped.in)) notes.push(`${p.name} opens with the new ${A[p.swapped.in].name}, in ${A[p.swapped.out].name}'s place.`.replace('opens with', A[p.swapped.in].slot ? 'ends the round with' : 'opens with'));
   }
+  if (s.allHurt === s.year) notes.push('Nobody is fit to fight, so the injured fight this year.');
   if (s.supplies.dmg) notes.push('Whetstones: +10% damage this fight.');
   if (s.supplies.shield) notes.push('Field dressings: everyone starts with a small Shield.');
   if (s.supplies.foeHp) notes.push("Scouts' report: enemies have 10% less health.");
@@ -56,7 +57,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
 
   const mySlot = (place) => {
     const u = at(place), p = u && person(s, u.id), on = ui.sel.team === 'mine' && u && ui.sel.id === u.id;
-    return `<button class="su-slot mine${u ? '' : ' free'}${on ? ' sel' : ''}${picking ? (fits(place) ? ' can' : ' cannot') : ''}" type="button" data-at="${place}"${u ? ` style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}"` : ''} aria-label="${u ? `${esc(p.name)}, ${cls(u.id)}, age ${p.age}` : 'Empty'}, ${place[0] === 'F' ? 'front' : 'back'} row">${u ? `<img class="bust" src="${figureSrc(C, p)}" alt="" draggable="false"><b>${esc(p.name)}</b><i>${cls(u.id)}, ${p.age}</i>${isNew(p) ? pill : ''}${near(p)}` : `<em>${picking && full ? 'Squad full' : 'Empty'}</em>`}</button>`;
+    return `<button class="su-slot mine${u ? '' : ' free'}${on ? ' sel' : ''}${picking ? (fits(place) ? ' can' : ' cannot') : ''}" type="button" data-at="${place}"${u ? ` style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}"` : ''} aria-label="${u ? `${esc(p.name)}, ${cls(u.id)}, age ${p.age}, Rating ${rating(data, s, p).value ?? 'unknown'}` : 'Empty'}, ${place[0] === 'F' ? 'front' : 'back'} row">${u ? `<img class="bust" src="${figureSrc(C, p)}" alt="" draggable="false"><b>${esc(p.name)}</b><i>${cls(u.id)}, ${p.age}</i><span class="su-rate" title="Rating">${rating(data, s, p).value ?? '?'}</span>${isNew(p) ? pill : ''}${near(p)}` : `<em>${picking && full ? 'Squad full' : 'Empty'}</em>`}</button>`;
   };
   const foeSlot = (place) => {
     const j = foes.units.findIndex((u) => u.at === place), u = foes.units[j], on = ui.sel.team === 'foe' && u && ui.sel.id === j;

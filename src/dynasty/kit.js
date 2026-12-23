@@ -171,7 +171,6 @@ export function realBattle(data, s, plan, { log = true } = {}) {
   const fight = runFight(data.combat, [squadUnits(data, s, plan), foes.units], foes.seed, { log });
   const win = fight.winner === 0;
   const mine = fight.units.filter((u) => u.side === 0), fell = fight.fallen.filter((id) => mine.some((u) => u.id === id));
-  const downed = fell.slice(0, data.real.maxDowned);
   const react = (u) => Object.entries(u.tally.uses).filter(([k]) => AB(data)[k]?.type === 'reaction');
   return {
     real: true, win, boss: foes.boss, foes, fight, digest: log ? fightDigest(fight.events) : null, rounds: fight.rounds, turn: fight.turn,
@@ -180,7 +179,7 @@ export function realBattle(data, s, plan, { log = true } = {}) {
     fighters: mine.map((u) => ({
       id: u.ref, unit: u.id, name: u.name, cls: data.combat.classes[u.cls].name, kills: u.tally.kills, damage: u.tally.damage, healing: u.tally.healing, uses: { ...u.tally.uses }, dealt: u.tally.dealt, healed: u.tally.healed, stopped: u.tally.stopped, denied: u.tally.denied, missed: u.tally.missed, fellAt: u.alive ? null : u.tally.fellAt, order: plan.find((x) => x.id === u.ref).order,
       reactions: react(u), turned: u.deeds.turned, saves: u.deeds.saves, avenged: u.deeds.avenged, bossKill: u.deeds.bossKill,
-      untouched: u.deeds.took === 0, fell: !u.alive, downed: downed.includes(u.id), lastStanding: win && u.alive && mine.length > 1 && mine.filter((x) => x.alive).length === 1,
+      untouched: u.deeds.took === 0, fell: !u.alive, downed: !u.alive, lastStanding: win && u.alive && mine.length > 1 && mine.filter((x) => x.alive).length === 1,
       bonded: people(data, s, plan, u.ref), share: 0, actives: 0,
     })),
   };

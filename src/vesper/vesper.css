@@ -345,3 +345,12 @@ body.vesper[data-screen] #mute { right: 104px; }
 .vesper .odd { white-space: nowrap; }
 @media (min-width: 900px) { .vesper .su-notes p { display: inline; } .vesper .su-notes p + p::before { content: '·'; margin: 0 8px; } .vesper .su-notes { max-width: 74%; } .vesper .setup { gap: 8px; } }
 @media (min-width: 900px) and (max-height: 860px) { .vesper .su-slot { height: 88px; } .vesper .su-slot.foe img { width: 58px; height: 58px; } }
+
+/* The Rating, large: on a growth card, and on each of your places before a fight. */
+.vesper .v-rating { float: right; display: flex; flex-direction: column; align-items: center; margin: 0 0 6px 16px; padding: 4px 12px 6px; background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-gilt); }
+.vesper .v-rating b { font: 700 44px/1 var(--font-ui); color: var(--color-gilt-light); } .vesper .v-rating span { font: 700 14px/1.2 var(--font-title); color: var(--color-gilt-light); text-align: center; } .vesper .v-rating i { display: block; max-width: 96px; font: 400 13px/1.15 var(--font-ui); color: var(--color-text-soft); }
+.vesper .su-slot .su-rate { position: absolute; z-index: 3; left: 6px; bottom: 9px; font: 700 26px/1 var(--font-ui); color: var(--color-gilt-light); text-shadow: 0 1px 4px var(--color-bg), 0 0 8px var(--color-bg); }
+@media (max-width: 899px) { .vesper .su-slot .su-rate { bottom: auto; top: 6px; left: 8px; font-size: 24px; } .vesper .su-slot .su-near { top: 32px; } }
+.vesper .opt-rate { margin-left: 10px; font: 700 17px/1 var(--font-ui); color: var(--color-gilt-light); }
+.vesper .reveal:has(.v-rating) { display: flow-root; }
+@media (max-width: 899px) { .vesper .su-slot .su-rate { top: 0; left: 0; padding: 5px 6px 4px 10px; font-size: 22px; background: color-mix(in srgb, var(--color-bg) 82%, transparent); } }

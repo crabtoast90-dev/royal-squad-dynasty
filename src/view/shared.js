@@ -26,6 +26,11 @@ export function rating(data, s, p) {
   const value = Math.max(1, Math.round(power(data, p, s) / data.ui.rating.per));
   return { value: data.real ? letter(data.ui.letters.rating, value) : value, why: '' };
 }
+// The Rating as a big letter, for a growth card (eight-year era). A child has none until a class at 16.
+export function ratingBadge(data, s, p) {
+  const r = rating(data, s, p);
+  return `<div class="v-rating"><b>${r.value ?? '?'}</b><span>Rating${r.value ? '' : `<i>${p.discipline ? 'Not every stat is known yet' : p.age < 16 ? 'Set by their class at 16' : 'Set by the class you pick'}</i>`}</span></div>`;
+}
 // A stat in this version's words: a letter in the eight-year era, a word (Poor to Exceptional) in the 20-year one.
 export const statGrade = (data, p, k, all) => (data.real ? statLetter(data, p, k, all) : grade(data.content, p.genes.stats[k]));
 // Why someone cannot fight this year: { hurt, text }, or null (eight-year era).

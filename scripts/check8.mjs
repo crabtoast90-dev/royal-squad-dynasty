@@ -105,6 +105,7 @@ export async function era8(page, name, click, seed, T) {
     const p9 = JSON.stringify(await plan()); await click(`[data-bench="${spare}"]`); await click(`.su-slot.mine.free`);
     if (JSON.stringify(await plan()) !== p9 || !(await page.$('.su-msg'))) bad('setup: a fifth fighter got in, or was refused without a word');
     const ages = await page.$$eval('.su-slot.mine:not(.free) i', (e) => e.map((x) => x.textContent)); if (!ages.length || ages.some((x) => !/, \d+$/.test(x))) bad(`setup: no age on ${ages}`);
+    const rates = await page.$$eval('.su-slot.mine:not(.free)', (e) => e.map((x) => x.querySelector('.su-rate')?.textContent ?? '')); if (rates.some((x) => !/^[SABCD][+-]?$/.test(x))) bad(`setup: a place without a Rating (${rates})`);
     await click('.su-slot.foe:not(.free)'); if (!/Enemy|boss/i.test(await page.textContent('.su-edit'))) bad('setup: tapping an enemy shows nothing about it');
     await shot(page, name, 'era-setup-enemy');
     if (failures.length === before) summaries.push(`[${name}] setup by hand: moved, reordered, swapped an action in, left out, brought in from the bench, looked at an enemy`);
@@ -164,6 +165,7 @@ export async function era8(page, name, click, seed, T) {
     }
     if (st.view === 'card') {
       if (['childborn', 'anotherchild', 'growingclose'].includes(st.card.type) && (await page.$$('.kin-t tbody tr')).length !== 6) bad(`${st.card.type}: what each parent passes on is missing`);
+      if (['firststeps', 'giftwakes', 'squire', 'comingofage', 'seasoned', 'mastery'].includes(st.card.type)) { const r = await page.$eval('.v-rating b', (e) => e.textContent).catch(() => null); if (!(ns.people.find((p) => p.id === st.card.subject).discipline ? /^[SABCD][+-]?$/ : /^\?$/).test(r ?? '')) bad(`${st.card.type}: Rating reads ${r}`); }
       if (st.card.type === 'squire') { const d = await page.$$eval('[data-domain]', (e) => e.map((x) => x.dataset.domain)); if (d.join() !== ns.people.find((p) => p.id === st.card.subject).genes.expressed.join()) bad('squire year: the gift domain is missing'); }
       if (JSON.stringify(st.card) !== JSON.stringify(card(ns.pending))) { bad(`year ${year}: the card differs from Node's (${JSON.stringify(st.card)} / ${JSON.stringify(card(ns.pending))})`); break; }
       const want = BOTS.sensible(ERA8, ns), o = ns.pending.options[want];

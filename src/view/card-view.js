@@ -7,10 +7,12 @@ import { portraitImg, shieldSvg } from './portrait.js';
 import { regulars, reactions } from '../dynasty/kit.js';
 import { shownStats, letter, geneStat } from '../dynasty/people.js';
 import { figure, astro, nameplate, tags as factTags } from '../vesper/stage.js';
-import { esc, person, pct, rating, giftsShown, giftColors, giftNames, statGrade, chip, infoBtn } from './shared.js';
+import { asClass } from '../dynasty/sim.js';
+import { esc, person, pct, rating, ratingBadge, giftsShown, giftColors, giftNames, statGrade, chip, infoBtn } from './shared.js';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 const NO_PICK = new Set(['wedorparted', 'downed']);
+const GROWTH = new Set(['firststeps', 'giftwakes', 'squire', 'comingofage', 'seasoned', 'mastery']); // the cards where someone grows: their Rating stands on them (Brian, 2026-12-23)
 export const BEAT_CARDS = new Set(['giftwakes', 'comingofage']);
 
 export function renderCard(root, { data, s, card, onPick }) {
@@ -52,7 +54,7 @@ export function renderCard(root, { data, s, card, onPick }) {
         ${pair ? `<div class="plates">${plate(p)}${plate(p2)}</div>` : plate(p)}
         ${parents.length ? `<div class="parents">Child of ${parents.map((x) => `${esc(x.name)}${giftsShown(x).length ? ` (${esc(C.DOMAINS[x.genes.expressed[0]].name)})` : ''}`).join(' and ')}</div>` : ''}
       </section>` : ''}
-      ${reveal ? `<section class="reveal">${reveal}</section>` : ''}
+      ${reveal ? `<section class="reveal">${data.real && GROWTH.has(card.type) ? ratingBadge(data, s, p) : ''}${reveal}</section>` : ''}
       ${card.placeholder ? '<p class="placeholder-flag">Placeholder: the form of rewards is still open</p>' : ''}
       ${pickLabel ? `<div class="ribbon pick-label"><span>${esc(pickLabel)}</span></div>` : ''}
       <ol class="options${NO_PICK.has(card.type) ? ' continue-only' : ''}">${opts}</ol>
@@ -71,7 +73,7 @@ function optionHtml(data, s, card, o, i) {
     return `<li><button class="option continue" data-i="${i}" type="button"><span class="opt-body"><span class="opt-text">${esc(o.text)}</span><span class="opt-label">Continue</span></span></button></li>`;
   }
   const who = o.recruit ?? (o.fighter ? person(s, o.fighter) : o.parent ? person(s, o.parent) : null);
-  if (o.learns) return classOption(data, card, o, i); // eight-year era: the class card says what they would start with
+  if (o.learns) return classOption(data, s, card, o, i); // eight-year era: the class card says what they would start with
   if (o.kind === 'unlock') return `<li><button class="option unlock" data-i="${i}" type="button"><span class="opt-num">${ROMAN[i] ?? i + 1}</span><span class="opt-body"><span class="opt-label">${esc(o.label)}</span><span class="opt-disc">Learn a ${esc(o.type)}</span><span class="opt-text">${esc(o.text)}${unlockNote(data, o.action)}</span></span></button></li>`;
   const tags = (o.tags ?? []).map((t) => `<span class="tag" title="${esc(C.CLASS_TAGS[t]?.text ?? '')}">${esc(C.CLASS_TAGS[t]?.name ?? t)}</span>`).join(' ');
   return `<li${who ? ' class="has-who"' : ''}><button class="option" data-i="${i}" type="button">
@@ -91,10 +93,10 @@ function unlockNote(data, k) {
   if (A.type === 'reaction') return ` <i>${data.combat.reactions.chance}% chance when its moment comes; at most once a round.</i>`;
   return A.slot ? ' <i>It waits for the third turn, so it needs someone who lasts that long.</i>' : ' <i>Goes first in their order; you can move it.</i>';
 }
-function classOption(data, card, o, i) {
+function classOption(data, s, card, o, i) {
   const C = data.content, AB = data.combat.abilities, of = (t) => o.learns.filter((k) => AB[k].type === t && !AB[k].gift).map((k) => AB[k].name).join(', ');
   const tags = o.tags.map((t) => `<span class="tag" title="${esc(C.CLASS_TAGS[t].text)}">${esc(C.CLASS_TAGS[t].name)}</span>`).join(' ');
-  return `<li><button class="option" data-i="${i}" type="button"><span class="opt-num">${ROMAN[i]}</span><span class="opt-body"><span class="opt-label">${esc(o.label)}</span><span class="opt-disc">${C.DISCIPLINES[o.kind].row === 'F' ? 'Front row' : 'Back row'} · leans on ${esc(C.STAT_NAMES[C.DISCIPLINES[o.kind].main])}</span>
+  return `<li><button class="option" data-i="${i}" type="button"><span class="opt-num">${ROMAN[i]}</span><span class="opt-body"><span class="opt-label">${esc(o.label)}</span><span class="opt-disc">${C.DISCIPLINES[o.kind].row === 'F' ? 'Front row' : 'Back row'} · leans on ${esc(C.STAT_NAMES[C.DISCIPLINES[o.kind].main])}<b class="opt-rate">Rating ${rating(data, s, asClass(data, person(s, card.subject), o)).value}</b></span>
     <span class="opt-text">${esc(o.text)}.</span><span class="opt-text"><b>Actions</b> ${esc(of('regular'))} · <b>Reaction</b> ${esc(of('reaction'))}</span>${tags ? `<span class="opt-tags">${tags}</span>` : ''}</span></button></li>`;
 }
 // What someone can already do, on their growth card, so the pick is made against it.
@@ -156,7 +158,7 @@ function revealHtml(data, s, card, p, p2) {
       const d = card.type === 'seasoned' ? r.deeds : r.career;
       const parts = [['battles', 'battles'], ['kills', 'kills'], ['downs', 'times downed'], ['saves', 'saves'], ['untouched', 'battles untouched'], ['avenged', 'avenged'], ['bossKills', 'boss kills'], ['lastStanding', 'last standing'], ['turned', 'reactions that turned a fight']].filter(([k]) => d?.[k]).map(([k, w]) => `<span class="stat"><b>${d[k]}</b> ${data.real && d[k] === 1 ? w.replace(/^(battle|kill|time|save|boss kill|reaction)s\b/, '$1') : w}</span>`);
       const cls = p.discipline ? `<div class="reveal-sub">${esc([...new Set(p.genes.expressed.map((g) => C.CLASSES[g][p.discipline].name))].join(' / '))}</div>` : '';
-      return `${label(card.type === 'seasoned' ? 'Deeds so far' : C.MILESTONES.mastery.reveal)}${cls}<div class="stats">${parts.join('') || '<span class="stat">No battles yet</span>'}</div>${data.real ? `<div class="stats">${statLine(data, p, shownStats(data, p))}<span class="stat"><b>Rating</b> ${rating(data, s, p).value ?? '?'}</span></div>${knowsHtml(data, p)}` : ''}`;
+      return `${label(card.type === 'seasoned' ? 'Deeds so far' : C.MILESTONES.mastery.reveal)}${cls}<div class="stats">${parts.join('') || '<span class="stat">No battles yet</span>'}</div>${data.real ? `<div class="stats">${statLine(data, p, shownStats(data, p))}</div>${knowsHtml(data, p)}` : ''}`;
     }
     case 'stepsdown': return `${label('The roster is full')}<p>${esc(p.name)} comes of age. One of the three oldest fighters retires: a mentor if a slot is free.${data.real ? ' You lose their actions, so look at what each can do.' : ''}</p>`;
     case 'growingclose': return `${label(C.EVENTS.growingclose.name)}<div class="stats"><span class="stat"><b>Bond</b> ${Math.round(card.bond * 10) / 10}</span><span class="stat"><b>Marriage odds</b> ${pct(card.marryOdds)}</span></div>${data.real ? parentsTable(data, s, p, p2) : ''}${oddsHtml(C, card.giftOdds)}`;

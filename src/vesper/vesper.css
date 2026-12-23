@@ -1,5 +1,5 @@
 /* Layout and motion of the Vesper look. Colors come from theme.css next to this file. */
-html:has(body.vesper) { background: none; }
+html:has(body.vesper) { background: var(--color-bg); }
 body.vesper { background: transparent; font: 400 var(--size-body)/1.32 var(--font-ui); font-variant-numeric: lining-nums tabular-nums; }
 /* ---- the world behind: the battlefield's own painting, graded into the screen's color ---- */
 #v-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--deep); transition: background var(--dur-medium); }

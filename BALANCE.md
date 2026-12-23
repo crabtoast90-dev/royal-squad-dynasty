@@ -1,6 +1,6 @@
 # Balance report: the eight-year era
 
-Written by `npm run sim` on 2026-12-23 07:14 UTC from 1000 seeded eras per player. Do not edit by hand. The 20-year prototype's report is in BALANCE-20-YEARS.md.
+Written by `npm run sim` on 2026-12-23 07:28 UTC from 1000 seeded eras per player. Do not edit by hand. The 20-year prototype's report is in BALANCE-20-YEARS.md.
 
 "Sensible" is a simple scripted player that fields its strongest five, puts them in the row their class wants and picks good unlocks. "Random" picks everything at random within the rules.
 

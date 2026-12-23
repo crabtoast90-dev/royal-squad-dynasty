@@ -15,7 +15,9 @@
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
     "@fontsource/cinzel": "5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
     "@fontsource/eb-garamond": "5.3.1"
   },
   "devDependencies": {

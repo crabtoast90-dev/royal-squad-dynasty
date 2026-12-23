@@ -7,6 +7,7 @@
 import { portraitImg, shieldSvg } from './portrait.js';
 import { esc, giftsShown, giftColors, giftNames, grade, chip, rating } from './shared.js';
 import { shownStats, stat } from '../dynasty/people.js';
+import { figure, astro, nameplate, tags } from '../vesper/stage.js';
 import { className } from '../dynasty/sim.js';
 import { allActions, isReaction, fighterStats } from '../dynasty/kit.js';
 
@@ -22,7 +23,7 @@ export function createSheet({ data, getEra, canOpen }) {
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', 'Character card');
-  document.body.append(el);
+  if (!data.real) el.dataset.old = '1'; // each mode has its own card; only the one being played is on the page (mount)
   let stack = []; // [{ kind: 'person', id } | { kind: 'family' }]
   // The game behind the sheet: inert while it is open, so Tab cannot reach options, rows or Back.
   const behind = () => ['table', 'nextup', 'back', 'fight'].map((id) => document.getElementById(id)).filter(Boolean);
@@ -65,6 +66,7 @@ export function createSheet({ data, getEra, canOpen }) {
       <div class="sheet-body">${body}</div>
     </div>`;
     el.hidden = false;
+    if (data.real && top.kind === 'person') { const q = find(s, top.id), g = q ? giftsShown(q)[0] : null; el.dataset.tone = g ?? ''; }
     document.body.classList.add('sheet-open');
     for (const b of behind()) b.inert = true;
     el.querySelector('.sheet-panel').scrollTop = 0;
@@ -95,6 +97,7 @@ export function createSheet({ data, getEra, canOpen }) {
     open: (id) => open({ kind: 'person', id }),
     openFamily: () => open({ kind: 'family' }),
     close,
+    mount: (on) => { if (on) document.body.append(el); else el.remove(); },
     isOpen: () => !el.hidden,
     info: () => (el.hidden ? null : { kind: stack.at(-1).kind, id: stack.at(-1).id ?? null, depth: stack.length }),
   };
@@ -147,7 +150,7 @@ export function createSheet({ data, getEra, canOpen }) {
       : '<p class="cs-unknown" data-traits-hidden="1">? <span>Traits show when everything is known (16).</span></p>';
 
     const d = p.deeds ?? {};
-    const deeds = DEEDS.filter(([k]) => k === 'battles' || d[k]).map(([k, w]) => `<span class="stat"><b>${d[k] ?? 0}</b> ${w}</span>`).join('');
+    const deeds = DEEDS.filter(([k]) => k === 'battles' || d[k]).map(([k, w]) => `<span class="stat"><b>${d[k] ?? 0}</b> ${d[k] === 1 ? w.replace(/^(battle|kill|boss kill|reaction|time|allie)s /, '$1 ').replace(/^(battle|kill|boss kill)s$/, '$1').replace(/^allie /, 'ally ') : w}</span>`).join('');
 
     // Family: partner(s), parents, children.
     const pairs = s.pairs.filter((x) => x.a === p.id || x.b === p.id);
@@ -175,9 +178,9 @@ export function createSheet({ data, getEra, canOpen }) {
 
     return `<article class="cs" data-person-card="${esc(p.id)}" data-role="${esc(p.role)}">
       <div class="cs-left">
-        <header class="ribbon card-title"><h2>${esc(ROLE[p.role] ?? p.role)}</h2></header>
+        ${data.real ? `<header class="card-title"><h2>${esc(ROLE[p.role] ?? p.role)}</h2></header>${astro()}${figure(C, p)}${nameplate(p, tags(C, p), { more: false })}` : `<header class="ribbon card-title"><h2>${esc(ROLE[p.role] ?? p.role)}</h2></header>
         <figure class="portrait cs-portrait">${portraitImg(C, p, giftColors(C, gs), giftNames(C, gs))}<figcaption>Stand-in portrait</figcaption></figure>
-        <div class="plate"><div class="name">${esc(p.name)}</div><div class="meta">Age ${p.age} · ${shieldSvg(house?.color ?? 'var(--color-line)')} ${esc(house?.name ?? '')}</div></div>
+        <div class="plate"><div class="name">${esc(p.name)}</div><div class="meta">Age ${p.age} · ${shieldSvg(house?.color ?? 'var(--color-line)')} ${esc(house?.name ?? '')}</div></div>`}
         <div class="cs-rating" data-rating="${r.value ?? '?'}"><span class="cs-rating-n">${r.value ?? '?'}</span><span class="cs-rating-l">Rating</span>${r.why ? `<span class="cs-rating-why">${esc(r.why)}</span>` : ''}</div>
       </div>
       <div class="cs-right">
@@ -201,7 +204,7 @@ export function createSheet({ data, getEra, canOpen }) {
     const part = (react) => all.filter((k) => isReaction(data, k) === react).sort((a, b) => p.known.includes(b) - p.known.includes(a)).map((k) => li(k, p.known.includes(k), p.known.includes(k) ? nth(k) : ' <span class="cs-locked">Locked</span>')).join('');
     const next = p.role === 'fighter' && all.some((k) => !p.known.includes(k)) ? p.age + (4 - (p.age % 4)) : 0;
     return `<section class="reveal cs-sec cs-actions"><div class="reveal-label">Regular Actions: three in order, each round</div><ul>${gift.map((k) => li(k, true, ` <span class="tag su-gift">Gift</span>${nth(k)}`)).join('')}${part(false)}</ul>
-      <div class="reveal-label">Reactions: they fire by themselves</div><ul>${part(true)}</ul>${next ? `<p class="cs-note">Next growth moment at ${next}: one more can be learned.</p>` : ''}</section>`;
+      <div class="reveal-label">Reactions: they fire by themselves, each once a round</div><ul>${part(true)}</ul>${next ? `<p class="cs-note">Next growth moment at ${next}: one more can be learned.</p>` : ''}</section>`;
   }
   // The numbers the fight will use, from stats, age, traits and class (bonds are added by who stands beside them).
   function fightHtml(s, p) {

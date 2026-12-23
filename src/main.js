@@ -16,6 +16,9 @@ import { sampleEra } from './dynasty/sample.js';
 import { createDynasty } from './view/dynasty.js';
 import { drawSnapshot } from './view/snapshot.js';
 import { createFightScreen } from './fight/screen.js';
+import { createStage, figure, astro } from './vesper/stage.js';
+import './vesper/theme.css';
+import './vesper/vesper.css';
 
 // Start screen picks a mode. Rules live in the sim (src/dynasty/); the view only shows what it holds.
 //   ?mode=era       the eight-year era with real fights (the start screen's main entry)
@@ -39,10 +42,15 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const covered = () => !!document.querySelector('.sheet:not([hidden])');
 const battle = createFightScreen({ data: NEW, isCovered: covered });
 const parts = { root: $('card-root'), boardRoot: $('nextup'), yearEl: $('year'), now: () => clock.time, reducedMotion: () => reduced.matches };
-const games = { era: createDynasty({ data: NEW, battle, onAgain: () => { seed += 1; enter('era'); }, ...parts }) };
+const stage = createStage({ reducedMotion: parts.reducedMotion });
+const games = { era: createDynasty({ data: NEW, battle, stage, onAgain: () => { seed += 1; enter('era'); }, ...parts }) };
 let game = games.era;
 
 let screen = 'start';
+// The Vesper look covers the start screen and the eight-year era; the 20-year version keeps its own.
+function dress(on) { document.body.classList.toggle('vesper', on); if (on && screen === 'start') document.body.dataset.tone = 'fire'; }
+dress(true);
+$('start').insertAdjacentHTML('afterbegin', astro() + figure(NEW.content, { id: 'p3', name: 'Roderick', sex: 'm', age: 39 }));
 
 // The era a mode starts from. Every era is the seed's era; skipping ahead uses the sensible bot, as Node does.
 function startEra(mode) {
@@ -57,6 +65,7 @@ function enter(mode) {
   game.sheet.close();
   if (mode === 'era') { game = games.era; DYNASTY = NEW; } else { game = games.old ??= createDynasty({ data: OLD, ...parts }); DYNASTY = OLD; }
   screen = mode;
+  dress(mode === 'era');
   $('start').hidden = true;
   $('table').hidden = false;
   $('back').hidden = false;
@@ -69,6 +78,7 @@ function leave() {
   game.sheet.close();
   game.stop();
   screen = 'start';
+  dress(true);
   delete document.body.dataset.screen;
   $('start').hidden = false;
   $('table').hidden = true;

@@ -2,13 +2,26 @@
 // results screen; this one is about who they are becoming: deeds, traits earned, who is hurt, and what their new actions did.
 // Also the end of the era. Only reads what the sim holds.
 import { esc, person, chip, rating } from './shared.js';
+import { figure, astro } from '../vesper/stage.js';
 
 const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
-export function renderAftermath(root, { data, s, rep, earned, news, onContinue }) {
+export function renderAftermath(root, { data, s, rep, year, earned, news, onContinue }) {
   const C = data.content, AB = data.combat.abilities;
+  // What a new action did, as a result and not a count.
+  function did(f, k) {
+    const p = person(s, f.id), got = [f.dealt[k] ? `${f.dealt[k]} damage` : '', f.healed[k] ? `${f.healed[k]} healed` : '', f.stopped[k] ? `${f.stopped[k]} damage stopped` : ''].filter(Boolean).join(', ');
+    const sig = AB[k].gift && p.mastery === 'signature' ? Math.round(((f.dealt[k] ?? 0) + (f.healed[k] ?? 0)) * data.growth.signature / (1 + p.unique)) : 0;
+    return `fired ${times(f.uses[k])}${got ? `: ${got}` : ''}${sig ? `, about ${sig} of it from Signature` : ''}`;
+  }
+  function whyNot(f, k) {
+    const fell = f.fellAt ? `${esc(f.name)} fell on turn ${f.fellAt[1]}${f.fellAt[0] > 1 ? ` of round ${f.fellAt[0]}` : ''}` : '';
+    if (AB[k].type === 'reaction') return f.denied[k] ? 'no reaction points were left' : fell ? `${fell} before its moment came` : 'its moment never came';
+    const i = f.order.indexOf(k);
+    return i < 0 ? 'it was not in the order' : fell ? `${fell}, and it was ${['first', 'second', 'third'][i]} in the order` : `it was ${['first', 'second', 'third'][i]} in the order, and the fight ended first`;
+  }
   const lines = (f) => {
     const out = [];
-    for (const k of news[f.id] ?? []) out.push(f.uses[k] ? `<span class="tag su-new">New</span> <b>${esc(AB[k].name)}</b> fired ${times(f.uses[k])}` : `<span class="tag su-new">New</span> <b>${esc(AB[k].name)}</b> did not fire`);
+    for (const k of news[f.id] ?? []) out.push(`<span class="tag su-new">New</span> <b>${esc(AB[k].name)}</b> ${f.uses[k] ? did(f, k) : `did not fire: ${whyNot(f, k)}`}`);
     const turned = {};
     for (const t of f.turned) (turned[`${t.k}|${t.did}`] ??= []).push(t.name);
     for (const [key, who] of Object.entries(turned)) {
@@ -38,11 +51,15 @@ export function renderAftermath(root, { data, s, rep, earned, news, onContinue }
       <span class="rep-more" aria-hidden="true">›</span>
     </button></li>`;
   };
+  // the figure on this page: whoever shaped the fight most (kills, saves and turned moments first, then damage and healing)
+  const best = [...rep.fighters].sort((a, b) => b.kills * 2 + b.saves * 2 + b.turned.length - a.kills * 2 - a.saves * 2 - a.turned.length || b.damage + b.healing - a.damage - a.healing)[0];
+  const bestWords = [best.kills ? `${best.kills} ${best.kills === 1 ? 'kill' : 'kills'}` : '', best.saves ? `${best.saves} saved` : '', `${best.damage} damage`].filter(Boolean).join(', ');
   const anyTrait = Object.values(earned).flat().some((t) => t !== 'scarred'), down = rep.fighters.some((f) => f.downed), fell = rep.fighters.some((f) => f.fell && !f.downed);
   root.innerHTML = `
   <section class="report" data-type="report" data-result="${rep.win ? 'won' : 'lost'}">
-    <header class="ribbon card-title"><h2>After the fight</h2></header>
-    <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Won' : 'Lost'}</div>
+    <div class="rep-top">${astro()}${figure(C, person(s, best.id))}<header class="card-title"><h2>${rep.boss ? 'The boss fight' : `Year ${year}, after the fight`}</h2></header>
+    <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Victory' : 'Defeat'}</div>
+    <p class="v-best"><b>${esc(best.name)}</b> ${bestWords}</p></div>
     <p class="lineup-hint">${[anyTrait ? 'A trait earned in battle is offered at their next growth moment.' : '', fell || down ? `The first ${data.real.maxDowned} to fall and not get up are Downed${s.over ? '' : ': Scarred, and out next year'}.` : '', !rep.win && !s.over ? 'A lost fight brings no Spoils.' : ''].filter(Boolean).join(' ')}</p>
     <ol class="rep-fighters">${rep.fighters.map(row).join('')}</ol>
     <div class="go-bar"><button id="continue" class="btn primary go" type="button">Continue</button></div>
@@ -58,10 +75,10 @@ export function renderEraEnd(root, { data, s, onAgain }) {
   const all = s.people.filter((p) => p.discipline && (p.deeds.kills || p.deeds.saves || s.metrics.unlocks[p.id])).sort((a, b) => b.deeds.kills + b.deeds.saves - a.deeds.kills - a.deeds.saves);
   root.innerHTML = `
   <section class="report" data-type="over" data-result="${won ? 'won' : 'lost'}">
-    <header class="ribbon card-title"><h2>The era ends</h2></header>
+    <div class="rep-top">${astro()}${all[0] ? figure(C, all[0]) : ''}<header class="card-title"><h2>The era ends</h2></header>
     <div class="result ${won ? 'won' : 'lost'}">${won ? 'The boss is beaten' : 'The boss stands'}</div>
     <p class="lineup-hint">${won ? 'Eight years, and your house held.' : 'Your squad fell to the boss. The era is lost.'} ${wins.filter(Boolean).length} of ${wins.length} fights won.</p>
-    <ol class="era-years">${wins.map((w, i) => `<li class="${w ? 'won' : 'lost'}"><b>${i + 1 === wins.length ? 'Boss' : `Year ${i + 1}`}</b><span>${w ? 'Won' : 'Lost'}</span></li>`).join('')}</ol>
+    <ol class="era-years">${wins.map((w, i) => `<li class="${w ? 'won' : 'lost'}"><b>${i + 1 === wins.length ? 'Boss' : `Year ${i + 1}`}</b><span>${w ? 'Won' : 'Lost'}</span></li>`).join('')}</ol></div>
     <ol class="rep-fighters">${all.map((p) => `<li><button class="rep-fighter${p.role === 'dead' ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body">
       <span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.DISCIPLINES[p.discipline].name)}</span> · ${words[p.role]}</span>
       <span class="f-line"><span class="rep-n">${p.deeds.kills}</span> ${p.deeds.kills === 1 ? 'kill' : 'kills'}${p.deeds.saves ? ` · ${p.deeds.saves} saved` : ''}${p.downs ? ` · downed ${times(p.downs)}` : ''} · Rating ${rating(data, s, p).value ?? '?'}</span>

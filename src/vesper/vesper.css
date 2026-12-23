@@ -1,0 +1,299 @@
+/* Layout and motion of the Vesper look. Colors come from theme.css next to this file. */
+html:has(body.vesper) { background: none; }
+body.vesper { background: transparent; font: 400 var(--size-body)/1.32 var(--font-ui); font-variant-numeric: lining-nums tabular-nums; }
+/* ---- the world behind: the battlefield's own painting, graded into the screen's color ---- */
+#v-bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--deep); transition: background var(--dur-medium); }
+#v-bg i { position: absolute; inset: -30px; background: 24% 100% / auto 118% no-repeat; filter: grayscale(0.75) brightness(0.5) contrast(1.15); animation: v-drift 40s ease-in-out infinite alternate; }
+#v-bg::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--tint); mix-blend-mode: color; opacity: 0.85; transition: background 0.5s; }
+#v-bg::after { content: ''; position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse 46% 60% at 32% 44%, color-mix(in srgb, var(--main) 26%, transparent), transparent 72%), linear-gradient(90deg, color-mix(in srgb, var(--deep) 72%, transparent), color-mix(in srgb, var(--deep) 18%, transparent) 34%, color-mix(in srgb, var(--deep) 86%, transparent) 70%, var(--deep)); }
+#v-motes { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; }
+body.fighting #v-bg i, body.sheet-open #v-bg i { animation-play-state: paused; }
+@keyframes v-drift { to { transform: scale(1.06) translateX(-12px); } }
+.vesper .table, .vesper .screen { background: none; }
+.vesper .yearbar { font-size: var(--size-body); letter-spacing: 3px; }
+
+/* ---- shared pieces ---- */
+.vesper .btn { font-family: var(--font-title); font-weight: 700; color: var(--color-text); background: var(--glass); border: 0; border-radius: 0; box-shadow: inset 0 0 0 1.5px var(--color-line); clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%); transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), filter 0.2s; }
+@media (hover: hover) { .vesper .btn:not(:disabled):hover { transform: translateY(-2px) scale(1.03); filter: brightness(1.25); } }
+.vesper .btn:not(:disabled):active { transform: translateY(2px) scale(0.97); transition-duration: 0.05s; }
+.vesper .btn.go { min-height: 54px; min-width: 250px; clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); border-radius: 0; box-shadow: none; text-transform: none; letter-spacing: 1px; font-size: 19px; color: var(--color-plate-ink); background: linear-gradient(var(--color-gilt-light), var(--color-gilt) 60%, var(--color-gilt)); }
+.vesper :focus-visible { outline: 3px solid var(--color-gilt-light); outline-offset: 2px; }
+.vesper .reveal { margin-top: var(--space-3); padding: 14px 18px; border-radius: 0; text-align: left; color: var(--color-ink); background: linear-gradient(160deg, var(--glass), var(--glass-2)); box-shadow: inset 0 0 0 1px var(--color-line); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.vesper .reveal::before, .vesper .reveal::after { display: none; }
+.vesper .reveal-label { display: flex; align-items: center; gap: 10px; text-align: left; font: 700 14px var(--font-title); letter-spacing: 1.2px; text-transform: none; color: var(--color-gilt); }
+.vesper .reveal-label::before { content: ''; flex: none; width: 8px; height: 8px; transform: rotate(45deg); background: var(--color-gilt); }
+.vesper .reveal-label::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--color-line), transparent); }
+.vesper .stats, .vesper .cs-fight { justify-content: flex-start; }
+.vesper .stat b, .vesper .trait b, .vesper .gift-ability b, .vesper .cs-ability b { font-family: var(--font-ui); font-weight: 700; font-size: inherit; letter-spacing: 0; color: var(--glow); }
+.vesper .tag { margin: 0; padding: 1px 9px; font: 600 14px/1.35 var(--font-ui); border-radius: 0; color: var(--color-text); background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-line); }
+.vesper .tag.su-new { color: var(--color-plate-ink); background: var(--color-gilt); }
+.vesper .tag.su-gift { color: var(--glow); background: var(--color-bg); }
+.vesper .odd { border: 0; padding: 0 8px; margin: 2px 2px 0 0; background: var(--white-line); }
+.vesper .odds-house { font-style: normal; color: var(--color-gilt); font-weight: 600; }
+.vesper .placeholder-flag::before { font-family: var(--font-ui); }
+/* ribbons become engraved labels; the big ones become names */
+.vesper .ribbon { filter: none; }
+.vesper .ribbon > * { padding: 0; background: none; box-shadow: none; clip-path: none; color: var(--color-gilt); }
+.vesper .pick-label { width: 100%; margin: var(--space-3) 0 var(--space-2); }
+.vesper .pick-label span { display: flex; align-items: center; gap: 12px; padding: 0; font: 700 16px var(--font-title); letter-spacing: 1.5px; text-transform: none; text-shadow: none; }
+.vesper .pick-label span::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--color-line), transparent); }
+.vesper .setup .card-title h2, .vesper .report .card-title h2, .vesper .fam .card-title h2 { font: italic 700 clamp(46px, 7vw, 84px)/0.86 var(--font-name); letter-spacing: 0; color: var(--color-text); text-shadow: 0 6px 30px var(--color-shadow); }
+/* small portraits: a cut diamond, ringed in the gift's color */
+.vesper .portrait-frame.small { width: 50px; aspect-ratio: 1; }
+.vesper .portrait-frame.small .portrait-gilt, .vesper .portrait-frame.small .portrait-seal, .vesper .portrait-frame.small .portrait-glow, .vesper .portrait-frame.small .portrait-window::after { display: none; }
+.vesper .portrait-frame.small::before { content: ''; position: absolute; inset: 0; background: var(--gift, var(--color-gilt-dark)); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.vesper .portrait-frame.small .portrait-window { inset: 3px; width: auto; height: auto; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.vesper .portrait-frame.small .portrait-img { object-position: 50% 6%; transform: scale(1.12); transform-origin: 50% 20%; }
+.vesper .nu-chips .portrait-frame.small { width: 38px; }
+.vesper .nextup { background: linear-gradient(color-mix(in srgb, var(--deep) 80%, transparent), var(--color-bg)); border-top: 1px solid var(--color-line); backdrop-filter: blur(6px); }
+.vesper .who-info { color: var(--color-gilt); background: var(--glass); box-shadow: inset 0 0 0 1.5px var(--color-line); font-family: var(--font-name); }
+
+/* ---- a living figure and the instrument turning behind it ---- */
+.v-fig { position: absolute; pointer-events: none; transform-origin: 50% 100%; animation: v-lean 7.3s ease-in-out var(--d, 0s) infinite alternate; }
+.v-fig :is(img, .cloak) { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 100%; animation: v-breathe 4.3s ease-in-out var(--d, 0s) infinite; filter: drop-shadow(0 0 26px color-mix(in srgb, var(--main) 55%, transparent)); -webkit-mask-image: linear-gradient(transparent, #000 5%, #000 72%, transparent 99%); mask-image: linear-gradient(transparent, #000 5%, #000 72%, transparent 99%); }
+@keyframes v-lean { from { transform: skewX(-0.7deg); } to { transform: skewX(0.7deg) translateX(3px); } }
+@keyframes v-breathe { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(1.011); } }
+.v-astro { position: absolute; pointer-events: none; }
+.v-astro svg { width: 100%; height: 100%; overflow: visible; }
+.v-astro circle, .v-astro path { fill: none; stroke: var(--color-gilt); }
+.v-astro .halo { fill: color-mix(in srgb, var(--main) 24%, transparent); stroke: none; }
+.v-astro g { transform-origin: 0 0; animation: v-spin 90s linear infinite; }
+.v-astro g + g { animation-duration: 140s; animation-direction: reverse; }
+@keyframes v-spin { to { transform: rotate(360deg); } }
+.v-name { position: relative; z-index: 2; display: block; border: 0; padding: 0; background: none; color: var(--color-text); text-align: left; }
+.v-name .name { display: block; font: italic 700 clamp(64px, 10.4vw, 150px)/0.84 var(--font-name); letter-spacing: -1px; text-shadow: 0 8px 40px var(--color-shadow), 0 0 3px var(--color-shadow); }
+.v-name .name.long { font-size: clamp(54px, 8.4vw, 124px); }
+.v-name .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 0 6px; }
+.v-name .tag { padding: 4px 13px; font-size: 16px; }
+.v-name .tag.g { color: var(--color-plate-ink); background: var(--color-gilt); }
+.v-name .plate-more { font: 600 15px var(--font-ui); color: var(--glow); opacity: 1; }
+
+.cloak { overflow: visible; } .cloak .lamp { opacity: 0.35; } .cloak .glow { opacity: 0; } .cloak.lit .lamp { opacity: calc(0.12 + var(--ignite, 1) * 0.88); } .cloak.lit .glow { opacity: calc(var(--ignite, 1) * 0.9); } .vesper .portrait-frame.small .cloak { width: 100%; height: 100%; }
+/* ---- cards ---- */
+.vesper .card-title { position: relative; z-index: 3; width: auto; margin: 0 0 6px 6px; text-align: left; }
+.vesper .card-title h2 { text-align: left; font: 700 18px var(--font-title); letter-spacing: 2.5px; color: var(--color-gilt); text-shadow: none; }
+.vesper .options li { filter: none; }
+.vesper .option { position: relative; min-height: 66px; padding: 9px 26px 10px 14px; gap: 14px; color: var(--color-ink); background: linear-gradient(90deg, var(--row-a), var(--row-b)); clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); transition: transform 0.22s cubic-bezier(0.25, 1.5, 0.5, 1), background 0.2s; }
+.vesper .option::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 4px; background: var(--main); transform: skewX(-9deg); transition: background 0.2s, width 0.2s; }
+@media (hover: hover) { .vesper .options li:hover, .vesper .options li:has(.option:focus-visible) { transform: none; } }
+@media (hover: hover) { .vesper .option:not(:disabled):hover, .vesper .option:focus-visible { transform: translateX(10px); background: linear-gradient(90deg, color-mix(in srgb, var(--main) 72%, var(--color-bg)), var(--row-a)); } }
+@media (hover: hover) { .vesper .option:not(:disabled):hover::before { background: var(--color-gilt); width: 7px; } }
+.vesper .option:not(:disabled):active { transform: translateX(4px) scale(0.98); }
+.vesper .opt-num { flex: 0 0 30px; height: 30px; margin-left: 8px; border-radius: 0; transform: rotate(45deg); background: var(--color-bg); box-shadow: inset 0 0 0 1.5px var(--color-gilt); color: transparent; position: relative; }
+.vesper .opt-num::after { content: ''; position: absolute; inset: 9px; background: var(--color-gilt); }
+.vesper .opt-label { font: italic 700 28px/1 var(--font-name); color: var(--color-text); }
+.vesper .opt-disc { margin: 3px 0 1px; font: 600 15px var(--font-ui); letter-spacing: 0.3px; text-transform: none; color: var(--color-gilt); }
+.vesper .opt-text { font-size: 16px; line-height: 1.25; }
+.vesper .opt-text b { color: var(--glow); }
+.vesper .option.continue { justify-content: flex-start; text-align: left; padding-left: 26px; }
+.vesper .option.continue .opt-label { margin-top: 6px; color: var(--color-gilt); text-transform: none; letter-spacing: 0; font-family: var(--font-name); }
+.vesper .options:has(.chosen) li:not(:has(.chosen)) { filter: none; opacity: 0.25; transform: translateX(26px); }
+.vesper .options li:has(.chosen) { filter: none; transform: none; }
+.vesper .option.chosen { transform: translateX(-6px); background: linear-gradient(90deg, var(--color-gilt-light), var(--color-gilt)); }
+.vesper .option.chosen :is(.opt-label, .opt-disc, .opt-text, .opt-text b) { color: var(--color-plate-ink); }
+.vesper .parents { margin: 8px 0 0 6px; text-align: left; font-style: normal; color: var(--color-text); }
+.vesper .gift { border-left: 0; }
+.vesper .gift-name { font: italic 700 40px/1 var(--font-name); color: var(--glow); }
+.vesper .gift-grade { font: 600 20px var(--font-ui); color: var(--color-text); }
+.vesper .gift-hair { font: 400 16px var(--font-ui); }
+.vesper .gift-ability { font-size: 16px; }
+.vesper .reveal-sub { font: 700 20px var(--font-ui); letter-spacing: 0; }
+.v-stage { position: relative; z-index: 1; }
+/* the reveal beat, on dynasty.js's clock: the figure waits as a shadow, then lights up in its color */
+.vesper .card[data-beat] .v-fig :is(img, .cloak) { filter: brightness(calc(0.12 + var(--ignite, 1) * 0.88)) drop-shadow(0 0 calc(10px + var(--ignite, 1) * 26px) color-mix(in srgb, var(--gift, var(--main)) 70%, transparent)); }
+.vesper .card[data-beat='wait'] .v-fig :is(img, .cloak) { filter: brightness(calc(0.1 + var(--pulse, 0) * 0.08)) drop-shadow(0 0 calc(8px + var(--pulse, 0) * 22px) var(--color-gilt)); }
+.vesper .card[data-beat] .v-astro { opacity: calc(0.25 + var(--ignite, 1) * 0.75); transform: scale(calc(0.86 + var(--ignite, 1) * 0.14)) rotate(calc((1 - var(--ignite, 1)) * -40deg)); }
+
+@media (max-width: 899px) {
+  .vesper .card { align-items: stretch; }
+  .vesper .card-left { display: block; position: relative; height: min(46vh, 370px); margin-top: -34px; }
+  .vesper .card-right { max-width: none; position: relative; z-index: 2; margin-top: -8px; }
+  .vesper .card-left .card-title { position: absolute; left: 0; top: 44px; }
+  .vesper .card .v-name { position: absolute; left: 0; bottom: 14px; }
+  .vesper .card .v-fig { right: -14px; bottom: 0; width: 82%; height: 100%; }
+  .vesper .card .v-astro { right: -40px; bottom: 6px; width: 330px; height: 330px; }
+  .vesper .card.pair .v-fig { width: 62%; } .vesper .card.pair .v-fig:has(+ .v-fig) { left: -30px; right: auto; }
+  .vesper .card.pair .v-pair { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 2; display: flex; justify-content: space-between; } .vesper .card.pair .v-name { position: static; }
+  .vesper .card.pair .v-name .name { font-size: 50px; }
+  .vesper .card.no-subject .card-left { height: 90px; }
+  .vesper .card .reveal { margin-top: 0; padding: 9px 14px 10px; }
+  .vesper .pick-label { margin: 8px 0 6px; }
+}
+@media (min-width: 900px) {
+  .vesper .card { max-width: 1320px; gap: 20px; min-height: calc(100vh - 128px); align-items: center; justify-content: space-between; }
+  .vesper .card-left { flex: 1; display: block; position: relative; align-self: stretch; min-height: calc(100vh - 128px); }
+  .vesper .card-right { flex: 0 0 min(560px, 44%); max-width: none; position: relative; z-index: 3; }
+  .vesper .card-left .card-title { position: absolute; left: 6px; top: 14px; }
+  .vesper .card .v-name { position: absolute; left: 0; top: 46px; }
+  .vesper .card .parents { position: absolute; left: 8px; bottom: 26px; z-index: 3; padding: 4px 12px; background: var(--glass); }
+  .vesper .card .v-fig { left: 14%; bottom: -8px; width: 82%; height: min(calc(100vh - 150px), 880px); }
+  .vesper .card .v-astro { left: 13%; bottom: 2%; width: min(74vh, 640px); height: min(74vh, 640px); }
+  .vesper .card.pair .v-fig { width: 62%; height: min(calc(100vh - 240px), 700px); left: -4%; } .vesper .card.pair .v-fig + .v-fig { left: 42%; }
+  .vesper .card.pair .v-pair { position: absolute; left: 0; top: 46px; z-index: 2; display: flex; gap: 40px; } .vesper .card.pair .v-name { position: static; } .vesper .card.pair .v-name .name { font-size: clamp(54px, 6.4vw, 92px); }
+  .vesper .card.no-subject { flex-direction: column; justify-content: flex-start; } .vesper .card.no-subject .card-left { flex: none; min-height: 60px; width: 100%; }
+  .vesper .card[data-type='comingofage'] { align-items: center; } .vesper .card[data-type='comingofage'] .card-right { flex-basis: min(660px, 52%); max-width: none; }
+  .vesper .card[data-type='comingofage'] .option { padding: 7px 20px 8px 12px; gap: 8px; } .vesper .card[data-type='comingofage'] .opt-num { display: none; } .vesper .card[data-type='comingofage'] .opt-body { padding-left: 12px; }
+  .vesper .card[data-type='comingofage'] .opt-text { font-size: 15px; } .vesper .card[data-type='comingofage'] .tag-legend { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; font-size: 14px; } .vesper .card[data-type='comingofage'] .tag-legend div { display: block; }
+}
+.vesper .card.no-subject .card-title h2 { font: italic 700 clamp(56px, 8vw, 100px)/0.86 var(--font-name); letter-spacing: 0; color: var(--color-text); }
+
+/* ---- the rite: something learned, played as a scene ---- */
+#v-rite { position: fixed; inset: 0; z-index: 18; overflow: hidden; cursor: pointer; background: radial-gradient(ellipse at 50% 40%, var(--main), var(--deep) 74%); animation: v-in 0.16s ease-out; }
+#v-rite .rays { position: absolute; left: 50%; top: 42%; width: 200vmax; height: 200vmax; margin: -100vmax; background: repeating-conic-gradient(color-mix(in srgb, var(--glow) 30%, transparent) 0 5deg, transparent 5deg 15deg); -webkit-mask-image: radial-gradient(closest-side, #000, transparent 62%); mask-image: radial-gradient(closest-side, #000, transparent 62%); animation: v-spin 46s linear infinite, v-in 0.5s ease-out; }
+#v-rite .v-astro { left: 50%; top: 42%; width: 78vmin; height: 78vmin; margin: -39vmin; animation: v-rise 0.7s cubic-bezier(0.2, 1.3, 0.4, 1); }
+#v-rite .v-fig { left: 50%; bottom: 0; width: min(100vw, 860px); height: 92vh; margin-left: calc(min(100vw, 860px) / -2); }
+#v-rite .v-fig img { animation: v-breathe 4.3s ease-in-out infinite, v-up 0.55s cubic-bezier(0.2, 1.2, 0.4, 1); }
+#v-rite .words { position: absolute; left: 0; right: 0; bottom: 0; padding: 120px 16px max(30px, 5vh); text-align: center; background: linear-gradient(transparent, var(--deep) 62%); }
+#v-rite .lead { font: 700 18px var(--font-title); letter-spacing: 2px; color: var(--color-gilt); animation: v-up 0.4s 0.2s ease-out backwards; }
+#v-rite .what { margin: 4px 0; font: italic 700 clamp(60px, 11vw, 150px)/0.92 var(--font-name); color: var(--color-gilt-light); text-shadow: 0 6px 40px var(--color-shadow); animation: v-slam 0.5s 0.28s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+#v-rite .does { font-size: 20px; animation: v-up 0.4s 0.55s ease-out backwards; }
+#v-rite .flash { position: absolute; inset: 0; background: var(--color-gilt-light); opacity: 0; animation: v-flash 0.7s 0.28s ease-out; }
+#v-rite s { position: absolute; left: 50%; top: 46%; width: 7px; height: 7px; background: var(--color-gilt-light); transform: rotate(45deg); opacity: 0; animation: v-spark 1.5s 0.3s cubic-bezier(0.1, 0.7, 0.3, 1); }
+@keyframes v-in { from { opacity: 0; } } @keyframes v-up { from { opacity: 0; transform: translateY(46px); } } @keyframes v-rise { from { opacity: 0; transform: scale(0.5) rotate(-50deg); } }
+@keyframes v-slam { from { opacity: 0; transform: scale(1.7) skewX(-10deg); } } @keyframes v-flash { 0% { opacity: 0.75; } 100% { opacity: 0; } }
+@keyframes v-spark { 0% { opacity: 1; transform: rotate(45deg); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(220deg) scale(0.3); } }
+
+/* ---- every change of screen: a gold-edged cut sweeps the new one in; only the panel moves for the same person ---- */
+.v-sweep { animation: v-sweep 0.44s cubic-bezier(0.3, 0.7, 0.2, 1); }
+@keyframes v-sweep { from { clip-path: polygon(-20% 0, -20% 0, -40% 100%, -40% 100%); } to { clip-path: polygon(-20% 0, 130% 0, 110% 100%, -40% 100%); } }
+#v-edge { position: fixed; z-index: 7; top: -10vh; height: 120vh; width: 26vw; left: -40vw; pointer-events: none; opacity: 0; transform: skewX(-11deg); background: linear-gradient(90deg, transparent, var(--main)); border-right: 12px solid var(--color-gilt); box-shadow: 20px 0 0 -14px var(--color-gilt); }
+#v-edge.go { animation: v-edge 0.44s cubic-bezier(0.3, 0.7, 0.2, 1); }
+@keyframes v-edge { from { opacity: 1; transform: translateX(0) skewX(-11deg); } to { opacity: 1; transform: translateX(150vw) skewX(-11deg); } }
+.v-swap .card-right > *, .v-swap .su-edit > * { animation: v-slide 0.32s cubic-bezier(0.2, 1, 0.3, 1) backwards; }
+.v-swap .options li:nth-child(n) { animation: v-slide 0.34s calc(0.05s * var(--i, 1)) cubic-bezier(0.2, 1.2, 0.3, 1) backwards; }
+.v-swap .v-fig img { animation: v-breathe 4.3s ease-in-out infinite, v-figin 0.4s cubic-bezier(0.2, 1, 0.3, 1); }
+@keyframes v-slide { from { opacity: 0; transform: translateX(44px); } } @keyframes v-figin { from { opacity: 0; transform: translateX(-70px); } }
+
+/* ---- setup ---- */
+.vesper .setup { gap: var(--space-2); }
+.vesper .setup .card-title { margin: -8px 0 0; }
+.vesper .su-notes { text-align: left; font-style: normal; color: var(--glow); font-size: 16px; }
+.vesper .su-heads { font: italic 700 30px/1.1 var(--font-name); } .vesper .su-heads b { font-weight: 700; } .vesper .su-heads .foe { color: var(--foe); }
+.vesper .su-row { font: 600 14px var(--font-ui); color: var(--color-heraldic-2); } .vesper .su-row.foe { color: var(--foe); }
+.vesper .su-board { gap: 6px; }
+.vesper .su-slot { border: 0; border-radius: 0; overflow: hidden; background: linear-gradient(color-mix(in srgb, var(--color-heraldic-2) 26%, var(--color-bg)), var(--color-bg)); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); transition: transform 0.18s cubic-bezier(0.25, 1.5, 0.5, 1), filter 0.2s; }
+.vesper .su-slot.foe { background: linear-gradient(color-mix(in srgb, var(--foe) 26%, var(--color-bg)), var(--color-bg)); }
+.vesper .su-slot.free { background: var(--white-line); }
+@media (hover: hover) { .vesper button.su-slot:hover { transform: translateY(-3px); filter: brightness(1.3); } }
+.vesper .su-slot b, .vesper .su-slot i { position: relative; z-index: 2; text-shadow: 0 1px 4px var(--color-bg), 0 0 8px var(--color-bg); }
+.vesper .su-slot b { font: 700 16px/1.05 var(--font-ui); } .vesper .su-slot i { font: 400 14px/1.1 var(--font-ui); color: var(--color-text-soft); }
+.vesper .su-slot .bust { position: absolute; left: 50%; top: 2px; height: 150%; transform: translateX(-50%); pointer-events: none; }
+.vesper .su-slot::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--gift, transparent); }
+.vesper .su-slot.sel { box-shadow: inset 0 0 0 3px var(--color-gilt); } .vesper .su-slot.foe.boss b { background: none; }
+.vesper .su-slot .su-new { z-index: 3; }
+.vesper .su-edit { position: relative; overflow: hidden; }
+.vesper .su-hero { position: relative; height: 132px; margin: -14px -18px 6px; padding: 16px 0 0 20px; overflow: hidden; border-bottom: 1px solid var(--color-line); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gift, var(--main)) 34%, transparent)); }
+.vesper .su-hero .v-fig { right: 6px; top: 4px; width: 200px; height: 290px; }
+.vesper .su-hero .v-fig img { object-position: 50% 0; }
+.vesper .su-hero .v-name .name { font-size: 56px; } .vesper .su-hero .v-name .meta { margin-top: 8px; } .vesper .su-hero .v-name .tag { font-size: 15px; padding: 2px 9px; }
+.vesper .su-hero #su-out { position: absolute; right: 12px; bottom: 10px; z-index: 3; }
+.vesper .su-name { font: italic 700 48px/1 var(--font-name); color: var(--foe); }
+.vesper .su-act { font-size: 16px; } .vesper .su-act b { font-size: 18px; font-weight: 700; color: var(--color-text); } .vesper .su-act > span:last-child { color: var(--color-ink-soft); }
+.vesper .su-n { border-radius: 0; transform: rotate(45deg) scale(0.86); color: var(--color-gilt); background: var(--color-bg); box-shadow: inset 0 0 0 1.5px var(--color-gilt); margin: 0 4px; display: grid; } .vesper .su-n span { transform: rotate(-45deg); }
+.vesper .su-ico, .vesper .su-btn { background: var(--color-bg); font-size: 15px; }
+.vesper .fighter, .vesper .rep-fighter { border-radius: 0; box-shadow: none; color: var(--color-ink); background: linear-gradient(90deg, var(--row-a), var(--row-b)); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); padding-left: 14px; transition: transform 0.2s cubic-bezier(0.25, 1.5, 0.5, 1), background 0.2s; }
+@media (hover: hover) { .vesper .fighter:hover, .vesper .rep-fighter:hover { transform: translateX(6px); background: linear-gradient(90deg, color-mix(in srgb, var(--main) 60%, var(--color-bg)), var(--row-a)); } }
+.vesper .fighter.on { box-shadow: inset 5px 0 0 var(--color-gilt); }
+.vesper .f-name { font: 700 19px var(--font-ui); } .vesper .f-class { font: 600 15px var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--color-gilt); } .vesper .f-soft { font-size: 16px; }
+.vesper .f-rating { font-family: var(--font-ui); }
+.vesper .go-bar { background: linear-gradient(transparent, var(--deep) 55%); }
+
+/* ---- after the fight, and the era's end ---- */
+.vesper .report { max-width: 1240px; position: relative; }
+.vesper .rep-top { position: relative; min-height: 190px; display: flex; flex-direction: column; justify-content: flex-end; }
+.vesper .rep-top .v-fig { right: 0; bottom: -34px; width: 74%; height: 330px; }
+.vesper .rep-top .v-astro { right: -10px; bottom: -40px; width: 300px; height: 300px; }
+.vesper .rep-top > :not(.v-fig, .v-astro) { position: relative; z-index: 2; }
+.vesper .report .card-title { margin: 0; } .vesper .report .card-title h2 { font: 700 18px var(--font-title); letter-spacing: 2.5px; color: var(--color-gilt); }
+.vesper .result { text-align: left; font: italic 700 clamp(74px, 12vw, 160px)/0.82 var(--font-name); letter-spacing: -1px; text-transform: none; color: var(--color-text); text-shadow: 0 8px 40px var(--color-shadow); }
+.vesper .report[data-type='over'] .result { font-size: clamp(56px, 8vw, 112px); }
+.vesper .result.lost { color: var(--glow); }
+.vesper .v-best { margin-top: 10px; font-size: 19px; } .vesper .v-best b { color: var(--glow); }
+.vesper .lineup-hint { text-align: left; font-style: normal; max-width: 620px; position: relative; z-index: 2; }
+.vesper .rep-n { font: 700 24px var(--font-ui); color: var(--color-gilt-light); }
+.vesper .rep-fighter { padding-top: 7px; padding-bottom: 8px; } .vesper .rep-fighter.downed { box-shadow: inset 5px 0 0 var(--foe); background: linear-gradient(90deg, var(--row-a), var(--row-b)); }
+.vesper .rep-down { color: var(--foe); } .vesper .rep-fighter .tag.su-new { font-size: 13px; }
+.vesper .era-years { justify-content: flex-start; align-items: flex-start; gap: 6px; position: relative; z-index: 2; }
+.vesper .era-years li { min-width: 62px; padding: 10px 8px 24px; border: 0; border-radius: 0; background: linear-gradient(var(--main), color-mix(in srgb, var(--main) 40%, var(--color-bg))); box-shadow: inset 0 3px 0 var(--color-gilt); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); transform-origin: 50% 0; animation: v-drop 0.6s calc(0.07s * var(--i, 1)) cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+.vesper .era-years li.won { padding-bottom: 44px; } .vesper .era-years li.lost { background: var(--glass-2); }
+.vesper .era-years .won span { color: var(--color-gilt-light); font-weight: 700; } .vesper .era-years b { font: 600 14px var(--font-ui); }
+@keyframes v-drop { from { transform: scaleY(0); } }
+@media (min-width: 900px) {
+  .vesper .report { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr); gap: 10px 34px; align-items: start; min-height: calc(100vh - 128px); }
+  .vesper .rep-top { grid-row: 1 / span 4; min-height: calc(100vh - 210px); justify-content: flex-start; padding-top: 14px; }
+  .vesper .rep-top .v-fig { right: auto; left: 10%; bottom: -60px; width: 90%; height: min(68vh, 700px); } .vesper .rep-top .v-astro { right: auto; left: 12%; bottom: -30px; width: 62vh; height: 62vh; }
+  .vesper .report .rep-fighters { display: flex; } .vesper .report > :not(.rep-top) { grid-column: 2; }
+  .vesper .report .go-bar { justify-content: flex-end; }
+  .vesper .report[data-type='over'] .rep-fighters { max-height: calc(100vh - 220px); overflow-y: auto; padding-right: 8px; }
+}
+
+/* ---- the character card: the person is the page ---- */
+.vesper .sheet { background: color-mix(in srgb, var(--deep) 88%, transparent); backdrop-filter: blur(9px); }
+.vesper .sheet-panel { max-width: 1320px; background: none; border: 0; box-shadow: none; margin: 0; max-height: none; height: 100%; }
+.vesper .sheet-bar { background: linear-gradient(color-mix(in srgb, var(--deep) 90%, transparent) 60%, transparent); }
+.vesper .cs { align-items: stretch; position: relative; }
+.vesper .cs-left { position: relative; display: block; height: 340px; }
+.vesper .cs-left .card-title { margin: 0; } .vesper .cs .v-name { position: absolute; left: 0; bottom: 52px; } .vesper .cs .v-fig { right: -16px; bottom: 0; width: 84%; height: 104%; } .vesper .cs .v-astro { right: -30px; bottom: 0; width: 320px; height: 320px; }
+.vesper .cs-rating { position: absolute; left: 4px; bottom: 0; z-index: 3; margin: 0; flex-direction: row; align-items: baseline; gap: 8px; }
+.vesper .cs-rating-n { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; font: 700 40px/1 var(--font-ui); color: var(--color-gilt-light); } .vesper .cs-rating-l { margin: 0; font: 700 15px var(--font-title); letter-spacing: 1px; text-transform: none; } .vesper .cs-rating-why { font: 400 15px var(--font-ui); }
+.vesper .cs-right { max-width: none; } .vesper .cs-sec .reveal-label { text-align: left; }
+.vesper .cs-class-name, .vesper .cs-gift-name { text-align: left; font: italic 700 38px/1 var(--font-name); color: var(--glow); } .vesper .cs-gift { border: 0; padding: 0; }
+.vesper :is(.cs-note, .cs-none) { text-align: left; font-style: normal; } .vesper .cs-ability { font-size: 16px; }
+.vesper .cs-stat b { font: 600 15px var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--color-gilt); } .vesper .cs-val { font: 700 28px var(--font-ui); } .vesper .cs-unknown { text-align: left; }
+.vesper .cs-act { font-size: 16px; padding: 6px 0; } .vesper .cs-act b { font-size: 18px; } .vesper .cs-act.locked { opacity: 0.55; } .vesper .cs-locked { font: 600 14px var(--font-ui); text-transform: none; color: var(--color-gilt); }
+.vesper .cs-lock { background: var(--color-gilt); box-shadow: 0 -5px 0 -2px var(--color-bg), 0 -6px 0 -1px var(--color-gilt); }
+.vesper .who { border-radius: 0; box-shadow: inset 0 0 0 1px var(--color-line); background: var(--color-bg); color: var(--color-ink); } .vesper .who-body b { font: 700 17px var(--font-ui); } .vesper .cs-rel { font-style: normal; }
+.vesper .fam .card-title h2 { color: var(--color-text); }
+@media (min-width: 900px) {
+  .vesper .cs { flex-direction: row; gap: 24px; min-height: calc(100vh - 90px); justify-content: space-between; }
+  .vesper .cs-left { flex: 1; height: calc(100vh - 90px); position: sticky; top: 64px; }
+  .vesper .cs .v-name { bottom: auto; top: 34px; } .vesper .cs .v-fig { right: auto; left: 12%; width: 86%; height: min(calc(100vh - 130px), 880px); bottom: 0; } .vesper .cs .v-astro { right: auto; left: 12%; bottom: 6%; width: 70vh; height: 70vh; }
+  .vesper .cs-rating { bottom: 30px; } .vesper .cs-rating-n { font-size: 60px; } .vesper .cs-right { flex: 0 0 min(620px, 50%); }
+}
+
+/* ---- the start screen ---- */
+.vesper .screen { align-items: flex-start; justify-content: center; padding: 0 max(16px, 7vw); }
+.vesper .screen h1 { position: relative; z-index: 2; text-align: left; font: italic 700 clamp(88px, 15vw, 220px)/0.78 var(--font-name); letter-spacing: -3px; color: var(--color-text); text-shadow: 0 8px 50px var(--color-shadow); }
+.vesper .screen .sub { position: relative; z-index: 2; margin: clamp(40px, 5vw, 74px) 0 24px; font-style: normal; font-size: 20px; opacity: 1; }
+.vesper .modes { position: relative; z-index: 2; justify-content: flex-start; margin: 0; }
+.vesper .mode { flex: 0 1 330px; border: 0; border-radius: 0; background: linear-gradient(var(--color-gilt-light), var(--color-gilt)); color: var(--color-plate-ink); clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 100%, 0 100%); padding: 16px 34px; transition: transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1), filter 0.2s; } .vesper .mode b { color: inherit; font-size: 24px; }
+.vesper .mode.old { background: var(--glass); color: var(--color-text); box-shadow: none; }
+@media (hover: hover) { .vesper .mode:not(:disabled):hover { transform: translateY(-3px) scale(1.02); filter: brightness(1.1); } }
+.vesper .screen .v-fig { right: -2%; bottom: 0; width: min(74vw, 900px); height: 94vh; } .vesper .screen .v-astro { right: 4%; top: 8%; width: 84vh; height: 84vh; }
+@media (max-width: 899px) { .vesper .screen { justify-content: flex-end; padding-bottom: 40px; } .vesper .screen .v-fig { width: 116vw; right: -22vw; height: 62vh; bottom: 38vh; } .vesper .screen .v-astro { width: 110vw; height: 110vw; right: -20vw; top: 4vh; } .vesper .mode { padding: 11px 30px; } .vesper .mode b { margin-bottom: 0; } }
+@media (prefers-reduced-motion: reduce) { .vesper *, .vesper *::before, .vesper *::after { animation: none !important; transition: none !important; } }
+.vesper .su-tools { position: absolute; right: 12px; bottom: 10px; z-index: 3; display: flex; gap: 6px; } .vesper .su-hero #su-out { position: static; } .vesper .su-go { color: var(--color-gilt-light); } .vesper .v-warn { margin: 8px 0 0; color: var(--foe); } .vesper .opt-text i { font-style: normal; color: var(--glow); }
+.vesper .su-slot::before { content: ''; position: absolute; inset: 45% 0 0; z-index: 1; background: linear-gradient(transparent, var(--color-bg) 78%); }
+.vesper .su-hero .v-fig { right: 178px; }
+.vesper .su-main { display: flex; flex-direction: column; gap: var(--space-3); } .vesper .su-field, .vesper .su-edit { margin: 0; } .vesper .su-bench { order: 1; } .vesper .su-edit { order: 2; }
+.vesper .su-bench .roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; } .vesper .su-bench .fighter { padding: 5px 10px 6px; min-height: 60px; } .vesper .su-bench .f-name { font-size: 17px; } .vesper .su-bench .f-soft { font-size: 14px; } .vesper .su-bench .pick-label { margin: 0 0 6px; }
+.vesper .v-best { text-shadow: 0 0 8px var(--color-bg), 0 0 3px var(--color-bg); }
+@media (min-width: 900px) {
+  .vesper .setup { position: relative; max-width: 1320px; } .vesper .su-notes { max-width: 60%; }
+  .vesper .su-main { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 12px 16px; align-items: start; } .vesper .su-edit { grid-column: 2; grid-row: 1 / span 2; } .vesper .su-bench { grid-column: 1; }
+  .vesper .setup .go-bar { position: absolute; right: 0; top: 4px; bottom: auto; padding: 0; background: none; }
+}
+.vesper .table { overflow-x: clip; }
+.vesper .setup .card-title h2 { font-size: clamp(44px, 4.6vw, 66px); }
+.vesper .setup .go-bar { padding-bottom: 14px; }
+@media (min-width: 900px) { .vesper .su-slot { height: 100px; } }
+@media (max-width: 899px) {
+  .vesper .card .parents { position: absolute; left: 0; top: 74px; margin: 0; max-width: 46%; font-size: 15px; z-index: 2; text-shadow: 0 0 6px var(--deep); }
+  .vesper .rep-top .v-fig { width: 62%; right: -18px; height: 290px; } .vesper .report .card-title h2 { font-size: 16px; letter-spacing: 1.2px; } .vesper .rep-top { min-height: 210px; }
+  .vesper .report[data-type='over'] .rep-top { min-height: 470px; } .vesper .report[data-type='over'] .rep-top .v-fig { bottom: 200px; } .vesper .report[data-type='over'] .rep-top .v-astro { bottom: 180px; }
+  .vesper .era-years { display: grid; grid-template-columns: repeat(4, 1fr); } .vesper .era-years li { min-width: 0; }
+}
+.vesper .card.no-subject .card-left .card-title { position: relative; left: 0; top: 0; }
+.vesper .card.no-subject .card-left { margin-top: 0; height: auto; padding-bottom: 14px; }
+.vesper .su-slot.foe img { width: 72px; height: 72px; margin-bottom: -4px; }
+.vesper .option.continue .opt-text { display: none; }
+.vesper .option.continue { min-height: 58px; background: linear-gradient(var(--color-gilt-light), var(--color-gilt)); }
+.vesper .option.continue .opt-label { margin: 0; color: var(--color-plate-ink); }
+@media (hover: hover) { .vesper .option.continue:not(:disabled):hover { background: linear-gradient(var(--color-gilt-light), var(--color-gilt)); filter: brightness(1.12); } }
+.vesper #year { position: relative; z-index: 4; text-shadow: 0 0 6px var(--deep); }
+@media (min-width: 900px) {
+  .vesper .report[data-type='over'] .era-years { margin-top: auto; padding-bottom: 6px; }
+  .vesper .card.no-subject .card-right { width: 100%; max-width: 760px; align-self: flex-start; flex: none; }
+}
+@media (max-width: 899px) { .vesper .nu-chips .portrait-frame.small { width: 31px; } .vesper .card .parents { top: 98px; } .vesper .su-slot.foe img { width: 80px; height: 80px; } }
+.vesper .option.chosen .opt-text i { color: var(--color-plate-ink); }

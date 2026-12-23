@@ -55,5 +55,9 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 - [ ] **E1. Playtest fixes.** After Brian's 20-30 minute playtest. Each feedback note becomes a line here first, with his OK.
 - [ ] **E2. Release check.** Last. Live-site check, README and CREDITS complete, LOG.md up to date, final `npm run sim`.
 
+## Lane R: real fights in an eight-year era
+- [x] **R1. Join the two prototypes (major).** *Done 2026-12-23.* The combat prototype's fight in every year, six classes, gift actions, action unlocks, deeds from the fight, a boss in year 8, the full character card, setup that remembers, and the Vesper look outside the fight. A3's character card and A2's era end are part of it. The 20-year version is still on the start screen.
+- [ ] **R2. Brian's calls on R1.** (a) Reactions at three enemies: keep the numbers or take set A, B or C from `BALANCE.md`. (b) The Downed rule: only the first two to fall. (c) Child art, or keep the hooded figure. (d) A tester found same-class units hard to tell apart in the fight, since they share a sprite; a portrait beside the name would help, but the battle screen was to stay as it is.
+
 ## Next session starts here
-A3 (character card, family view, Rating) is built on lane/a3-character and waits for review and merge; Brian to look at it and score it (does the card answer notes 6, 7, 9 and 11? is "Rating" the right word and scale?). Next: D3 (draft dynamic Seasoned options, ability rank-ups and traits instead of plain stat ups, for Brian's OK), then A2 (the whole era to the year-20 boss, summary, save and resume). Waiting on Brian: the two changed reveal wordings (ages 8 and 12).
+Read Brian's score and notes for R1 in `LOG.md`, then his answers to R2. The eight-year era lives in `src/dynasty/era8.js` (numbers and content), `src/dynasty/kit.js` (from people to fighters and back), `src/combat/` (the fight), `src/fight/` (the battle screen), `src/view/setup-view.js` and `aftermath-view.js`, and `src/vesper/` (the look). The 20-year items above (D2, D3, E1) are on hold: the eight-year era replaces that direction unless Brian says otherwise.

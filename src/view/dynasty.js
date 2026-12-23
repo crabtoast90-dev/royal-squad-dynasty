@@ -15,9 +15,11 @@ import { openSetup, renderSetup } from './setup-view.js';
 import { renderAftermath, renderEraEnd } from './aftermath-view.js';
 import { realBattle } from '../dynasty/kit.js';
 import { portraitFile } from './portrait.js';
+import { giftsShown } from './shared.js';
+import { tone, figureSrc } from '../vesper/stage.js';
 
 // battle: the battle screen (src/fight/screen.js), for the eight-year era; null for the 20-year one.
-export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotion, battle = null, onAgain = () => {} }) {
+export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotion, battle = null, stage = null, onAgain = () => {} }) {
   const B = data.ui.beat;
   const dur = (x) => (reducedMotion() ? 0 : x);
   let s = null;
@@ -44,10 +46,12 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     document.getElementById('family-open')?.remove();
     yearEl.parentElement.append(familyBtn);
     sheet.close();
+    sheet.mount(true);
     fighting = null;
     battle?.close();
     setup = null;
     s = era;
+    if (stage) setTimeout(() => { for (const p of era.people) if (p.age >= 15 || p.role !== 'child') new Image().src = figureSrc(data.content, p); }, 1200); // the large figures, ahead of time
     report = null;
     sel = [];
     beat = null;
@@ -55,7 +59,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     show();
   }
 
-  function stop() { fighting = null; battle?.close(); battle?.music(null); s = null; }
+  function stop() { stage?.endRite(); sheet.close(); sheet.mount(false); beat = null; fighting = null; battle?.close(); battle?.music(null); s = null; }
 
   const view = () => (!s ? 'none' : fighting ? 'fight' : report ? 'report' : s.over ? 'over' : s.pending?.type === 'lineup' ? 'lineup' : 'card');
 
@@ -65,7 +69,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     root.dataset.view = v;
     yearEl.textContent = `Year ${report ? report.year : s.year} of ${s.years}`;
     battle?.music(v === 'lineup' ? 'menu' : null);
-    if (v === 'report' && data.real) renderAftermath(root, { data, s, rep: report.rep, earned: report.earned, news: report.news, onContinue });
+    if (v === 'report' && data.real) renderAftermath(root, { data, s, rep: report.rep, year: report.year, earned: report.earned, news: report.news, onContinue });
     else if (v === 'over' && data.real) renderEraEnd(root, { data, s, onAgain });
     else if (v === 'lineup' && data.real) { setup = { q: s.pending, ...openSetup(data, s, s.pending) }; drawSetup(); }
     else if (v === 'report') renderReport(root, { data, s, rep: report.rep, earned: report.earned, onContinue });
@@ -76,6 +80,11 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
       if (BEAT_CARDS.has(s.pending.type) && dur(1)) beat = { kind: 'reveal', start: now(), card: s.pending };
       else beat = null;
       root.querySelector('.card')?.addEventListener('click', skipBeat);
+    }
+    if (stage) { // the screen's one color, and the cut between screens
+      const p = v === 'card' && s.pending.subject ? s.people.find((x) => x.id === s.pending.subject) : null;
+      tone(v === 'card' ? (beat ? [] : p ? giftsShown(p) : s.pending.type === 'spoils' ? ['light'] : []) : v === 'lineup' ? ['fire'] : v === 'report' ? [report.rep.win ? 'light' : 'loss'] : v === 'over' ? [s.metrics.boss ? 'light' : 'loss'] : []);
+      stage.enter(root, v === 'card' && p ? p.id : `${v}${s.pending?.type ?? ''}`);
     }
     paintBeat();
     drawBoard();
@@ -106,6 +115,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     card.dataset.beat = t < B.anticipation ? 'wait' : t < B.anticipation + B.ignite ? 'ignite' : t < revealLength() ? 'deal' : 'done';
     card.style.setProperty('--ignite', ignite.toFixed(3));
     card.style.setProperty('--deal', deal.toFixed(3));
+    if (stage && t >= B.anticipation) tone(beat.card.type === 'giftwakes' || beat.card.type === 'comingofage' ? s.people.find((x) => x.id === beat.card.subject).genes.expressed : []);
     card.style.setProperty('--pulse', (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 1.2)).toFixed(3)); // the waiting frame breathes
     if (t >= revealLength()) { beat = null; card.dataset.beat = 'done'; drawBoard(); }
   }
@@ -116,7 +126,8 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   function tick() {
     if (!s) return;
     if (beat?.kind === 'reveal') paintBeat();
-    else if (beat?.kind === 'chosen' && now() - beat.start >= dur(B.chosenHold)) { const i = beat.i; beat = null; commit(i); }
+    else if (beat?.kind === 'chosen' && now() - beat.start >= dur(B.chosenHold)) { const i = beat.i; beat = null; if (!startRite(i)) commit(i); }
+    else if (beat?.kind === 'rite' && now() - beat.start >= B.rite) { const i = beat.i; beat = null; stage.endRite(); commit(i); }
   }
 
   // ---- input: every pick enters the sim as data ----
@@ -127,6 +138,17 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     root.querySelectorAll('.option').forEach((b) => { b.disabled = true; b.classList.toggle('chosen', Number(b.dataset.i) === i); });
     beat = { kind: 'chosen', start: now(), i };
     if (!dur(B.chosenHold)) tick();
+  }
+  // Learning something is the moment the era is about: it gets a scene of its own before it lands. A tap ends it.
+  function startRite(i) {
+    const c = s.pending, o = c.options[i];
+    if (!stage || !dur(1) || !(o.kind === 'unlock' || o.learns)) return false;
+    const p = s.people.find((x) => x.id === c.subject);
+    const el = stage.rite(data.content, p, { who: o.learns ? `${p.name} becomes a` : `${p.name} learns a ${o.type}`, what: o.label, does: o.learns ? `Starts with ${o.learns.map((k) => data.combat.abilities[k].name).join(', ')}` : o.text });
+    beat = { kind: 'rite', start: now(), i };
+    el.addEventListener('click', () => { if (beat?.kind === 'rite' && now() - beat.start > 0.4) beat.start = -1e6; });
+    battle?.play('win');
+    return true;
   }
   function commit(i) {
     choose(data, s, i);
@@ -185,7 +207,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     if (v === 'fight') { const b = battle.state(); return b.summary ? { view: v, clicks: ['#fs-continue'] } : b.watch && !b.watch.finished ? { view: v, clicks: ['#fs-skip'] } : { view: v, wait: 200 }; }
     if (sheet.isOpen()) return { view: v, clicks: ['#sheet-close'] }; // a card left open: close it first
     if (!settled()) return { wait: Math.ceil((B.inputHold - (now() - shownAt)) * 1000) + 20, view: v };
-    if (beat) return { wait: Math.ceil(((beat.kind === 'reveal' ? revealLength() : B.chosenHold) - (now() - beat.start)) * 1000) + 20, view: v };
+    if (beat) return { wait: Math.ceil(((beat.kind === 'reveal' ? revealLength() : beat.kind === 'rite' ? B.rite : B.chosenHold) - (now() - beat.start)) * 1000) + 20, view: v };
     if (v === 'report') return { view: v, clicks: ['#continue'] };
     if (v === 'over' || v === 'none') return { view: v, clicks: [] };
     const q = s.pending;

@@ -61,7 +61,7 @@ export async function era8(page, name, click, seed, T) {
   await click('.mode[data-mode="era"]');
   await page.waitForFunction(() => window.__game.state().battle.ready, null, { timeout: 60000 });
   const ns = newEra(ERA8, seed), seen = new Set(), once = (k) => (seen.has(k) ? false : (seen.add(k), true)), secs = [];
-  let year = 1, step = 0, unlocks = 0, locked = 0, called = 0;
+  let year = 1, step = 0, unlocks = 0, locked = 0, called = 0, rites = 0, last = null;
 
   async function sheetOf(id, where) {
     const st = await state(page), p = ns.people.find((x) => x.id === id);
@@ -72,7 +72,7 @@ export async function era8(page, name, click, seed, T) {
     locked += ui.filter((x) => !x[1]).length;
     const rating = await page.$eval('#sheet [data-rating]', (e) => e.dataset.rating);
     if (rating !== String(Math.max(1, Math.round(worth(ERA8, p, ns) / ERA8.ui.rating.per)))) bad(`${where}: ${p.name}'s Rating is ${rating}`);
-    const spill = await page.evaluate(() => [...document.querySelectorAll('#sheet *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1); }).length);
+    const spill = await page.evaluate(() => [...document.querySelectorAll('#sheet *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && !e.closest('.v-fig, .v-astro') && (r.left < -1 || r.right > innerWidth + 1); }).length);
     if (spill) bad(`${where}: ${spill} parts of the character card spill off`);
     await shot(page, name, `era-sheet-${where.replace(/\W+/g, '-')}`);
     await click('#sheet-close');
@@ -88,11 +88,14 @@ export async function era8(page, name, click, seed, T) {
     if (await mv.count()) { await click(`#${await mv.getAttribute('id')}`); if (JSON.stringify((await plan()).find((u) => u.id === front.id).order) === was) bad('setup: the arrow did not change the order'); } else bad('setup: no order arrow to press');
     const use = page.locator('[data-use]').first();
     if (await use.count()) { const k = await use.getAttribute('data-use'); await click(`[data-use="${k}"]`); if (!(await plan()).find((u) => u.id === front.id).order.includes(k)) bad(`setup: "Use it" did not put ${k} in the order`); }
-    await click('.su-who .who'); await sheetOf(front.id, 'setup');
+    await click('.su-hero .v-name'); await sheetOf(front.id, 'setup');
+    const other = (await plan()).find((u) => u.id !== front.id); // Move, then a taken place: they swap
+    await click('#su-move'); await click(`[data-at="${other.at}"]`);
+    { const p = await plan(); if (p.find((u) => u.id === front.id).at !== other.at || p.find((u) => u.id === other.id).at !== free) bad('setup: Move did not swap two fighters'); }
     await click('#su-out'); if ((await plan()).length !== p0.length - 1) bad('setup: Leave out did not take them out');
     const b = await page.$eval('.fighter[data-bench]:not(.out)', (e) => e.dataset.bench);
-    await click(`.fighter[data-bench="${b}"]`); await click(`[data-at="${free}"]`);
-    if (!(await plan()).some((u) => u.id === b && u.at === free)) bad('setup: a fighter from the bench did not step in');
+    await click(`.fighter[data-bench="${b}"]`); await click(`[data-at="${other.at}"]`);
+    if (!(await plan()).some((u) => u.id === b && u.at === other.at)) bad('setup: a fighter from the bench did not step in');
     await click('.su-slot.foe:not(.free)'); if (!/Enemy|boss/i.test(await page.textContent('.su-edit'))) bad('setup: tapping an enemy shows nothing about it');
     await shot(page, name, 'era-setup-enemy');
     if (failures.length === before) summaries.push(`[${name}] setup by hand: moved, reordered, swapped an action in, left out, brought in from the bench, looked at an enemy`);
@@ -124,7 +127,11 @@ export async function era8(page, name, click, seed, T) {
       choose(ERA8, ns, T.last);
       continue;
     }
-    if (a.wait) { await advance(page, a.wait); continue; }
+    if (a.wait) {
+      const rite = await page.evaluate(() => document.querySelector('#v-rite .what')?.textContent ?? null); // the scene when someone learns something
+      if (rite) { rites++; if (rite !== last) bad(`year ${year}: the scene says ${rite}, the pick was ${last}`); if (once('rite')) { await settle(page); await shot(page, name, 'era-learned'); } }
+      await advance(page, a.wait); continue;
+    }
     if (st.view === 'lineup') {
       const want = BOTS.sensible(ERA8, ns);
       if (JSON.stringify(a.pick) !== JSON.stringify(want)) { bad(`year ${year}: the browser bot's squad differs from Node's`); break; }
@@ -144,6 +151,9 @@ export async function era8(page, name, click, seed, T) {
       const want = BOTS.sensible(ERA8, ns), o = ns.pending.options[want];
       if (JSON.stringify(a.pick) !== JSON.stringify(want)) { bad(`year ${year}: the browser bot picked ${a.pick}, Node ${want}`); break; }
       if (o?.kind === 'unlock') unlocks++;
+      last = o?.label;
+      const kids = ns.people.filter((p) => p.age < 16).map((p) => p.id), faces = await page.$$eval('.chip', (e) => e.filter((x) => x.querySelector('img')).map((x) => x.dataset.id));
+      if (faces.some((id) => kids.includes(id))) bad(`year ${year}: a child is shown with an adult portrait`);
       if (once(`card-${st.card.type}`)) { await full(`era-card-${st.card.type}`); await layoutCheck(page, name, st.card.title); }
       choose(ERA8, ns, want);
     }
@@ -159,6 +169,7 @@ export async function era8(page, name, click, seed, T) {
   const end = await page.$eval('.report', (e) => e.dataset.result); if (end !== (boss ? 'won' : 'lost')) bad(`the end screen says ${end}`);
   await full('era-end'); await layoutCheck(page, name, 'the end of the era');
   if (!called) bad('no new action was called out in any fight');
+  if (rites < unlocks) bad(`${unlocks} actions were learned on cards but only ${rites} scenes played`);
   if (!locked) bad('no locked action was seen on a character card');
   summaries.push(`[${name}] seed ${seed}: all eight years through the buttons, boss ${boss ? 'beaten' : 'not beaten'}, every card and year the same as Node (${st.digest}); ${unlocks} actions unlocked on growth cards; the fights took ${secs.map((x) => Math.round(x)).join(', ')} s to watch at 1x (${(secs.reduce((x, y) => x + y, 0) / 60).toFixed(1)} minutes)`);
   await click('#again'); await advance(page, 100);

@@ -69,3 +69,20 @@ Both fonts are bundled (SIL Open Font License, see `CREDITS.md`), so nothing loa
 **Buttons:** `.btn`: a panel with text; hover turns the border accent. `.btn.primary`: accent fill, dark text, bold, one per screen. Disabled = 55% opacity. Touch targets at least 44px.
 **Icons:** `.icon`: outline glyphs, 2px stroke, round caps, drawn in the text color (`currentColor`); no emoji, no filled icons.
 **Placeholders:** anything the pitch leaves open (portraits, Spoils, the battle) carries a small "Placeholder" label in faded ink.
+
+## The battle screen
+
+Copied from royal-squad-combat as it scored 4.7. Its look lives in `src/fight/theme.css` and `src/fight/fight.css`; see that repository's `DESIGN.md`. Do not restyle it from here.
+
+## The Vesper look (the start screen and the eight-year era, outside the fight)
+
+Brian, 2026-12-23: "the vesper hall UI yes, for the out of combat aspects". The studio recipe is KellyNToast1 `recipes/interface.md`. It applies while the page has the class `vesper`; the 20-year version keeps the Frame look above.
+
+- **Where it lives:** `src/vesper/theme.css` holds every color and font. It gives new values to the names in the table above and adds a few of its own. `src/vesper/vesper.css` is layout and motion and holds no colors. `src/vesper/stage.js` draws the figures, the instrument, the sweep and the rite.
+- **The person is the page.** One large cut-out figure (`public/figures/`), breathing, with the instrument turning behind them. The name is huge italic type over the figure. Everything else is arranged round that.
+- **One color owns each screen** (`data-tone` on the page): fire red, frost cyan, storm blue, light gold, violet when no gift is known, grey for a loss.
+- **Panels** are dark with a thin gold line and cut corners. **Options** are slanted rows that slide and light up. The main button is a slanted gold plate.
+- **Type:** Cormorant Garamond italic for names and options, Cinzel for small engraved labels, Barlow Semi Condensed for reading. Nothing under 13px.
+- **Motion:** a new person or screen sweeps in behind a gold edge; the same person's next panel only slides. Reduced motion turns all of it off.
+- **Children under 16** are a hooded figure with a lantern (`cloakSvg` in `src/view/portrait.js`), never a stand-in portrait.
+- **Phone:** the figure stands above the panel, and the name sits at their chest.

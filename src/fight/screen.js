@@ -34,13 +34,16 @@ export function createFightScreen({ data, isCovered = () => false }) {
   const canvas = $('game');
   let field = null, watch = null, now = null, speed = 1, playing = true, ready = false, failed = null, waiting = null;
   // The art loads behind the first cards, so the page opens fast; a fight that comes sooner waits for it.
-  const loading = loadArt().then(() => Promise.all(['500 15px Barlow', '800 30px "Barlow Condensed"'].map((f) => document.fonts.load(f)))).then(() => { ready = true; waiting?.(); }).catch((e) => { failed = e; console.error(e.message); });
+  const tries = (n) => loadArt().catch((e) => { if (n <= 1) throw e; return new Promise((r) => setTimeout(r, 1500)).then(() => tries(n - 1)); });
+  const loading = tries(4).then(() => Promise.all(['500 15px Barlow', '800 30px "Barlow Condensed"'].map((f) => document.fonts.load(f)))).then(() => { ready = true; waiting?.(); }).catch((e) => { failed = e; console.error(e.message); noArt(); });
+  // no battlefield (a file would not load): say so and go on with the result, so nobody is stuck
+  function noArt() { if (!failed || root.hidden) return; $('wait').innerHTML = '<div><p>The battlefield could not be loaded.</p><button class="btn primary" id="fs-no-art" type="button">See what happened</button></div>'; $('no-art').onclick = close; }
 
   function open(rep, { name, year, faceOf, onDone }) {
     now = { rep, name, year, faceOf, onDone };
     root.hidden = false; document.body.classList.add('fighting');
     $('wait').hidden = ready;
-    waiting = begin; if (ready) begin();
+    waiting = begin; document.activeElement?.blur(); noArt(); if (ready) begin();
   }
   function begin() {
     waiting = null; $('wait').hidden = true; $('summary').hidden = true; $('card').hidden = true; playing = true;
@@ -61,7 +64,7 @@ export function createFightScreen({ data, isCovered = () => false }) {
     $('tables').innerHTML = team(0, 'Your squad') + team(1, now.name);
     $('summary').hidden = false; buttons();
   }
-  function close() { const done = now?.onDone; watch = null; now = null; field?.clear(); root.hidden = true; document.body.classList.remove('fighting'); sound.music(null); done?.(); }
+  function close() { const done = now?.onDone; watch = null; now = null; waiting = null; field?.clear(); root.hidden = true; document.body.classList.remove('fighting'); sound.music(null); done?.(); }
   function buttons() {
     const over = !!watch?.state().finished; $('play').textContent = over ? 'Results' : playing ? 'Pause' : 'Play'; $('step').disabled = $('skip').disabled = over;
     for (const b of $('speeds').children) b.setAttribute('aria-pressed', String(+b.dataset.x === speed));
@@ -78,7 +81,9 @@ export function createFightScreen({ data, isCovered = () => false }) {
   addEventListener('resize', () => { if (watch) { field.fit(); watch.resize(); } });
   // Sound: every .mute button in the game, and a click on any button in the setup or the fight.
   function muteText() { for (const b of document.querySelectorAll('.mute')) { b.textContent = sound.muted ? 'Sound: off' : 'Sound: on'; b.setAttribute('aria-pressed', String(!sound.muted)); } }
-  document.addEventListener('click', (e) => { if (e.target.closest?.('.mute')) { sound.mute(!sound.muted); muteText(); } if (e.target.closest?.('.fight button, .setup button')) sound.play('button'); });
+  document.addEventListener('click', (e) => { if (e.target.closest?.('.mute')) { sound.mute(!sound.muted); muteText(); } if (e.target.closest?.('.fight button, .vesper button')) sound.play('button'); });
+  // hovering answers too, softly (the Vesper look)
+  document.addEventListener('pointerover', (e) => { const b = e.pointerType === 'mouse' && e.target.closest?.('.vesper :is(.option, .su-slot, .fighter, .rep-fighter, .btn.go, .mode)'); if (b && !b.contains(e.relatedTarget)) sound.play('hover', 0.4); });
   muteText();
 
   return {
@@ -87,6 +92,7 @@ export function createFightScreen({ data, isCovered = () => false }) {
     close: () => { if (now) now.onDone = null; if (!root.hidden) close(); },
     update: (dt) => { if (!root.hidden && !isCovered()) watch?.update(dt * 1000); },
     music: (name) => sound.music(name),
+    play: (name) => sound.play(name),
     state: () => ({ ready, failed: failed?.message ?? null, open: !root.hidden, summary: !root.hidden && !!watch && !$('summary').hidden, playing, speed, watch: root.hidden ? null : watch?.state() ?? null, sound: sound.state(), portraits: Object.values(art.portraits).flat().length, drawn: art.drawn }),
   };
 }

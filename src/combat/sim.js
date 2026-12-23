@@ -58,7 +58,7 @@ function makeUnits(data, squad, side) {
       rp: 0, xp: 0, used: {},                       // rp: Regular points, xp: Reaction points, used: reactions used this round
       plus: { dodge: 0, armor: 0 }, rage: 0, vengeance: false, bless: 0,
       burn: 0, marked: false, stealth: false, frozen: 0, immune: 0, channel: null,
-      tally: { damage: 0, healing: 0, kills: 0, uses: {}, denied: {} },
+      tally: { damage: 0, healing: 0, kills: 0, uses: {}, denied: {}, dealt: {}, healed: {}, stopped: {}, fellAt: null }, // dealt, healed, stopped: by ability; fellAt: [round, turn]
     };
   });
 }
@@ -72,6 +72,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
   const S = { round: 0, turn: 0, over: false, winner: null, turns: 0, chain: 0, longest: 0, revives: [], fallen: [] };
   const events = [];
   const emit = (t, e) => { if (log) events.push({ t, ...e }); };
+  const add = (t, k, n) => { t[k] = (t[k] ?? 0) + n; };
   const count = (u, k) => { u.tally.uses[k] = (u.tally.uses[k] ?? 0) + 1; };
   const first = rand() < 0.5 ? 0 : 1;               // which side goes first when Agility is tied
 
@@ -186,7 +187,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       if (soak && soak >= h.amount) { h.left = f.hp; h.took = 0; continue; }          // the Shield took all of it: not damaged
       const before = share(f); let took = Math.min(f.hp, h.amount - soak);
       if (took >= f.hp && f.tr.laststanding && !f.lastUsed) { f.lastUsed = true; h.survived = true; took = f.hp - 1; }
-      f.hp -= took; h.left = f.hp; h.took = took; u.tally.damage += took; f.deeds.took += took; dealt.push(f);
+      f.hp -= took; h.left = f.hp; h.took = took; u.tally.damage += took; add(u.tally.dealt, k, took); f.deeds.took += took; dealt.push(f);
       if (f.hp <= 0) down.push(f);
       else if (before * 100 >= X.executorBelow && share(f) * 100 < X.executorBelow) crossed.push(f);
     }
@@ -235,6 +236,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       if (k) by.deeds.turned.push({ k, who: f.ref ?? f.id, name: f.name, did: 'killed' });
     }
     f.alive = false; f.hp = 0; f.burn = 0; f.marked = false; f.stealth = false; f.immune = 0; f.frozen = 0; f.bless = 0;
+    f.tally.fellAt = [S.round, S.turn];
     if (by) by.tally.kills++;
     emit('death', { u: f.id, by: by?.id ?? null });
     if (f.channel) { const lost = S.revives.filter((v) => v.by === f); S.revives = S.revives.filter((v) => v.by !== f); f.channel = null; for (const v of lost) emit('revivelost', { u: f.id, target: v.who.id }); }
@@ -244,7 +246,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     if (u.tr.savior) amount *= 1 + X.savior / 100;
     const got = Math.min(f.max - f.hp, Math.round(amount));
     if (got > 0 && u !== f && share(f) * 100 < X.saveBelow) saved(u, f, AB[k].type === 'reaction' ? k : null);
-    f.hp += got; u.tally.healing += got;
+    f.hp += got; u.tally.healing += got; add(u.tally.healed, k, got);
     emit('heal', { by: u.id, to: f.id, k, amount: got, left: f.hp });
     if (AB[k].shields) {
       const add = Math.max(0, Math.min(Math.round(amount) - got, Math.round(f.max * R.shieldCap) - f.shield));
@@ -262,13 +264,13 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
   // ---- what each reaction does
   Object.assign(DO, {
     protector: (u, f) => { S.redirect = u; emit('redirect', { u: u.id, from: f.id }); },
-    parry: (u, h) => { if (h.kind === 'hit' && h.amount >= u.hp + u.shield) saved(u, u, 'parry'); h.kind = 'parry'; h.amount = 0; },
+    parry: (u, h) => { if (h.kind === 'hit' && h.amount >= u.hp + u.shield) saved(u, u, 'parry'); if (h.kind === 'hit') add(u.tally.stopped, 'parry', h.amount); h.kind = 'parry'; h.amount = 0; },
     enrage: (u) => { u.rage++; emit('buff', { u: u.id, k: 'enrage', n: u.rage }); },
     followup: (u, f) => strike(u, 'followup', [f], { single: true }),
     stealth: (u) => { u.stealth = true; emit('buff', { u: u.id, k: 'stealth' }); },
     executor: (u, f) => strike(u, 'executor', [f], { single: true }),
     counterspell: (u, act) => { act.cancelled = true; },
-    iceblock: (u, h) => { saved(u, u, 'iceblock'); u.frozen = X.iceblockTurns; h.kind = 'immune'; h.amount = 0; emit('buff', { u: u.id, k: 'iceblock' }); },
+    iceblock: (u, h) => { saved(u, u, 'iceblock'); add(u.tally.stopped, 'iceblock', h.amount); u.frozen = X.iceblockTurns; h.kind = 'immune'; h.amount = 0; emit('buff', { u: u.id, k: 'iceblock' }); },
     resonance: (u) => perform(u, u.order[1], true),
     pack: (u) => { for (const f of living(u.side)) f.plus.dodge += X.packDodge; emit('buff', { u: u.id, k: 'pack', all: true }); },
     teamup: (u, f) => strike(u, 'teamup', [f], { single: true }),
@@ -277,7 +279,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     mending: (u, f) => restore(u, f, data.healing.low * (stat(u, 'power') / 100), 'mending'),
     bless: (u, f) => { f.bless++; emit('buff', { u: f.id, k: 'bless', n: f.bless }); },
     aura: (u) => { for (const f of living(u.side)) f.plus.armor += X.auraArmor; emit('buff', { u: u.id, k: 'aura', all: true }); },
-    vengeance: (u) => { u.vengeance = true; u.immune = X.vengeanceTurns; emit('buff', { u: u.id, k: 'vengeance' }); },
+    vengeance: (u) => { u.vengeance = true; u.immune = X.vengeanceTurns + (S.ending && X.vengeanceTurns === 1 ? 1 : 0); emit('buff', { u: u.id, k: 'vengeance' }); },
     retribution: (u, f) => strike(u, 'retribution', [f], { single: true }),
   });
 
@@ -359,10 +361,12 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       for (const u of order) { if (S.over) break; emit('next', { u: u.id }); takeTurn(u); }
       if (S.over) break;
       emit('turnend', { n: S.turn });
+      S.ending = true; // a one-turn immunity won in this step is for the next turn, not for the end of this one
       for (const u of order) if (u.alive && u.burn > 0 && !S.over) {
         u.burn--;
         if (u.immune || u.frozen) continue;
-        const before = share(u), took = Math.min(u.hp, R.burnDamage);
+        const before = share(u); let took = Math.min(u.hp, R.burnDamage);
+        if (took >= u.hp && u.tr.laststanding && !u.lastUsed) { u.lastUsed = true; took = u.hp - 1; } // "survive a killing blow" counts burning too
         u.hp -= took; u.deeds.took += took; u.burnBy.tally.damage += took; emit('burn', { u: u.id, amount: took, left: u.hp, turns: u.burn });
         const down = u.hp <= 0 ? [u] : [];
         if (down.length) die(u, u.burnBy);
@@ -372,6 +376,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       if (S.turn === R.turnsPerRound) window(first, { why: 'roundend' }, { resonance: (r) => r });
       for (const u of units) if (u.frozen) { u.frozen--; if (!u.frozen) emit('fade', { u: u.id, k: 'iceblock' }); }
       for (const u of units) if (u.immune) { u.immune--; if (!u.immune) emit('fade', { u: u.id, k: 'vengeance' }); }
+      S.ending = false;
     }
   }
   S.turn = S.endTurn ?? R.turnsPerRound;

@@ -8,3 +8,18 @@ Every third-party asset, with source and license.
 - Portraits: Brian's own Homecoming ComfyUI renders (refs/portraits, compressed into public/portraits), cleared by him for this prototype on 2026-12-06.
 - Gilt portrait frame (`src/assets/frame.webp`): AI-generated with FLUX.1 [dev] via fal.ai on 2026-12-06, background removed; a placeholder for the framed-portrait look. The portraits in `public/portraits/` are 560 px versions of Brian's portraits above.
 - Crests, fallback silhouettes and interface: drawn in code (no third-party source).
+
+## The eight-year era (2026-12-23)
+
+Copied from royal-squad-combat, with its credits:
+- **Nano Banana 3 Edit** (Google) through **fal** (fal.ai): the class sprites (`public/sprites/`), hit effects (`public/fx/`), enemy cut-in portraits (`public/cutins/`) and the battlefield painting (`public/field/`, from Brian's Presentation Lab), which is also the backdrop of the other screens, recolored in code.
+- Warrior sprites, the sound engine (`src/fight/sound.js`) and the sprite tools: Brian's Presentation Lab.
+- Sound effects (`public/audio/sfx/`): **ElevenLabs Sound Effects v3** on fal, from the Presentation Lab.
+- Music, also from the Presentation Lab: the battle track is **MiniMax Music 2.6**, the setup screen's is **Lyria 3 Pro** (Google; carries a SynthID watermark), both on fal. Terms for selling a game with this music have not been checked.
+- Fonts **Barlow**, **Barlow Condensed** and **Barlow Semi Condensed** by Jeremy Tribby, SIL Open Font License 1.1, through Fontsource: https://fontsource.org/fonts/barlow
+
+New here:
+- Large figures (`public/figures/`): Brian's own portraits (above), cut from their backgrounds on this machine with **@imgly/background-removal-node** 1.4.5 (AGPL-3.0; used as a tool only, not part of the game) and cleaned up with NumPy, SciPy and Pillow.
+- Font **Cormorant Garamond** by Christian Thalmann (Catharsis Fonts), SIL Open Font License 1.1, through Fontsource: https://fontsource.org/fonts/cormorant-garamond
+- The look outside the fight follows the studio's own Vesper Hall example (KellyNToast1, `recipes/interface.md`).
+- The boss: the red Warrior recolored in code. Hooded children, the turning instrument and the drifting embers: drawn in code.

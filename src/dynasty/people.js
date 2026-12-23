@@ -26,7 +26,7 @@ export const bestStat = (data, p, only) => (only ?? data.content.STATS).reduce((
 // The gifts a person expresses (one, or two when dual-domain).
 export const gifts = (p) => p.genes.expressed;
 export const isDual = (p) => p.genes.expressed.length > 1;
-export const className = (data, p) => (p.discipline ? gifts(p).map((g) => data.content.CLASSES[g][p.discipline].name).join(' / ') : null);
+export const className = (data, p) => (p.discipline ? [...new Set(gifts(p).map((g) => data.content.CLASSES[g][p.discipline].name))].join(' / ') : null);
 export const mainStat = (data, p) => (p.discipline ? data.content.DISCIPLINES[p.discipline].main : null);
 
 // Battle strength multiplier for age. Peak 25-35 (Late bloomer 30-45), slow decline from 40.

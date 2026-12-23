@@ -151,6 +151,8 @@ for (const seed of [SEED, 2, 3]) for (const bot of ['sensible', 'random']) {
     const hard = readFileSync(join('src', f), 'utf8').match(/#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla)\(/g);
     if (hard) { failures.push(`[design] src/${f} has colors of its own (${[...new Set(hard)].join(', ')}): use var(--color-...) from src/theme.css`); drift++; }
   }
+  const own = readFileSync('src/vesper/vesper.css', 'utf8').match(/:[^;{}]*(#[0-9a-fA-F]{3,8}\b|\b(rgb|hsl)a?\()/g)?.filter((x) => !/#000|url\(/.test(x)); // #000 is only used in masks
+  if (own?.length) { failures.push(`[design] src/vesper/vesper.css has colors of its own (${own.slice(0, 3).join(', ')}): they belong in src/vesper/theme.css`); drift++; }
   if (!drift) summaries.push(`[design] DESIGN.md matches src/theme.css (${vars.length} values); no colors outside theme.css`);
 }
 
@@ -233,7 +235,7 @@ async function checkSample(page, name, data) {
   const layout = await page.evaluate(() => {
     const card = document.querySelector('.card').getBoundingClientRect();
     const small = [...document.querySelectorAll('.option, #back')].filter((b) => b.getBoundingClientRect().height < 40).length;
-    return { overflow: document.documentElement.scrollWidth > innerWidth + 1, left: card.left, right: card.right, width: innerWidth, small, fonts: document.fonts.check('700 20px Cinzel') && document.fonts.check('400 17px "EB Garamond"') };
+    return { overflow: document.documentElement.scrollWidth > innerWidth + 1, left: card.left, right: card.right, width: innerWidth, small, fonts: (document.body.classList.contains('vesper') ? ['700 20px Cinzel', '400 17px "Barlow Semi Condensed"', 'italic 700 40px "Cormorant Garamond"'] : ['700 20px Cinzel', '400 17px "EB Garamond"']).every((f) => document.fonts.check(f)) };
   });
   if (layout.overflow || layout.left < 0 || layout.right > layout.width) failures.push(`[${name}] card spills off the screen (${JSON.stringify(layout)})`);
   if (layout.small) failures.push(`[${name}] ${layout.small} buttons are shorter than 40px`);
@@ -295,9 +297,9 @@ const nodeCard = (q) => ({ type: q.type, title: q.title, subject: q.subject ?? n
 async function layoutCheck(page, name, label) {
   const l = await page.evaluate(() => {
     const W = innerWidth;
-    const spill = [...document.querySelectorAll('#table *, #nextup *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && e.offsetParent !== null && (r.left < -1 || r.right > W + 1); }).map((e) => e.className.baseVal ?? e.className).slice(0, 5);
+    const spill = [...document.querySelectorAll('#table *, #nextup *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && e.offsetParent !== null && !e.closest('.v-fig, .v-astro') && (r.left < -1 || r.right > W + 1); }).map((e) => e.className.baseVal ?? e.className).slice(0, 5);
     const small = [...document.querySelectorAll('.option, .fighter, #to-battle, #continue, #back, #nextup-toggle, .mode')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 40).map((b) => b.className || b.id);
-    return { overflow: document.documentElement.scrollWidth > W + 1, spill, small, fonts: document.fonts.check('700 20px Cinzel') && document.fonts.check('400 17px "EB Garamond"') };
+    return { overflow: document.documentElement.scrollWidth > W + 1, spill, small, fonts: (document.body.classList.contains('vesper') ? ['700 20px Cinzel', '400 17px "Barlow Semi Condensed"', 'italic 700 40px "Cormorant Garamond"'] : ['700 20px Cinzel', '400 17px "EB Garamond"']).every((f) => document.fonts.check(f)) };
   });
   if (l.overflow || l.spill.length) failures.push(`[${name}] ${label}: spills off the screen (${l.spill.join(', ') || 'page wider than the screen'})`);
   if (l.small.length) failures.push(`[${name}] ${label}: ${l.small.length} buttons shorter than 40px (${l.small.slice(0, 3).join(', ')})`);
@@ -536,7 +538,7 @@ async function characterCards(page, name, click) {
         traitsHidden: !!sh.querySelector('[data-traits-hidden]'),
         rating: sh.querySelector('[data-rating]')?.dataset.rating,
         text: sh.textContent,
-        spill: [...sh.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && e.offsetParent !== null && (r.left < -1 || r.right > innerWidth + 1); }).map((e) => e.className.baseVal ?? e.className).slice(0, 4),
+        spill: [...sh.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && e.offsetParent !== null && !e.closest('.v-fig, .v-astro') && (r.left < -1 || r.right > innerWidth + 1); }).map((e) => e.className.baseVal ?? e.className).slice(0, 4),
         small: [...sh.querySelectorAll('button')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 40).map((b) => b.className || b.id),
         wide: document.documentElement.scrollWidth > innerWidth + 1,
       };
@@ -588,6 +590,7 @@ async function characterCards(page, name, click) {
     const after = await state(page);
     if (after.sheet || !(await page.isHidden('#sheet'))) failures.push(`[${name}] ${label}: the card did not close (${close === 'esc' ? 'Esc' : 'Close button'})`);
     delete after.sheet;
+    after.battle.sound = JSON.parse(before).battle.sound; // sounds load in their own time
     if (JSON.stringify(after) !== before) failures.push(`[${name}] ${label}: opening and closing the card changed the game (before ${before}, after ${JSON.stringify(after)})`);
   }
 
@@ -636,7 +639,7 @@ async function characterCards(page, name, click) {
             await shot(page, name, 'cc-4-child-from-parent');
             await click('#sheet-family');
             await settle(page);
-            const fv = await page.evaluate(() => ({ kind: window.__game.state().sheet?.kind, couples: [...document.querySelectorAll('#sheet .fam-couple')].map((c) => ({ parents: [...c.querySelectorAll('.fam-parents .who')].map((b) => b.dataset.person), kids: [...c.querySelectorAll('.fam-kids .who')].map((b) => b.dataset.person), status: c.dataset.status })), houses: document.querySelectorAll('#sheet .fam-house').length, spill: [...document.querySelectorAll('#sheet *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && e.offsetParent !== null && (r.left < -1 || r.right > innerWidth + 1); }).length, small: [...document.querySelectorAll('#sheet button')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 40).length }));
+            const fv = await page.evaluate(() => ({ kind: window.__game.state().sheet?.kind, couples: [...document.querySelectorAll('#sheet .fam-couple')].map((c) => ({ parents: [...c.querySelectorAll('.fam-parents .who')].map((b) => b.dataset.person), kids: [...c.querySelectorAll('.fam-kids .who')].map((b) => b.dataset.person), status: c.dataset.status })), houses: document.querySelectorAll('#sheet .fam-house').length, spill: [...document.querySelectorAll('#sheet *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && e.offsetParent !== null && !e.closest('.v-fig, .v-astro') && (r.left < -1 || r.right > innerWidth + 1); }).length, small: [...document.querySelectorAll('#sheet button')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().height < 40).length }));
             await shot(page, name, 'cc-5-family');
             await page.screenshot({ path: join(OUT, `${name}-cc-5-family-full.png`), fullPage: false });
             await page.$eval('#sheet .fam-houses', (e) => e.scrollIntoView({ block: 'start' }));

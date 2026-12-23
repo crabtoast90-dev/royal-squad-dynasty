@@ -12,6 +12,7 @@ const plain = (names) => Object.fromEntries(Object.entries(names).map(([k, v]) =
 const CLASS_NAMES = { warrior: 'Warrior', rogue: 'Rogue', mage: 'Mage', hunter: 'Hunter', priest: 'Priest', paladin: 'Paladin' };
 
 const content = {
+  cloaks: true, // under 16, a small hooded figure stands in for the portrait (portrait.js)
   ...CONTENT,
   // The gifts keep their names, hair and identity; their ability is now the gift's Regular Action.
   // The Fire gift's was called Fireball. The Mage has a Fireball of its own, so the gift's is Wildfire *(my call)*.
@@ -147,7 +148,7 @@ export const ERA8 = {
     eraMinutes: { min: 25, max: 40 },
     reactions: { at3: 7, at6: 16 }, // "near what scored 4.7"
   },
-  ui: { ...DYNASTY.ui, rating: { per: 1 }, time: { card: 10, noPick: 4, classCard: 25, reveal: 5, setup: 45, report: 15, fight: 8, act: 3.35, react: 3.2 } },
+  ui: { ...DYNASTY.ui, beat: { ...DYNASTY.ui.beat, rite: 2.6 }, rating: { per: 1 }, time: { card: 10, noPick: 4, classCard: 25, reveal: 5, setup: 45, report: 15, fight: 8, act: 3.35, react: 3.2 } },
   // Offered to Brian because the first two fights fire more reactions than what scored 4.7. All three change years 1 and 2 only.
   candidates: {
     'A. Quiet enemies': 'real.foes.reactions.1:0,real.foes.reactions.2:0',

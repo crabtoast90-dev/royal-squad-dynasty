@@ -175,7 +175,7 @@ export function realBattle(data, s, plan, { log = true } = {}) {
     reactions: fight.units.reduce((a, u) => a + react(u).reduce((b, [, n]) => b + n, 0), 0),
     acts: fight.units.reduce((a, u) => a + Object.entries(u.tally.uses).reduce((b, [k, n]) => b + (AB(data)[k]?.type === 'regular' ? n : 0), 0), 0),
     fighters: mine.map((u) => ({
-      id: u.ref, unit: u.id, name: u.name, cls: data.combat.classes[u.cls].name, kills: u.tally.kills, damage: u.tally.damage, healing: u.tally.healing, uses: { ...u.tally.uses },
+      id: u.ref, unit: u.id, name: u.name, cls: data.combat.classes[u.cls].name, kills: u.tally.kills, damage: u.tally.damage, healing: u.tally.healing, uses: { ...u.tally.uses }, dealt: u.tally.dealt, healed: u.tally.healed, stopped: u.tally.stopped, denied: u.tally.denied, fellAt: u.alive ? null : u.tally.fellAt, order: plan.find((x) => x.id === u.ref).order,
       reactions: react(u), turned: u.deeds.turned, saves: u.deeds.saves, avenged: u.deeds.avenged, bossKill: u.deeds.bossKill,
       untouched: u.deeds.took === 0, fell: !u.alive, downed: downed.includes(u.id), lastStanding: win && u.alive && mine.length > 1 && mine.filter((x) => x.alive).length === 1,
       share: 0, actives: 0,

@@ -176,6 +176,36 @@ Information only: no new rules, no change to the sim's numbers (`npm run sim` st
 - 2026-12-07 (A1b): Card wording changed for this (Brian to OK): The gift wakes reveals "The gift and its grade, and the hair color that comes with it" (was "The gift, and the hair color that comes with it"); Squire year reveals "The rest of the stats" (was "The other two stats and the gift's strength"). The Gift grade sits on the gift's own line, next to the hair color. *(my call)*
 - 2026-12-07 (A1b): A longer reveal beat (Brian: "a little too short"): 1.7 s waiting, 2.1 s igniting, 0.8 s dealing the options in, 4.6 s in all (was 1.2 + 1.5 + 0.6 = 3.3 s), on both The gift wakes and Coming of age. A tap still skips the wait. The year-time estimate counts it as 5 s (was 3) and is now about 84 s a year (was 83), inside 60-90 s. *(my call)*
 
+## The eight-year era with real fights (2026-12-23)
+
+Brian's calls, from his brief and his messages that day:
+- Each year's battle is the combat prototype's fight: up to 5 of 8 fighters, placed on two rows, each with an order of Regular Actions, then watched. Battle screen, cut-ins, log, sprites, sound and pace settings as they were (4.7).
+- The six disciplines become the six tested classes: Warrior, Rogue, Mage, Hunter, Priest, Paladin. The four gifts stay, and each gives one extra Regular Action. Still three Regular Actions a round.
+- Growth unlocks actions: at 16 two Regular Actions and one Reaction plus the gift action; at 20, 24 and 28 a pick between what is left. These replace the stat-only adult cards. Deed traits stay.
+- "No 50% rule": Reactions always trigger when their condition is met. "One-turn saves" stays on.
+- Deeds come from the real fight. Eight years, a boss in year 8, enemies from 3 to 6. A full character card. Setup remembers last year.
+- "I mean the vesper hall UI yes, for the out of combat aspects": every screen outside the fight uses the studio's Vesper Hall look (4.7). It replaces the Frame look there; his portraits stay. The 20-year version keeps the Frame look.
+
+Claude's calls, all *(my call)*:
+- **Gift actions.** Fire: Wildfire, low damage to one enemy and every enemy next to it. This is Brian's Fireball, renamed because the Mage already has a Fireball. Frost: Ice Lance, low damage and Slows (acts last); on a Slowed target it Freezes instead (misses its next turn). Storm: Chain Lightning, hits one enemy, then up to 2 others. Light: Holy Light, heals the lowest ally; what is left over becomes a Shield. They scale from the Gift stat, not the class's main stat.
+- **Starter actions.** Warrior: Slash, Stunning Strike, Protector. Rogue: Stab, Shadowstep, Follow-up. Mage: Fireball, Magic Missile, Ice Block. Hunter: Shoot, Rain of Arrows, Mark. Priest: Heal, Nosferatu, Prayer of Mending. Paladin: Consecration, Hammer of Justice, Retribution. (The last of each is the Reaction.)
+- **Starting adults** know one more action for each growth moment behind them, less one, so everyone has something left to learn. Still missing at the start: Garrick (Warrior, 40) Parry; Roderick (Mage, 39) Flamestrike; Maud (Priest, 35) Holy Nova; Osric (Paladin, 33) Lay on Hands; Elinor (Hunter, 30) Deadly Shot. Tamsin (Mage, 22), Corwin (Rogue, 20) and Wren (Warrior, 19) have two or three.
+- **Ages:** Edmund 14, Isolde 12 and Hal 10 come of age in years 3, 5 and 7. Agatha is 7, Maren 4, Osmund 1.
+- A growth card with fewer than three unlocks left is filled up with a deed trait, then general traits. After 28 the mastery card also offers any action still locked.
+- A newly learned Regular Action goes first in the order, so it is seen in the next fight; the player can move it. Momentous Blow and Deadly Shot stay 3rd, as on Brian's sheet, and their cards say so.
+- **Downed:** only the first two to fall and stay down are Downed (Scarred, out next year, the third time dead). With six enemies on the field a lost fight would otherwise empty the roster. *This narrows an earlier rule: Brian to confirm.*
+- A fight that turns: a Reaction that killed, or kept someone from falling, counts as a deed. A save counts below 25% health or against a killing blow. A deed trait that was earned but not yet offered now waits for the next card instead of being lost.
+- Last standing also survives burning. Divine Vengeance set off by burning lasts through the next turn, not zero turns.
+- The fight's result reaches the character cards only after it has been watched.
+- Spoils stay placeholders, now as +10% damage, a small starting Shield, enemies with 10% less health, or +1 bond.
+- **The boss** is the red Warrior in a violet recolor, drawn larger, with five guards. $0 spent.
+- Players' own portraits show in cut-ins; enemies keep the class cut-ins.
+- **Children under 16 are drawn as a small hooded figure with a lantern** that lights in the gift's color. A fresh tester was put off by adult portraits labelled "Age 8". At 16 the hood comes off and the portrait appears.
+- **"The rite":** learning an action plays its own short scene (2.6 seconds, a tap skips it), because the feel target is unlocking an action and then watching it fire.
+- Screen colors: red for setup, the gift's own color for a person's card, violet before the gift is known, gold for a win, grey for a loss.
+- Told on the cards now, after the test: a Reaction fires once a round and costs one of three points; a full roster means someone retires when a child comes of age. After a fight each new action shows what it did, or why it did not fire.
+- Reactions at three enemies average well above the "about 7" target. The numbers stay; three candidate sets are in `BALANCE.md` for Brian to pick from.
+
 ## Ambiguities and contradictions in the pitch (for Brian)
 1. "Every card is a pick of one from three", but Coming of age shows six, Growing close and A child is born two, and Wed or parted and Downed have no pick. Built as the card set says.
 2. Main stats are used but never named (see above).

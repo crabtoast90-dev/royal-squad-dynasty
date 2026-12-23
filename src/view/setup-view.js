@@ -6,6 +6,7 @@ import { lineupBlockers, squadProblem } from '../dynasty/sim.js';
 import { bond, gifts } from '../dynasty/people.js';
 import { regulars, reactions, freePlace, openingPlan, worth } from '../dynasty/kit.js';
 import { face } from '../fight/art.js';
+import { figure, nameplate, figureSrc } from '../vesper/stage.js';
 
 const fmt = (b) => String(Math.round(b * 10) / 10);
 const arrow = (up) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${up ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'}"/></svg>`;
@@ -49,7 +50,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
 
   const mySlot = (place) => {
     const u = at(place), p = u && person(s, u.id), on = ui.sel.team === 'mine' && u && ui.sel.id === u.id;
-    return `<button class="su-slot mine${u ? '' : ' free'}${on ? ' sel' : ''}" type="button" data-at="${place}" aria-label="${u ? `${esc(p.name)}, ${cls(u.id)}` : 'Empty'}, ${place[0] === 'F' ? 'front' : 'back'} row">${u ? `${chip(C, p)}<b>${esc(p.name)}</b><i>${cls(u.id)}</i>${isNew(p) ? pill : ''}` : '<em>Empty</em>'}</button>`;
+    return `<button class="su-slot mine${u ? '' : ' free'}${on ? ' sel' : ''}" type="button" data-at="${place}"${u ? ` style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}"` : ''} aria-label="${u ? `${esc(p.name)}, ${cls(u.id)}` : 'Empty'}, ${place[0] === 'F' ? 'front' : 'back'} row">${u ? `<img class="bust" src="${figureSrc(C, p)}" alt="" draggable="false"><b>${esc(p.name)}</b><i>${cls(u.id)}</i>${isNew(p) ? pill : ''}` : '<em>Empty</em>'}</button>`;
   };
   const foeSlot = (place) => {
     const j = foes.units.findIndex((u) => u.at === place), u = foes.units[j], on = ui.sel.team === 'foe' && u && ui.sel.id === j;
@@ -65,23 +66,23 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     if (ui.sel.team === 'foe') {
       const u = foes.units[ui.sel.id], c = data.combat.classes[u.cls], st = { ...c, ...u.stats };
       return `<div class="reveal-label">${u.boss ? 'The boss' : 'Enemy'}</div><h3 class="su-name">${esc(u.name ?? c.name)}</h3><p class="su-line">Health ${st.health} · Agility ${st.agility}${u.boss ? ' · twice the size of anyone here' : ''}</p>
-        <div class="reveal-label">Regular Actions, in order</div><ol class="su-order">${u.order.map((k, i) => `<li><span class="su-n">${i + 1}</span>${about(k)}</li>`).join('')}</ol>
+        <div class="reveal-label">Regular Actions, in order</div><ol class="su-order">${u.order.map((k, i) => `<li><span class="su-n"><span>${i + 1}</span></span>${about(k)}</li>`).join('')}</ol>
         <div class="reveal-label">Reactions</div>${u.reactions.map((k) => about(k)).join('')}`;
     }
     const p = person(s, ui.sel.id); if (!p) return '<p>Tap a fighter.</p>';
     const u = mine(p.id), out = !q.available.includes(p.id), blockers = u || out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), p.id);
-    const fresh = p.fresh ?? [], tag = (k) => (fresh.includes(k) ? ` ${pill}` : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
+    const fresh = p.fresh ?? [], tag = (k) => (fresh.includes(k) ? (AB[k].gift && p.mastery === 'signature' ? ' <span class="tag su-new">New: 50% stronger</span>' : ` ${pill}`) : AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : '');
     const order = u ? u.order : p.order, spare = regulars(data, p).filter((k) => !order.includes(k));
     const bonds = u ? ui.plan.filter((x) => x.id !== p.id).map((x) => [person(s, x.id), bond(s, p.id, x.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
     const why = out ? 'Sits out this year.' : blockers.length ? `Kept apart from ${blockers.map((b) => person(s, b.id).name).join(' and ')}: they parted.` : '';
-    return `<div class="su-who"><button class="who" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="who-body"><b>${esc(p.name)}, ${p.age}</b><span>${cls(p.id)} · ${gifts(p).map((g) => C.DOMAINS[g].name).join(' and ')} · Rating ${rating(data, s, p).value}</span></span><span class="plate-more">Card ›</span></button>
-        ${u ? '<button class="btn su-btn" id="su-out" type="button">Leave out</button>' : ''}</div>
+    return `<div class="su-hero" style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}">${figure(C, p)}${nameplate(p, [cls(p.id), gifts(p).map((g) => C.DOMAINS[g].name).join(' and '), `Rating ${rating(data, s, p).value}`])}
+        ${u ? `<span class="su-tools"><button class="btn su-btn" id="su-move" type="button" aria-pressed="${!!ui.moving}">${ui.moving ? 'Cancel' : 'Move'}</button><button class="btn su-btn" id="su-out" type="button">Leave out</button></span>` : ''}</div>
       ${why ? `<p class="f-why">${esc(why)}</p>` : !u ? `<p class="su-line">${ui.plan.length < q.size ? 'Tap an empty place to add them.' : 'Tap a place on your side: they take it from whoever stands there.'}</p>` : ''}
       <div class="reveal-label">Regular Actions, in order: one each turn, three a round</div>
       <ol class="su-order">${order.map((k, i) => { const lock = AB[k].slot, up = u && !lock && i > 0, down = u && !lock && i < 2 && !AB[order[i + 1]].slot;
-        return `<li><span class="su-n">${i + 1}</span>${about(k, tag(k))}${lock ? '<em>Always 3rd</em>' : u ? `<button class="btn su-ico" id="su-up-${i}" type="button" ${up ? '' : 'disabled'} aria-label="${esc(AB[k].name)} earlier">${arrow(true)}</button><button class="btn su-ico" id="su-down-${i}" type="button" ${down ? '' : 'disabled'} aria-label="${esc(AB[k].name)} later">${arrow(false)}</button>` : ''}</li>`; }).join('')}</ol>
+        return `<li><span class="su-n"><span>${i + 1}</span></span>${about(k, tag(k))}${lock ? '<em>Always 3rd</em>' : u ? `<button class="btn su-ico" id="su-up-${i}" type="button" ${up ? '' : 'disabled'} aria-label="${esc(AB[k].name)} earlier">${arrow(true)}</button><button class="btn su-ico" id="su-down-${i}" type="button" ${down ? '' : 'disabled'} aria-label="${esc(AB[k].name)} later">${arrow(false)}</button>` : ''}</li>`; }).join('')}</ol>
       ${spare.length ? `<div class="reveal-label">Knows, but not using</div>${spare.map((k) => `<div class="su-spare">${about(k, tag(k))}${u ? `<button class="btn su-btn" type="button" data-use="${k}">Use it</button>` : ''}</div>`).join('')}` : ''}
-      <div class="reveal-label">Reactions: they fire by themselves, every time</div>${reactions(data, p).map((k) => about(k, tag(k))).join('')}
+      <div class="reveal-label">Reactions: they fire by themselves</div><p class="su-line">Each fires the first time its moment comes in a round, and costs 1 of 3 reaction points.</p>${reactions(data, p).map((k) => about(k, tag(k))).join('')}
       ${bonds.length ? `<p class="su-line">Bonds in this squad: ${bonds.map(([o, v]) => `${esc(o.name)} ${fmt(v)}`).join(', ')}</p>` : ''}`;
   }
 
@@ -93,7 +94,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     <div class="su-main">
       <div class="su-field reveal"><div class="su-heads"><b>Your squad</b><b class="foe">${esc(foes.name)}</b></div>${board}
         <p class="su-line"><b>${esc(foes.name)}:</b> ${esc(foes.idea)}</p>
-        <p class="su-line">Drag a fighter, or tap one and then a place. The front row draws half as many attacks again. Tap an enemy to see what it does.</p></div>
+        <p class="su-line">${ui.moving ? '<b class="su-go">Tap the place they should stand. Anyone there swaps with them.</b> ' : 'Drag a fighter to move or swap them. '} The front row draws half as many attacks again. Tap an enemy to see what it does.</p></div>
       <div class="su-edit reveal">${editor()}</div>
       <div class="su-bench"><div class="ribbon pick-label"><span>Not fighting</span></div><ol class="roster">${bench.map((f) => { const out = !q.available.includes(f.id), on = ui.sel.team === 'mine' && ui.sel.id === f.id, bl = out ? [] : lineupBlockers(s, ui.plan.map((x) => x.id), f.id);
         return `<li><button class="fighter${on ? ' on' : ''}${out ? ' out' : ''}" type="button" data-bench="${f.id}">${chip(C, f)}<span class="f-body"><span class="f-line"><b class="f-name">${esc(f.name)}</b> ${f.age} <span class="f-class">${cls(f.id)}</span>${isNew(f) ? ` ${pill}` : ''}</span><span class="f-line f-soft">Rating <b class="f-rating">${rating(data, s, f).value}</b>${out ? ' · sits out this year' : bl.length ? ` · kept apart from ${bl.map((b) => esc(person(s, b.id).name)).join(', ')}` : ''}</span></span></button></li>`; }).join('') || '<li class="su-line">Everyone is fighting.</li>'}</ol></div>
@@ -102,7 +103,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
   </section>`;
 
   // ---- changes. Every one goes through here, and the screen is drawn again from the plan.
-  const select = (team, id) => { ui.sel = { team, id }; redraw(); };
+  const select = (team, id) => { ui.moving = false; ui.sel = { team, id }; redraw(); };
   function moveTo(id, place) { // someone in the squad moves (swapping), someone from the bench steps in (taking the place)
     const u = mine(id), there = at(place);
     if (u) { if (there === u) return; if (there) there.at = u.at; u.at = place; }
@@ -114,22 +115,25 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw }) {
     }
     select('mine', id);
   }
+  const reordered = (id) => { ui.notes = ui.notes.filter((n) => !n.startsWith(`${person(s, id).name} opens with`) && !n.startsWith(`${person(s, id).name} ends the round`)); }; // the player has changed it: the note would be untrue
   let dropped = false;
   root.querySelector('.setup').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled || dropped) return;
     const u = ui.sel.team === 'mine' ? mine(ui.sel.id) : null;
     if (b.dataset.at) {
       const there = at(b.dataset.at), benched = ui.sel.team === 'mine' && !u && q.available.includes(ui.sel.id);
-      if (benched) moveTo(ui.sel.id, b.dataset.at);
+      if (ui.moving && u) { ui.moving = false; if (there === u) redraw(); else moveTo(u.id, b.dataset.at); }
+      else if (benched) moveTo(ui.sel.id, b.dataset.at);
       else if (there) select('mine', there.id);
       else if (u) moveTo(u.id, b.dataset.at);
     } else if (b.dataset.foe) select('foe', +b.dataset.foe);
     else if (b.dataset.bench) select('mine', b.dataset.bench);
-    else if (b.id === 'su-out') { ui.plan = ui.plan.filter((x) => x !== u); redraw(); }
+    else if (b.id === 'su-move') { ui.moving = !ui.moving; redraw(); }
+    else if (b.id === 'su-out') { ui.moving = false; ui.plan = ui.plan.filter((x) => x !== u); redraw(); }
     else if (b.dataset.use && u) { // it takes the 3rd place; if a locked action holds that, the 2nd. A locked one always goes 3rd
-      const k = b.dataset.use, i = AB[k].slot ? 2 : AB[u.order[2]].slot ? 1 : 2; u.order = u.order.map((x, j) => (j === i ? k : x)); redraw();
+      const k = b.dataset.use, i = AB[k].slot ? 2 : AB[u.order[2]].slot ? 1 : 2; u.order = u.order.map((x, j) => (j === i ? k : x)); reordered(u.id); redraw();
     } else if (/^su-(up|down)-/.test(b.id) && u) {
-      const [, kind, n] = b.id.split('-'), i = +n, j = kind === 'up' ? i - 1 : i + 1; [u.order[i], u.order[j]] = [u.order[j], u.order[i]]; redraw();
+      const [, kind, n] = b.id.split('-'), i = +n, j = kind === 'up' ? i - 1 : i + 1; [u.order[i], u.order[j]] = [u.order[j], u.order[i]]; reordered(u.id); redraw();
     } else if (b.id === 'to-battle') onGo(structuredClone(ui.plan));
   });
   // drag a fighter, from the field or the bench, to a place on your side

@@ -317,13 +317,16 @@ function growthAtCard(data, p) {
 }
 function addStats(p, add) { for (const [k, v] of Object.entries(add)) p.bonus[k] += v; }
 
+// Eight-year era: only the deed trait this card offered is used up; any others wait for the next card *(my call)*.
+const offered = (card, p) => { const t = card.options.filter((o) => o.kind === 'deed').map((o) => o.trait); p.pendingDeeds = p.pendingDeeds.filter((x) => !t.includes(x)); };
+
 function applyCard(data, s, card, o) {
   const C = data.content;
   const G = data.growth;
   const p = card.subject ? byId(s, card.subject) : null;
   const milestone = ['firststeps', 'giftwakes', 'squire', 'comingofage', 'seasoned', 'mastery'].includes(card.type);
   if (milestone) { growthAtCard(data, p); p.history.push(`${s.year}: ${card.title}: ${o.label}`); }
-  if (o.kind === 'unlock') { learn(data, p, o.action); (s.metrics.unlocks[p.id] ??= []).push(o.action); p.pendingDeeds = []; return; }
+  if (o.kind === 'unlock') { learn(data, p, o.action); (s.metrics.unlocks[p.id] ??= []).push(o.action); offered(card, p); return; }
   switch (card.type) {
     case 'firststeps': {
       const u = C.UPBRINGINGS[o.kind];
@@ -368,14 +371,14 @@ function applyCard(data, s, card, o) {
       if (o.kind === 'deed' || o.kind === 'general') p.traits.push(o.trait);
       else if (o.kind === 'training') p.bonus[o.stat] += G.training;
       else if (o.kind === 'rank') p.ranks[o.which]++;
-      p.pendingDeeds = []; // deeds are offered at the next card only *(my call)*
+      if (data.real) offered(card, p); else p.pendingDeeds = []; // deeds are offered at the next card only *(my call)*
       break;
     }
     case 'mastery': {
       p.mastery = o.kind;
-      if (o.kind === 'signature') p.unique += G.signature;
+      if (o.kind === 'signature') { p.unique += G.signature; if (data.real) (p.fresh ??= []).push(...giftActions(p)); } // eight-year era: the gift action counts as new again
       if (o.kind === 'paragon') p.bonus[mainStat(data, p)] += G.paragon;
-      p.pendingDeeds = [];
+      if (!data.real) p.pendingDeeds = [];
       break;
     }
     case 'stepsdown': retire(data, s, byId(s, o.fighter), 'stepped down'); break;

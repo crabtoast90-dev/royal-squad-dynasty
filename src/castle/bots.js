@@ -40,8 +40,8 @@ export function manage(D, s, style, give) {
 }
 export function standFinal(D, s, style = 'sensible') { const l = rank(D, s, S.defenders(D, s)).map((p) => p.id); return style === 'sensible' || style === 'bare' ? { do: 'defend', lord: [0, 1, 2, 5].map((i) => l[i]).filter(Boolean), gate: [3, 4, 6, 7].map((i) => l[i]).filter(Boolean) } : { do: 'defend', lord: l.slice(0, 4), gate: l.slice(4, 8) }; }
 // a whole campaign. watch(s): called every day; on(order), report(rep)
-export function playCampaign(D, seed, style = 'sensible', { fight = 'greedy', watch, on, report } = {}) {
+export function playCampaign(D, seed, style = 'sensible', { fight = 'greedy', watch, on, report, final } = {}) {
   const s = S.newCampaign(D, seed), give = (o) => { const no = S.order(D, s, o); if (no) throw new Error(`${style}, day ${s.day}: ${o.do}: ${no}`); on?.(o, s); };
-  while (!s.over) { if (s.fight) { const r = playFight(D, s, fight); report?.(r, s); continue; } if (s.final) { const o = standFinal(D, s, style); if (!o.lord.length || !o.gate.length) { s.over = { won: false, why: 'nobody' }; break; } give(o); continue; } manage(D, s, style, give); watch?.(s); S.tick(D, s); }
+  while (!s.over) { if (s.fight) { const r = playFight(D, s, fight); report?.(r, s); continue; } if (s.final) { final?.(s); const o = standFinal(D, s, style); if (!o.lord.length || !o.gate.length) { s.over = { won: false, why: 'nobody' }; break; } give(o); continue; } manage(D, s, style, give); watch?.(s); S.tick(D, s); }
   return s;
 }

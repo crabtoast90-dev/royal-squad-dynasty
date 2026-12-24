@@ -12,7 +12,7 @@ import { newPiece, give, giveProblem } from '../dynasty/gear.js';
 import { CASTLE, FOES } from './data.js';
 import { muster, recruit, join } from './people.js';
 
-export const campaignData = (over = CASTLE) => ({ ...ERA, castle: over });
+export const campaignData = (over = CASTLE) => ({ ...ERA, ui: { ...ERA.ui, letters: { ...ERA.ui.letters, rating: over.letters } }, castle: over });
 const between = ([a, b], D, day) => a + ((b - a) * Math.min(day, D.castle.calendar.days)) / D.castle.calendar.days;
 export const levelOn = (D, day) => Math.round(between(D.castle.foe.level, D, day));
 export { G, byId, bond };
@@ -199,6 +199,7 @@ function defend(D, s, o) {
 
 // ---------------------------------------------------------------- what is worth doing now (the page's hints, and the count of empty days)
 export function todo(D, s) {
+  if (s.final || s.over) return [];
   const out = [], idle = fighters(s).filter((p) => whereIs(D, s, p).at === 'home'), K = D.castle;
   for (const m of s.missions) if (m.state === 'open') out.push({ k: 'mission', to: 'table', m: m.n });
   if (s.train.length < places(D, s) && idle.length) out.push({ k: 'train', to: 'barracks', n: Math.min(places(D, s) - s.train.length, idle.length) });

@@ -427,3 +427,23 @@ Brian's: one eight-year era with a boss in the eighth year; the same flow betwee
 8. Cycle timing: the pitch has cycle 2 born around year 19 to parents who only come of age at 17; with pairing at 18+, bonds to build and a birth the year after, the sim gets cycle 2 around year 28.
 9. "Late bloomer: peak years 30 to 45" vs a general decline from 40 (fine), but the start of the general peak (25) and decline steepness are open in the pitch.
 10. Squad of 5 from 8 is as written; the pitch notes it may shrink with board size.
+
+## The castle and the campaign (Brian's kickoff, 2026-12-24)
+- 2026-12-24: Brian's kickoff: a base managed on a calendar, with missions you choose to send squads on. "Medieval XCOM over generations." Word for word in `docs/CASTLE_HANDOFF.md`, with his two changes the same evening: the clock is paused unless he presses Play and stops itself when something happens, and there are three kinds of mission (Rescue, Kill count, Reinforcements).
+- 2026-12-24: Two years of 360 days. Ten missions, in waves of one to three, so one squad cannot take them all *(my call)*.
+- 2026-12-24: Pressing Play inside a facility takes you back to the castle and runs the clock there, so the clock never runs while you are deciding *(my call)*.
+- 2026-12-24: A mission shows the days left for a squad to set out, not the day it lapses: one number that already counts the journey *(my call)*.
+- 2026-12-24: The threat moves when the fight ends; gold, equipment and rescued people arrive when the squad is home *(my call)*.
+- 2026-12-24: The names, classes and ratings of captives are shown before he chooses, so a rescue is about a person. With the roster full they go home and leave 40 gold *(my call)*.
+- 2026-12-24: Kill count: each fighter must beat two and then leaves the field. The enemy starts running away on turn 8, and a runaway counts for nobody. The first version sent endless enemies instead and waiting for them was the best way to play, which is the opposite of the point *(my call)*.
+- 2026-12-24: Rescue gives seven turns before the captives are lost. Reinforcements sends more enemies every second turn, on squares marked a turn ahead, until you stand on their camps *(my call)*.
+- 2026-12-24: The last day is two fights with two different squads: hold the gate, then face the Warlord. Losing the gate makes him 12% stronger; losing to him loses the campaign. It is there so that eight strong fighters matter, not four *(my call)*.
+- 2026-12-24: Honours: after their 1st, 3rd, 6th, 10th and 15th fight a fighter has earned a pick of three, given in the Great Hall. It is the grid era's growth cards, taken when he likes instead of dealt *(my call)*.
+- 2026-12-24: Sparring brings somebody up two levels, never past the enemy's own level, so the bench can catch up *(my call)*.
+- 2026-12-24: Each facility but the Great Hall can be improved once, for gold and time. There is one building crew *(my call)*.
+- 2026-12-24: The wounded take a free bed by themselves; he can swap who has one *(my call)*.
+- 2026-12-24: The War Table says in words how a squad stands. The words are fitted to thousands of played fights: "should win this" wins about 93 in 100 *(my call)*.
+- 2026-12-24: The castle has its own scale for rating letters, wider than the grid era's, so two years of growth fits in it *(my call)*.
+- 2026-12-24: Night falls over the castle as the threat fills and the last month begins: the same painting, repainted as a siege *(my call)*.
+- 2026-12-24: The castle keeps the menu music he already scored a 4 and adds only a quiet sound for each room, since nobody here can hear a new track *(my call)*.
+- 2026-12-24: The grid fight's rules file gained the kill count and enemies who run. The other pages never turn them on: 32 of their fights come out exactly as before.

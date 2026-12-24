@@ -61,6 +61,9 @@ export const CASTLE = {
     infirmary: { name: 'A healing garden', text: 'Two more beds, and everyone in bed heals half again as fast', cost: 50, days: 35, beds: 2, heal: 1.5 },
   },
 
+  // the lowest rating for each letter. Wider than the grid era's, so two years of growth fits in it: they start at C and B, and an S is somebody you made
+  letters: [['S+', 240], ['S', 215], ['S-', 193], ['A+', 173], ['A', 157], ['A-', 144], ['B+', 132], ['B', 121], ['B-', 111], ['C+', 102], ['C', 94], ['C-', 86], ['D+', 78], ['D', 70], ['D-', 0]],
+
   // ---- the last day: two fights, two squads. threat: what each point of threat above or below 40 adds to both
   final: { threat: 0.003, par: 40, gate: { enemy: 'wall', job: 'camps', by: 1.0 }, lord: { enemy: 'pack', job: 'boss', by: 1.0 }, broken: 1.12, // broken: the Warlord if the gate was lost
     warn: [120, 60, 30] },

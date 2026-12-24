@@ -3,10 +3,10 @@
 import { build, preview } from 'vite';
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
-import { GRID } from '../src/grid/data.js';
-import { fighter, newFight, act, enemyTurn, alive, digest, aims, moves, threat, plan, readBoard, inReach, byId, clone, sideOf, blow } from '../src/grid/sim.js';
-import { planner } from '../src/grid/bots.js';
-import { playBoard } from '../src/grid/measure.js';
+import { GRID, mission } from '../src/grid/data.js';
+import { fighter, newFight, act, enemyTurn, alive, digest, aims, moves, threat, plan, readBoard, inReach, byId, clone, sideOf, blow, missionFight, twice, lesson } from '../src/grid/sim.js';
+import { planner, greedy } from '../src/grid/bots.js';
+import { playBoard, playMission, SQUAD } from '../src/grid/measure.js';
 
 const URL_ARG = process.argv.find((a) => a.startsWith('--url='))?.slice(6), ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7), OUT = 'check-output/grid';
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
@@ -32,6 +32,9 @@ if (!ONLY || ONLY === 'rules') {
     }
   }
   const t = { x: 5, y: 5, f: 0 }; if (sideOf({ x: 6, y: 5 }, t) !== 'front' || sideOf({ x: 4, y: 5 }, t) !== 'behind' || sideOf({ x: 5, y: 4 }, t) !== 'side') bad('front, side and behind are mixed up');
+  // experience: the further above an enemy, the less it teaches; speed: enough of it strikes twice
+  { const f = { lv: 3 }, foe = { side: 1, lv: 3, hp: 1, max: 1 }, at = (lv) => lesson(GRID, { side: 0, lv, exp: 0 }, foe, true); const got = [1, 3, 5, 7, 9].map(at); if (!got.every((n, i) => !i || n < got[i - 1]) || !(got[3] <= got[1] / 3)) bad(`experience for a kill does not fall off by level: ${got}`); if (at(3) && lesson(GRID, { side: 0, lv: 3, exp: 0 }, { ...foe, sent: true }, true)) bad('a camp fighter teaches something'); if (!twice(GRID, { speed: 13 }, { speed: 8 }) || twice(GRID, { speed: 12 }, { speed: 8 })) bad('striking twice is not 5 more Speed'); notes.push(`[rules] experience for beating a level 3 enemy at level 1, 3, 5, 7, 9: ${got.join(', ')}`); void f; }
+  for (const id of Object.keys(GRID.missions)) { const x = playMission(GRID, id, 'pack', 'greedy', 3), y = playMission(GRID, id, 'pack', 'greedy', 3); if (digest(x.f) !== digest(y.f)) bad(`${id}: the same mission twice came out differently`); }
   const s = { ...fighter(GRID, 'warrior'), plate: true, f: 0, x: 5, y: 5, armor: 0 }, k = fighter(GRID, 'warrior'); if (!(blow(GRID, k, { x: 6, y: 5 }, s).amount * 2 < blow(GRID, k, { x: 5, y: 4 }, s).amount)) bad('a Shield is no weaker from the side');
   notes.push(`[rules] ${turns} enemy turns, ${hits} enemy hits: each on a square the reach button had shown; the same fight twice is the same fight`);
 }
@@ -49,7 +52,7 @@ async function visit(dev, query, fn, name = dev) {
     press: (sel) => (touch ? page.tap(sel) : page.click(sel)), async square([x, y]) { const [a, b] = await page.evaluate(([p, q]) => __grid.at(p, q), [x, y]); if (touch) await page.touchscreen.tap(a, b); else await page.mouse.click(a, b); },
     async settle() { return page.evaluate(() => { let t = 0; while (__grid.busy() && t < 120000) { __grid.advance(16); t += 16; } return t; }); },
     async layout(where) {
-      const wrong = await page.evaluate(() => { const out = [], W = innerWidth, H = innerHeight; for (const e of document.querySelectorAll('button')) { const r = e.getBoundingClientRect(); if (!r.width || e.closest('[hidden]')) continue; if (r.height < 40) out.push(`button ${e.textContent.trim().slice(0, 20)} is ${Math.round(r.height)}px tall`); if (r.right > W + 1 || r.left < -1) out.push(`button ${e.textContent.trim().slice(0, 20)} is off the side`); } const c = document.querySelector('.g-board').getBoundingClientRect(); if (c.width && (c.right > W + 1 || c.bottom > H + 1 || c.top < 0)) out.push('the board does not fit'); if (document.documentElement.scrollWidth > W + 1) out.push('the page scrolls sideways'); for (const b of document.querySelectorAll('.g-acts button')) { const r = b.getBoundingClientRect(); if (r.width && r.bottom > H + 1) out.push(`${b.textContent} is below the screen`); } return out; });
+      const wrong = await page.evaluate(() => { const out = [], W = innerWidth, H = innerHeight; for (const e of document.querySelectorAll('button')) { const r = e.getBoundingClientRect(); if (!r.width || e.closest('[hidden]')) continue; if (r.height < 40) out.push(`button ${e.textContent.trim().slice(0, 20)} is ${Math.round(r.height)}px tall`); if (r.right > W + 1 || r.left < -1) out.push(`button ${e.textContent.trim().slice(0, 20)} is off the side`); } const c = document.querySelector('.g-mid').getBoundingClientRect(); if (c.width && (c.right > W + 1 || c.bottom > H + 1 || c.top < 0)) out.push('the board does not fit'); if (document.documentElement.scrollWidth > W + 1) out.push('the page scrolls sideways'); for (const b of document.querySelectorAll('.g-acts button')) { const r = b.getBoundingClientRect(); if (r.width && r.bottom > H + 1) out.push(`${b.textContent} is below the screen`); } return out; });
       for (const w of wrong) bad(`[${name}] ${where}: ${w}`);
     },
   };
@@ -57,16 +60,16 @@ async function visit(dev, query, fn, name = dev) {
 }
 // One whole fight by hand: the planner says what to do, the clicks do it, and Node plays the same orders beside it.
 async function playThrough(P, id) {
-  const b = GRID.boards.find((x) => x.id === id), { page } = P; await P.press(`.g-pick[data-b=${id}]`); await P.advance(400); await P.shot(`${id}-1-place`); await P.layout(`${id} placing`);
+  const small = GRID.boards.find((x) => x.id === id), { page } = P; await P.press(small ? `.g-pick[data-b=${id}]` : `.g-pick[data-m=${id}]`); const b = await page.evaluate(() => __grid.board()), squad = small ? b.squad : SQUAD; await P.advance(400); await P.shot(`${id}-1-place`); await P.layout(`${id} placing`);
   // swap someone from the bench in and out again, by hand
-  const all = (await P.state()).setup.spots; await P.press('.g-chip >> nth=4'); await P.square(all[0]); let s = await P.state(); if (s.setup.spots[4]?.join() !== all[0].join() || s.setup.spots[0]) bad(`[${P.name}] ${id}: the bench swap did not work (${JSON.stringify(s.setup.spots)})`); await P.press('.g-chip >> nth=0'); await P.square(all[0]);
+  const all = (await P.state()).setup.spots, bench = small ? 4 : b.bring; let s = await P.state(); if (bench < squad.length) { await P.press(`.g-chip >> nth=${bench}`); await P.square(all[0]); s = await P.state(); if (s.setup.spots[bench]?.join() !== all[0].join() || s.setup.spots[0]) bad(`[${P.name}] ${id}: the bench swap did not work (${JSON.stringify(s.setup.spots)})`); await P.press('.g-chip >> nth=0'); await P.square(all[0]); }
   s = await P.state(); if (JSON.stringify(s.setup.spots) !== JSON.stringify(all)) bad(`[${P.name}] ${id}: swapping back did not work`);
-  const mine = b.squad.map((c, i) => fighter(GRID, c, { x: all[i][0], y: all[i][1], ref: undefined })), f = newFight(GRID, { board: b, mine, seed: 1 });
+  const plan0 = small ? { board: b } : missionFight(GRID, b, 3), mine = squad.flatMap((c, i) => (all[i] ? [fighter(GRID, c, { ...(small ? {} : { lv: 3 }), x: all[i][0], y: all[i][1], ref: undefined })] : [])), f = newFight(GRID, { ...plan0, mine, seed: 1 });
   await P.press('[data-do=fight]'); let played = await P.settle(), orders = 0, used = 0; const same = async (when) => { const got = (await P.state()).digest; if (got !== digest(f)) { bad(`[${P.name}] ${id}: the page and Node differ after ${when}`); return false; } return true; };
   if (!await same('placing')) return;
   await P.press('.g-reach'); await P.advance(32); await P.shot(`${id}-2-reach`); await P.press('.g-reach'); const e0 = alive(f, 1)[0]; await P.square([e0.x, e0.y]); await P.advance(32); await P.shot(`${id}-3-enemy`); if (!/Answer/.test(await page.textContent('.g-info'))) bad(`[${P.name}] ${id}: tapping an enemy says nothing about it`); await P.square([e0.x, e0.y]);
   while (!f.over && orders < 200) {
-    const o = planner(GRID, f, { look: 4 }), u = byId(f, o.id), was = f.turn, tag = `${id} order ${orders + 1}`; await P.square([u.x, u.y]); s = await P.state(); if (s.sel !== o.id) { bad(`[${P.name}] ${tag}: tapping ${o.id} did not pick them (${s.sel})`); return; }
+    const o = small ? planner(GRID, f, { look: 4 }) : greedy(GRID, f), u = byId(f, o.id), was = f.turn, tag = `${id} order ${orders + 1}`; await P.square([u.x, u.y]); s = await P.state(); if (s.sel !== o.id) { bad(`[${P.name}] ${tag}: tapping ${o.id} did not pick them (${s.sel})`); return; }
     await P.square(o.to); await P.advance(500); if (orders === 1) { await P.shot(`${id}-4-move`); await P.layout(`${id} moving`); }
     if (o.do === 'attack') { await P.square(o.at); if (orders % 2) await P.square(o.at); else { if (orders < 14) await P.layout(`${id} attack`); await P.press('[data-do=go]'); } }
     else if (o.do === 'ability') { used++; await P.press('[data-do=ability]'); s = await P.state(); const k = aims(GRID, f, u, { x: o.to[0], y: o.to[1] }).find((a) => a.at.join() === o.at.join()); if (s.aim?.join() !== o.at.join()) await P.square(k.at); s = await P.state(); if (s.aim?.join() !== o.at.join()) { bad(`[${P.name}] ${tag}: could not aim ${u.ability} at ${o.at} (${s.aim}, ${s.message})`); return; } await P.advance(32); if (used <= 4) await P.shot(`${id}-5-${u.ability}`); if (used <= 2) await P.layout(`${id} ability`); await P.press('[data-do=go]'); }
@@ -78,7 +81,8 @@ async function playThrough(P, id) {
   await P.advance(600); await P.shot(`${id}-8-end`); await P.layout(`${id} end`); if (!await page.isVisible('#end h1')) bad(`[${P.name}] ${id}: no result at the end`); notes.push(`[${P.name}] ${id}: ${f.over} in ${f.turn} turns, ${orders} orders by hand (${used} abilities), in step with Node all the way; ${Math.round(played / 1000)} s of it is watching at 1×`);
   await P.press('#end [data-k=menu]'); if (!(await P.state()).menu) bad(`[${P.name}] ${id}: no way back to the boards`);
 }
-await Promise.all(['laptop', 'phone'].map(async (dev) => { if (!ONLY || ONLY === dev) await visit(dev, 'test&seed=1', async (P) => { if (P.opened > 5000) bad(`[${dev}] opened in ${P.opened} ms`); notes.push(`[${dev}] ready to play in ${(P.opened / 1000).toFixed(1)} s`); await P.shot('menu'); await P.layout('menu'); for (const b of GRID.boards) await playThrough(P, b.id); }); }));
+const PARTS = [['', 'laptop', GRID.boards.map((b) => b.id)], ['', 'phone', GRID.boards.map((b) => b.id)], ['missions', 'laptop', Object.keys(GRID.missions)], ['missions', 'phone', Object.keys(GRID.missions)]];
+await Promise.all(PARTS.map(async ([what, dev, ids]) => { if (!ONLY || ONLY === dev || ONLY === what) await visit(dev, 'test&seed=1', async (P) => { if (P.opened > 5000) bad(`[${dev}] opened in ${P.opened} ms`); notes.push(`[${dev}] ready to play in ${(P.opened / 1000).toFixed(1)} s`); if (!what) await P.shot('menu'); await P.layout('menu'); for (const id of ids) await playThrough(P, id); }); }));
 if (!ONLY || ONLY === 'sideways') await visit('sideways', 'test&seed=1&board=gate', async (P) => { await P.press('[data-do=fight]'); await P.settle(); await P.square([1, 2]); await P.advance(50); await P.layout('sideways'); await P.shot('gate'); });
 // giving up every turn loses, and the page says so; the keys work; notes can be left
 if (!ONLY || ONLY === 'lose') await visit('laptop', 'test&seed=1&board=gate&feedbacktest', async (P) => {

@@ -12,12 +12,14 @@ export function renderReport(root, { data, s, rep, year, earned, onContinue }) {
     if (k) out.push(`<b>${esc(AB[k].name)}</b> used ${times(f.uses[k])}`);
     if (f.side || f.behind) out.push(`${[f.behind ? `${hits(f.behind)} from behind` : '', f.side ? `${f.behind ? f.side : hits(f.side)} from the side` : ''].filter(Boolean).join(', ')}`);
     if (f.saved) out.push(f.saved === 'Last standing' ? 'Stayed up at 1 Health' : `${esc(f.saved)} kept them standing, and burned up`);
+    if (f.twice) out.push(`Struck twice ${times(f.twice)}`); if (f.camps) out.push(f.camps === 1 ? 'Broke a camp' : `Broke ${f.camps} camps`); if (f.freed) out.push(f.freed === 1 ? 'Freed a captive' : `Freed ${f.freed} captives`);
     if (f.bossKill) out.push('Landed the killing blow on the boss'); if (f.lastStanding) out.push('The last one standing'); if (f.untouched) out.push('Took no damage');
     const got = (earned[f.id] ?? []).filter((t) => t !== 'scarred').map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span> ${esc(C.TRAITS[t]?.text ?? '')}${whenOf(p, t)}`).join('. ');
-    const hurt = !f.downed ? '' : over || p.sword || p.role === 'hired' ? 'Fell' : p.sitOutYear > year ? 'Injured: misses next year' : 'Fell, back next year';
+    const hurt = !f.downed ? '' : over || p.sword || p.role === 'hired' ? 'Fell' : p.sitOutYear > year ? 'Injured: misses the next fight' : 'Fell, but can fight next time';
     return `<li><button class="rep-fighter${f.downed ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body">
       <span class="f-line"><b class="f-name">${esc(f.name)}</b> <span class="f-class">${esc(f.cls)}</span>${hurt ? ` · <span class="rep-down">${hurt}</span>` : ` · ${f.left}/${f.max} Health left`}</span>
       <span class="f-line"><span class="rep-n">${f.kills}</span> beaten · ${f.damage} damage${f.healing ? ` · ${f.healing} healed` : ''}</span>
+      ${f.level ? `<span class="f-line${f.level.to > f.level.from ? ' rep-earned' : ''}">${f.level.to > f.level.from ? `<b>Level ${f.level.from} → ${f.level.to}</b>` : `Level ${f.level.to}`} · +${f.exp} experience</span>` : ''}
       ${out.length ? `<span class="f-line f-soft">${out.join(' · ')}</span>` : ''}
       ${(earned[f.id] ?? []).includes('scarred') && !over ? `<span class="f-line f-soft"><b>Scarred:</b> ${esc(C.TRAITS.scarred.text)} for good</span>` : ''}
       ${got ? `<span class="f-line rep-earned">Earned: ${got}</span>` : ''}
@@ -30,7 +32,7 @@ export function renderReport(root, { data, s, rep, year, earned, onContinue }) {
     <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Victory' : 'Defeat'}</div>
     <p class="v-best"><b>${esc(best.name)}</b> ${[best.kills ? `beat ${best.kills}` : '', `${best.damage} damage`, best.healing ? `${best.healing} healed` : ''].filter(Boolean).join(', ')}</p></div>
     ${why ? `<p class="lineup-hint v-why">${why}</p>` : ''}
-    <p class="lineup-hint">${esc(rep.foes.name)}, ${rep.rounds} ${rep.rounds === 1 ? 'turn' : 'turns'}.${rep.gold ? ` +${rep.gold} gold: you have ${s.gold} now.` : ''}</p>
+    <p class="lineup-hint">${esc(rep.mission.title === rep.foes.name ? rep.foes.name : `${rep.mission.title}: ${rep.foes.name}`)}, ${rep.rounds} ${rep.rounds === 1 ? 'turn' : 'turns'}.${rep.mission.ofCamps ? ` ${rep.mission.camps} of ${rep.mission.ofCamps} ${rep.mission.ofCamps === 1 ? 'camp' : 'camps'} broken.` : ''}${rep.mission.ofCaptives ? ` ${rep.mission.free.length ? `${esc(rep.mission.free.join(' and '))} freed.` : 'No captive was freed in time.'}` : ''}${rep.gold ? ` +${rep.gold} gold: you have ${s.gold} now.` : ''}</p>
     <ol class="rep-fighters">${rep.fighters.map(row).join('')}</ol>
     <div class="go-bar"><button id="continue" class="btn primary go" type="button">Continue</button></div>
   </section>`;

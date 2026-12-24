@@ -159,7 +159,8 @@ export function renderEraEnd(root, { data, s, card = null, onAgain }) {
   const words = { fighter: 'still fighting', elder: 'a mentor now', gone: 'left the roster', dead: 'died in battle', hired: 'a hired sword' };
   const all = s.people.filter((p) => p.discipline && !p.startElder && (!card || p.role === 'fighter')).sort((a, b) => b.deeds.kills + b.deeds.saves - a.deeds.kills - a.deeds.saves);
   const hero = won ? s.people.find((p) => p.id === s.bossSlain?.[era]) : null; // whoever felled the boss stands on the page
-  const row = (e) => { const w = wins.slice(e * per, (e + 1) * per); return w.length ? `<ol class="era-years"${eraCount(data) > 1 ? ` aria-label="The ${ERA_WORDS[e + 1]} era"` : ''}>${w.map((x, i) => `<li class="${x ? 'won' : 'lost'}"><b>${i + 1 === per ? 'Boss' : `Year ${e * per + i + 1}`}</b><span>${x ? 'Won' : 'Lost'}</span></li>`).join('')}</ol>` : ''; };
+  const nth = (i) => (data.grid ? 2 * (i + 1) : i + 1); // the grid era fights every second year
+  const row = (e) => { const w = wins.slice(e * per, (e + 1) * per); return w.length ? `<ol class="era-years"${eraCount(data) > 1 ? ` aria-label="The ${ERA_WORDS[e + 1]} era"` : ''}>${w.map((x, i) => `<li class="${x ? 'won' : 'lost'}"><b>${nth(i) === per ? 'Boss' : `Year ${e * per + nth(i)}`}</b><span>${x ? 'Won' : 'Lost'}</span></li>`).join('')}</ol>` : ''; };
   const now = wins.slice((era - 1) * per, era * per).filter(Boolean).length;
   // the children the era leaves behind: what the pairings and the childhood picks were for
   const kids = s.people.filter((p) => p.role === 'child').sort((a, b) => b.age - a.age);
@@ -174,7 +175,7 @@ export function renderEraEnd(root, { data, s, card = null, onAgain }) {
     ${card ? row(era - 1) : `<div class="era-all">${Array.from({ length: eraCount(data) }, (_, e) => row(e)).join('')}</div>`}</div>
     <ol class="rep-fighters">${all.map((p) => `<li><button class="rep-fighter${p.role === 'dead' ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body">
       <span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.DISCIPLINES[p.discipline].name)}</span> · ${p.sword ? 'a hired sword' : words[p.role]} ${signChips(data, p)}</span>
-      <span class="f-line"><span class="rep-n">${p.deeds.kills}</span> ${p.deeds.kills === 1 ? 'kill' : 'kills'}${p.deeds.saves ? ` · ${p.deeds.saves} saved` : ''}${p.bosses ? ` · beat ${p.bosses} ${p.bosses === 1 ? 'boss' : 'bosses'}` : ''}${p.deeds.downs ? ` · downed ${times(p.deeds.downs)}` : ''} · Rating ${rating(data, s, p).value ?? '?'}</span>
+      <span class="f-line"><span class="rep-n">${p.deeds.kills}</span> ${p.deeds.kills === 1 ? 'kill' : 'kills'}${p.deeds.saves ? ` · ${p.deeds.saves} saved` : ''}${p.bosses ? ` · beat ${p.bosses} ${p.bosses === 1 ? 'boss' : 'bosses'}` : ''}${p.deeds.downs ? ` · downed ${times(p.deeds.downs)}` : ''} ${data.grid && p.lv ? ` · level ${p.lv}` : ''} · Rating ${rating(data, s, p).value ?? '?'}</span>
       ${p.gear?.length ? `<span class="f-line f-soft">Carries ${p.gear.map((g) => gearChip(data, g)).join(', ')}</span>` : ''}
       ${known(p).length ? `<span class="f-line f-soft">Learned ${known(p).map(esc).join(', ')}</span>` : ''}
       ${p.traits.filter((t) => C.TRAITS[t]?.deed).length ? `<span class="f-line rep-earned">${p.traits.filter((t) => C.TRAITS[t]?.deed).map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</span>` : ''}

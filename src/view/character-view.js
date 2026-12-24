@@ -208,7 +208,7 @@ export function createSheet({ data, getEra, canOpen, canGive = () => false, onGe
   // Hurt, away, or one step from death: the first thing on the card.
   function health(s, p) {
     const w = p.role === 'fighter' ? outWhy(s, p) : null, d = p.role === 'fighter' ? downsNote(data, p) : '';
-    return w || d || p.sitOutYear > s.year ? `<p class="v-hurt${w?.hurt || !w || p.downs >= data.roster.deathOnDown - 1 ? '' : ' away'}">${esc([p.role === 'fighter' && p.sitOutYear > s.year && p.downs < data.roster.deathOnDown && s.year < s.years ? 'Injured: cannot fight next year' : '', w ? `Cannot fight this year: ${w.text}` : '', d].filter(Boolean).join('. '))}.</p>` : '';
+    return w || d || p.sitOutYear > s.year ? `<p class="v-hurt${w?.hurt || !w || p.downs >= data.roster.deathOnDown - 1 ? '' : ' away'}">${esc([p.role === 'fighter' && p.sitOutYear > s.year && p.downs < data.roster.deathOnDown && s.year < s.years ? data.grid ? 'Injured: misses the next fight' : 'Injured: cannot fight next year' : '', w ? `Cannot fight this year: ${w.text}` : '', d].filter(Boolean).join('. '))}.</p>` : '';
   }
   // Eight-year era: every action the class has, and the gift's. The ones not learned yet are shown, locked, with when they can be.
   function actionsHtml(s, p) {

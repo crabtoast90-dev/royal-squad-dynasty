@@ -163,7 +163,7 @@ export function sensibleBot(data, s) {
       if (children(s).length >= 5 || fighters(s).length <= 6) return q.options.length - 1;
       return best(q.options.map((o) => (o.kind === 'notnow' ? -1e9 : -power(data, byId(s, o.parent), s))));
     }
-    case 'recruiting': return best(q.options.map((o) => power(data, o.recruit, s) * (missingDomain(data, s, o.recruit) ? 1.5 : 1)));
+    case 'recruiting': return best(q.options.map((o) => (!o.recruit ? 0 : power(data, o.recruit, s)) * (o.recruit && missingDomain(data, s, o.recruit) ? 1.5 : 1)));
     case 'spoils': if (data.real) return best(q.options.map((o) => pieceValue(data, s, o.gear)));
     // falls through (the 20-year version)
     case 'supplies': {

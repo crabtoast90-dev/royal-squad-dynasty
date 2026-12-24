@@ -3,10 +3,11 @@
 import { build, preview } from 'vite';
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { ERA, YEAR_BOARD as G, begin, boardOf, pickFour, playOut } from '../src/grid/year/rules.js';
+import { ERA, YEAR_BOARD as G, begin, pickFour, playOut } from '../src/grid/year/rules.js';
 import { eraDigest, newEra, choose, advance, playEra } from '../src/dynasty/sim.js';
 import { sensibleBot } from '../src/dynasty/bots.js';
-import { readBoard, act, enemyTurn, alive, byId, aims, digest } from '../src/grid/sim.js';
+import { readBoard, act, enemyTurn, alive, byId, aims, digest, newFight, fighter, moves } from '../src/grid/sim.js';
+import { mission } from '../src/grid/data.js';
 
 const URL_ARG = process.argv.find((a) => a.startsWith('--url='))?.slice(6), ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7), OUT = 'check-output/era';
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
@@ -14,14 +15,17 @@ const failures = [], notes = [], bad = (t) => failures.push(t), DATA = { ...ERA,
 
 if (!ONLY || ONLY === 'rules') {
   for (const f of ['src/grid/year/year.css']) for (const l of readFileSync(f, 'utf8').split('\n')) if (/#[0-9a-f]{3,8}\b|rgba?\(/i.test(l)) bad(`${f} holds a color of its own`);
-  for (const [id, I] of Object.entries(DATA.real.identities)) { const B = readBoard(G, I); if (B.foes.length < 5 || B.foes.length > 6 || B.starts.length < 8) bad(`${id}: ${B.foes.length} enemies, ${B.starts.length} starting squares`); }
-  let least = 9, dead = 0; const seen = new Set();
+  for (const [id, M] of Object.entries(G.missions)) for (const side of Object.keys(G.sides)) M.maps.forEach((_, n) => { for (const flip of [false, true]) { // every map can be read, is the size it should be, and every camp and captive can be walked to
+    const b = mission(G, id, side, n, flip), B = readBoard(G, b), tag = `${id} map ${n + 1} against ${side}`; if (b.map.some((l) => l.length !== 15) || b.map.length !== 10) bad(`${tag}: not 15 by 10`); if (B.foes.length < 8 || B.foes.length > 14 || B.starts.length < b.bring + 4) bad(`${tag}: ${B.foes.length} enemies, ${B.starts.length} starting squares`);
+    if (id === 'camps' && B.camps.length !== 3) bad(`${tag}: ${B.camps.length} camps`); if (id === 'rescue' && B.captives.length !== 2) bad(`${tag}: ${B.captives.length} captives`); if ((id === 'captain' || id === 'boss') && B.foes.filter((e) => G.foes[e.kind].captain).length !== 1) bad(`${tag}: no captain`); if (B.arrive.length < B.camps.length + 1) bad(`${tag}: too few squares to arrive on`);
+    const f = newFight(G, { board: b, mine: [fighter(G, 'warrior', { x: B.starts[0][0], y: B.starts[0][1], move: 99 })], foes: [] }), can = moves(G, f, f.units[0]); for (const p of [...B.camps, ...B.captives, ...B.arrive, ...B.starts]) if (!can.has(p.join())) bad(`${tag}: nobody can walk to ${p}`); } });
+  let least = 9, dead = 0, top = 0; const seen = new Set();
   for (let i = 1; i <= 6; i++) {
     const watch = (d, s) => { if (s.pending.type === 'lineup') least = Math.min(least, s.pending.available.length); return sensibleBot(d, s); }, a = playEra(DATA, i, watch), b = playEra(DATA, i, sensibleBot);
-    if (eraDigest(a) !== eraDigest(b)) bad(`seed ${i}: the same era twice came out differently`); if (a.metrics.wins.length !== 8) bad(`seed ${i}: ${a.metrics.wins.length} fights`); dead += a.people.filter((p) => p.role === 'dead').length;
-    for (const p of a.people) { for (const g of p.signs ?? []) { seen.add(g); if (!DATA.combat.signs[g]) bad(`${p.name} has ${g}, which is switched off`); } for (const g of p.gear ?? []) if (!DATA.combat.gear[g.id]) bad(`${p.name} carries ${g.id}, which is switched off`); if (p.react?.length || p.gifted?.length) bad(`${p.name} has a reaction or a gift action`); if (p.discipline && p.known.length !== 1) bad(`${p.name} knows ${p.known.length} abilities`); }
+    if (eraDigest(a) !== eraDigest(b)) bad(`seed ${i}: the same era twice came out differently`); if (a.metrics.wins.length !== 4) bad(`seed ${i}: ${a.metrics.wins.length} fights`); dead += a.people.filter((p) => p.role === 'dead').length;
+    for (const p of a.people) { for (const g of p.signs ?? []) { seen.add(g); if (!DATA.combat.signs[g]) bad(`${p.name} has ${g}, which is switched off`); } for (const g of p.gear ?? []) if (!DATA.combat.gear[g.id]) bad(`${p.name} carries ${g.id}, which is switched off`); if (p.react?.length || p.gifted?.length) bad(`${p.name} has a reaction or a gift action`); if (p.discipline && p.known.length !== 1) bad(`${p.name} knows ${p.known.length} abilities`); if (p.role === 'fighter' && !(p.lv >= 1 && p.lv <= 20 && p.exp >= 0 && p.exp < 100)) bad(`${p.name} is level ${p.lv} with ${p.exp} experience`); top = Math.max(top, p.lv ?? 0); }
   }
-  if (least < 4) bad(`only ${least} fighters to choose from in some year`); if (dead) bad(`${dead} people died`); notes.push(`[rules] 6 eras twice: the same each time; never fewer than ${least} to choose from; nobody died; ${seen.size} signatures seen`);
+  if (top < 8) bad(`nobody got past level ${top}`); if (least < 4) bad(`only ${least} fighters to choose from in some year`); if (dead) bad(`${dead} people died`); notes.push(`[rules] 6 eras twice: the same each time; never fewer than ${least} to choose from; nobody died; the best reached level ${top}; ${seen.size} signatures seen`);
 }
 
 let server = null, base = URL_ARG;
@@ -47,7 +51,7 @@ async function fight(P, s, tag, { resume = 0, shots = false } = {}) {
   await P.advance(200); let z = (await P.state()).field; if (z.setup.spots.filter(Boolean).length !== plan.length) bad(`${tag}: ${z.setup.spots.filter(Boolean).length} placed to begin with`);
   if (shots) { // swap two people round by hand and back, read an enemy, open someone's card from the board
     await P.shot(`y${s.year}-place`); await P.layout(`year ${s.year}, placing`); const [a, b] = z.setup.spots, bench = s.pending.available.length > plan.length;
-    const swap = async (i, at) => { await P.press(`.g-chip >> nth=${i}`); await P.square(at); }; await swap(0, b); await swap(0, a); if (bench) { await swap(4, a); const m = (await P.state()).field; if (m.setup.spots[4]?.join() !== a.join() && !m.message) bad(`${tag}: someone from the bench could not take a place`); if (m.setup.spots[4]) await swap(0, a); }
+    const swap = async (i, at) => { await P.press(`.g-chip >> nth=${i}`); await P.square(at); }; await swap(0, b); await swap(0, a); if (bench) { const k = plan.length; await swap(k, a); const m = (await P.state()).field; if (m.setup.spots[k]?.join() !== a.join() && !m.message) bad(`${tag}: someone from the bench could not take a place`); if (m.setup.spots[k]) await swap(0, a); }
     await P.press('.g-chip >> nth=1'); await P.shot(`y${s.year}-place-person`); await P.press('[data-do=card]'); if ((await P.state()).sheet?.kind !== 'person') bad(`${tag}: the card did not open from the board`); await P.shot(`y${s.year}-place-card`, 500); await P.press('#sheet-close'); await P.press('.g-chip >> nth=1');
     z = (await P.state()).field; if (z.setup.spots[0]?.join() !== a.join() || z.setup.spots[1]?.join() !== b.join()) bad(`${tag}: swapping back did not work`);
   }
@@ -67,7 +71,7 @@ async function play(name, seed, years, query) {
   const P = await open(name, `test&seed=${seed}${query}`), s = newEra(DATA, seed), seen = new Set(), won = []; await P.shot('0-start', 300); await P.layout('the start'); await P.press('#new'); let cards = 0, wrong = 0;
   for (let i = 0; i < 900 && !s.over && s.year <= years; i++) {
     let z = await P.state(); if (z.view === 'lineup') {
-      const y = s.year, r = await fight(P, s, `[${name}] year ${y}`, { shots: y === 1 || y === 8, resume: y === 2 && query.includes('savetest') ? 5 : 0 }); if (!r) return; won.push(r.won); choose(DATA, s, r.plan, { hold: true }); z = await P.state(); if (z.view !== 'report') { bad(`[${name}] year ${y}: no page after the fight (${z.view})`); return; }
+      const y = s.year, r = await fight(P, s, `[${name}] year ${y}`, { shots: y === 2 || y === 8, resume: y === 4 && query.includes('savetest') ? 5 : 0 }); if (!r) return; won.push(r.won); choose(DATA, s, r.plan, { hold: true }); z = await P.state(); if (z.view !== 'report') { bad(`[${name}] year ${y}: no page after the fight (${z.view})`); return; }
       if (z.report.win !== s.lastBattle.win) bad(`[${name}] year ${y}: the page says ${z.report.win}, Node ${s.lastBattle.win}`); await P.shot(`y${y}-after`, 700); await P.layout(`year ${y}, after`); await P.advance(1500); await P.press('#continue'); advance(DATA, s); if ((await P.state()).digest !== eraDigest(s)) { bad(`[${name}] after year ${y}: the page and Node disagree`); return; } continue;
     }
     const b = await P.page.evaluate(() => { const x = window.__era.bot(); return x.wait ? x : { view: x.view }; }); if (b.wait) { await P.advance(b.wait); continue; }
@@ -77,13 +81,13 @@ async function play(name, seed, years, query) {
     const k = sensibleBot(DATA, s); await P.press(`.option[data-i="${k}"]`); choose(DATA, s, k); cards++;
   }
   if (s.over) { const z = await P.state(); if (z.view !== 'over') bad(`[${name}] the era did not end on its last page (${z.view})`); await P.shot('over', 700); }
-  notes.push(`[${name}] seed ${seed}: ${won.length} years by hand (${won.map((w) => (w ? 'won' : 'lost')).join(', ')}), ${cards} cards of ${seen.size} kinds, in step with Node all the way`); await P.ctx.close();
+  notes.push(`[${name}] seed ${seed}: ${won.length} fights by hand (${won.map((w) => (w ? 'won' : 'lost')).join(', ')}), ${cards} cards of ${seen.size} kinds, in step with Node all the way`); await P.ctx.close();
 }
 // a fight saved under older numbers, whose orders cannot be played any more, starts over: the family is kept
 async function stale() {
   const P = await open('laptop', 'test&seed=1&savetest&year=2'); await P.press('#new'); for (let i = 0; i < 80 && (await P.state()).view !== 'lineup'; i++) { const b = await P.page.evaluate(() => { const x = window.__era.bot(); return x.wait ?? null; }); if (b) await P.advance(b); else { const s = await P.page.evaluate(() => window.__era.state().card?.options.length); if (s) await P.press('.option[data-i="0"]'); else await P.advance(200); } }
   await P.advance(300); await P.press('[data-do=fight]'); await P.settle(); await P.press('[data-do=end]'); await P.settle(); const year = (await P.state()).year;
-  const hit = await P.page.evaluate(() => { let n = 0; for (const k of Object.keys(localStorage)) { const t = localStorage.getItem(k); if (t.includes('{"do":"end"}')) { localStorage.setItem(k, t.replace('{"do":"end"}', '{"id":"p1","to":[9,7],"do":"wait"}')); n++; } } return n; }); if (!hit) bad('[stale] no saved orders to spoil');
+  const hit = await P.page.evaluate(() => { let n = 0; for (const k of Object.keys(localStorage)) { const t = localStorage.getItem(k); if (t.includes('{"do":"end"}')) { localStorage.setItem(k, t.replace('{"do":"end"}', '{"id":"p1","to":[14,9],"do":"wait"}')); n++; } } return n; }); if (!hit) bad('[stale] no saved orders to spoil');
   await P.load(); await P.press('#resume'); await P.settle(); const z = await P.state(); if (z.screen !== 'era' || z.year !== year || z.field?.turn !== 1) bad(`[stale] the family was lost or the fight did not start over (${z.screen}, year ${z.year}, turn ${z.field?.turn})`); else notes.push('[stale] a fight whose saved orders no longer fit starts over, and the family is kept'); await P.advance(200); await P.shot('stale'); await P.ctx.close();
 }
 const jobs = []; if (!ONLY || ONLY === 'stale') jobs.push(stale()); if (!ONLY || ONLY === 'laptop') jobs.push(play('laptop', 1, 8, '&savetest')); if (!ONLY || ONLY === 'phone') jobs.push(play('phone', 2, 2, '')); await Promise.all(jobs);

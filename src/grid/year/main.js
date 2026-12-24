@@ -34,7 +34,7 @@ import './year.css';
 const params = new URLSearchParams(location.search), TEST = params.has('test'), $ = (id) => document.getElementById(id);
 const DATA = { ...applyTune({ ...ERA, grid: undefined }, params.get('tune')), grid: ERA.grid };
 let seed = Number(params.get('seed') ?? 0) || (TEST ? 1 : 1 + Math.floor(Math.random() * 99999));
-const clock = createClock({ manual: TEST }), reduced = matchMedia('(prefers-reduced-motion: reduce)'), store = createStore('royal-squad-grid-era');
+const clock = createClock({ manual: TEST }), reduced = matchMedia('(prefers-reduced-motion: reduce)'), store = createStore('royal-squad-grid-era-2');
 const SAVES = params.has('savetest') || (!TEST && !['seed', 'year', 'tune'].some((k) => params.has(k)));
 const field = createField({ root: $('fight'), onLeave: () => back(), openCard: (id) => game.sheet.open(id) });
 const stage = createStage({ reducedMotion: () => reduced.matches });
@@ -42,7 +42,7 @@ let kept = true, screen = 'start', saved = null, asked = 0;
 const game = createDynasty({ data: DATA, battle: field, stage, root: $('card-root'), boardRoot: $('nextup'), yearEl: $('year'), now: () => clock.time, reducedMotion: () => reduced.matches,
   onAgain: () => { seed += 1; enter(); }, onSave(s, page) { if (!SAVES || !s) return; if (s.over) { kept = true; store.drop(); } else kept = store.put({ s, ...page }); } });
 
-const NEW_WORDS = 'Eight years and a boss. Losing a fight never ends the run. About an hour; it saves as you go.';
+const NEW_WORDS = 'Eight years, four long fights, the last one a boss. Losing a fight never ends the run. About an hour; it saves as you go.';
 function drawStart() {
   saved = SAVES ? store.get() : null;
   try { paintStart(); } catch (e) { console.warn(`the save cannot be read: ${e.message}`); store.shelve(); saved = null; paintStart(); }
@@ -90,7 +90,7 @@ createFeedback({ canvas: $('game'), params, commit: __BUILD_COMMIT__, game: docu
   pause: () => { const was = paused; paused = true; return () => { paused = was; }; } });
 
 window.__era = { DATA, state: () => { const s = screen === 'start' ? null : game.era, i = s ? game.info() : {}; return { screen, seed, view: i.view ?? null, card: i.card ?? null, report: i.report ?? null, year: s?.year ?? null, gold: s?.gold ?? null, digest: s ? eraDigest(s) : null, field: field.state(), sheet: i.sheet ?? null, foe: s?.foes?.name ?? null }; },
-  era: () => game.era, bot: () => game.bot(), field, at: (x, y) => field.game.board.pageXY(x, y), enter, leave, advance(ms) { for (let t = 0; t < ms / 1000 - 1e-9; t += STEP) step(STEP); }, ready: false };
+  era: () => game.era, bot: () => game.bot(), field, at: (x, y) => { field.game.reveal(x, y); return field.game.board.pageXY(x, y); }, enter, leave, advance(ms) { for (let t = 0; t < ms / 1000 - 1e-9; t += STEP) step(STEP); }, ready: false };
 
 await Promise.all([loadArt(), document.fonts.load('800 40px "Barlow Condensed"'), document.fonts.load('400 16px Barlow')]);
 field.music('menu'); field.muteText(); dress(); drawStart(); $('loading').hidden = true; for (const b of document.querySelectorAll('button.mode')) b.disabled = false; window.__era.ready = true;

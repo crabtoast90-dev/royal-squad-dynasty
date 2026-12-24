@@ -1,5 +1,5 @@
 /* The grid fight's layout. Colors and type are the battle screen's (src/fight/theme.css, src/grid/theme.css): none are written here. */
-.fight.grid { position: fixed; inset: 0; z-index: 20; display: grid; grid-template: "top top top" auto "team mid info" minmax(0, 1fr) / 212px minmax(0, 1fr) 272px; color: var(--color-text); background: radial-gradient(circle at 50% 30%, var(--color-bg-glow), var(--color-bg) 70%); font: 400 var(--size-body)/1.35 var(--font-ui); user-select: none; -webkit-user-select: none; touch-action: manipulation; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.fight.grid { position: fixed; inset: 0; z-index: 20; display: grid; grid-template: "top top top" auto "team mid info" minmax(0, 1fr) / 172px minmax(0, 1fr) 248px; color: var(--color-text); background: radial-gradient(circle at 50% 30%, var(--color-bg-glow), var(--color-bg) 70%); font: 400 var(--size-body)/1.35 var(--font-ui); user-select: none; -webkit-user-select: none; touch-action: manipulation; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 [hidden] { display: none !important; } /* the notes window too: without this it lies over the page unseen */
 .grid h2 { margin: 0; font: 700 var(--size-heading)/1.1 var(--font-title); color: var(--color-accent); }
 .grid p { margin: 0; }
@@ -12,7 +12,7 @@
 .g-name { font: 800 var(--size-heading)/1 var(--font-title); }
 .g-turn { flex: 1; padding-left: var(--space-3); font: 700 var(--size-heading)/1 var(--font-title); color: var(--color-accent); white-space: nowrap; }
 .g-mid { grid-area: mid; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; }
-.g-board { display: block; touch-action: none; cursor: pointer; border-radius: var(--radius); }
+.g-board { display: block; touch-action: pan-y; cursor: pointer; border-radius: var(--radius); }
 .g-team { grid-area: team; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) 0 56px var(--space-3); overflow-y: auto; }
 .g-chip { display: flex; gap: var(--space-2); align-items: center; padding: var(--space-1); min-height: 64px; text-align: left; font: inherit; color: var(--color-text); background: var(--color-panel); border: var(--line-width-strong) solid var(--color-line); border-radius: var(--radius); cursor: pointer; }
 .g-chip.on { border-color: var(--color-accent); } .g-chip.off { opacity: 0.6; }
@@ -72,3 +72,13 @@ body:has(.fight.grid.tall:not([hidden])) .fb-btn { left: auto; right: var(--spac
 @media (max-height: 480px) and (orientation: landscape) { .fight.grid.choosing:not(.tall) { grid-template-columns: 210px minmax(0, 1fr) 200px; } .g-chip.g-who { min-height: 44px; } }
 /* on a phone, aiming needs the whole board: the menu sits right under it */
 .fight.grid.docked .g-pop { right: 4px; max-width: none; grid-template-columns: 1fr 1fr; } .fight.grid.docked .g-pop ul { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 12px; }
+/* a mission: what wins it, in the top bar and in words; experience; the sheet when someone goes up a level */
+.g-top .g-turn { flex: 0 0 auto; } .g-goal { flex: 1; min-width: 0; padding-left: var(--space-3); font: 600 17px/1.1 var(--font-ui); color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-aim { padding: var(--space-1) var(--space-2); border-left: 3px solid var(--color-accent); background: var(--color-panel); } .g-info .bad { color: var(--color-mark); } .g-speedy b { color: var(--color-good); } .g-speedy b.bad { color: var(--color-mark); }
+.g-bar.xp { height: 4px; } .g-bar.xp i { background: var(--color-holy); } .g-lv { padding: 0 5px; font: 700 14px/1.2 var(--font-ui); color: var(--color-accent); background: var(--color-track); border-radius: 3px; }
+.g-fore .xp { border-color: var(--color-holy); } .g-fore strong { color: var(--color-accent); } .g-pop .xp { color: var(--color-holy); }
+.g-level { position: absolute; z-index: 4; min-width: 168px; padding: var(--space-2) var(--space-3); pointer-events: none; color: var(--color-text); background: var(--color-panel); border: var(--line-width-strong) solid var(--color-accent); border-radius: var(--radius); box-shadow: 0 6px 24px var(--color-ink); } .g-level b { display: block; font: 700 17px/1 var(--font-title); } .g-level strong { display: block; font: 800 30px/1.1 var(--font-title); color: var(--color-accent); } .g-level ul { margin: 0; padding: 0; list-style: none; } .g-level li { display: flex; justify-content: space-between; gap: var(--space-3); opacity: 0.55; font-size: 15px; } .g-level li.up { opacity: 1; } .g-level i { font-style: normal; font-weight: 700; } .g-level .up i { color: var(--color-good); }
+.tall .g-mid { display: block; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; } .tall .g-goal { order: 9; flex: 1 0 100%; padding: 0 var(--space-1) 2px; font-size: 14px; } .tall .g-goal:empty { display: none; } .tall .g-top .g-turn { flex: 1; } .tall .g-bar.xp { margin: 1px 0; }
+.g-pick small { padding: 0 var(--space-3); color: var(--color-blue-soft); } .g-boards.four { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(1180px, 100%); }
+@media (max-width: 1000px) { .g-boards.four { grid-template-columns: 1fr 1fr; } } @media (max-width: 760px) { .g-boards.four { grid-template-columns: 1fr; } }
+.tall .g-team:not(.many) .g-chip:not(.g-who) b { position: relative; padding-right: 20px; text-overflow: clip; } .tall .g-team:not(.many) .g-chip:not(.g-who) .g-lv { position: absolute; right: 0; top: 0; padding: 0 3px; font-size: 13px; }

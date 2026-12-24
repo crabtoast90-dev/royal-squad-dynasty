@@ -183,7 +183,7 @@ const milestoneFor = (age) => (age === 4 ? 'firststeps' : age === 8 ? 'giftwakes
 
 function nextCard(data, s) {
   if (!s.queue.length) {
-    if (s.phase === 'cards') { s.metrics.cardsPerYear.push(s.cardsThisYear); s.phase = 'lineup'; }
+    if (s.phase === 'cards') { s.metrics.cardsPerYear.push(s.cardsThisYear); s.phase = data.grid && !data.grid.fights(data, s.year) ? 'endYear' : 'lineup'; } // the grid era: a fight every second year
     else { s.metrics.afterCardsPerYear.push(s.afterCards); s.phase = 'endYear'; }
     return;
   }
@@ -282,7 +282,7 @@ function buildCard(data, s, item) {
       const [a, b] = pairs[0];
       return card('growingclose', {
         subject: a.id, subject2: b.id, bond: bond(s, a.id, b.id), marryOdds: marryOdds(data, s, a, b), giftOdds: oddsByHouse(data, a, b), signOdds: signsByHouse(data, a, b),
-        options: [{ kind: 'together', label: 'Guide them together', text: data.real && isBossYear(data, s.year + 1) ? 'A child next year. The parent who raises it misses the boss fight.' : data.real ? 'A child next year, and one of them misses that fight to raise the child. Then they wed, or part and cannot share a squad ' + (isBossYear(data, s.year + 2) ? 'against the boss.' : 'for the next few fights.') : 'A child next year; then they wed or part.' }, { kind: 'apart', label: 'Guide them apart', text: 'They will not be offered to each other again.' }],
+        options: [{ kind: 'together', label: 'Guide them together', text: data.grid ? 'A child next year, and one of them misses the next fight to raise the child. Then they wed, or part and cannot share a squad for a while.' : data.real && isBossYear(data, s.year + 1) ? 'A child next year. The parent who raises it misses the boss fight.' : data.real ? 'A child next year, and one of them misses that fight to raise the child. Then they wed, or part and cannot share a squad ' + (isBossYear(data, s.year + 2) ? 'against the boss.' : 'for the next few fights.') : 'A child next year; then they wed or part.' }, { kind: 'apart', label: 'Guide them apart', text: 'They will not be offered to each other again.' }],
       });
     }
     case 'childborn': {
@@ -308,6 +308,7 @@ function buildCard(data, s, item) {
       return card('anotherchild', { subject: pr.a, subject2: pr.b, giftOdds: oddsByHouse(data, byId(s, pr.a), byId(s, pr.b)), signOdds: signsByHouse(data, byId(s, pr.a), byId(s, pr.b)), pair: pr, options: [...parents.map((x) => ({ kind: x.sex === 'f' ? 'mother' : 'father', parent: x.id, label: `Yes: ${x.name} takes the year off`, text: 'A child is born this year.' })), { kind: 'notnow', label: 'Not now', text: data.real ? 'No child this year.' : 'Both keep fighting.' }] });
     }
     case 'recruiting': {
+      if (item.rescued) return card('recruiting', { freed: true, candidates: item.rescued, options: [...item.rescued.map((c) => ({ kind: c.discipline, recruit: c, label: `${c.name}, ${c.age}, ${className(data, c)}`, text: `${data.content.DOMAINS[gifts(c)[0]].name} gift; level ${c.lv}` })), { kind: 'none', label: 'Let them go home', text: 'Nobody joins.' }] });
       const short = data.roster.fighterCap - fighters(s).length;
       if (short <= 0) return null;
       if (rand(s) >= (short >= 2 ? data.recruiting.veryShortChance : data.recruiting.shortChance)) return null;
@@ -434,6 +435,7 @@ function applyCard(data, s, card, o) {
     }
     case 'comingofage': {
       takeClass(data, p, o);
+      if (data.grid) data.grid.begins(data, s, p);
       p.role = 'fighter';
       if (data.real) { (s.metrics.unlocks[p.id] ??= []).push('class'); }
       s.metrics.comingOfAge.push(s.year);
@@ -488,12 +490,13 @@ function applyCard(data, s, card, o) {
     case 'childborn': birth(data, s, card.pair, byId(s, o.parent), true); break;
     case 'anotherchild': if (o.kind !== 'notnow') birth(data, s, card.pair, byId(s, o.parent), true); break;
     case 'recruiting': {
-      const r = o.recruit;
+      const r = o.recruit; if (!r) break;
       r.role = 'fighter';
       if (data.real) r.revealed.all = true; // once they have joined you know them, so they have a Rating like anyone else *(my call)*
       r.bornYear = s.year - r.age;
       s.people.push(r);
       s.log.push(`${s.year}: ${r.name} recruited`);
+      if (card.freed && fighters(s).length > data.roster.fighterCap) s.queue.unshift({ type: 'stepsdown', newcomer: r.id });
       break;
     }
     case 'downed': {
@@ -552,7 +555,7 @@ function birth(data, s, pr, rearer, sitOut) {
   const child = newPerson(data, s, { name: randomName(data, s, sex), sex, age: 0, house: rearer.house, genes, role: 'child', parents: [a.id, b.id], generation: Math.max(a.generation, b.generation) + 1 });
   if (data.real) child.gear = [];
   if (data.real) { const m = a.sex === 'f' ? a : b; child.signs = inheritSigns(data, s, m, m === a ? b : a, gifts(child), familySigns(s, child)); giveFace(data, s, child); }
-  if (sitOut) rearer.sitOutYear = Math.max(rearer.sitOutYear, s.year);
+  if (sitOut) rearer.sitOutYear = Math.max(rearer.sitOutYear, s.year + (data.grid ? data.grid.away(data, s) : 0));
   if (pr.status === 'courting') { pr.status = 'born'; pr.birthYear = s.year; }
   pr.lastChild = s.year;
   const founding = data.content.HOUSES[child.house]?.gift;
@@ -560,7 +563,7 @@ function birth(data, s, pr, rearer, sitOut) {
   s.log.push(`${s.year}: ${child.name} born to ${a.name} and ${b.name}`);
 }
 
-function makeRecruit(data, s) {
+export function makeRecruit(data, s) {
   const R = data.recruiting;
   const gift = pick(s, Object.keys(data.content.DOMAINS));
   const sex = rand(s) < 0.5 ? 'm' : 'f';
@@ -744,11 +747,12 @@ function fight(data, s, choice) {
       p.downs++; d.downs++;
       if (!p.traits.includes('scarred')) p.traits.push('scarred');
       s.metrics.deedsEarned.scarred = (s.metrics.deedsEarned.scarred ?? 0) + 1;
-      if (!medics) { p.sitOutYear = s.year + 1; p.hurtUntil = s.year + 1; } // injured, as opposed to raising a child
+      if (!medics) p.sitOutYear = p.hurtUntil = s.year + (data.grid ? data.grid.rest : 1); // injured, as opposed to raising a child
       if (p.downs >= data.roster.deathOnDown || !(last || data.roster.downedCard === 'deaths')) after.push({ type: 'downed', who: p.id });
     }
   }
   if (rep.win && !last) after.push({ type: 'spoils', gold: rep.gold, ...(data.real && rep.boss ? { boss: true } : {}) });
+  if (rep.free?.length && !last) after.push({ type: 'recruiting', rescued: rep.free }); // the grid era: captives set free
   if (data.real && !rep.win && !last) after.push({ type: 'rally', gold: rep.gold });
   if (data.real && rep.boss && !last) after.push({ type: 'eraend', win: rep.win }); // the era turns over: won or lost, the family goes on *(my call)*
   s.queue = after;
@@ -762,7 +766,7 @@ function endYear(data, s) {
   for (let i = 0; i < kids.length; i++) for (let j = i + 1; j < kids.length; j++) {
     if (Math.abs(kids[i].age - kids[j].age) <= P.childBondAgeGap) addBond(s, kids[i].id, kids[j].id, P.childBondPerYear);
   }
-  if (data.real) for (const p of hired(s)) if (p.bornYear + p.age < s.year) { dropGear(s, p); p.role = 'gone'; } // their year is up
+  if (data.real) for (const p of hired(s)) if (p.bornYear + p.age + (data.grid ? 1 : 0) < s.year) { dropGear(s, p); p.role = 'gone'; } // their year is up
   for (const p of s.people) if (onRoster(p)) p.age++;
   if (s.year >= s.years) { s.over = true; s.phase = 'over'; return; }
   s.year++;

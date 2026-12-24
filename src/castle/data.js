@@ -3,9 +3,9 @@
 import { GRID } from '../grid/data.js';
 
 export const CASTLE = {
-  calendar: { days: 720, year: 360, month: 30, months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] },
+  calendar: { days: 730, year: 365, lengths: [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] },
   roster: { max: 20 },
-  gold: { start: 50, month: 10 },
+  gold: { start: 50, month: 14 },
   squad: { max: 4 },
 
   // ---- the threat to the realm, 0 to 100. At 100 the realm falls.
@@ -13,20 +13,20 @@ export const CASTLE = {
     warn: 75 },
 
   // ---- missions. They come in waves: how many at once, and the day the first of each wave appears.
-  waves: [[6, 1], [52, 2], [165, 2], [290, 3], [430, 2]],
-  apart: [2, 7],                    // days between two of the same wave
-  scouted: 26,                       // the scouts report one this many days before it opens
-  window: [16, 26],                  // days it stays open beyond the journey there
-  // the three kinds. gold: what it pays; win: threat taken off; miss: threat added if it lapses or is lost. A rescue pays in people.
+  waves: [[6, 1], [50, 2], [155, 2], [265, 2], [380, 2], [505, 2]],
+  apart: [10, 26],                  // days between two of the same wave
+  scouted: 40,                       // the scouts report one this many days before it opens
+  window: [22, 34],                  // days it stays open beyond the journey there
+  // the three kinds. gold: what it pays; win: threat taken off; miss: threat added if nobody goes; lost: if they go and are beaten. A rescue pays in people.
   jobs: {
-    rescue: { name: 'Rescue', text: 'Captives, caged across the field. Slow, and they are lost.', gold: 15, people: 2, win: 4, miss: 7 },
-    kills: { name: 'Kill count', text: 'A bounty: each of the squad must beat two, then leaves the field.', gold: 60, win: 4, miss: 6 },
-    camps: { name: 'Reinforcements', text: "The Warlord's camps. They send more, some behind you, until you stand on them.", gold: 20, win: 9, miss: 10 },
+    rescue: { name: 'Rescue', text: 'Captives, caged across the field. Slow, and they are lost.', gold: 15, people: 2, win: 4, miss: 8, lost: 6 },
+    kills: { name: 'Kill count', text: 'A bounty: each of the squad must beat two, then leaves the field.', gold: 60, win: 4, miss: 7, lost: 5 },
+    camps: { name: 'Reinforcements', text: "The Warlord's camps. They send more, some behind you, until you stand on them.", gold: 20, win: 8, miss: 11, lost: 8 },
   },
   spoils: 0.55,                      // the chance that one that is not a rescue also pays a piece of equipment
   hard: { light: { name: 'light', by: 0.85, pay: 0.75 }, even: { name: 'fair', by: 1, pay: 1 }, heavy: { name: 'heavy', by: 1.17, pay: 1.5 } },
   // the enemy on the first day and on the last: their level (what beating them teaches), and % of the grid's Health and hits
-  foe: { level: [3, 11], by: [130, 215], hit: [130, 215] }, kind: { rescue: 1, kills: 1, camps: 1 },
+  foe: { level: [3, 11], by: [130, 215], hit: [130, 215] }, kind: { rescue: 1, kills: 0.88, camps: 1 },
   // where it is: x and y on the painted map (% of it), and the days one way
   places: [
     { id: 'mill', name: 'Millbrook', x: 35, y: 62, days: 6 }, { id: 'ford', name: 'Harrow Ford', x: 62, y: 47, days: 7 }, { id: 'abbey', name: 'Saint Orla Abbey', x: 56, y: 33, days: 9 },
@@ -38,17 +38,17 @@ export const CASTLE = {
 
   // ---- the Barracks. days: how long; each time the same person repeats one it takes `again` longer
   training: { places: 3, again: 0.5, drills: {
-    strike: { name: 'Weapon drill', stat: 'main', by: 5, days: 70, text: 'Hits harder: +5 {main}' },
-    endure: { name: 'Endurance', stat: 'vigor', by: 5, days: 60, text: 'Harder to bring down: +5 Vigor' },
-    spar: { name: 'Sparring', level: 2, days: 45, text: 'Up two levels. For those below the enemy\'s level ({level})' },
-    craft: { name: 'Ability practice', rank: 1.5, days: 80, text: '{ability} is 22% stronger' },
+    strike: { name: 'Weapon drill', stat: 'main', by: 7, days: 95, text: 'Hits harder: +7 {main}' },
+    endure: { name: 'Endurance', stat: 'vigor', by: 7, days: 85, text: 'Harder to bring down: +7 Vigor' },
+    spar: { name: 'Sparring', level: 3, days: 65, text: 'Up three levels. For those below the enemy\'s level ({level})' },
+    craft: { name: 'Ability practice', rank: 2, days: 100, text: '{ability} is 30% stronger' },
   } },
 
   // ---- the Blacksmith
   smith: { anvils: 1, cost: { common: 20, rare: 35, epic: 60 }, days: { common: 18, rare: 28, epic: 40 } },
 
   // ---- the Infirmary. Days in bed by how much Health they had left; without a bed they heal at `floor` of the speed
-  wounds: { beds: 3, floor: 0.4, down: 50, bad: { below: 0.35, days: 30 }, light: { below: 0.7, days: 14 } },
+  wounds: { beds: 3, floor: 0.4, down: 65, bad: { below: 0.4, days: 40 }, light: { below: 0.75, days: 18 } },
 
   // ---- honours: after this many fights a fighter has earned one (given in the Great Hall)
   honours: [1, 3, 6, 10, 15],
@@ -65,7 +65,7 @@ export const CASTLE = {
   letters: [['S+', 240], ['S', 215], ['S-', 193], ['A+', 173], ['A', 157], ['A-', 144], ['B+', 132], ['B', 121], ['B-', 111], ['C+', 102], ['C', 94], ['C-', 86], ['D+', 78], ['D', 70], ['D-', 0]],
 
   // ---- the last day: two fights, two squads. threat: what each point of threat above or below 40 adds to both
-  final: { threat: 0.003, par: 40, gate: { enemy: 'wall', job: 'camps', by: 1.0 }, lord: { enemy: 'pack', job: 'boss', by: 1.0 }, broken: 1.12, // broken: the Warlord if the gate was lost
+  final: { threat: 0.003, par: 40, gate: { enemy: 'wall', job: 'camps', by: 0.93 }, lord: { enemy: 'pack', job: 'boss', by: 0.93 }, broken: 1.12, // broken: the Warlord if the gate was lost
     warn: [120, 60, 30] },
 
   // ---- the page. ms for a day at each speed

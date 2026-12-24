@@ -16,7 +16,7 @@ const failures = [], notes = [], bad = (t) => failures.push(t), D = S.campaignDa
 
 if (run('rules')) {
   for (const l of readFileSync('src/castle/castle.css', 'utf8').split('\n')) if (/#[0-9a-f]{3,8}\b|rgba?\(/i.test(l)) bad('src/castle/castle.css holds a color of its own');
-  for (const id of Object.keys(MISSIONS)) for (const side of Object.keys(S.G.sides)) for (const n of [0, 1]) for (const flip of [false, true]) {
+  for (const id of Object.keys(MISSIONS)) for (const side of Object.keys(S.G.sides)) for (const n of id === 'camps' ? [0, 1, 2] : [0, 1]) for (const flip of [false, true]) {
     const b = boardFor(id, side, n, flip), B = readBoard(S.G, b), tag = `${id} map ${n + 1} against ${side}`; if (b.map.length !== 10 || b.map.some((l) => l.length !== 15)) bad(`${tag}: not 15 by 10`); if (B.starts.length < 6 || B.foes.length < 6) bad(`${tag}: ${B.starts.length} starting squares, ${B.foes.length} enemies`); if (id === 'kills' && B.foes.length < b.quota * 4 + 2) bad(`${tag}: too few enemies for four counts`); if (id === 'rescue' && B.captives.length !== CASTLE.jobs.rescue.people) bad(`${tag}: ${B.captives.length} cages`); if (/[{}]/.test(b.goal)) bad(`${tag}: ${b.goal}`);
     const f = newFight(S.G, { board: b, mine: [fighter(S.G, 'warrior', { x: B.starts[0][0], y: B.starts[0][1], move: 99 })], foes: [] }), can = moves(S.G, f, f.units[0]); for (const p of [...B.camps, ...B.captives, ...B.arrive, ...B.starts, ...B.foes.map((e) => [e.x, e.y])]) if (!can.has(p.join())) bad(`${tag}: nobody can walk to ${p}`);
   }

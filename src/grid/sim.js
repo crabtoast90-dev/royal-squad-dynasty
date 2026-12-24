@@ -68,7 +68,7 @@ export const campAt = (f, x, y) => f.camps.find((c) => c.up && c.x === x && c.y 
 export function moves(G, f, u, from = u) {
   const out = new Map([[`${from.x},${from.y}`, { x: from.x, y: from.y, n: 0, by: null }]]), q = [out.get(`${from.x},${from.y}`)];
   const who = new Map(f.units.filter((o) => o.alive && o.id !== u.id).map((o) => [`${o.x},${o.y}`, o]));
-  const far = u.hold && !u.woke && !(f.flee && f.turn >= f.flee) ? 0 : u.move;
+  const far = u.hold && !u.woke && !u.runs ? 0 : u.move;
   for (let i = 0; i < q.length; i++) {
     const c = q[i]; if (c.n >= far) continue;
     for (const [dx, dy] of DIRS) {
@@ -160,7 +160,7 @@ const roll = (f) => (pct) => rand(f) * 100 < pct;
 // When a fight is over. Camps: all of them broken. Captain and boss: they fall. Rescue: at least one captive is free, and no enemy and no camp is
 // left; lost when every captive is.
 // Kills: whoever has beaten `quota` enemies leaves the field, unhurt from then on; won once nobody is left on it and at least one of them left
-// that way; lost once fewer enemies are left than the counts still need. From turn `flee` the enemy runs for the far edge, and is gone.
+// that way; lost once fewer enemies are left than the counts still need. From turn `flee` one more enemy a turn runs for the far edge, and is gone.
 // On a plain board, and on any map once no enemy and no camp is left: nobody of theirs stands.
 // How many enemies your fighters on the field still have to beat between them, in a kill count.
 export const owed = (f) => alive(f, 0).reduce((n, u) => n + Math.max(0, f.quota - (u.beat ?? 0)), 0);
@@ -275,7 +275,7 @@ export function plan(G, f, u) {
     let best = null; for (const t of alive(f, u.side)) if (t.max - t.hp >= u.mend / 2) for (const m of can.values()) { const d = t.id === u.id ? 0 : dist(m, t); if (d > 3) continue; const v = (1 - t.hp / t.max) * 1000 - m.n; if (!best || v > best.v) best = { v, m, t }; }
     if (best) return { to: [best.m.x, best.m.y], do: 'mend', target: best.t.id, can };
   }
-  if (f.flee && f.turn >= f.flee) { const goal = { x: f.size.w - 1, y: u.y }, m = [...can.values()].reduce((a, b) => (goal.x - b.x < goal.x - a.x || (b.x === a.x && Math.abs(b.y - u.y) < Math.abs(a.y - u.y)) ? b : a)); return { to: [m.x, m.y], do: 'flee', target: foes[0].id, out: m.x === goal.x, can }; }
+  if (u.runs) { const goal = { x: f.size.w - 1, y: u.y }, m = [...can.values()].reduce((a, b) => (goal.x - b.x < goal.x - a.x || (b.x === a.x && Math.abs(b.y - u.y) < Math.abs(a.y - u.y)) ? b : a)); return { to: [m.x, m.y], do: 'flee', target: foes[0].id, out: m.x === goal.x, can }; }
   let best = null;
   for (const t of foes) for (const m of can.values()) {
     if (!inReach(u, m, t)) continue; const b = blow(G, u, m, t), all = b.amount * (twice(G, u, t) ? 2 : 1), e = Math.min(t.hp, all * (1 - b.dodge / 100));
@@ -287,9 +287,11 @@ export function plan(G, f, u) {
   return { to: [m.x, m.y], do: 'walk', target: near.id, can };
 }
 export const enemyOrder = (f) => { const mine = alive(f, 0), d = (u) => Math.min(...mine.map((o) => dist(u, o))); return alive(f, 1).sort((a, b) => d(a) - d(b) || (a.id < b.id ? -1 : 1)); }; // the nearest goes first
+// Kills: from turn `flee`, one more of them breaks away each turn, whoever is nearest the road
+export const runners = (f) => (f.flee && f.turn >= f.flee ? alive(f, 1).filter((u) => !u.runs).sort((a, b) => b.x - a.x || (a.id < b.id ? -1 : 1)).slice(0, 1).map((u) => u.id) : []);
 export function enemyTurn(G, f, luck = roll(f)) {
   const all = []; if (f.over) return all;
-  all.push({ t: 'side', side: 1, turn: f.turn });
+  all.push({ t: 'side', side: 1, turn: f.turn }); for (const id of runners(f)) byId(f, id).runs = true;
   for (const id of enemyOrder(f).map((u) => u.id)) {
     const u = byId(f, id), ev = []; if (!u.alive || f.over) continue;
     if (u.stun) { u.stun = false; all.push({ t: 'stunned', u: id }); continue; }

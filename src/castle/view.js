@@ -6,6 +6,7 @@ import { portraitFile, cloaked, cloakSvg } from '../view/portrait.js';
 import { gearIcon, GOLD } from '../view/gear-view.js';
 import { pieceText, gearText } from '../dynasty/gear.js';
 import { abilityText } from '../grid/data.js';
+import { lineup } from './missions.js';
 import { letter } from '../dynasty/people.js';
 import { chance, words, SUITS } from './odds.js';
 
@@ -61,7 +62,7 @@ export function createView({ D, get }) {
     const d = S.dateOf(D, s.day), left = K.calendar.days - s.day, t = Math.floor(s.threat);
     return `<div class="date"><b>${d.day} ${d.month}</b><span>Year ${d.year}</span></div>
       <div class="clock" role="group" aria-label="The calendar">${btn('pause', '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>', {}, { cls: ui.play ? '' : 'on', title: 'Pause (space)' })}${btn('play', '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>', { x: 1 }, { cls: ui.play === 1 ? 'on' : '', title: 'Play (space)' })}${btn('play', '<svg viewBox="0 0 24 24"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg>', { x: 2 }, { cls: ui.play === 2 ? 'on' : '', title: 'Fast' })}</div>
-      <div class="threat${t >= K.threat.warn ? ' high' : ''}" title="At 100 the realm falls. The higher it is on the last day, the stronger the Warlord."><span>Threat <b>${t}</b> of 100</span>${bar(s.threat, 100)}<em>${left > 0 ? `The Warlord arrives in ${days(left)}` : 'The Warlord is here'}</em></div>
+      <div class="threat${t >= K.threat.warn ? ' high' : ''}" title="At 100 the realm falls. The higher it is on the last day, the stronger the Warlord."><span>Threat <b>${t}</b> of 100</span>${bar(s.threat, 100)}<em>At 100 the realm falls. ${left > 0 ? `The Warlord arrives in ${days(left)}` : 'The Warlord is here'}</em></div>
       <div class="gold-n" title="Rents bring ${K.gold.month} gold a month">${GOLD}<b>${s.gold}</b></div>
       ${btn('mute', ui.muted ? 'Sound off' : 'Sound on', {}, { cls: 'quiet' })}${btn('leave', 'Leave', {}, { cls: 'quiet' })}`;
   }
@@ -79,7 +80,7 @@ export function createView({ D, get }) {
   const wants = (s) => { const out = {}; for (const t of S.todo(D, s)) if (t.k !== 'give') out[t.to] = 1; return out; };
   function rail(s, ui) { const w = wants(s); return ['table', 'barracks', 'smith', 'infirmary', 'hall'].map((f, i) => `<button type="button" class="rl${ui.at === f ? ' on' : ''}${w[f] ? ' want' : ''}" data-act="go" data-to="${f}" data-key="r-${f}"><kbd>${i + 1}</kbd>${esc(FACILITIES[f].name)}</button>`).join(''); }
   function road(s) {
-    return s.squads.map((q) => { const m = s.missions.find((x) => x.n === q.m), at = q.phase === 'out' ? 1 - q.left / q.trip : q.phase === 'back' ? q.left / q.trip : 1; return `<li data-key="q-${q.n}"><span class="rd"><i style="left:${(at * 100).toFixed(1)}%">${q.ids.map((id) => face(P(s, id), 'tiny')).join('')}</i></span><span>${q.phase === 'out' ? `To ${esc(S.placeOf(D, m).name)}, ${days(q.left)}` : q.phase === 'back' ? `Home from ${esc(S.placeOf(D, m).name)}, ${days(q.left)}` : `At ${esc(S.placeOf(D, m).name)}`}</span></li>`; }).join('');
+    return s.squads.map((q) => { const m = s.missions.find((x) => x.n === q.m), at = q.phase === 'out' ? 1 - q.left / q.trip : q.phase === 'back' ? q.left / q.trip : 1; return `<li data-key="q-${q.n}"><span class="rd"><i style="left:${(at * 100).toFixed(1)}%;transform:translateX(-${(at * 100).toFixed(1)}%)">${q.ids.map((id) => face(P(s, id), 'tiny')).join('')}</i></span><span>${q.phase === 'out' ? `To ${esc(S.placeOf(D, m).name)}, ${days(q.left)}` : q.phase === 'back' ? `Home from ${esc(S.placeOf(D, m).name)}, ${days(q.left)}` : `At ${esc(S.placeOf(D, m).name)}`}</span></li>`; }).join('');
   }
   const soonList = (s, n) => S.coming(D, s).slice(0, n).map((e) => `<li class="c-${e.t}${e.bad ? ' bad' : ''}"><button type="button" data-act="go" data-to="${e.to}"${e.m ? ` data-m="${e.m}"` : ''}><b>${e.in}</b><span>${esc(e.text)}</span></button></li>`).join('');
   // night falls over the castle as the threat fills, and is full on the last day
@@ -106,7 +107,7 @@ export function createView({ D, get }) {
   function mission(s, ui, m) {
     const J = K.jobs[m.job], p = S.placeOf(D, m), j = S.journey(D, s, m), l = S.leaveBy(D, s, m), q = s.squads.find((x) => x.m === m.n);
     return `<section class="panel mis m-${m.state}${ui.m === m.n ? ' on' : ''}" data-key="m-${m.n}"><h3>${esc(J.name)} <small>${esc(p.name)}</small></h3><p class="soft">${esc(J.text)}</p>
-      <dl><dt>Enemy</dt><dd>${enemyLine(m)}</dd><dt>Pays</dt><dd>${esc(pays(m))}, threat −${J.win}</dd>${held(s, m)}<dt>Journey</dt><dd>${days(j)} each way</dd>${m.state === 'open' ? `<dt>Let it go</dt><dd class="bad">Threat +${J.miss}</dd><dt>Leave</dt><dd class="${l <= 6 ? 'bad' : ''}">within ${days(Math.max(0, l))}</dd>` : m.state === 'scouted' ? `<dt>Opens</dt><dd>in ${days(m.opens - s.day)}</dd>` : ''}</dl>
+      <dl><dt>Enemy</dt><dd>${enemyLine(m)}</dd><dt>Pays</dt><dd>${esc(pays(m))}, threat −${J.win}</dd>${held(s, m)}<dt>Journey</dt><dd>${days(j)} each way</dd>${m.state === 'open' ? `<dt>If they lose</dt><dd>Threat +${J.lost}</dd><dt>If nobody goes</dt><dd class="bad">Threat +${J.miss}</dd><dt>Leave</dt><dd class="${l <= 6 ? 'bad' : ''}">within ${days(Math.max(0, l))}</dd>` : m.state === 'scouted' ? `<dt>Opens</dt><dd>in ${days(m.opens - s.day)}</dd>` : ''}</dl>
       ${m.state === 'open' ? btn('pick', 'Choose a squad', { m: m.n }, { cls: 'go' }) : m.state === 'taken' && q ? `<p class="soft">${q.ids.map((id) => esc(P(s, id).name)).join(', ')}: ${q.phase === 'out' ? `there in ${days(q.left)}` : q.phase === 'back' ? `home in ${days(q.left)}` : 'fighting'}</p>` : '<p class="soft">Scouts only. Nobody can set out yet.</p>'}</section>`;
   }
   const oddsHtml = (s, ids, job, enemy, by) => { if (!ids.length) return '<p class="odds">Nobody chosen yet</p>'; const c = chance(D, s, ids.map((id) => P(s, id)), job, enemy, by); return `<p class="odds o-${words(c)[0]}"><b>${words(c)[1]}</b></p>`; };
@@ -117,11 +118,11 @@ export function createView({ D, get }) {
   }
   function choose(s, ui, m) {
     const J = K.jobs[m.job], p = S.placeOf(D, m), j = S.journey(D, s, m), l = S.leaveBy(D, s, m), ids = ui.squad, by = S.strengthOf(D, m.opens, m.hard, m.job), I = side(m.enemy), fit = SUITS[m.enemy], away = S.coming(D, s).filter((e) => e.t === 'open' || (e.t === 'leave' && e.m !== m.n)).slice(0, 3);
-    return `<div class="choose" data-key="choose"><section class="panel lead"><h3>${esc(J.name)} <small>${esc(p.name)}</small></h3><p class="soft">${esc(J.text)}</p><p>${enemyLine(m)}. ${esc(I.hint)}</p><p class="soft">Good against them: ${fit.map((k) => esc(C.DISCIPLINES[k].name)).join(', ')}.</p>
+    return `<div class="choose" data-key="choose"><section class="panel lead"><h3>${esc(J.name)} <small>${esc(p.name)}</small></h3><p class="soft">${esc(J.text)}</p><p>${enemyLine(m)}: ${esc(lineup(m.job, m.enemy, m.map, m.flip, ui.squad.length || 4))}. ${esc(I.hint)}</p><p class="soft">Good against them: ${fit.map((k) => esc(C.DISCIPLINES[k].name)).join(', ')}.</p>
         <dl><dt>Pays</dt><dd>${esc(pays(m))}, threat −${J.win}</dd>${held(s, m)}<dt>Away</dt><dd><b>${days(j * 2)}</b>, there and back</dd><dt>Leave</dt><dd class="${l <= 6 ? 'bad' : ''}">within ${days(Math.max(0, l))}</dd></dl>
         ${slots(s, ids, 'unpick')}${oddsHtml(s, ids, m.job, m.enemy, by)}${together(s, ids)}
         <div class="acts">${btn('send', ids.length ? `Send ${ids.length === 4 ? 'the four' : ids.length}` : 'Send', { m: m.n }, { on: ids.length > 0, cls: 'go' })}${btn('unchoose', 'Back to the map')}</div>
-        <p class="soft">While they are away: ${away.length ? away.map((e) => `${esc(e.text.toLowerCase().replace(/^./, (c) => c))} (${days(e.in)})`).join('; ') : 'nothing else is known to be coming'}.</p></section>
+        <p class="soft">While they are away: ${away.length ? away.map((e) => `${esc(e.text)} (${days(e.in)})`).join('; ') : 'nothing else is known to be coming'}.</p></section>
       <section class="grid20">${sorted(s).map((q) => { const w = S.whereIs(D, s, q), ok = S.isFree(D, s, q), on = ids.includes(q.id); return card(s, q, { act: on ? 'unpick' : 'add', on, off: !ok, here: ids, best: fit.includes(q.discipline) ? 'suits' : '', extra: w.at === 'training' ? `${esc(w.text)}, ${days(w.days)} left. Would stop` : '' }); }).join('')}</section></div>`;
   }
 
@@ -186,7 +187,7 @@ export function createView({ D, get }) {
   function walls(s, ui) {
     const G1 = ui.gate, L = ui.lord, spot = ui.wall, l = S.defenders(D, s).map((p) => p.id), box = (k, ids, title, text) => `<section class="panel wall${spot === k ? ' on' : ''}"><button type="button" class="wh" data-act="wall" data-k="${k}"><h3>${title}</h3><span>${spot === k ? 'Choosing now' : 'Choose these'}</span></button><p>${text}</p>${slots(s, ids, 'unwall')}${oddsHtml(s, ids, K.final[k].job, K.final[k].enemy, S.finalStrength(D, s, k))}${together(s, ids)}</section>`;
     return `<div class="paint back"${ui.art('siege')}></div><div class="over-page walls"><h1>The Warlord is at the gates</h1><p>Two fights, one after the other, and nobody can be in both. The threat stands at ${Math.floor(s.threat)}: ${s.threat > K.final.par + 5 ? 'he comes stronger for it' : s.threat < K.final.par - 5 ? 'he comes weaker for it' : 'he comes at his usual strength'}. Lose the gate and the Warlord is ${Math.round((K.final.broken - 1) * 100)}% stronger. Lose to the Warlord and the castle falls.</p>
-      <div class="two">${box('gate', G1, 'Hold the gate', `Reinforcements: camps that send more until you stand on them. ${esc(side(K.final.gate.enemy).name)}. ${esc(side(K.final.gate.enemy).hint)}`)}${box('lord', L, 'Face the Warlord', 'Bring him down to win. Two camps feed the fight. He hits the three squares in front of him, and shrugs off abilities that hit an area.')}</div>
+      <div class="two">${box('gate', G1, 'Hold the gate', `They pour up to the wall from two camps, and some climb it behind you. Stand on both camps to break them. ${esc(side(K.final.gate.enemy).name)}: ${esc(lineup(K.final.gate.job, K.final.gate.enemy, 2, false))}.`)}${box('lord', L, 'Face the Warlord', 'Bring him down to win. Two camps feed the fight. He hits the three squares in front of him, and shrugs off abilities that hit an area.')}</div>
       <section class="grid20">${sorted(s).map((p) => { const at = G1.includes(p.id) ? 'gate' : L.includes(p.id) ? 'lord' : null; return card(s, p, { act: at ? 'unwall' : 'toWall', on: !!at, off: !l.includes(p.id), here: spot === 'gate' ? G1 : L, extra: at === 'gate' ? 'At the gate' : at === 'lord' ? 'Facing the Warlord' : '' }); }).join('')}</section>
       <div class="acts">${btn('defend', G1.length && L.length ? 'Stand and fight' : 'Choose both squads', {}, { on: G1.length > 0 && L.length > 0, cls: 'go' })}</div></div>`;
   }

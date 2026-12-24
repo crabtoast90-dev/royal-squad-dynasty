@@ -32,7 +32,7 @@ const D = S.campaignData(applyTune(CASTLE, params.get('tune'))), app = $('app'),
 let s = null, saved = null, seed = Number(params.get('seed')) || (TEST ? 1 : 1 + Math.floor(Math.random() * 99999)), rep = null, held = 0, blocked = false, fightOn = false;
 const ui = { at: null, m: null, pick: false, squad: [], who: null, piece: null, bed: null, notes: [], play: 0, speed: 1, gate: [], lord: [], wall: 'gate', walls: false, sure: false, saved: null, get muted() { return sound.muted; }, art };
 const view = createView({ D, get: () => s });
-const load = () => { if (!SAVES) return null; try { const t = localStorage.getItem(KEY), g = t && unpack(t); return g?.shape === 1 && g.people?.length && !g.over ? g : null; } catch { return null; } };
+const load = () => { if (!SAVES) return null; try { const t = localStorage.getItem(KEY), g = t && unpack(t); return g?.shape === 2 && g.people?.length && !g.over ? g : null; } catch { return null; } };
 const save = () => { if (SAVES && s) try { if (s.over) localStorage.removeItem(KEY); else localStorage.setItem(KEY, pack(s)); } catch (e) { console.warn(`not saved: ${e.message}`); } };
 const tally = () => (s.tally ??= { choices: 0, by: {}, visits: {}, dealt: 0, stops: 0, ms: 0, wait: 0, run: 0, idle: 0 });
 const chose = (k) => { const t = tally(); t.choices++; t.by[k] = (t.by[k] ?? 0) + 1; };

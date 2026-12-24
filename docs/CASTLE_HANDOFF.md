@@ -3,15 +3,15 @@
 Read this and the kickoff below after any memory compression, then carry on. Started 2026-12-24 20:54 UTC; 8 hours end 2026-12-25 04:54 UTC. Branch `claude/great-planck-fouxok`, merged to main when the check passes (his kickoff asks for each step to be deployed). Page: https://crabtoast90-dev.github.io/royal-squad-dynasty/castle.html
 
 ## Where it stands
-- [ ] Deployed the first time (steps 1 to 3 in one, with paintings and room sounds)
-- [ ] Tuning, `BALANCE-CASTLE.md` (`npm run castle -- --write`), docs
-- [ ] Fresh reviewer, one more pass, deploy
+- [x] Deployed the first time (steps 1 to 3 in one, with paintings and room sounds)
+- [x] Tuning, `BALANCE-CASTLE.md` (`npm run castle -- --write`), docs
+- [x] Fresh reviewer (fun 3.2, look 4.4 before the fixes; what they found is in DECISIONS.md), one more pass, deploy
 - [ ] Report, then ask Brian for his scores (list in the kickoff), then the closing steps in KellyNToast1
 
 ## The design in short (all my calls)
-- Two years of 360 days. The Warlord comes on the last day; the final battle is two fights with two different squads (the gate, then the Warlord). Losing the gate makes the Warlord stronger.
+- Two years, 730 days. The Warlord comes on the last day; the final battle is two fights with two different squads (the gate, then the Warlord). Losing the gate makes the Warlord stronger.
 - Time stands still until Play. It stops by itself on every event, and you are back in a paused castle. Pressing Play inside a facility goes home and runs.
-- Ten missions, in waves of one to three, so one squad cannot take them all. Each shows the days left to set out.
+- Eleven missions, mostly in pairs a few weeks apart, so one squad cannot take them all. Each shows the days left to set out.
 - Threat 0 to 100: creeps up daily, jumps when a mission lapses or is lost, drops when one is won. 100 loses the run. It also sets how strong the Warlord is.
 - Facilities: War Table (missions), Barracks (training), Blacksmith (forging, who carries what), Infirmary (beds), Great Hall (families, honours, calendar). Each can be improved once for gold and time.
 - Rules in `src/castle/sim.js`, every number in `data.js`, maps in `missions.js`, scripted players in `bots.js`, screens in `view.js` and `main.js`. `npm run castle` measures, `npm run check:castle` plays it by hand.

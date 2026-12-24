@@ -5,7 +5,7 @@
 //   s.fight                             a squad has arrived: play it with fightSetup(), then settle(D, s, plan)
 import { ERA, unit, raise } from '../grid/year/rules.js';
 import { newFight, missionFight, readBoard, replay, alive } from '../grid/sim.js';
-import { G, boardFor } from './missions.js';
+import { G, boardFor, fielded } from './missions.js';
 import { rand, randInt, pick, shuffle } from '../dynasty/rng.js';
 import { byId, addBond, bond } from '../dynasty/people.js';
 import { newPiece, give, giveProblem } from '../dynasty/gear.js';
@@ -28,7 +28,7 @@ export const leaveBy = (D, s, m) => m.until - journey(D, s, m) - s.day;      // 
 const say = (s, t, text, more = {}) => { const e = { t, day: s.day, text, ...more }; s.log.push(e); return e; };
 const names = (l) => l.map((p) => p.name).join(', ').replace(/, ([^,]*)$/, ' and $1');
 
-export function dateOf(D, day) { const C = D.castle.calendar, d = day - 1; return { year: 1 + Math.floor(d / C.year), month: C.months[Math.floor((d % C.year) / C.month)], day: 1 + (d % C.month) }; }
+export function dateOf(D, day) { const C = D.castle.calendar, d = day - 1; let n = d % C.year, m = 0; while (n >= C.lengths[m]) n -= C.lengths[m++]; return { year: 1 + Math.floor(d / C.year), month: C.months[m], day: 1 + n }; }
 // Where somebody is and until when: home, away, training, hurt.
 export function whereIs(D, s, p) {
   const q = s.squads.find((x) => x.ids.includes(p.id)); if (q) return { at: 'away', squad: q, days: q.phase === 'back' ? q.left : q.phase === 'out' ? q.left + q.trip : q.trip, text: q.phase === 'back' ? 'Riding home' : 'On a mission' };
@@ -39,14 +39,14 @@ export function whereIs(D, s, p) {
 export const healDays = (D, s, p) => Math.ceil(p.hurt / (s.beds.includes(p.id) ? works(D, s, 'infirmary', 'heal', 1) : D.castle.wounds.floor));
 export const isFree = (D, s, p) => ['home', 'training'].includes(whereIs(D, s, p).at);     // someone training can be called off it
 // Why somebody cannot take a drill up at all, or null. Sparring only brings people up to the enemy's level: past it they learn by fighting
-export const drillNo = (D, s, p, k) => (D.castle.training.drills[k].level && (p.lv ?? 1) >= levelOn(D, s.day) ? `At level ${p.lv} only real fights teach ${p.name} more` : null);
+export const drillNo = (D, s, p, k) => (k === 'strike' && mainOf(D, p) === 'vigor' ? `Endurance does both for a ${D.content.DISCIPLINES[p.discipline].name}` : D.castle.training.drills[k].level && (p.lv ?? 1) >= levelOn(D, s.day) ? `At level ${p.lv} only real fights teach ${p.name} more` : null);
 export const drillDays = (D, p, k) => { const T = D.castle.training; return Math.round(T.drills[k].days * (1 + (T.drills[k].level ? 0 : T.again) * (p.done[k] ?? 0))) - (p.part?.[k] ?? 0); };
 export const pieceCost = (D, id) => D.castle.smith.cost[D.combat.gear[id].rarity];
 export const pieceDays = (D, id) => D.castle.smith.days[D.combat.gear[id].rarity];
 
 // ---------------------------------------------------------------- a new campaign
 export function newCampaign(D, seed = 1) {
-  const s = { shape: 1, seed, rng: (Math.imul(seed, 2654435761) >>> 0) || 1, year: 1, day: 1, people: [], bonds: {}, pairs: [], nextId: 1, gold: D.castle.gold.start, stash: [], threat: D.castle.threat.start,
+  const s = { shape: 2, seed, rng: (Math.imul(seed, 2654435761) >>> 0) || 1, year: 1, day: 1, people: [], bonds: {}, pairs: [], nextId: 1, gold: D.castle.gold.start, stash: [], threat: D.castle.threat.start,
     missions: [], squads: [], train: [], forge: [], beds: [], built: {}, work: null, fight: null, final: null, over: null, log: [], nextN: 1, count: { won: 0, lost: 0, missed: 0 } };
   muster(D, s); plot(D, s); s.stash.push(newPiece(s, 'whetstone'), newPiece(s, 'vial'));
   return s;
@@ -76,7 +76,7 @@ export const strengthOf = (D, day, hard = 'even', job = 'camps') => { const F = 
 export function tick(D, s) {
   if (s.over || s.fight || s.final) return []; const K = D.castle, out = [], add = (...a) => out.push(say(s, ...a));
   s.day++; s.year = 1 + Math.floor((s.day - 1) / K.calendar.year);
-  s.threat = Math.min(100, s.threat + K.threat.daily); if ((s.day - 1) % K.calendar.month === 0) { s.gold += K.gold.month; add('rent', `The month's rents: ${K.gold.month} gold.`); }
+  s.threat = Math.min(100, s.threat + K.threat.daily); if (dateOf(D, s.day).day === 1) { s.gold += K.gold.month; add('rent', `The month's rents: ${K.gold.month} gold.`); }
   const doy = 1 + ((s.day - 1) % K.calendar.year); for (const p of s.people) if (p.born === doy) { p.age++; if (p.role === 'fighter') add('birthday', `${p.name} is ${p.age} today.`, { who: p.id }); }
   // healing: beds go to whoever needs one longest, unless the player says otherwise
   const home = fighters(s).filter((p) => p.hurt > 0 && !s.squads.some((q) => q.ids.includes(p.id)));
@@ -84,7 +84,7 @@ export function tick(D, s) {
   fillBeds(D, s);
   for (const t of [...s.train]) if (--t.left <= 0) { const p = byId(s, t.id); s.train = s.train.filter((x) => x !== t); finishDrill(D, s, p, t.drill); add('trained', `${p.name} has finished ${K.training.drills[t.drill].name.toLowerCase()}${K.training.drills[t.drill].level ? ` and is level ${p.lv}` : `: ${drillText(D, s, p, t.drill)}`}.`, { stop: true, to: 'barracks', who: p.id }); }
   for (const f of [...s.forge]) if (--f.left <= 0) { s.forge = s.forge.filter((x) => x !== f); const g = newPiece(s, f.id); s.stash.push(g); add('forged', `The smith has finished: ${D.combat.gear[f.id].name}. Nobody carries it yet.`, { stop: true, to: 'smith', piece: g.n }); }
-  if (s.work && --s.work.left <= 0) { const f = s.work.at; s.built[f] = true; s.work = null; add('built', `${K.works[f].name} is built: ${K.works[f].text.toLowerCase()}.`, { stop: true, to: f }); }
+  if (s.work && --s.work.left <= 0) { const f = s.work.at; s.built[f] = true; s.work = null; add('built', `The builders have finished. ${K.works[f].name}: ${K.works[f].text.replace(/^./, (c) => c.toLowerCase())}.`, { stop: true, to: f }); }
   for (const m of s.missions) {
     if (m.state === 'hidden' && s.day >= m.opens - K.scouted) { m.state = 'scouted'; if (s.day < m.opens) add('scouted', `The scouts expect trouble at ${placeOf(D, m).name} in about ${m.opens - s.day} days.`, { to: 'table', m: m.n }); }
     if (m.state === 'scouted' && s.day >= m.opens) { m.state = 'open'; for (let i = 0; i < (K.jobs[m.job].people ?? 0); i++) m.held.push(recruit(D, s, levelOn(D, s.day)).id); add('mission', `${K.jobs[m.job].name} at ${placeOf(D, m).name}: a squad must leave within ${leaveBy(D, s, m)} days.`, { stop: true, to: 'table', m: m.n }); }
@@ -106,11 +106,11 @@ const bump = (s, n) => { s.threat = Math.max(0, Math.min(100, s.threat + n)); };
 export function fillBeds(D, s) { const l = fighters(s).filter((p) => p.hurt > 0 && !s.beds.includes(p.id) && !s.squads.some((q) => q.ids.includes(p.id))).sort((a, b) => b.hurt - a.hurt || (a.id < b.id ? -1 : 1)); while (s.beds.length < beds(D, s) && l.length) s.beds.push(l.shift().id); }
 export const mainOf = (D, p) => D.content.DISCIPLINES[p.discipline].main;
 export function drillText(D, s, p, k) { return D.castle.training.drills[k].text.replace('{main}', D.content.STAT_NAMES[mainOf(D, p)]).replace('{ability}', G.abilities[G.classes[p.discipline].ability].name).replace('{level}', levelOn(D, s.day)); }
-function finishDrill(D, s, p, k) { const T = D.castle.training.drills[k]; if (T.level) raise(D, s, p, p.lv + T.level); if (T.stat) p.bonus[T.stat === 'main' ? mainOf(D, p) : T.stat] += T.by; if (T.rank) p.ranks.gift = (p.ranks.gift ?? 0) + T.rank; p.done[k] = (p.done[k] ?? 0) + 1; if (p.part) delete p.part[k]; }
+function finishDrill(D, s, p, k) { const T = D.castle.training.drills[k]; if (T.level) raise(D, s, p, Math.min(levelOn(D, s.day), p.lv + T.level)); if (T.stat) p.bonus[T.stat === 'main' ? mainOf(D, p) : T.stat] += T.by; if (T.rank) p.ranks.gift = (p.ranks.gift ?? 0) + T.rank; p.done[k] = (p.done[k] ?? 0) + 1; if (p.part) delete p.part[k]; }
 function homecoming(D, s, q) {
-  const l = q.ids.map((id) => byId(s, id)), got = []; if (q.gold) { s.gold += q.gold; got.push(`${q.gold} gold`); } if (q.piece) { s.stash.push(newPiece(s, q.piece)); got.push(D.combat.gear[q.piece].name); }
-  for (const id of q.freed ?? []) { const p = byId(s, id); if (fighters(s).length < D.castle.roster.max) { join(s, p); got.push(`${p.name}, a ${D.content.DISCIPLINES[p.discipline].name}, who joins you`); } else { p.role = 'gone'; s.gold += 40; got.push(`40 gold of thanks from ${p.name} (your roster is full)`); } }
-  return `${names(l)} ${l.length > 1 ? 'are' : 'is'} home${got.length ? ` with ${got.join(', ').replace(/, ([^,]*)$/, ' and $1')}` : ''}.`;
+  const l = q.ids.map((id) => byId(s, id)), got = [], with_ = []; if (q.gold) { s.gold += q.gold; got.push(`${q.gold} gold`); } if (q.piece) { s.stash.push(newPiece(s, q.piece)); got.push(D.combat.gear[q.piece].name); }
+  for (const id of q.freed ?? []) { const p = byId(s, id); if (fighters(s).length < D.castle.roster.max) { join(s, p); with_.push(`${p.name} the ${D.content.DISCIPLINES[p.discipline].name}`); } else { p.role = 'gone'; s.gold += 40; got.push(`40 gold of thanks from ${p.name} (your roster is full)`); } }
+  return `${names(l)} ${l.length > 1 ? 'are' : 'is'} home${got.length ? ` with ${got.join(', ').replace(/, ([^,]*)$/, ' and $1')}` : ''}.${with_.length ? ` ${with_.join(' and ')} ${with_.length > 1 ? 'join' : 'joins'} you.` : ''}`;
 }
 
 // ---------------------------------------------------------------- what the player decides
@@ -149,7 +149,7 @@ export function sendProblem(D, s, m, ids) {
 // Off the training ground: the days already done are kept for the next time they take the same drill up.
 function callOff(D, s, id) { const t = s.train.find((x) => x.id === id); if (!t) return; const p = byId(s, id); (p.part ??= {})[t.drill] = t.of - t.left; s.train = s.train.filter((x) => x !== t); }
 // Three honours to choose from: the grid era's own growth moment. Dealt once and kept until one is taken.
-export function honourOf(D, s, p) { if (!p.offer) p.offer = D.grid.growth(D, s, p).slice(0, 3); return p.offer; }
+export function honourOf(D, s, p) { if (!p.offer) p.offer = D.grid.growth(D, s, p).filter((h, i, l) => l.findIndex((x) => x.text === h.text) === i).slice(0, 3); return p.offer; }
 function takeHonour(D, p, h) { if (h.kind === 'rank') p.ranks.gift = (p.ranks.gift ?? 0) + 1; else if (h.kind === 'training') p.bonus[h.stat] += D.growth.training; else { p.traits.push(h.trait); p.pendingDeeds = p.pendingDeeds.filter((t) => t !== h.trait); } }
 
 // ---------------------------------------------------------------- the fight
@@ -157,7 +157,8 @@ export const finalStrength = (D, s, stage) => { const F = D.castle.final, S = st
 // What the fight waiting needs: who goes, the board, the enemy and what they send, who is held there
 export function fightSetup(D, s) {
   const f = s.fight; if (!f) return null; const m = f.kind === 'mission' ? s.missions.find((x) => x.n === f.m) : null, F = m ? null : D.castle.final[f.kind];
-  const board = m ? boardFor(m.job, m.enemy, m.map, m.flip) : boardFor(F.job, F.enemy, s.seed), by = m ? strengthOf(D, m.opens, m.hard, m.job) : finalStrength(D, s, f.kind), E = missionFight(G, board, levelOn(D, m ? m.opens : D.castle.calendar.days), by);
+  const board = m ? boardFor(m.job, m.enemy, m.map, m.flip) : boardFor(F.job, F.enemy, f.kind === 'gate' ? 2 : s.seed), by = m ? strengthOf(D, m.opens, m.hard, m.job) : finalStrength(D, s, f.kind), E = missionFight(G, board, levelOn(D, m ? m.opens : D.castle.calendar.days), by);
+  E.foes = fielded(board.mission, E.foes, (m ? s.squads.find((x) => x.m === f.m).ids : f.ids).length);
   return { ids: m ? s.squads.find((x) => x.m === f.m).ids : f.ids, enemy: board.side, job: board.mission, by, ...E, captives: (m?.held ?? []).map((id) => { const p = byId(s, id); return { ref: id, name: p.name, cls: p.discipline }; }), seed: m ? m.seed : s.seed * 31 + (f.kind === 'gate' ? 1 : 2), title: m ? placeOf(D, m).name : f.kind === 'gate' ? 'The gate' : 'The Warlord' };
 }
 export const squadUnit = (D, s, id, ids) => unit(D, byId(s, id), s, ids.map((x) => byId(s, x)));
@@ -180,9 +181,9 @@ export function settle(D, s, plan, orders) {
   people.forEach((a, i) => people.slice(i + 1).forEach((b) => addBond(s, a.id, b.id, K.bondFight * (a.traits.includes('inspiring') || b.traits.includes('inspiring') ? 2 : 1))));
   const freed = f.captives.filter((c) => c.state === 'free').map((c) => c.ref), rep = { kind, won, job: F.job, enemy: F.enemy, name: F.board.name, freed: won ? freed : [], held: f.captives.length, title: F.title, turns: Math.min(f.turn, G.rules.turnLimit), rows, standing: alive(f, 1).map((u) => ({ name: u.label, hp: u.hp, max: u.max })) }; s.fight = null;
   if (m) {
-    const J = K.jobs[m.job], q = s.squads.find((x) => x.m === m.n); m.state = won ? 'won' : 'lost'; s.count[won ? 'won' : 'lost']++; const was = s.threat; bump(s, won ? -J.win : J.miss); rep.threat = [was, s.threat];
+    const J = K.jobs[m.job], q = s.squads.find((x) => x.m === m.n); m.state = won ? 'won' : 'lost'; s.count[won ? 'won' : 'lost']++; const was = s.threat; bump(s, won ? -J.win : J.lost); rep.threat = [was, s.threat];
     q.phase = 'back'; q.left = q.trip = journey(D, s, m); if (won) { q.gold = m.gold; q.piece = m.piece; q.freed = freed; rep.gold = m.gold; rep.piece = m.piece; } for (const id of m.held) if (!q.freed?.includes(id)) byId(s, id).role = 'gone'; rep.back = q.left; rep.m = m.n;
-    say(s, won ? 'won' : 'lost', `${won ? 'Won' : 'Lost'} at ${placeOf(D, m).name}. The threat ${won ? `falls by ${Math.round(was - s.threat)}` : `grows by ${J.miss}`}.`, { m: m.n, bad: !won });
+    say(s, won ? 'won' : 'lost', `${won ? 'Won' : 'Lost'} at ${placeOf(D, m).name}. The threat ${won ? `falls by ${Math.round(was - s.threat)}` : `grows by ${J.lost}`}.`, { m: m.n, bad: !won });
     if (s.threat >= 100) { s.over = { won: false, why: 'threat' }; say(s, 'fallen', 'The threat has filled. The realm falls before the Warlord even arrives.', { bad: true }); }
     else if (s.fights?.length) s.fight = { kind: 'mission', m: s.fights.shift(), orders: [], plan: null };
     else if (s.day >= K.calendar.days) s.final = { stage: 'choose', gate: null };

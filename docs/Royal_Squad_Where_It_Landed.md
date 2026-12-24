@@ -48,7 +48,9 @@ Before the depth pass, random cards cost 7 points in a normal year. Now they cos
 
 **3. The squad is still often the same question.** Fielding the strongest, one in front, is the best setup 52% of the time. The aim was a third or less, and no set of numbers we tried reached it.
 
-**4. The generations barely get to exist.** Children were peaking lower than the first generation, so nothing was being surpassed. The last changes fix that. But even in the fourth era only about 3 in 100 fielded fighters are grandchildren (scripted players); the rest are children, founders and recruits. In a 32-year run, "generations" mostly means one handover.
+**4. Builds add up; they do not take off.** A squad built around an epic signature gains about 20 points of win rate, the same as its parts added one by one. Only 3 of 11 builds were worth more together. There is little of the moment where a plan clicks.
+
+**5. The generations barely get to exist.** Children were peaking lower than the first generation, so nothing was being surpassed. The last changes fix that. But even in the fourth era only about 3 in 100 fielded fighters are grandchildren (scripted players); the rest are children, founders and recruits. In a 32-year run, "generations" mostly means one handover.
 
 ## Why the pieces may not fit *(Claude's reading, for you to argue with)*
 
@@ -60,7 +62,7 @@ Before the depth pass, random cards cost 7 points in a normal year. Now they cos
 
 - **The fight and its screen.** The strongest scores in the project, and Brian on the era version: "I think this combat is working well."
 - **People as the thing you build**: signatures, classes with a library of actions, and bonds that fire in the fight.
-- **Enemy types with a readable answer.** Bringing the right answer is worth about 16 points of win rate.
+- **Enemy types with a readable answer.** Bringing the right answer is worth about 17 points of win rate.
 - **The look between fights**, the portraits, and the reveals of children one stat at a time.
 
 ## Questions for the design chat

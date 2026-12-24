@@ -153,7 +153,7 @@ export function makeFoes(data, s) {
   const by = F.ease, own = (k) => Math.round((k * by)); // easier for everyone, and by how many a side
   const units = places.map(({ at, cls }) => {
     if (cls === 'boss') {
-      return { cls: B.cls, at, name: B.name, boss: true, order: [...B.order], reactions: [...B.reactions], ...(B.signs ? { signs: [...B.signs] } : {}), stats: { ...B.stats, health: own(F.boss[era].health * R.healthUp * F.healthBy), power: own(F.boss[era].power * F.powerBy) } };
+      return { cls: B.cls, at, name: B.name, boss: true, order: [...B.order], reactions: [...B.reactions], ...(B.signs ? { signs: [...B.signs] } : {}), stats: { ...B.stats, health: own(F.boss[era].health * R.healthUp * F.healthBy * (R.bossBy[n] ?? 1)), power: own(F.boss[era].power * F.powerBy * Math.sqrt(R.bossBy[n] ?? 1)) } };
     }
     const c = data.combat.classes[cls], all = R.guards[cls];
     const acts = all.filter((k) => !isReaction(data, k)), locked = acts.find((k) => AB(data)[k].slot);

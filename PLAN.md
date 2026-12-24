@@ -66,14 +66,10 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 - [x] **R7. Test notes 1 to 8.** *Done 2026-12-23.*
 - [x] **R8. The depth pass (major).** *Done 2026-12-23.* Signatures, six Regular Actions and six Reactions a class plus gift actions, seven enemy identities, bond reactions, slower reveals, the enemy's grade; then gold, equipment, spoils, rally boons, the shop, intensive training and heirlooms. `DECISIONS.md` has every call.
 - [x] **R9. Brian's four notes on R8.** *Done 2026-12-24.* Enemy Health down 30%, base values up and scaling down 30%, 42 sharper signatures, four eras over 32 years. `DECISIONS.md` has his words and every call.
+- [x] **R10. The last four changes.** *Done 2026-12-24.* Training offers one of three; Mark hunts one enemy from the start of combat; the first boss is easier and every boss follows how many you field; the first generation starts at C and B and children outdo their parents.
 
 ## Next session starts here
-R9 is live. Brian's fun score comes first (he gave none for R8), then his calls on R9:
-1. Whether losing to a boss should end the run (now it does not).
-2. The twelve new signatures and the four bosses are drafts, names included.
-3. A full run is over two hours. If that is too long, shorter eras or a way to start later are the levers.
-4. The simple squad (strongest, one in front) is best in 52% of years, 35% before: harder enemies did not fix it, so it needs a design answer (his call).
-5. Builds worth more than their parts still need a rule that ties equipment to signatures (his call).
+**Paused (Brian, 2026-12-24): "After these changes we can stop here for now."** The fights hold up; the choices between them, dealt one card at a time, do not keep his interest over generations: "I don't think on-rails out of combat flow is quite working, I think it's a fundamental mismatch with auto battler combat ... we'll need to rethink things." His full words are in `DECISIONS.md` (R10). Do not tune or add to this version; wait for a new direction from him. What carries over whatever the direction: the fight and its screen, the equipment, signatures and enemy identities, and the family rules.
 Later changes to what an era remembers can break old saves: raise `SHAPE` in `src/save.js` when they do.
 Known and left alone: his class sheet's weak reactions (Vengeance, Lay on Hands, Enrage, Protector, Stealth, Arcane Resonance), cut-ins that cover fighters, stand-in portraits that do not match a person's gift.
 The eight-year era lives in `src/dynasty/era8.js` (numbers and content), `src/dynasty/kit.js` (from people to fighters and back), `src/combat/` (the fight), `src/fight/` (the battle screen), `src/view/setup-view.js` and `aftermath-view.js`, and `src/vesper/` (the look). The 20-year items above (D2, D3, E1) are on hold: the eight-year era replaces that direction unless Brian says otherwise.

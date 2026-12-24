@@ -135,17 +135,18 @@ export const ERA8 = {
       signPool: { common: ['eager', 'vengeful', 'quick', 'precise', 'nimble', 'ruthless', 'merciful'], rare: ['hardy', 'bloodthirsty', 'provoked', 'relentless', 'warded', 'venomous', 'steadfast'] },
       signSwap: { champion: { vengeful: 'precise', provoked: 'hardy' }, glass: { quick: 'precise', eager: 'merciful' }, dodgers: { nimble: 'precise' } }, // pairs that decided the fight by themselves get another one
       // the enemy squad's grade each year: the average Rating a squad needs to win half the time (npm run grade; Brian's difficulty rating)
-      grade: { 1: 80, 2: 83, 3: 87, 4: 89, 5: 92, 6: 93, 7: 94, 8: 101, 9: 90, 10: 92, 11: 93, 12: 96, 13: 96, 14: 97, 15: 98, 16: 109, 17: 98, 18: 100, 19: 101, 20: 103, 21: 103, 22: 104, 23: 104, 24: 113, 25: 98, 26: 101, 27: 103, 28: 105, 29: 105, 30: 106, 31: 108, 32: 116 },
+      grade: { 1: 79, 2: 81, 3: 85, 4: 88, 5: 89, 6: 90, 7: 91, 8: 97, 9: 88, 10: 91, 11: 93, 12: 95, 13: 96, 14: 97, 15: 98, 16: 106, 17: 97, 18: 99, 19: 101, 20: 102, 21: 103, 22: 104, 23: 104, 24: 114, 25: 99, 26: 102, 27: 105, 28: 106, 29: 107, 30: 108, 31: 109, 32: 122 },
     huge: 1.25, hugePower: { 2: 1.1, 3: 1.35, 4: 1.1, 5: 1.25, 6: 1.4 }, // a Champion: health for as many as they stand for, times this; power by how many you field
       ease: 1, // "Fights are too easy now, we can undo the 15% nerf to enemies" (Brian, 2026-12-23, after 0.85 the same day): health and power, the boss too
       // by year, 1 to 32. "Enemies have too much HP still, lets reduce it by about 30%" (Brian, 2026-12-24): the first era's health is 0.7 of what it was, and power made up what that made too easy
       health: { 1: 165, 2: 196, 3: 237, 4: 259, 5: 304, 6: 324, 7: 350, 8: 201, 9: 330, 10: 340, 11: 350, 12: 355, 13: 360, 14: 370, 15: 380, 16: 215, 17: 360, 18: 368, 19: 376, 20: 384, 21: 392, 22: 400, 23: 410, 24: 225, 25: 385, 26: 393, 27: 401, 28: 409, 29: 417, 30: 425, 31: 435, 32: 235 },
-      power: { 1: 243, 2: 237, 3: 210, 4: 192, 5: 186, 6: 188, 7: 186, 8: 137, 9: 153, 10: 158, 11: 166, 12: 171, 13: 173, 14: 174, 15: 172, 16: 152, 17: 176, 18: 183, 19: 187, 20: 189, 21: 189, 22: 189, 23: 187, 24: 158, 25: 150, 26: 156, 27: 161, 28: 161, 29: 161, 30: 164, 31: 166, 32: 158 },
+      power: { 1: 232, 2: 212, 3: 192, 4: 177, 5: 170, 6: 172, 7: 175, 8: 116, 9: 149, 10: 155, 11: 162, 12: 165, 13: 167, 14: 171, 15: 176, 16: 143, 17: 164, 18: 177, 19: 186, 20: 189, 21: 188, 22: 188, 23: 189, 24: 163, 25: 153, 26: 162, 27: 171, 28: 173, 29: 173, 30: 173, 31: 172, 32: 162 },
       healthBy: 1, powerBy: 1, // both sides of every enemy at once (the candidate sets below)
       reactions: { 1: 0.67, 2: 0.67, 3: 0.75, 4: 0.75, 5: 0.75, 6: 0.75, 7: 0.75, 8: 0.33 }, // by year of the era
-      boss: { 1: { health: 830, power: 159 }, 2: { health: 930, power: 174 }, 3: { health: 1030, power: 183 }, 4: { health: 1130, power: 190 } }, // each era's boss's own numbers (health is points, not %)
+      boss: { 1: { health: 830, power: 133 }, 2: { health: 930, power: 164 }, 3: { health: 1030, power: 189 }, 4: { health: 1130, power: 195 } }, // each era's boss's own numbers (health is points, not %)
     },
 
+    bossBy: { 4: 0.8, 5: 1, 6: 1.04 }, // a boss's own Health (and its power, by the square root), by how many you field: with four it had as much as with six (Brian, 2026-12-24: "Era 1 boss was really difficult. I had a team of 4 S- and we got completely smoked")
     // The bosses' guard, by how many a side. Every other year's enemy is in identities.js.
     boss: { 4: 'F2 boss, F1 paladin, B1 mage, B3 priest', 5: 'F2 boss, F1 paladin, F3 warrior, B1 mage, B3 priest', 6: 'F2 boss, F1 paladin, F3 warrior, B1 mage, B2 priest, B3 hunter' },
     guards: { // what each class of guard knows, in the order they are dealt Reactions
@@ -156,7 +157,7 @@ export const ERA8 = {
     bosses: {
       1: { name: 'The Warlord', cls: 'warrior', idea: 'One huge fighter and {n} guards. The boss hits the whole front row, then one of you very hard, and may block an attack each round.', order: ['consecration', 'stunning', 'momentous'], reactions: ['parry', 'retribution'], stats: { crit: 15, agility: 60 } },
       2: { name: 'The Archmage', cls: 'mage', idea: 'A huge caster and {n} guards. Spells rain on all of you at once, and every Reaction you use may be answered with a bolt.', order: ['flamestrike', 'missile', 'pyroblast'], reactions: ['backlash', 'manashield'], stats: { crit: 15, agility: 60 } },
-      3: { name: 'The Huntmaster', cls: 'hunter', idea: 'A huge archer and {n} guards. Quick, hard to hit, and marks whoever is hit: a Marked fighter takes far more.', order: ['twinshot', 'rain', 'deadly'], reactions: ['mark', 'covering'], stats: { crit: 20, agility: 85, dodge: 25 } },
+      3: { name: 'The Huntmaster', cls: 'hunter', idea: 'A huge archer and {n} guards. Quick, hard to hit, and may Mark whoever of you hits hardest: every shot then goes to them, and hurts more.', order: ['twinshot', 'rain', 'deadly'], reactions: ['mark', 'covering'], stats: { crit: 20, agility: 85, dodge: 25 } },
       4: { name: 'The Tyrant', cls: 'paladin', idea: 'The last of them, and {n} guards. Strikes back at whoever wounds them, heals with every blow, and shrugs off part of each hit.', order: ['consecration', 'crusader', 'judgment'], reactions: ['retribution', 'parry', 'breath'], signs: ['bloodthirsty', 'hardy'], stats: { crit: 15, agility: 60 } },
     },
     // The family is rolled anew for every era (family.js). traits: what a fighter over 28 took at one growth moment instead of an action.
@@ -189,10 +190,15 @@ export const ERA8 = {
   // sibling and under (who they squired under): so the bond reactions are there from the first year *(my call)*.
   startBattlesPerYear: 0.4, // battles a starting fighter has already fought, per year since 16 *(my call)*
 
+  // Genes. "start at lower ratings in the first era ... there is no higher progression for my children to aspire to and overcome their parents"
+  // (Brian, 2026-12-24). founder: grades taken off everyone who starts grown or joins later (a newcomer gets it back from the third era);
+  // child: added to the better parent's grade, one of these; cap: the best grade there is *(the numbers are my call)*.
+  genes: { ...DYNASTY.genes, founder: 1, child: [1, 1, 1, 2], cap: 9 },
+
   // Brian's targets for this era (2026-12-23). npm run sim says pass or fail for each in BALANCE.md.
   targets: {
     ...DYNASTY.targets,
-    bossWinSensible: { min: 50, max: 70 },
+    bossWinSensible: { min: 50, max: 70, first: [65, 80] },
     bossWinRandom: { max: 25 },
     yearlyWin: { sensibleMin: 75, sensibleMax: 90 },
     differentSquads: 33, // the simple answer (the strongest who can fight, one in front) is the best squad in at most this % of years
@@ -206,7 +212,8 @@ export const ERA8 = {
     // Letters instead of numbers (Brian, 2026-12-23). The lowest number that earns each, best first. A stat point is about one step.
     letters: {
       stat: [['S+', 22], ['S', 20], ['S-', 18], ['A+', 16], ['A', 14], ['A-', 13], ['B+', 12], ['B', 11], ['B-', 10], ['C+', 9], ['C', 8], ['C-', 7], ['D+', 6], ['D', 5], ['D-', 0]],
-      rating: [['S+', 118], ['S', 112], ['S-', 106], ['A+', 100], ['A', 94], ['A-', 88], ['B+', 82], ['B', 76], ['B-', 71], ['C+', 66], ['C', 62], ['C-', 58], ['D+', 54], ['D', 50], ['D-', 0]],
+      // rescaled so a first-generation fighter is usually a C or a B, and S is what grandchildren reach (Brian, 2026-12-24: "start at lower ratings in the first era")
+      rating: [['S+', 164], ['S', 152], ['S-', 142], ['A+', 134], ['A', 126], ['A-', 118], ['B+', 110], ['B', 102], ['B-', 95], ['C+', 88], ['C', 81], ['C-', 74], ['D+', 67], ['D', 60], ['D-', 0]],
     }, time: { card: 10, noPick: 4, classCard: 25, reveal: 5, setup: 45, report: 15, fight: 8, act: 3.35, react: 3.2 } },
   // Three sets for Brian to choose from, around the current numbers: how tough the enemy is against how hard it hits.
   candidates: {

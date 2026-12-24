@@ -67,7 +67,8 @@ export const COMBAT = {
     enrageDamage: 50,        // Enrage: +% damage for the rest of combat
     executorBelow: 15,       // Executor: fires when an enemy drops below this % health
     packDodge: 10,           // Aspect of the Pack: +dodge for the whole squad
-    markDamage: 30,          // Mark: the target takes +% damage
+    markDamage: 30,          // Mark: the Hunter who marked them deals +% damage to them
+    markPrey: 1,             // (era) "trigger at the start of combat and ... cause the Hunter to target that enemy with all their actions if eligible, with the Hunter dealing 30% more damage to them" (Brian, 2026-12-24). 0: the combat prototype's Mark
     iceblockTurns: 1,        // Ice Block: lasts this many turns (era: "One-turn saves" on; it was the rest of the round)
     iceblockPerFight: 99,    // Ice Block: most uses in one fight (99 = no limit, so once every round)
     reviveHealth: 50,        // Resurrection: back at this % health
@@ -111,7 +112,7 @@ export const COMBAT = {
     deadly:       { cls: 'hunter', type: 'regular', name: 'Deadly Shot', damage: 'medium', hits: 'one', target: 'normal', alwaysCrit: true, slot: 3, text: 'Medium damage, always a crit. Always 3rd.' },
     pack:         { cls: 'hunter', type: 'reaction', name: 'Aspect of the Pack', text: 'At the start of combat, all allies gain 10% dodge.' },
     teamup:       { cls: 'hunter', type: 'reaction', name: 'Team-up', damage: 'low', text: 'When another ally damages a Marked enemy, shoots it for low damage.' },
-    mark:         { cls: 'hunter', type: 'reaction', name: 'Mark', text: 'When the Hunter damages an enemy, it takes 30% more damage until the end of combat.' },
+    mark:         { cls: 'hunter', type: 'reaction', name: 'Mark', text: 'At the start of combat, marks the boss, or the enemy who hits hardest. The Hunter aims every action at them if it can reach them, and deals 30% more damage to them.' },
 
     heal:         { cls: 'priest', type: 'regular', name: 'Heal', healing: 'medium', text: 'Medium healing to the ally with the lowest % health.' },
     nova:         { cls: 'priest', magic: true, type: 'regular', name: 'Holy Nova', damage: 'area', healing: 'low', hits: 'front', heals: 'all', text: 'Low healing to all allies and minor damage to the enemy front row.' },

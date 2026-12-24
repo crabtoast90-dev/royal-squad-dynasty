@@ -46,7 +46,7 @@ function targets(data, S, R, sq = DEEP?.sq) {
     out.push(['A family with no answer still wins at least 30% of those years', w >= t.bare, `${Math.round(w)}%`]); }
   out.push(['A sensible player wins 65% or more of the years after a loss', S.afterLoss * 100 >= t.afterLoss, pc(S.afterLoss)],
     ["A sensible player wins a normal year's fight 75% to 90% of the time", S.yearly * 100 >= t.yearlyWin.sensibleMin && S.yearly * 100 <= t.yearlyWin.sensibleMax, pc(S.yearly)],
-    ['A sensible player beats each of the four bosses 50% to 70% of the time', S.bosses.every((b) => b * 100 >= t.bossWinSensible.min && b * 100 <= t.bossWinSensible.max), S.bosses.map(pc).join(', ')],
+    ['A sensible player beats the first boss 65% to 80% of the time and each later one 50% to 70%', S.bosses.every((b, i) => { const [lo, hi] = i ? [t.bossWinSensible.min, t.bossWinSensible.max] : t.bossWinSensible.first; return b * 100 >= lo && b * 100 <= hi; }), S.bosses.map(pc).join(', ')],
     ['A random player beats each under 25% of the time', R.bosses.every((b) => b * 100 < t.bossWinRandom.max), R.bosses.map(pc).join(', ')],
     ['About two shop pieces a visit for a player who has won most years', inn(S.shop, t.shop), S.shop.toFixed(1)],
     ['An era takes 30 to 40 minutes', Math.round(S.minutes) >= t.eraMinutes.min && S.minutes <= t.eraMinutes.max, `about ${Math.round(S.minutes)} minutes`],

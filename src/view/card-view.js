@@ -175,13 +175,13 @@ function signOddsHtml(data, s, list, a, b) {
 function parentsTable(data, s, a, b, born = 0, oddsList = null) { // born: the year the child would be born
   const y = born + 16, card = y > s.years ? `A child born now comes of age after year ${s.years}: too young to fight.` : '';
   const C = data.content, L = (g) => letter(data.ui.letters.stat, geneStat(data, g)), both = [a, b], known = both.map((x) => shownStats(data, x));
-  const cell = (x, i, k) => (known[i].includes(k) ? `<td class="${x.genes.stats[k] >= 4 ? 'hi' : ''}">${L(x.genes.stats[k])}</td>` : '<td>?</td>');
-  const child = (k) => { if (!known.every((l) => l.includes(k))) return '<td>?</td>'; const m = Math.round((a.genes.stats[k] + b.genes.stats[k]) / 2), to = (g) => L(Math.min(5, Math.max(1, g))); return `<td class="kid"><b>${L(m)}</b> <span>${to(m - 1)} to ${to(m + 1)}</span></td>`; };
+  const cell = (x, i, k) => (known[i].includes(k) ? `<td class="${x.genes.stats[k] >= (data.genes.child ? 5 : 4) ? 'hi' : ''}">${L(x.genes.stats[k])}</td>` : '<td>?</td>');
+  const child = (k) => { if (!known.every((l) => l.includes(k))) return '<td>?</td>'; const m = Math.max(a.genes.stats[k], b.genes.stats[k]), G = data.genes, to = (n) => L(Math.min(G.cap, m + n)); return `<td class="kid"><b>${to(G.child[0])}</b> <span>or ${to(Math.max(...G.child))}</span></td>`; };
   return `<table class="kin-t"><thead><tr><th></th>${both.map((x) => `<th>${esc(x.name)}</th>`).join('')}<th>The child</th></tr></thead><tbody>
     <tr data-row="domain"><th>Gift</th>${both.map((x) => `<td>${x.genes.expressed.map((g) => giftSpan(C, g)).join(' ')}</td>`).join('')}<td class="kid"><span>one of theirs, most likely</span></td></tr>
     ${C.STATS.map((k) => `<tr><th>${esc(C.STAT_NAMES[k])}</th>${both.map((x, i) => cell(x, i, k)).join('')}${child(k)}</tr>`).join('')}</tbody></table>
     ${signOddsHtml(data, s, oddsList, a, b)}
-    <p class="v-small">Grades they were born with, before any training. A child takes after these; bold is likeliest.${card ? ` ${card}` : ''}</p>`;
+    <p class="v-small">Grades they were born with, before any training. A child is born better than the better parent; bold is likeliest.${card ? ` ${card}` : ''}</p>`;
 }
 
 // The full reveal at 16: what was hidden until now stands out, then what was known, their signature and the gift action they were dealt.

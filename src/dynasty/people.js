@@ -1,6 +1,7 @@
 // People: stats, classes, aging and the gift genes. Pure helpers shared by the sim, the
 // battle and the bots. No randomness here except through the rng helpers given a state.
 import { rand, randInt, pick, shuffle, weighted } from './rng.js';
+import { eraOf } from './eras.js';
 
 const ROLE_LIVE = new Set(['child', 'fighter', 'elder']);
 export const onRoster = (p) => ROLE_LIVE.has(p.role);
@@ -92,14 +93,14 @@ export function randomGenes(data, s, giftDomain) {
   return {
     gift: [giftDomain, hidden],
     expressed: [giftDomain],
-    stats: Object.fromEntries(data.content.STATS.map((k) => [k, rollGrade(data, s)])),
+    stats: Object.fromEntries(data.content.STATS.map((k) => [k, Math.max(1, rollGrade(data, s) - (data.genes.founder ?? 0) + (data.genes.founder ? Math.floor((eraOf(data, s.year) - 1) / 2) : 0))])),
     innate,
   };
 }
 
 export function inheritGenes(data, s, ma, mb, houseGift) {
   const g = childGift(data, s, ma.gift, mb.gift, houseGift);
-  const grade = (a, b) => Math.min(5, Math.max(1, Math.round((a + b) / 2) + pick(s, data.genes.inheritNoise)));
+  const grade = (a, b) => data.genes.child ? Math.min(data.genes.cap, Math.max(a, b) + pick(s, data.genes.child)) : Math.min(5, Math.max(1, Math.round((a + b) / 2) + pick(s, data.genes.inheritNoise)));
   const innate = [];
   for (const t of new Set([...ma.innate, ...mb.innate])) {
     if (!data.content.TRAITS[t]?.inherited) continue;

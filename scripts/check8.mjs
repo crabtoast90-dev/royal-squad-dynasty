@@ -25,7 +25,7 @@ export const LOSES = firstSeed(false), WINS = firstSeed(true);
 function firstSeed(win) { for (let i = 1; ; i++) if (!!playEra(ERA8, i, BOTS.sensible, { quiet: true }).metrics.boss === win) return i; }
 
 export function node8({ failures, summaries }) {
-  const D = applyTune(COMBAT, 'reactions.iceblockTurns:3,reactions.vengeanceTurns:3,reactions.mendingCharges:2,damage.area:45,rules.areaBurn:10'), r = makeRng(99);
+  const D = applyTune(COMBAT, 'reactions.markPrey:0,reactions.iceblockTurns:3,reactions.vengeanceTurns:3,reactions.mendingCharges:2,damage.area:45,rules.areaBurn:10'), r = makeRng(99);
   D.abilities.nova.hits = 'all'; // the era's own changes (area damage, Holy Nova, Prayer of Mending, one-turn saves) put back for the comparison
   let h = '', x = 2166136261;
   for (let i = 0; i < 200; i++) { const n = i % 2 ? 3 : 6; h += `${fightDigest(runFight(D, [randomSquad(D, r, n), randomSquad(D, r, n)], i + 1).events)};`; }
@@ -45,6 +45,7 @@ export function node8({ failures, summaries }) {
   }
   families({ failures, summaries });
   shown({ failures, summaries });
+  asked({ failures, summaries });
   let fights = 0, fired = 0;
   for (let seed = 1; seed <= 20; seed++) for (const bot of ['sensible', 'random']) {
     const s = newEra(ERA8, seed);
@@ -74,6 +75,31 @@ export function node8({ failures, summaries }) {
 }
 
 // The family, the fight's size, the numbers in the action texts and the save, all without a browser.
+// Brian's calls of 2026-12-24: training deals three actions and keeps them, Mark hunts one enemy from the start, children outdo their parents.
+function asked({ failures, summaries }) {
+  const C = ERA8.combat, bad = (t) => failures.push(`[era8 asked] ${t}`), before = failures.length; let drills = 0, born = 0, marks = 0, shots = 0;
+  for (let seed = 1; seed <= 12; seed++) { const s = newEra(ERA8, seed); s.watch = false; let tries = 0;
+    while (!s.over) { const q = s.pending;
+      if (q.type === 'drill' && q.options[0].kind === 'learn' && tries < 3) { tries++; choose(ERA8, s, 0); const l = s.pending.options.filter((o) => o.kind === 'learn').map((o) => o.action); drills++;
+        if (!l.length || l.length > 3 || new Set(l).size !== l.length) bad(`seed ${seed} year ${s.year}: training offers ${l.length} actions`);
+        choose(ERA8, s, s.pending.options.length - 1); choose(ERA8, s, 0); if (s.pending.options.filter((o) => o.kind === 'learn').map((o) => o.action).join() !== l.join()) bad(`seed ${seed} year ${s.year}: stepping back deals other actions`);
+        continue; }
+      if (q.type !== 'drillpick' && q.type !== 'drill') tries = 0; choose(ERA8, s, BOTS.sensible(ERA8, s)); }
+    for (const p of s.people) { const [a, b] = p.parents.map((id) => s.people.find((o) => o.id === id)); if (a && b) { born++; for (const k of ERA8.content.STATS) if (p.genes.stats[k] < Math.min(ERA8.genes.cap, Math.max(a.genes.stats[k], b.genes.stats[k]) + 1)) bad(`seed ${seed}: ${p.name} is born with less ${k} than a parent`); } } }
+  for (let i = 1; i <= 300; i++) { const q = makeRng(i), a = randomSquad(C, q, 4), b = randomSquad(C, q, 4), boss = i % 2; a[2] = { cls: 'hunter', at: a[2].at, order: ['shoot', 'twinshot', 'deadly'], reactions: ['quickdraw', 'mark'], name: 'Hunter' };
+    if (boss) b[3] = { ...b[3], boss: true, name: 'Boss' };
+    const E = runFight(C, [a, b], i).events, me = E[0].units.find((u) => u.name === 'Hunter').id, m = E.find((e) => e.t === 'marked' && e.by === me); if (E.some((e) => e.t === 'marked' && E.slice(0, E.indexOf(e)).some((x) => x.t === 'next'))) bad(`fight ${i}: a mark after the fight began`); if (!m) continue; marks++;
+    if (boss && E[0].units.find((u) => u.id === m.u).name !== 'Boss') bad(`fight ${i}: the mark is on ${m.u}, not the boss`); if (E.slice(0, E.indexOf(m)).some((e) => e.t === 'act' && e.u === me)) bad(`fight ${i}: a shot before the mark`);
+    const hid = new Set(); for (const e of E.slice(E.indexOf(m))) { if (e.t === 'death' && e.u === m.u) break; if (e.t === 'buff' && ['stealth', 'vanish'].includes(e.k)) hid.add(e.u); if (e.t === 'unstealth') hid.delete(e.u); if (((e.t === 'act' && e.k !== 'twinshot' && e.targets[0] !== m.u) || (e.t === 'shot' && e.target !== m.u)) && e.u === me && !hid.has(m.u)) bad(`fight ${i}: ${e.k} went to ${e.target ?? e.targets[0]}, not the marked ${m.u}`); if (e.u === me && e.t === 'act') shots++; } }
+  { // the 30%: a Hunter with a sure mark on a lone enemy, against the same fight without it; their squadmate's hits stay as they were
+    const st = { health: 9000, power: 100, giftPower: 100, crit: 0, dodge: 0, armor: 0, agility: 50, presence: 100 }, U = (cls, at, name, reactions, o = {}) => ({ cls, at, name, reactions, order: ['shoot', 'shoot', 'shoot'], stats: { ...st, ...o } });
+    const first = (E, name) => { const id = E[0].units.find((u) => u.name === name).id; return E.find((e) => e.t === 'hits' && e.by === id)?.hits[0].amount; }; let seen = 0;
+    for (let i = 1; i <= 20; i++) { const go = (r) => runFight(C, [[U('hunter', 'F1', 'Hunter', r, { agility: 90 }), U('hunter', 'F2', 'Mate', [])], [U('warrior', 'F1', 'Foe', [], { power: 1 })]], i).events, A = go(['mark']), B = go([]); if (!A.some((e) => e.t === 'marked')) continue; seen++;
+      if (Math.abs(first(A, 'Hunter') / first(B, 'Hunter') - 1 - C.reactions.markDamage / 100) > 0.02 || first(A, 'Mate') !== first(B, 'Mate')) bad(`the marking Hunter hits for ${first(A, 'Hunter')} (${first(B, 'Hunter')} without a mark), the squadmate for ${first(A, 'Mate')} (${first(B, 'Mate')})`); }
+    if (!seen) bad('no mark to measure'); }
+  if (!marks || !drills || !born) bad(`nothing to test: ${marks} marks, ${drills} trainings, ${born} children`);
+  if (failures.length === before) summaries.push(`[era8 asked] ${drills} trainings offered three actions at most and the same ones after stepping back; ${born} children each born above both parents in every stat; ${marks} marks, all at the start and on the boss when there is one, worth 30% to that Hunter alone, and ${shots} actions after them went to the marked enemy`);
+}
 // Every number on the setup screen against a staged fight: each signature that touches one, each Regular Action (plain and mastered,
 // with and without crits, first in the order) and each Reaction that hits. Nobody has armor and nothing else is going on.
 function shown({ failures, summaries }) {

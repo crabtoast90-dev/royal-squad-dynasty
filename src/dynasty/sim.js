@@ -343,14 +343,14 @@ function depthCard(data, s, item, p, card) {
     case 'training': return card('training', { options: who(trainees(s)) });
     case 'drill': {
       const o = [];
-      if (canLearn(data, p).length) o.push({ kind: 'learn', label: 'Learn a new action', text: 'Any action of their library, in place of one they know' });
+      if (canLearn(data, p).length) o.push({ kind: 'learn', label: 'Learn a new action', text: 'One of three from their library, in place of one they know' });
       o.push({ kind: 'stat', label: 'Raise a stat', text: `One stat goes up a letter grade (+${E.trainStat})` });
       if (canMaster(data, p).length) o.push({ kind: 'master', label: 'Master an action', text: `A Regular Action becomes ${data.combat.rules.honed}% stronger; a Reaction fires ${50 + data.combat.rules.honedReact}% of the time, not 50%` });
       return card('drill', { subject: p.id, options: [...o, back] });
     }
     case 'drillpick': {
       const kinds = (k) => (AB[k].type === 'reaction' ? 'Reaction' : 'Regular Action');
-      const o = item.how === 'learn' ? canLearn(data, p).map(({ k, out, place }) => ({ kind: 'learn', action: k, type: kinds(k), forgets: out, place, label: AB[k].name, text: AB[k].text }))
+      const o = item.how === 'learn' ? drillDeal(data, s, p).map(({ k, out, place }) => ({ kind: 'learn', action: k, type: kinds(k), forgets: out, place, label: AB[k].name, text: AB[k].text }))
         : item.how === 'master' ? canMaster(data, p).map((k) => ({ kind: 'master', action: k, type: kinds(k), label: AB[k].name, text: AB[k].text }))
           : data.content.STATS.map((k) => ({ kind: 'stat', stat: k, label: data.content.STAT_NAMES[k], text: '' }));
       return card('drillpick', { subject: p.id, how: item.how, options: [...o, back] });
@@ -367,6 +367,13 @@ export function handOut(s, plan) {
 
 // Eight-year era: what a growth moment offers. Three actions of their library they do not know, and any trait earned in battle
 // (one more choice); a general trait fills in if fewer than three are left *(my call)*.
+// "offer a one of three choice like a normal growth event, not any action" (Brian, 2026-12-24): dealt the same way, and kept for the year, so
+// stepping back and in again does not deal new ones.
+function drillDeal(data, s, p) {
+  if (s.drill?.year !== s.year) s.drill = { year: s.year, deals: {} };
+  const deal = (s.drill.deals[p.id] ??= dealGrowth(data, s, p, 3)), can = canLearn(data, p);
+  return deal.map((k) => can.find((x) => x.k === k)).filter(Boolean);
+}
 const unlockOptions = (data, s, p, n = 3) => dealGrowth(data, s, p, n).map((k) => ({ kind: 'unlock', action: k, type: isReaction(data, k) ? 'Reaction' : 'Regular Action', label: data.combat.abilities[k].name, text: data.combat.abilities[k].text }));
 function growthOptions(data, s, p) {
   const T = data.content.TRAITS, options = unlockOptions(data, s, p);

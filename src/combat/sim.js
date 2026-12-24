@@ -63,7 +63,7 @@ function makeUnits(data, squad, side) {
       ref: u.ref, gift: u.gift, boss: u.boss, huge: u.huge, fresh: u.fresh, reactions: u.reactions,   // (era) who this is in the dynasty; which reactions they know (none given: all of the class's)
       tr: Object.fromEntries((u.traits ?? []).map((t) => [t, true])), bonded: u.bonded ?? [], shield: u.shield ?? 0, slowed: false, iced: false, lastUsed: false, windUsed: false,
       pk, src, kin, signs: u.signs, gear: u.gear, honed: u.honed ?? [], knows: [...(u.reactions ?? classAbilities(data, u.cls, 'reaction')), ...Object.keys(kin)], // kin: { bond reaction: who with }
-      scale: 1, acted: false, struck: false, focus: false, grown: 0, grudge: 0, spite: 0, boosted: false, exposed: false, guard: false, rime: 0, poison: 0, poisonFor: 0, poisonBy: null, renew: [], vialed: false, risen: false, turnKill: 0,
+      scale: 1, acted: false, struck: false, focus: false, grown: 0, grudge: 0, spite: 0, boosted: false, exposed: false, guard: false, prey: null, rime: 0, poison: 0, poisonFor: 0, poisonBy: null, renew: [], vialed: false, risen: false, turnKill: 0,
       deeds: { saves: 0, turned: [], avenged: 0, bossKill: false, took: 0 },
       name: u.name ?? `${side ? 'Red' : 'Blue'} ${c.name}${total[u.cls] > 1 ? ' ' + seen[u.cls] : ''}`,
       order: [...u.order], next: 0, max: base.health, hp: base.health, alive: true,
@@ -126,6 +126,8 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
   function grow(u, key) { const n = u.pk[key]; if (!n || !u.alive || S.over) return; u.grown += n; (u.grew ??= {})[key] = (u.grew[key] ?? 0) + n; helped(u, u.src[key], n); emit('grow', { u: u.id, id: u.src[key], n, all: u.grown }); }
   const uplift = (u) => (1 + u.grown / 100) * (u.pk.warded && u.shield > 0 ? 1 + u.pk.warded / 100 : 1) * leaders.reduce((a, o) => (o !== u && o.alive && o.side === u.side ? a * (1 + o.pk.command / 100) : a), 1);
   const leaders = units.filter((u) => u.pk.command);
+  // Whom a Hunter marks: the boss, or else whoever's hardest single hit is the biggest.
+  const might = (f) => (f.boss ? 1e6 : 0) + Math.max(0, ...f.order.map((k) => (AB[k].damage ? data.damage[AB[k].damage] * stat(f, AB[k].gift ? 'giftPower' : 'power') * (AB[k].alwaysCrit ? R.critDamage : 1) : 0)));
   const agilityOf = (u) => stat(u, 'agility') - (u.slowed ? R.slowAgility : u.rime), ailing = (f) => f.burn > 0 || f.poison > 0 || f.slowed || f.iced || f.rime > 0 || f.marked;
   const helped = (u, id, n) => { if (n > 0) add(u.tally.perks, id, n); };
   const damageMult = (u, a, f) => (stat(u, a.gift ? 'giftPower' : 'power') / 100) * (f.boss && u.tr.giantslayer ? 1 + X.giantslayer / 100 : 1) * (u.tr.avenger && wounded(u) ? 1 + X.avenger / 100 : 1) * (1 + (u.rage * X.enrageDamage) / 100) * (u.vengeance ? 1 + X.vengeanceDamage / 100 : 1);
@@ -145,6 +147,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     let list = living(1 - u.side).filter((f) => !f.stealth);
     if (!list.length) return null;
     const wall = list.filter((f) => f.pk.taunt); if (wall.length) return weighted(wall);
+    if (u.prey && list.includes(u.prey) && !(a.target === 'back' && u.prey.front && list.some((f) => !f.front))) return u.prey; // Marked: every action goes to them, if it can
     if (a.target === 'random') return list[Math.floor(rand() * list.length)];
     if (a.target === 'back') { const back = list.filter((f) => !f.front); if (back.length) list = back; }
     return weighted(list);
@@ -155,7 +158,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     if (a.hits === 'all') return foes;
     if (a.hits === 'near' || a.hits === 'chain') {
       if (!foes.length) return foes;
-      const seen = foes.filter((f) => !f.stealth), walls = seen.filter((f) => f.pk.taunt), first = weighted(walls.length ? walls : seen.length ? seen : foes), rest = foes.filter((f) => f !== first);
+      const seen = foes.filter((f) => !f.stealth), walls = seen.filter((f) => f.pk.taunt), first = !walls.length && seen.includes(u.prey) ? u.prey : weighted(walls.length ? walls : seen.length ? seen : foes), rest = foes.filter((f) => f !== first);
       if (a.hits === 'near') return [first, ...rest.filter((f) => beside(first, f))];
       const jumps = []; while (jumps.length < 2 && rest.length) jumps.push(...rest.splice(Math.floor(rand() * rest.length), 1));
       return [first, ...jumps];
@@ -173,6 +176,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       if (u.side !== side || !u.alive) continue;
       for (const k of u.knows) if (test[k]?.(u)) waiting.push([u, k]);
     }
+    if (X.markPrey && cause.why === 'start') waiting.sort((a, b) => (b[1] === 'mark') - (a[1] === 'mark')); // the mark comes first, so Quick Draw already follows it
     for (const [u, k] of waiting) {
       if (S.over) return;
       const hit = u.alive && !off?.has(k) && test[k](u);            // still true? an earlier reaction may have changed things
@@ -209,7 +213,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     const plain = stat(u, 'crit') + 0, sway = u.pk.dodgeCrit ? dodge(u) * u.pk.dodgeCrit : 0, at = (c) => (a.highCrit ? Math.max(blessed(u, R.highCrit), c) : c);
     const die20 = a.type === 'sign' || a.alwaysCrit ? null : rand() * 100, crit = a.type === 'sign' ? false : a.alwaysCrit || die20 < at(plain + sway);
     const tier = a.finish && (a.finishIf === 'burn' ? f.burn > 0 : a.finishIf === 'slow' ? f.slowed || f.iced || f.rime > 0 : share(f) < 0.5) ? a.finish : a.damage, more = extras(u, a, f, regular, tier, single), by = more.reduce((n, x) => n * x[0], 1), extra = u.pk.critDamage ?? 0;
-    const amount = Math.max(1, Math.round(data.damage[tier] * damageMult(u, a, f) * (crit ? R.critDamage + extra : 1) * (1 - (a.pierce ? 0 : armor(f)) / 100) * (f.marked ? 1 + X.markDamage / 100 : 1) * by));
+    const amount = Math.max(1, Math.round(data.damage[tier] * damageMult(u, a, f) * (crit ? R.critDamage + extra : 1) * (1 - (a.pierce ? 0 : armor(f)) / 100) * ((X.markPrey ? u.prey === f : f.marked) ? 1 + X.markDamage / 100 : 1) * by));
     const parts = more.filter((x) => x[1]).map(([m, who, id]) => [id, who, m > 1 ? amount * (1 - 1 / m) : amount * (1 / m - 1)]);
     if (crit && die20 !== null && die20 >= at(plain)) parts.push([u.src.dodgeCrit, u, amount * (1 - 1 / (R.critDamage + extra))]);
     if (crit && extra) parts.push([u.src.critDamage, u, amount * (extra / (R.critDamage + extra))]);
@@ -343,7 +347,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       ...killTests(down, u),
       followup: (r) => r === u && regular && alive(dealt),
       executor: (r) => foeOf(r) && alive(crossed.filter((f) => !f.immune && !f.frozen && share(f) * 100 < X.executorBelow)),
-      mark: (r) => r === u && alive(dealt.filter((f) => !f.marked)),
+      mark: (r) => !X.markPrey && r === u && alive(dealt.filter((f) => !f.marked)),
       teamup: (r) => foeOf(r) && r !== u && alive(dealt.filter((f) => f.marked)),
       mending: (r) => single && !foeOf(r) && r !== dealt[0] && alive(dealt),
       retribution: (r) => dealt.includes(r) && r.alive && u.alive && u,
@@ -377,6 +381,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     }
     f.alive = false; f.hp = 0; f.burn = 0; f.marked = false; f.stealth = false; f.immune = 0; f.frozen = 0; f.bless = 0; f.poison = 0; f.rime = 0; f.renew = []; f.exposed = false; f.guard = false; f.focus = false;
     f.tally.fellAt = [S.round, S.turn];
+    for (const h of units) if (h.prey === f) h.prey = null; // the hunt ends with a death, even if they are brought back
     if (by) by.tally.kills++;
     emit('death', { u: f.id, by: by?.id ?? null });
     if (by && by.side !== f.side) grow(by, 'onKill');
@@ -442,7 +447,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     resonance: (u) => perform(u, u.order[1], true),
     pack: (u) => { for (const f of living(u.side)) f.plus.dodge += X.packDodge; emit('buff', { u: u.id, k: 'pack', all: true }); },
     teamup: (u, f) => strike(u, 'teamup', [f], { single: true }),
-    mark: (u, f) => { f.marked = true; emit('marked', { u: f.id, by: u.id }); },
+    mark: (u, f) => { f.marked = true; if (X.markPrey) u.prey = f; emit('marked', { u: f.id, by: u.id }); },
     resurrection: (u, f) => { u.channel = f; S.revives.push({ who: f, by: u }); emit('channel', { u: u.id, target: f.id }); },
     mending: (u, f) => restore(u, f, data.healing.low * (stat(u, 'power') / 100), 'mending'),
     bless: (u, f) => { f.bless++; emit('buff', { u: f.id, k: 'bless', n: f.bless }); },
@@ -515,7 +520,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
       const f = pickOne(u, a);
       if (f) targets = [f]; else fizzle = 'every enemy is hidden';
     } else targets = pickArea(u, a);
-    emit('act', { u: u.id, k, targets: targets.map((f) => f.id), replay, rp: u.rp, next: u.next, area: !!a.hits && a.hits !== 'one' });
+    emit('act', { u: u.id, k, targets: targets.map((f) => f.id), replay, rp: u.rp, next: u.next, area: !!a.hits && a.hits !== 'one', ...(u.prey && targets[0] === u.prey ? { prey: true } : {}) });
     if (u.cls === 'mage' || u.cls === 'priest') window(1 - u.side, { why: 'casts', by: u.id, k }, { counterspell: (m) => m.side !== u.side && !act.cancelled && Object.assign(act, { id: u.id }) });
     if (S.over || !u.alive) return;
     if (act.cancelled) { emit('cancelled', { u: u.id, k }); return; }
@@ -611,7 +616,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     for (const u of units) { u.rp = R.regularPoints; u.xp = R.reactionPoints; u.used = {}; u.bless = 0; u.frozen = 0; u.struck = false; if (u.pk.points) u.xp = u.pk.points; }
     for (const u of units) if (u.channel && !S.revives.some((v) => v.by === u)) u.channel = null;
     emit('round', { n: S.round });
-    if (S.round === 1) window(first, { why: 'start' }, { stealth: (r) => r, pack: (r) => r, aura: (r) => r, oath: (r) => r, quickdraw: (r) => r, coldsnap: (r) => r, firstbolt: (r) => r });
+    if (S.round === 1) window(first, { why: 'start' }, { stealth: (r) => r, pack: (r) => r, aura: (r) => r, oath: (r) => r, quickdraw: (r) => r, coldsnap: (r) => r, firstbolt: (r) => r, mark: (r) => X.markPrey && !r.prey && living(1 - r.side).filter((f) => !f.stealth).reduce((m, f) => (!m || might(f) > might(m) ? f : m), null) });
     if (S.over) break;
     for (S.turn = 1; S.turn <= R.turnsPerRound && !S.over; S.turn++) {
       S.turns++;

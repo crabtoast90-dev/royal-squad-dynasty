@@ -176,14 +176,15 @@ export function sensibleBot(data, s) {
       const v = (kind) => { const l = drillGains(data, s, p, kind); return l.length ? Math.max(...l) : -1; };
       return best(q.options.map((o) => (o.kind === 'back' ? -99 : v(o.kind))));
     }
-    case 'drillpick': { const l = drillGains(data, s, p, q.how); return l.indexOf(Math.max(...l)); }
+    case 'drillpick': { const l = drillGains(data, s, p, q.how, q.options.filter((o) => o.action).map((o) => o.action)); return l.indexOf(Math.max(...l)); }
     default: return 0; // no-pick cards: Continue
   }
 }
 
 // What each pick of a training session adds to a fighter, in the card's own order.
-function drillGains(data, s, p, how) {
-  if (how === 'learn') return canLearn(data, p).map(({ k }) => gain(data, s, p, (c) => trainAction(data, c, k)));
+function drillGains(data, s, p, how, dealt = null) { // dealt: the three on the card; before it is dealt, a guess at the middle of what may come
+  if (how === 'learn' && !dealt) { const l = drillGains(data, s, p, how, canLearn(data, p).map((x) => x.k)).sort((a, b) => b - a); return l.length ? [l[Math.floor(l.length / 4)]] : []; }
+  if (how === 'learn') return dealt.map((k) => gain(data, s, p, (c) => trainAction(data, c, k)));
   if (how === 'master') return canMaster(data, p).map((k) => gain(data, s, p, (c) => { (c.honed ??= []).push(k); }) * (1 + 3 * (data.real.rating.actions[k] ?? 0)));
   return data.content.STATS.map((k) => gain(data, s, p, (c) => { c.bonus[k] += data.real.economy.trainStat; }));
 }

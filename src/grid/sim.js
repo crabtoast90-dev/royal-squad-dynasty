@@ -151,10 +151,13 @@ function doMove(G, f, u, to, ev, can = moves(G, f, u)) {
 function aid(f, ev, late) { for (const e of late) { const t = byId(f, e.u); if (!t.alive || e.n < 1) continue; t.hp = Math.min(t.max, t.hp + e.n); ev.push({ t: 'hit', u: t.id, look: 'heal', f: t.f, note: e.by, hits: [], heals: [{ to: t.id, amount: e.n, left: t.hp }] }); } }
 // Everyone a basic attack reaches: the target, and for a boss that sweeps also whoever stands beside them, level with it.
 export const swept = (f, u, from, t) => { if (!u.sweep) return [t]; const [dx, dy] = DIRS[facing(from, t)]; return [t, ...alive(f, 1 - u.side).filter((o) => o.id !== t.id && [1, -1].some((k) => o.x === t.x + dy * k && o.y === t.y + dx * k))]; };
+// Whoever is hit by a basic attack and still stands hits back with their own, if it reaches that far. An ability is never answered.
+export const strikesBack = (u, t, from) => t.alive && u.alive && !t.stun && t.hit > 0 && inReach(t, t, from);
 function doAttack(G, f, u, t, ev, luck) {
   u.f = facing(u, t); let late = []; const on = swept(f, u, u, t);
   ev.push({ t: 'hit', u: u.id, look: u.look, f: u.f, hits: on.map((o) => strike(G, f, u, o, null, late, luck)), ...(on.length > 1 ? { cells: on.map((o) => [o.x, o.y]) } : {}) }); aid(f, ev, late);
   if (u.perks?.twin && t.alive) { late = []; ev.push({ t: 'hit', u: u.id, look: u.look, f: u.f, note: 'Twinned Blade', hits: [strike(G, f, u, t, null, late, luck, u.perks.twin / 100)] }); aid(f, ev, late); }
+  if (strikesBack(u, t, u)) { late = []; t.f = facing(t, u); ev.push({ t: 'hit', back: true, u: t.id, look: t.look, f: t.f, note: 'strikes back', hits: [strike(G, f, t, u, null, late, luck)] }); aid(f, ev, late); }
 }
 function doAbility(G, f, u, aim, ev, luck) {
   const a = abilityOf(G, u); u.ready = f.turn + G.rules.cooldown;
@@ -179,7 +182,7 @@ export function act(G, f, o, luck = roll(f)) {
   else if (o.do === 'ability') doAbility(G, f, u, aims(G, f, u, u).find((x) => sameAt(x.at, o.at)), ev, luck);
   else nearestFacing(f, u);
   if (o.do === 'ability' && abilityOf(G, u).shape === 'around') nearestFacing(f, u);
-  u.done = true; ev.push({ t: 'done', u: u.id, f: u.f });
+  u.done = true; if (u.alive) ev.push({ t: 'done', u: u.id, f: u.f });
   return finish(f, ev);
 }
 
@@ -214,7 +217,7 @@ export function enemyTurn(G, f, luck = roll(f)) {
     if (p.do === 'attack') doAttack(G, f, u, t, ev, luck);
     else if (p.do === 'mend') { const n = Math.min(t.max - t.hp, Math.round(u.mend * (u.power / 100))); t.hp += n; if (t.id !== u.id) u.f = facing(u, t); ev.push({ t: 'hit', u: id, look: 'heal', f: u.f, hits: [], heals: [{ to: t.id, amount: n, left: t.hp }] }); }
     else nearestFacing(f, u);
-    ev.push({ t: 'done', u: id, f: u.f }); all.push(...finish(f, ev));
+    if (u.alive) ev.push({ t: 'done', u: id, f: u.f }); all.push(...finish(f, ev));
   }
   if (!f.over) { f.turn++; if (f.turn > G.rules.turnLimit) { f.over = 'lost'; all.push({ t: 'over', over: 'lost', late: true }); } else { for (const u of f.units) u.done = false; all.push({ t: 'side', side: 0, turn: f.turn }); } }
   return all;

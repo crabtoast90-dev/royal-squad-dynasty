@@ -6,12 +6,13 @@ Read this and the kickoff below after any memory compression, then carry on. Sta
 - [x] Step one: the grid fight (`grid.html`), live and checked on the live link
 - [x] Step two: one era with grid fights (`grid-era.html`)
 - [x] Fresh player, and the pass on their notes
-- [ ] Report, then Brian's scores
+- [x] Report, and Brian's scores: fight 3.3, era 3.6, look 3.7
+- [x] His notes 1 to 4: counterattacks, weaker abilities, the menu with spacebar, who is who when choosing
+- [ ] His notes 5 and 6: proposed in `docs/GRID_NEXT.md`, waiting for his ruling
 
 ## Next
 See the newest line at the bottom of this section.
-- Both pages are built, reviewed and live. What is left: Brian's scores and answers.
-- After Brian's answers: KellyNToast1 (`prototypes/2026-12-23-royal-squad-grid`, `BOARD.md`), LOG row, time log last.
+- Wait for Brian's ruling on `docs/GRID_NEXT.md`. Where his later notes and the kickoff differ, his later notes win (counterattacks, larger maps).
 
 ## The kickoff, word for word
 First, tell me which model you are running on.

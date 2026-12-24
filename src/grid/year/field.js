@@ -5,6 +5,8 @@ import { portraitFile } from '../../view/portrait.js';
 import { lineupBlockers } from '../../dynasty/sim.js';
 import { PLACES } from '../../dynasty/kit.js';
 import { bond } from '../../dynasty/people.js';
+import { fromCompany } from '../../dynasty/kit.js';
+import { rating } from '../../view/shared.js';
 import { sound } from '../../fight/sound.js';
 import { YEAR_BOARD as G, boardOf, unit, pickFour } from './rules.js';
 import { renderReport } from './report.js';
@@ -15,17 +17,31 @@ export function createField({ root, onLeave, openCard }) {
   const who = (id) => now.s.people.find((p) => p.id === id);
   const game = createGridFight({ root, G, faceOf: (u) => (u.ref ? `${BASE}portraits/${portraitFile(now.data.content, who(u.ref))}.webp` : null) });
   const words = (l) => l.join(', ').replace(/, ([^,]*)$/, ' and $1');
+  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  // whom of those free to fight this year someone belongs with: their spouse, their close friends, their family
+  function ties(p) {
+    const { data, s } = now, out = [];
+    for (const id of s.pending.available) { const o = who(id); if (id === p.id) continue; const kin = (o.parents ?? []).includes(p.id) ? 'child' : (p.parents ?? []).includes(id) ? 'parent' : (p.parents ?? []).some((x) => x && (o.parents ?? []).includes(x)) ? 'sibling' : null;
+      if (p.married && p.partner === id) out.push({ id, k: 'wed', say: o.name }); else if (bond(s, p.id, id) >= data.pairing.bondThreshold) out.push({ id, k: 'bond', say: kin ? `${o.name} (${kin})` : o.name }); else if (kin) out.push({ id, k: 'kin', say: `${kin}: ${o.name}` }); }
+    return out.sort((a, b) => 'wbk'.indexOf(a.k[0]) - 'wbk'.indexOf(b.k[0]));
+  }
+  // the pairs on the board, and what standing together gives each of them
+  function together(on) {
+    const { data, s } = now, l = on.map(who), pairs = []; l.forEach((a, i) => l.slice(i + 1).forEach((b) => { if (a.married && a.partner === b.id) pairs.push(`<li class="wed">♥ ${esc(a.name)} and ${esc(b.name)}, married</li>`); else if (bond(s, a.id, b.id) >= data.pairing.bondThreshold) pairs.push(`<li>+ ${esc(a.name)} and ${esc(b.name)}, bonded</li>`); }));
+    const gain = l.map((p) => [p.name, Math.round(fromCompany(data, p, s, l).all * 100)]).filter((x) => x[1] > 0);
+    return `<h3>Fighting together</h3>${pairs.length ? `<ul>${pairs.join('')}</ul>` : '<p>No close pairs in this four.</p>'}${gain.length ? `<p class="g-gain">More damage from it: ${gain.map(([n, v]) => `${esc(n)} ${v}%`).join(', ')}.</p>` : ''}`;
+  }
   // someone on the board as they are beside these people
   function squad(id, on) {
     const { data, s } = now, p = who(id), beside = on.filter((x) => x !== id).map(who), u = unit(data, p, s, [p, ...beside]);
     const wed = beside.find((o) => p.partner === o.id && p.married), close = beside.filter((o) => o !== wed && bond(s, o.id, id) >= data.pairing.bondThreshold);
-    return { ...u, note: [p.early === s.year ? 'Back early from an injury: too few could fight.' : '', wed ? `Beside ${wed.name}, whom they married.` : '', close.length ? `Bonded with ${words(close.map((o) => o.name))}.` : ''].filter(Boolean).join(' ') };
+    return { ...u, age: p.age, rate: rating(data, s, p).value ?? '?', ties: ties(p), note: [p.early === s.year ? 'Back early from an injury: too few could fight.' : '', wed ? `Beside ${wed.name}, whom they married.` : '', close.length ? `Bonded with ${words(close.map((o) => o.name))}.` : ''].filter(Boolean).join(' ') };
   }
   const year = (s) => ({ name: `Year ${s.year}`, title: s.foes.name, board: boardOf(s.foes), foes: structuredClone(s.foes.units), seed: s.foes.seed, onLeave });
 
   function place({ data, s, onGo }) {
     now = { data, s }; const first = pickFour(data, s, s.lastFour ?? []), on = first.map((u) => u.id), rest = s.pending.available.filter((id) => !on.includes(id));
-    game.open({ ...year(s), limit: s.pending.size, squad, mine: [...on, ...rest].map((id) => ({ ...squad(id, on), spot: first.find((u) => u.id === id)?.spot ?? null })),
+    game.open({ ...year(s), limit: s.pending.size, squad, together, mine: [...on, ...rest].map((id) => ({ ...squad(id, on), spot: first.find((u) => u.id === id)?.spot ?? null })),
       blocked(chosen, id) { const l = lineupBlockers(s, chosen, id); return l.length ? `${who(id).name} will not fight beside ${words(l.map((x) => who(x).name))}.` : ''; },
       onCard: openCard,
       onPlaced(l) { onGo(l.map((u, i) => ({ id: u.ref, at: PLACES[i], order: [G.classes[u.cls].ability], react: [], spot: [...u.spot], ...(i ? {} : { orders: [] }) }))); } });

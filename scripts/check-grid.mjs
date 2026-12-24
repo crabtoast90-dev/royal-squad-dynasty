@@ -67,7 +67,7 @@ async function playThrough(P, id) {
   await P.press('.g-reach'); await P.advance(32); await P.shot(`${id}-2-reach`); await P.press('.g-reach'); const e0 = alive(f, 1)[0]; await P.square([e0.x, e0.y]); await P.advance(32); await P.shot(`${id}-3-enemy`); if (!/Answer/.test(await page.textContent('.g-info'))) bad(`[${P.name}] ${id}: tapping an enemy says nothing about it`); await P.square([e0.x, e0.y]);
   while (!f.over && orders < 200) {
     const o = planner(GRID, f, { look: 4 }), u = byId(f, o.id), was = f.turn, tag = `${id} order ${orders + 1}`; await P.square([u.x, u.y]); s = await P.state(); if (s.sel !== o.id) { bad(`[${P.name}] ${tag}: tapping ${o.id} did not pick them (${s.sel})`); return; }
-    if (o.to[0] !== u.x || o.to[1] !== u.y) await P.square(o.to); await P.advance(500); if (orders === 1) { await P.shot(`${id}-4-move`); await P.layout(`${id} moving`); }
+    await P.square(o.to); await P.advance(500); if (orders === 1) { await P.shot(`${id}-4-move`); await P.layout(`${id} moving`); }
     if (o.do === 'attack') { await P.square(o.at); if (orders % 2) await P.square(o.at); else { if (orders < 14) await P.layout(`${id} attack`); await P.press('[data-do=go]'); } }
     else if (o.do === 'ability') { used++; await P.press('[data-do=ability]'); s = await P.state(); const k = aims(GRID, f, u, { x: o.to[0], y: o.to[1] }).find((a) => a.at.join() === o.at.join()); if (s.aim?.join() !== o.at.join()) await P.square(k.at); s = await P.state(); if (s.aim?.join() !== o.at.join()) { bad(`[${P.name}] ${tag}: could not aim ${u.ability} at ${o.at} (${s.aim}, ${s.message})`); return; } await P.advance(32); if (used <= 4) await P.shot(`${id}-5-${u.ability}`); if (used <= 2) await P.layout(`${id} ability`); await P.press('[data-do=go]'); }
     else await P.press('[data-do=wait]');
@@ -86,6 +86,13 @@ if (!ONLY || ONLY === 'lose') await visit('laptop', 'test&seed=1&board=gate&feed
   await P.press('#fb-button'); if (!await P.page.isVisible('#fb-window')) bad('[lose] no feedback window'); await P.page.keyboard.press('Escape');
   for (let i = 0; i < 25 && !(await P.state()).over; i++) { await P.press('[data-do=end]'); await P.settle(); } await P.advance(500); if ((await P.state()).over !== 'lost' || !/Lost/.test(await P.page.textContent('#end'))) bad('[lose] ending every turn does not lose'); await P.shot('end'); await P.press('#end [data-k=again]'); if (!(await P.state()).setup) bad('[lose] Try again does not start again'); notes.push('[lose] ending every turn loses, says so and offers another try; Tab, Esc and R work; a note can be left');
 }, 'lose');
+// a turn with the keyboard alone: space picks someone, opens their menu and does what is lit; arrows move the light; Esc steps back
+if (!ONLY || ONLY === 'keys') await visit('laptop', 'test&seed=1&board=gate', async (P) => {
+  await P.press('[data-do=fight]'); await P.settle(); const key = (k) => P.page.keyboard.press(k), lit = () => P.page.evaluate(() => document.querySelector('.g-pop:not([hidden]) .cur')?.dataset.do ?? null);
+  await key('Space'); const first = (await P.state()).sel; if (!first || await lit()) bad('[keys] space does not pick a fighter'); await key('Space'); if (!await lit()) bad('[keys] space does not open the menu'); await key('Escape'); if ((await P.state()).sel) bad('[keys] Esc does not step back');
+  await key('Space'); await key('Space'); for (let i = 0; i < 4 && await lit() !== 'wait'; i++) await key('ArrowDown'); await key('Space'); await P.settle(); if (!P.page || (await P.page.evaluate(() => __grid.fight().units.find((u) => u.id === 'p1').done)) !== true) bad('[keys] space does not do what is lit');
+  const [u, t] = await P.page.evaluate(() => { const f = __grid.fight(); return [f.units.find((x) => !x.side && !x.done).id, f.units.find((x) => x.side)]; }); notes.push(`[keys] a fighter picked, opened and sent off with space and arrows alone (${first}; next ${u})`);
+}, 'keys');
 if (!ONLY || ONLY === 'speed') await visit('laptop', 'board=gate&seed=1', async (P) => { // real time: how smooth it runs
   await P.page.click('[data-do=fight]'); const gaps = await P.page.evaluate(() => new Promise((ok) => { const l = []; let t = performance.now(); const go = (n) => { l.push(n - t); t = n; if (l.length < 90) requestAnimationFrame(go); else ok(l.slice(5)); }; requestAnimationFrame(go); })); const worst = Math.max(...gaps); notes.push(`[speed] real clock: worst gap between pictures ${Math.round(worst)} ms`); if (worst > 1000) bad(`[speed] the page froze for ${Math.round(worst)} ms`);
 }, 'speed');

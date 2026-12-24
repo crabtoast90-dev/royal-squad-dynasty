@@ -25,7 +25,7 @@ if (!ONLY || ONLY === 'rules') {
 }
 
 let server = null, base = URL_ARG;
-if (!base) { await build({ logLevel: 'warn' }); server = await preview({ preview: { port: 4208, strictPort: true }, logLevel: 'warn' }); base = 'http://localhost:4208/'; }
+if (!base) { await build({ logLevel: 'warn' }); server = await preview({ preview: { port: 4208, strictPort: false }, logLevel: 'warn' }); base = server.resolvedUrls.local[0]; }
 const browser = await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
 const DEV = { laptop: { viewport: { width: 1280, height: 720 } }, phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } };
 async function open(name, query) {
@@ -55,7 +55,7 @@ async function fight(P, s, tag, { resume = 0, shots = false } = {}) {
   for (const o of orders) {
     await P.settle(); if (resume && n === resume) { await P.load(); await P.press('#resume'); await P.settle(); await P.advance(200); notes.push(`[${P.name}] year ${s.year}: page closed after ${n} orders and picked up again`); }
     z = (await P.state()).field; if (z.digest !== digest(f)) { bad(`${tag}, order ${n + 1}: the page and Node disagree`); return null; }
-    const u = byId(f, o.id); await P.square([u.x, u.y]); if (o.to[0] !== u.x || o.to[1] !== u.y) await P.square(o.to); await P.advance(450);
+    const u = byId(f, o.id); await P.square([u.x, u.y]); await P.square(o.to); await P.advance(450);
     if (o.do === 'attack') { await P.square(o.at); await P.press('[data-do=go]'); }
     else if (o.do === 'ability') { await P.press('[data-do=ability]'); const k = aims(G, f, u, { x: o.to[0], y: o.to[1] }).find((x) => x.at.join() === o.at.join()); if ((await P.state()).field.aim?.join() !== o.at.join()) await P.square(o.at); if ((await P.state()).field.aim?.join() !== k.at.join()) { bad(`${tag}, order ${n + 1}: could not aim at ${o.at}`); return null; } await P.press('[data-do=go]'); }
     else await P.press('[data-do=wait]');

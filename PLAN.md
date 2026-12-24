@@ -71,10 +71,12 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 ## Lane G: the grid fight (Brian's kickoff, 2026-12-24)
 - [x] **G1. The grid fight alone.** `grid.html`: three boards, four fighters, one attack and one ability each.
 - [x] **G2. One era with grid fights.** `grid-era.html`: the live game's year, with the fight in the player's hands.
-- [ ] **G3. Brian's scores.** The fight alone, the era, and his answers; then the studio repository's prototype page and board. What comes next is his call.
+- [x] **G3. Brian's scores.** Fight 3.3, era 3.6, look 3.7 (2026-12-24). In `DECISIONS.md` and the studio repository.
+- [x] **G4. His notes 1 to 4.** Counterattacks, weaker abilities, the menu beside the fighter with spacebar, who everyone is when choosing the four.
+- [ ] **G5. His notes 5 and 6.** Fewer, longer fights on larger maps with a reason to push forward. Proposal in `docs/GRID_NEXT.md`; do not build it before he rules on it.
 
 ## Next session starts here
-**The grid (2026-12-24):** two new pages beside the live game wait for Brian's scores. Read `docs/GRID_HANDOFF.md` first (the kickoff and where it stands), `BALANCE-GRID.md` for the numbers and `DECISIONS.md` for what is switched off. The live game below is unchanged and still paused.
+**The grid (2026-12-24):** scored, and Brian's first four notes are built and live. Next is his ruling on `docs/GRID_NEXT.md` (his notes 5 and 6). Read `docs/GRID_HANDOFF.md` first, `BALANCE-GRID.md` for the numbers and `DECISIONS.md` for his words. The live game below is unchanged and still paused.
 
 **Paused (Brian, 2026-12-24): "After these changes we can stop here for now."** The fights hold up; the choices between them, dealt one card at a time, do not keep his interest over generations: "I don't think on-rails out of combat flow is quite working, I think it's a fundamental mismatch with auto battler combat ... we'll need to rethink things." His full words are in `DECISIONS.md` (R10). Do not tune or add to this version; wait for a new direction from him. What carries over whatever the direction: the fight and its screen, the equipment, signatures and enemy identities, and the family rules.
 Later changes to what an era remembers can break old saves: raise `SHAPE` in `src/save.js` when they do.

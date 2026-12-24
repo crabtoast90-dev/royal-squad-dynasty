@@ -1,6 +1,6 @@
 # Balance report: the eight-year era
 
-Written by `npm run sim` on 2026-12-24 04:00 UTC from 400 seeded eras per player. Do not edit by hand. The 20-year prototype's report is in BALANCE-20-YEARS.md.
+Written by `npm run sim` on 2026-12-24 04:17 UTC from 400 seeded eras per player. Do not edit by hand. The 20-year prototype's report is in BALANCE-20-YEARS.md.
 
 "Sensible" is a simple scripted player that fields its strongest, puts them in the row their class wants and picks good unlocks. "Random" picks everything at random within the rules.
 
@@ -91,7 +91,7 @@ Reactions have a 50% chance to trigger. The combat prototype, with the same 50%,
 
 ## Identity: does the year ask for a different squad?
 
-Measured by `npm run depth` (372 squad screens, every squad the family could send, up to 120 fights each). The simple answer wins 80%, the best squad 87%; where another squad is better, it is better by 15 points.
+Measured by `npm run depth` (372 squad screens, every squad the family could send, up to 120 fights each). **THE NUMBERS HAVE CHANGED SINCE: run it again**. The simple answer wins 80%, the best squad 87%; where another squad is better, it is better by 15 points.
 
 | Enemy | The simple answer is best | An answer in half the squad is worth | Best squad with no answer at all wins |
 |---|---|---|---|
@@ -141,7 +141,7 @@ About 32 minutes for eight years, so about 2.1 hours for all 32: 57.8 minutes of
 
 ## Candidate sets
 
-Three other ways to set the enemy, around the current numbers: tougher with softer hits, even less Health, or harder all round. The two signature lines were measured with the current numbers only.
+Three other ways to set the enemy, around the current numbers: tougher with softer hits, even less Health, or harder all round. The two signature lines were measured with the current numbers only, and the first line from about a third as many squad screens as the current numbers, so read small differences there as none.
 
 | | Current | Tougher, softer hits | Even less Health | Harder years |
 |---|---|---|---|---|
@@ -152,8 +152,8 @@ Three other ways to set the enemy, around the current numbers: tougher with soft
 | A family with no answer still wins at least 30% of those years | 50% | 66% | 50% | 45% |
 | A sensible player wins 65% or more of the years after a loss | 75% | 78% | 75% | 63% **NO** |
 | A sensible player wins a normal year's fight 75% to 90% of the time | 85% | 88% | 85% | 75% **NO** |
-| A sensible player beats each of the four bosses 50% to 70% of the time | 64%, 56%, 66%, 57% | 73%, 66%, 65%, 61% **NO** | 69%, 57%, 66%, 60% | 44%, 39%, 38%, 36% **NO** |
+| A sensible player beats each of the four bosses 50% to 70% of the time | 64%, 56%, 66%, 57% | 73%, 66%, 65%, 61% **NO** | 69%, 57%, 66%, 60% | 44%, 39%, 39%, 36% **NO** |
 | A random player beats each under 25% of the time | 8%, 2%, 1%, 0% | 7%, 2%, 1%, 0% | 10%, 3%, 2%, 0% | 3%, 1%, 0%, 0% |
 | About two shop pieces a visit for a player who has won most years | 1.9 | 1.9 | 1.9 | 1.8 |
 | An era takes 30 to 40 minutes | about 32 minutes | about 34 minutes | about 31 minutes | about 33 minutes |
-| About 2% of births have two signatures | 2.3% of 2104 | 2.1% of 2087 | 2.0% of 2133 | 1.9% of 1986 |
+| About 2% of births have two signatures | 2.3% of 2104 | 2.1% of 2087 | 2.0% of 2133 | 1.9% of 1989 |

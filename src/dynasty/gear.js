@@ -4,6 +4,7 @@ import { gearText as textOf } from '../combat/gear.js';
 import { rand, pick, shuffle } from './rng.js';
 import { byId, onRoster, fighters, children, stat } from './people.js';
 import { learnable } from './library.js';
+import { eraOf } from './eras.js';
 import { learn, pushedOut, isReaction } from './kit.js';
 
 export const SLOTS = 2;
@@ -57,11 +58,12 @@ export function carried(s, p, used) {
 
 // ---------- where it comes from
 const ofRarity = (data, r) => Object.keys(data.combat.gear).filter((id) => data.combat.gear[id].rarity === r);
-export function dealPieces(data, s, n) {
-  const odds = data.real.economy.rarity, out = [];
+// boss: what a beaten boss leaves behind
+export function dealPieces(data, s, n, boss = false) {
+  const odds = data.real.economy.rarity[boss ? 'boss' : eraOf(data, s.year)], out = [], have = (id) => allPieces(s).filter((g) => g.id === id).length;
   while (out.length < n) {
     let x = rand(s) * 100, r = 'common'; for (const k of ['common', 'rare', 'epic']) { if (x < odds[k]) { r = k; break; } x -= odds[k]; }
-    const list = ofRarity(data, r).filter((id) => !out.includes(id) && !(id === 'phoenix' && s.burned)); if (list.length) out.push(pick(s, list));
+    const list = ofRarity(data, r).filter((id) => !out.includes(id) && !(id === 'phoenix' && s.burned)), fresh = list.filter((id) => have(id) < 2); if (list.length) out.push(pick(s, fresh.length ? fresh : list)); // over 32 years: no third copy while there is something else
   }
   return out.sort((a, b) => data.real.economy.price[data.combat.gear[a].rarity] - data.real.economy.price[data.combat.gear[b].rarity]);
 }

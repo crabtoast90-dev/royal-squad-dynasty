@@ -5,6 +5,7 @@
 // has not played), so the board keeps it hidden too.
 import { esc, chip, statGrade, signChips } from './shared.js';
 import { shownStats } from '../dynasty/people.js';
+import { bossYear } from '../dynasty/eras.js';
 
 const LEVELS = ['first', 'gift', 'second', 'all'];
 
@@ -36,7 +37,7 @@ export function renderBoard(root, { data, s, open, hide, onToggle }) {
   // The two nearest moments, in words, beside the hoods (eight-year era).
   const WORDS = { 4: (n) => `${n}'s first steps`, 8: (n) => `${n}'s gift wakes`, 12: (n) => `${n}'s squire year`, 16: (n) => `${n} comes of age` };
   const n = data.real ? s.sizes[s.year + (s.metrics.wins.length >= s.year ? 1 : 0)] : 0, size = n && s.metrics.wins.length < s.years ? `<b class="nu-size">${s.metrics.wins.length >= s.year ? 'Next year' : 'This year'}: you field ${n}</b>` : '';
-  const left = s.years - s.year, boss = !data.real || left > 3 || s.metrics.wins.length >= s.years ? '' : left ? `<b>The boss comes ${left === 1 ? 'next year' : `in ${left} years`}</b>` : '<b>The boss is here</b>';
+  const left = bossYear(data, s.year + (s.metrics.wins.length >= s.year ? 1 : 0)) - s.year, boss = !data.real || left > 3 || s.metrics.wins.length >= s.years ? '' : left ? `<b>The boss comes ${left === 1 ? 'next year' : `in ${left} years`}</b>` : '<b>The boss is here</b>';
   const soon = !data.real ? '' : kids.map((p) => { const at = [4, 8, 12, 16].find((a) => a > p.age && !(s.year + 16 - p.age > s.years && data.real.quietAges.includes(a))); return [at - p.age, WORDS[at]?.(p.name)]; }).filter(([n, w]) => w && (w.includes('of age') ? s.year + n <= s.years : s.year + n < s.years)).sort((a, b) => a[0] - b[0]).slice(0, 2).map(([n, w]) => `${esc(w)} ${n === 1 ? 'next year' : `in ${n} years`}`).join(' · ');
   root.innerHTML = `
     <button class="nu-bar" type="button" aria-expanded="${open}" id="nextup-toggle">

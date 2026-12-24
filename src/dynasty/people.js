@@ -154,13 +154,16 @@ export function shownStats(data, p, knows = (level) => p.revealed[level]) {
 }
 
 export function randomName(data, s, sex) {
-  const used = new Set(s.people.filter(onRoster).map((p) => p.name));
-  const pool = data.content.NAMES[sex].filter((n) => !used.has(n));
+  const used = new Set(s.people.filter(onRoster).map((p) => p.name)), ever = new Set(data.real ? s.people.map((p) => p.name) : []);
+  const all = data.content.NAMES[sex].filter((n) => !used.has(n)), unused = all.filter((n) => !ever.has(n)), pool = unused.length ? unused : all; // over four eras: a name comes back only once every one has been used
   return pick(s, pool.length ? pool : data.content.NAMES[sex]);
 }
 
 // Related closely enough that they are never offered as a pair: parent and child, or a shared parent.
+// Over four eras the family folds back on itself, so there (s.gold) it reaches to grandparents, aunts, uncles and first cousins *(my call)*.
+const kin2 = (s, p) => { const up = p.parents ?? []; return new Set([p.id, ...up, ...up.flatMap((id) => s.people.find((x) => x.id === id)?.parents ?? [])]); };
 export function related(s, a, b) {
+  if (s.gold !== undefined) { const A = kin2(s, a); return [...kin2(s, b)].some((id) => A.has(id)); }
   if (a.parents.includes(b.id) || b.parents.includes(a.id)) return true;
   return a.parents.some((x) => b.parents.includes(x));
 }

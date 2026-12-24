@@ -1,6 +1,6 @@
 // Draws the battlefield: the painting, the units (sprites or plain tokens), their bars and points, bolts, numbers.
 import { createFx } from './fx.js';
-import { art, animOf, frameAt, drawFrame } from './art.js';
+import { art, animOf, frameAt, drawFrame, bossOf } from './art.js';
 import { PLAY } from '../combat/playback.js';
 
 const LAYOUT = {   // places for the blue side; red mirrors them. The height follows the screen. sprite: field pixels per art pixel
@@ -24,7 +24,7 @@ export function createField(canvas) {
   const home = (u) => { const lane = u.slot % 3, x = (u.slot < 3 ? L.front : L.back) + L.lean[lane] + (u.boss ? L.boss : 0); return [u.side ? L.w - x : x, L.lanes[lane]]; };
   const BOSS = 1.6;                                         // the boss is drawn this much larger
   const px = (u) => Math.max(1, Math.round(L.sprite * K * (u?.boss ? BOSS : u?.huge ? 1.3 : 1)));
-  const sheet = (u) => art.sheets[u.boss ? 'boss' : u.cls];
+  const sheet = (u) => art.sheets[u.boss ? bossOf(u.cls) : u.cls];
   const tall = (u) => ((sheet(u)?.[0].stand ?? 74) * px(u)) / K;
   const chest = (u) => [u.x, u.y - tall(u) * 0.5];
   const dir = (u) => (u.side ? -1 : 1);

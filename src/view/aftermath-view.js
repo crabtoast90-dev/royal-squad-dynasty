@@ -4,6 +4,7 @@
 import { gearChip } from './gear-view.js';
 import { esc, person, chip, rating, statGrade, signsOf, signChips, reactChance } from './shared.js';
 import { shownStats } from '../dynasty/people.js';
+import { eraCount, ERA_WORDS } from '../dynasty/eras.js';
 import { firstFall, impact } from '../dynasty/kit.js';
 import { figure, astro } from '../vesper/stage.js';
 
@@ -93,7 +94,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     for (const t of f.turned) (turned[`${t.k}|${t.did}`] ??= []).push(t.name);
     for (const [key, who] of Object.entries(turned)) {
       if (key.endsWith('|killed') && (news[f.id] ?? []).includes(key.split('|')[0])) continue; // its own line has said so
-      const [k, did] = key.split('|'), names = [...new Set(who.map((n) => n.replace(/^Red /, 'the enemy ').replace(/^The Boss$/, 'the boss')))].join(' and ');
+      const [k, did] = key.split('|'), names = [...new Set(who.map((n) => n.replace(/^Red /, 'the enemy ').replace(/^The /, 'the ')))].join(' and ');
       out.push(did === 'killed' ? `<b>${esc(AB[k].name)}</b> killed ${esc(names)}` : did === 'saved' && k === 'resurrection' ? `<b>${esc(AB[k].name)}</b> brought ${esc(names)} back` : did === 'saved' && k === 'protector' ? `<b>${esc(AB[k].name)}</b> stepped in front of a killing blow meant for ${esc(names)}` : did === 'saved' && !AB[k].healing ? `<b>${esc(AB[k].name)}</b> kept ${esc(names)} standing` : did === 'saved' ? `<b>${esc(AB[k].name)}</b> healed ${esc(names)} back from the edge` : `<b>${esc(AB[k].name)}</b> kept them alive${who.length > 1 ? ` ${times(who.length)}` : ''}`);
     }
     const bySaves = f.saves - f.turned.filter((t) => t.did === 'saved').length;
@@ -105,7 +106,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     return out;
   };
   // when a trait earned here is offered: their next growth moment
-  const over = s.over || rep.boss, stops = (f) => Object.values(f.stopped ?? {}).reduce((a, n) => a + n, 0);
+  const over = s.over || (rep.boss && year === s.years), stops = (f) => Object.values(f.stopped ?? {}).reduce((a, n) => a + n, 0);
   // why it was lost, from the fight itself: who fell first and to what, and how the reactions went
   const why = () => {
     const F = firstFall(rep), sum = (o) => Object.values(o ?? {}).reduce((a, n) => a + n, 0); if (!F) return '';
@@ -114,7 +115,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     return `<b>${esc(first.name)}</b> fell first, on turn ${F.turn}${F.round > 1 ? ` of round ${F.round}` : ''}${what}. ${fired} of your ${fired + missed} chances to react came off.`;
   };
   const whenOf = (p, t) => { let y = Math.ceil((p.age + 1) / 4) * 4 - p.age; if (p.age + y === 32) y += 4; // the Mastery card at 32 has its own list
-    return over || p.role !== 'fighter' || p.traits.includes(t) ? '' : year + y > s.years ? '. Too late to learn in this era' : `. Offered ${y === 1 ? 'next year' : `in ${y} years`}`; };
+    return over || p.role !== 'fighter' || p.traits.includes(t) ? '' : year + y > s.years ? '. Too late to learn it now' : `. Offered ${y === 1 ? 'next year' : `in ${y} years`}`; };
   const row = (f) => {
     const p = person(s, f.id), l = lines(f);
     const got = (p.role === 'dead' || (f.downed && p.downs >= data.roster.deathOnDown) ? [] : earned[f.id] ?? []).filter((t) => t !== 'scarred').map((t) => `<span class="tag">${esc(C.TRAITS[t]?.name ?? t)}</span> ${esc(C.TRAITS[t]?.text ?? '')}${whenOf(p, t)}`).join('. ');
@@ -138,7 +139,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   const down = rep.fighters.some((f) => f.downed);
   root.innerHTML = `
   <section class="report" data-type="report" data-result="${rep.win ? 'won' : 'lost'}">
-    <div class="rep-top">${astro()}${figure(C, person(s, best.id))}<header class="card-title"><h2>${rep.boss ? 'The boss fight' : `Year ${year}, after the fight`}</h2></header>
+    <div class="rep-top">${astro()}${figure(C, person(s, best.id))}<header class="card-title"><h2>${rep.boss ? `Year ${year}, the boss fight` : `Year ${year}, after the fight`}</h2></header>
     <div class="result ${rep.win ? 'won' : 'lost'}">${rep.win ? 'Victory' : 'Defeat'}</div>
     <p class="v-best"><b>${esc(best.name)}</b> ${bestWords}</p></div>
     ${rep.win ? '' : `<p class="lineup-hint v-why">${why()}</p>`}
@@ -149,32 +150,36 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   root.querySelector('#continue').addEventListener('click', onContinue);
 }
 
-// The end of the era: beaten or not, the eight fights, and what became of everyone who fought.
-export function renderEraEnd(root, { data, s, onAgain }) {
-  const C = data.content, AB = data.combat.abilities, wins = s.metrics.wins, won = !!s.metrics.boss;
+// The end of an era. After year 32 the whole campaign: every fight, and what became of everyone who fought. After the bosses before
+// that (card: the sim's 'eraend' card) the same page about the family as it stands, and the way on.
+export function renderEraEnd(root, { data, s, card = null, onAgain }) {
+  const C = data.content, AB = data.combat.abilities, per = data.era.bossEvery, era = card ? card.era : eraCount(data), wins = s.metrics.wins, bosses = s.metrics.bosses, won = card ? card.win : !!s.metrics.boss, foe = data.real.bosses[era].name, beaten = bosses.filter(Boolean).length;
   const drilled = (p) => s.metrics.trained.filter((x) => x.id === p.id && x.action && x.kind === 'learn').map((x) => x.action);
   const known = (p) => [...new Set([...(s.metrics.unlocks[p.id] ?? []), ...drilled(p)])].filter((k) => k !== 'class').map((k) => AB[k].name + (p.honed?.includes(k) ? ' (mastered)' : '')).concat((p.honed ?? []).filter((k) => ![...(s.metrics.unlocks[p.id] ?? []), ...drilled(p)].includes(k)).map((k) => `${AB[k].name} (mastered)`));
   const words = { fighter: 'still fighting', elder: 'a mentor now', gone: 'left the roster', dead: 'died in battle', hired: 'a hired sword' };
-  const all = s.people.filter((p) => p.discipline && !p.startElder).sort((a, b) => b.deeds.kills + b.deeds.saves - a.deeds.kills - a.deeds.saves);
-  const hero = won ? all.find((p) => p.deeds.bossKills) : null; // whoever felled the boss stands on the last page
+  const all = s.people.filter((p) => p.discipline && !p.startElder && (!card || p.role === 'fighter')).sort((a, b) => b.deeds.kills + b.deeds.saves - a.deeds.kills - a.deeds.saves);
+  const hero = won ? s.people.find((p) => p.id === s.bossSlain?.[era]) : null; // whoever felled the boss stands on the page
+  const row = (e) => { const w = wins.slice(e * per, (e + 1) * per); return w.length ? `<ol class="era-years"${eraCount(data) > 1 ? ` aria-label="The ${ERA_WORDS[e + 1]} era"` : ''}>${w.map((x, i) => `<li class="${x ? 'won' : 'lost'}"><b>${i + 1 === per ? 'Boss' : `Year ${e * per + i + 1}`}</b><span>${x ? 'Won' : 'Lost'}</span></li>`).join('')}</ol>` : ''; };
+  const now = wins.slice((era - 1) * per, era * per).filter(Boolean).length;
   // the children the era leaves behind: what the pairings and the childhood picks were for
   const kids = s.people.filter((p) => p.role === 'child').sort((a, b) => b.age - a.age);
   const kid = (p) => `<li><button class="rep-fighter" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body"><span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.HOUSES[p.house]?.name ?? '')}</span> ${signChips(data, p)}</span>
       <span class="f-line f-soft">${[p.revealed.gift ? `${p.genes.expressed.map((g) => C.DOMAINS[g].name).join(' and ')} gift` : 'Gift still asleep', ...shownStats(data, p).map((k) => `${C.STAT_NAMES[k]} ${statGrade(data, p, k)}`)].map(esc).join(' · ')}</span></span><span class="rep-more" aria-hidden="true">›</span></button></li>`;
   root.innerHTML = `
-  <section class="report" data-type="over" data-result="${won ? 'won' : 'lost'}">
-    <div class="rep-top">${astro()}${all[0] ? figure(C, hero ?? all[0]) : ''}<header class="card-title"><h2>The era ends</h2></header>
-    <div class="result ${won ? 'won' : 'lost'}">${won ? 'The boss is beaten' : 'The boss stands'}</div>
-    <p class="lineup-hint">${won ? `${hero ? `${esc(hero.name)} landed the killing blow. ` : ''}Eight years, and your family held.` : 'Your squad fell to the boss. The era is lost.'} ${wins.filter(Boolean).length} of ${wins.length} fights won.</p>
-    <ol class="era-years">${wins.map((w, i) => `<li class="${w ? 'won' : 'lost'}"><b>${i + 1 === wins.length ? 'Boss' : `Year ${i + 1}`}</b><span>${w ? 'Won' : 'Lost'}</span></li>`).join('')}</ol></div>
+  <section class="report" data-type="over"${card ? ' data-mid' : ''} data-result="${won ? 'won' : 'lost'}">
+    <div class="rep-top">${astro()}${all[0] ? figure(C, hero ?? all[0]) : ''}<header class="card-title"><h2>${card ? `The ${ERA_WORDS[era]} era ends` : 'The last era ends'}</h2></header>
+    <div class="result ${won ? 'won' : 'lost'}">${won ? `${esc(foe)} is beaten` : `${esc(foe)} stands`}</div>
+    <p class="lineup-hint">${hero ? `${esc(hero.name)} landed the killing blow. ` : ''}${card ? `${won ? 'Your family held.' : 'Your squad fell, but the family goes on.'} ${now} of ${per} fights won this era. ${eraCount(data) - era === 1 ? 'One boss is' : `${['', 'One', 'Two', 'Three'][eraCount(data) - era]} bosses are`} still to come.</p>
+    <p class="lineup-hint">Old enemies return stronger. Everyone's falls are forgotten.` : `${wins.length} years and ${beaten} of ${eraCount(data)} bosses beaten. ${wins.filter(Boolean).length} of ${wins.length} fights won.`}</p>
+    ${card ? row(era - 1) : `<div class="era-all">${Array.from({ length: eraCount(data) }, (_, e) => row(e)).join('')}</div>`}</div>
     <ol class="rep-fighters">${all.map((p) => `<li><button class="rep-fighter${p.role === 'dead' ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body">
       <span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.DISCIPLINES[p.discipline].name)}</span> · ${p.sword ? 'a hired sword' : words[p.role]} ${signChips(data, p)}</span>
-      <span class="f-line"><span class="rep-n">${p.deeds.kills}</span> ${p.deeds.kills === 1 ? 'kill' : 'kills'}${p.deeds.saves ? ` · ${p.deeds.saves} saved` : ''}${p.downs ? ` · downed ${times(p.downs)}` : ''} · Rating ${rating(data, s, p).value ?? '?'}</span>
+      <span class="f-line"><span class="rep-n">${p.deeds.kills}</span> ${p.deeds.kills === 1 ? 'kill' : 'kills'}${p.deeds.saves ? ` · ${p.deeds.saves} saved` : ''}${p.bosses ? ` · beat ${p.bosses} ${p.bosses === 1 ? 'boss' : 'bosses'}` : ''}${p.downs ? ` · downed ${times(p.downs)}` : ''} · Rating ${rating(data, s, p).value ?? '?'}</span>
       ${p.gear?.length ? `<span class="f-line f-soft">Carries ${p.gear.map((g) => gearChip(data, g)).join(', ')}</span>` : ''}
       ${known(p).length ? `<span class="f-line f-soft">Learned ${known(p).map(esc).join(', ')}</span>` : ''}
       ${p.traits.filter((t) => C.TRAITS[t]?.deed).length ? `<span class="f-line rep-earned">${p.traits.filter((t) => C.TRAITS[t]?.deed).map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</span>` : ''}
     </span><span class="rep-more" aria-hidden="true">›</span></button></li>`).join('')}${kids.length ? `<li class="rep-next">The next generation</li>${kids.map(kid).join('')}` : ''}</ol>
-    <div class="go-bar"><button id="again" class="btn primary go" type="button">Play another era</button></div>
+    <div class="go-bar"><button id="again" class="btn primary go" type="button">${card ? `On to the ${ERA_WORDS[era + 1]} era` : 'Play again'}</button></div>
   </section>`;
   root.querySelector('#again').addEventListener('click', onAgain);
 }

@@ -8,6 +8,7 @@ import { power } from './battle.js';
 import { learnable, dealKit, dealGrowth, dealGift } from './library.js';
 import { runFight, fightDigest } from '../combat/sim.js';
 import { SLOTS } from '../combat/data.js';
+import { eraOf, yearIn, isBossYear } from './eras.js';
 
 export const PLACES = SLOTS;
 const AB = (data) => data.combat.abilities;
@@ -137,46 +138,46 @@ export function strength(data, p, s) {
   const hits = (f.power / 100) * data.real.rating.offence[p.discipline] * (1 + f.crit * 0.0075) * 0.7 + (f.giftPower / 100) * 0.3;
   // Only what they have ready counts: the three Regular Actions of their order and their three Reactions.
   const W = data.real.rating.actions, extra = [...p.order, ...p.react].reduce((a, k) => a + (W[k] ?? 0), 0) + (p.signs ?? []).reduce((a, x) => a + data.combat.signs[x].worth, 0) + gearWorth(data, p) + data.real.rating.honed * (p.honed ?? []).filter((k) => p.order.includes(k) || p.react.includes(k)).length, perks = p.traits.filter((t) => ['giantslayer', 'savior', 'avenger', 'laststanding'].includes(t)).length + (p.mastery === 'secondwind' ? 1 : 0);
-  return 55 * Math.sqrt(hits * lasts) * (1 + extra + 0.04 * perks);
+  return 50 * Math.sqrt(hits * lasts) * (1 + extra + 0.04 * perks);
 }
 
 // ---------- the enemy ----------
 const parse = (text) => text.split(', ').map((x) => { const [at, cls] = x.split(' '); return { at, cls }; });
 export function makeFoes(data, s) {
-  const R = data.real, y = s.year, F = R.foes, final = y === data.era.years;
+  const R = data.real, y = s.year, F = R.foes, final = isBossYear(data, y), era = eraOf(data, y);
   const n = s.sizes[y];
   if (!final) return identityFoes(data, s, s.idents[y], n);
-  const [name, idea, text] = R.boss[n];
+  const B = R.bosses[era], text = R.boss[n], idea = B.idea.replace('{n}', ['no', 'one', 'two', 'three', 'four', 'five'][n - 1]);
   // How many Reactions the squad knows between them, dealt one at a time to units in random order (a boss's own are extra).
-  const places = parse(text), deal = shuffle(s, places.filter((u) => u.cls !== 'boss').map((u) => u.at)), knows = (at) => { let n = 0; for (let i = 0; i < Math.round(F.reactions[y] * deal.length); i++) if (deal[i % deal.length] === at) n++; return n; };
+  const places = parse(text), deal = shuffle(s, places.filter((u) => u.cls !== 'boss').map((u) => u.at)), knows = (at) => { let n = 0; for (let i = 0; i < Math.round(F.reactions[yearIn(data, y)] * deal.length); i++) if (deal[i % deal.length] === at) n++; return n; };
   const by = F.ease, own = (k) => Math.round((k * by)); // easier for everyone, and by how many a side
   const units = places.map(({ at, cls }) => {
     if (cls === 'boss') {
-      const b = R.bossUnit;
-      return { cls: b.cls, at, name: b.name, boss: true, order: [...b.order], reactions: [...b.reactions], stats: { ...F.boss, health: own(F.boss.health * R.healthUp), power: own(F.boss.power) } };
+      return { cls: B.cls, at, name: B.name, boss: true, order: [...B.order], reactions: [...B.reactions], ...(B.signs ? { signs: [...B.signs] } : {}), stats: { ...B.stats, health: own(F.boss[era].health * R.healthUp * F.healthBy), power: own(F.boss[era].power * F.powerBy) } };
     }
     const c = data.combat.classes[cls], all = R.guards[cls];
     const acts = all.filter((k) => !isReaction(data, k)), locked = acts.find((k) => AB(data)[k].slot);
     const free = shuffle(s, acts.filter((k) => k !== locked));
     return {
       cls, at, order: locked ? [...free, locked] : free, reactions: all.filter((k) => isReaction(data, k)).slice(0, knows(at)),
-      stats: { health: own((R.healthUp * c.health * F.health[y]) / 100), power: own((c.power * F.power[y]) / 100) },
+      stats: { health: own((R.healthUp * c.health * F.health[y] * F.healthBy) / 100), power: own((c.power * F.power[y] * F.powerBy) / 100) },
     };
   });
-  return { name, idea, units, boss: final, seed: 1 + randInt(s, 999999) };
+  return { name: B.name, idea, units, boss: final, seed: 1 + randInt(s, 999999) };
 }
 // A normal year's enemy: one of the seven identities (identities.js), at the year's strength.
 export function identityFoes(data, s, id, n) {
   const I = data.real.identities[id], F = data.real.foes, y = s.year, count = I.count?.(n) ?? n;
-  const by = F.ease * I.sizes[n], knows = y <= 2 ? 1 : 9; // in the first two years each has only its first Reaction *(my call)*
+  const by = F.ease * I.sizes[n], knows = y <= 2 ? 1 : 9, signs = s.foeSigns?.[y] ?? [], more = (k) => signs.reduce((a, x) => a + (data.combat.signs[x].stats?.[k] ?? 0), 0); // in the first two years each has only its first Reaction *(my call)*
   const list = parse(I.squads[count]), alike = (n) => list.filter((x) => data.real.units[x.cls].name === n).length, units = list.map(({ at, cls: key }, i) => {
     const U = data.real.units[key], c = data.combat.classes[U.cls], S = U.stats ?? {}, whole = U.huge ? (n / count) * F.huge : 1; // a Champion stands for several: health by how many you field
     return {
       cls: U.cls, at, order: [...U.order], reactions: U.reactions.slice(0, knows), ...(U.name ? { name: alike(U.name) > 1 ? `${U.name} ${i + 1}` : U.name } : {}), ...(U.huge ? { huge: true } : {}), ...(U.perk ? { perk: { ...U.perk } } : {}),
-      stats: { health: Math.round(((data.real.healthUp * c.health * F.health[y]) / 100) * by * U.h * whole), power: Math.round(((c.power * F.power[y]) / 100) * by * U.p * (U.huge ? F.hugePower[n] : 1)), ...Object.fromEntries(Object.entries(S).map(([k, v]) => [k, c[k] + v])) },
+      ...(signs.length ? { signs: [...signs] } : {}),
+      stats: { health: Math.round(((data.real.healthUp * c.health * F.health[y]) / 100) * by * U.h * whole * F.healthBy), power: Math.round(((c.power * F.power[y]) / 100) * by * U.p * F.powerBy * (U.huge ? F.hugePower[n] : 1)), ...Object.fromEntries(Object.entries(S).map(([k, v]) => [k, c[k] + v])), ...Object.fromEntries(['crit', 'agility', 'dodge'].filter(more).map((k) => [k, c[k] + (S[k] ?? 0) + more(k)])) },
     };
   });
-  return { name: I.name, idea: I.hint, id, units, boss: false, seed: 1 + randInt(s, 999999) };
+  return { name: I.name, idea: I.hint, id, signs, units, boss: false, seed: 1 + randInt(s, 999999) };
 }
 
 // Does this fighter, as they stand, bring something this enemy is weak to? (what the hint points at)

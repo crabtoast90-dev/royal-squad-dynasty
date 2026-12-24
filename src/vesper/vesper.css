@@ -579,3 +579,15 @@ body.vesper:has(.card[data-dies]) .v-sweep { animation: none; } body.vesper:has(
 @keyframes v-from-l { from { transform: translateX(-60vw); opacity: 0; } } @keyframes v-from-r { from { transform: translateX(60vw); opacity: 0; } }
 @keyframes v-ring-l { from { transform: translateX(-150px); opacity: 0; } } @keyframes v-ring-r { from { transform: translateX(150px); opacity: 0; } }
 @keyframes v-petal { from { transform: translate(0, 0) rotate(0); opacity: 0.95; } 50% { transform: translate(var(--sway), 54vh) rotate(260deg); } to { transform: translate(0, 110vh) rotate(520deg); opacity: 0.6; } }
+/* the page that closes the last era: one row of banners an era, small enough for four rows */
+.vesper .era-all { display: grid; gap: 4px; margin-top: auto; }
+.vesper .era-all .era-years { margin-top: 0; padding: 0; gap: 3px; display: grid; grid-template-columns: repeat(8, 1fr); }
+.vesper .era-all .era-years li { min-width: 0; padding: 5px 2px 14px; text-align: center; font-size: 13px; }
+.vesper .era-all .era-years li.won { padding-bottom: 18px; }
+.vesper .era-all .era-years b { font-size: 12px; }
+.vesper .su-back { display: block; margin-top: 4px; }
+.vesper .yr-era { font-style: normal; }
+@media (max-width: 899px) {
+  .vesper .yr-era { display: none; }
+  .vesper .report[data-type='over'] .lineup-hint { padding: 6px 10px; background: color-mix(in srgb, var(--deep) 72%, transparent); }
+}

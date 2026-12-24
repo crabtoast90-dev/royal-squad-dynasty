@@ -2,7 +2,7 @@
 import { gearText } from '../combat/gear.js';
 import { COMBAT } from '../combat/data.js';
 import { PLAY } from '../combat/playback.js';
-import { art, animOf, frameAt, face } from './art.js';
+import { art, animOf, frameAt, face, bossOf } from './art.js';
 import { MOVES, LEAD } from './moves.js';
 import { sound } from './sound.js';
 import { createText } from '../combat/text.js';
@@ -28,7 +28,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   const goHome = (u) => { const [x, y] = field.home(u); if (Math.abs(u.x - x) + Math.abs(u.y - y) > 2) go(u, x, y); };
   const pop = (u, text, col, size = 34) => { if (!instant) fx.pop(u.x, u.y - field.tall(u) * 0.18, text, col, size * (field.layout.font / 21)); };
   const landed = [];                                          // for the check: was the hit frame showing when the blow landed?
-  const seen = (u) => { const m = art.sheets[u.boss ? 'boss' : u.cls]?.[u.side]; if (!m || instant) return; const n = animOf(m, u.k), a = m.anims[n], f = frameAt(m, n, u.t, u.hit, u.total); landed.push({ cls: u.cls, k: u.k, ok: u.st === 'attack' && f === a.first + a.hit }); };
+  const seen = (u) => { const m = art.sheets[u.boss ? bossOf(u.cls) : u.cls]?.[u.side]; if (!m || instant) return; const n = animOf(m, u.k), a = m.anims[n], f = frameAt(m, n, u.t, u.hit, u.total); landed.push({ cls: u.cls, k: u.k, ok: u.st === 'attack' && f === a.first + a.hit }); };
   const back = [], look = (list, z, shift) => { if (!instant) field.look(list && !shift && active && U[active].alive && !list.some((u) => u.boss && !u.alive) ? [...list, U[active]] : list, z, shift); }; // whose turn it is stays in the picture, but for a cut-in and the boss's fall
   const snd = (id, u, level) => { if (!instant) sound.play(id, u ? (u.x / field.layout.w) * 2 - 1 : 0, level); };
   const charge = (u, c) => { if (instant) return; const [x, y] = field.chest(u); fx.ring(x, y, 92, 14, C[c], 0.42, 8); fx.spark(x + field.dir(u) * 30, y - 20, 18, C[c], 90, 0.5, -120); };
@@ -37,7 +37,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   // an action unlocked since the last fight is called out the first time it fires
   const fresh = [], isNew = (u, k) => { if (!u.fresh?.includes(k) || fresh.some((f) => f.u === u.id && f.k === k)) return false; fresh.push({ u: u.id, k }); return true; };
   function cutIn(u, name, what, why, ms, small, isNew, falls) {
-    cuts.push(u.cls); if (instant) return; const own = faceOf(u), im = own ? { src: own } : u.boss ? art.portraits.boss : art.portraits[u.cls]?.[u.side];
+    cuts.push(u.cls); if (instant) return; const own = faceOf(u), im = own ? { src: own } : u.boss && u.cls === 'warrior' ? art.portraits.boss : art.portraits[u.cls]?.[u.side];
     cut = { t: 0, ms }; cutEl.className = `${side(u.side)}${small ? ' small' : ''}${u.slot % 3 ? ' high' : ''}${own ? ' own' : ''}${u.boss ? ' boss' : ''}${isNew ? ' new' : ''}${falls ? ' falls' : ''}`; cutImg.hidden = !im; if (im) cutImg.src = im.src;
     cutEl.querySelector('b').textContent = name; cutEl.querySelector('em').textContent = what; cutEl.querySelector('span').textContent = why ? `Why: ${why}` : ''; $('callout').hidden = true; cutEl.hidden = false; cutStyle();
   }
@@ -76,7 +76,7 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   const reshow = (c) => { if (c?.kind === 'react' && shown !== c.head) banner('react', c.head, `${T.n(c.u)} reacts. Why: ${c.why}`, U[c.u]); };   // back to this reaction after a Bless answered it
   function drawStrip() {
     if (instant) return;
-    $('strip').innerHTML = strip.map((c) => { const u = U[c.id]; return `<li class="${side(u.side)} ${c.state} ${u.alive ? '' : 'out'}" data-id="${u.id}">${u.pic || face(u.boss ? 'boss' : u.cls, u.side) ? `<img src="${u.pic?.src ?? face(u.boss ? 'boss' : u.cls, u.side, 60)}" alt="">` : ''}<b>${u.boss ? 'Boss' : esc(u.short).replace(/ (\d)$/, '<i> $1</i>')}</b><span>${esc(c.text)}</span></li>`; }).join('');
+    $('strip').innerHTML = strip.map((c) => { const u = U[c.id]; return `<li class="${side(u.side)} ${c.state} ${u.alive ? '' : 'out'}" data-id="${u.id}">${u.pic || face(u.boss ? bossOf(u.cls) : u.cls, u.side) ? `<img src="${u.pic?.src ?? face(u.boss ? bossOf(u.cls) : u.cls, u.side, 60)}" alt="">` : ''}<b>${u.boss ? 'Boss' : esc(u.short).replace(/ (\d)$/, '<i> $1</i>')}</b><span>${esc(c.text)}</span></li>`; }).join('');
     $('strip').querySelector('.now')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   const setStrip = (id, state) => { for (const c of strip) { if (c.state === 'now' && c.id !== id) c.state = 'done'; if (c.id === id) c.state = state; } drawStrip(); };
@@ -206,8 +206,8 @@ export function createWatch({ data, fight, field, $, plain, speed, onDone, faceO
   S.note = (e) => { log(e, 1); banner('act', 'Ice Block did not answer', `${AB[e.k].name} can hit several enemies: it stops only single-target actions`, U[e.u]); return PLAY.note; };
   // who struck the last blow, in words
   const blow = (id) => { for (let j = i; j >= 0 && j > i - 12; j--) { const x = F[j]; if (x.t === 'burn' && x.u === id) return 'Killed by burning'; if (x.t === 'hits' && x.hits.some((h) => h.to === id && h.left <= 0)) return `${T.n(x.by)}: ${AB[x.k].name}`; } return ''; };
-  S.death = (e) => { const u = U[e.u], mine = !!u.ref, boss = u.boss; if (u.alive) { u.alive = false; u.t = 0; } u.hp = 0; u.st = 'idle'; Object.assign(u, { burn: 0, poison: 0, stance: null, marked: false, stealth: false, frozen: false, immune: false, bless: 0, channel: false, slowed: false, iced: false, shield: 0 }); log(e, depthNow()); drawStrip(); pop(u, boss ? 'The Boss falls' : 'Defeated', boss ? C.accent : C.mark, boss ? 60 : 34); snd('knockout', u); look([u], boss ? PLAY.camera.react : PLAY.camera.hit); goHome(u);
-    if (boss) { snd('finisher', u); if (!instant) { field.shake(16); const [x, y] = field.chest(u); fx.ring(x, y, 30, 260, C.accent, 0.9, 14); fx.spark(x, y, 90, C.accent, 460, 1.1, 200); } cutIn(u, 'The Boss falls', blow(e.u), null, PLAY.cutin * 1.25, false, false, true); return PLAY.cutin * 1.25 + 500; }
+  S.death = (e) => { const u = U[e.u], mine = !!u.ref, boss = u.boss; if (u.alive) { u.alive = false; u.t = 0; } u.hp = 0; u.st = 'idle'; Object.assign(u, { burn: 0, poison: 0, stance: null, marked: false, stealth: false, frozen: false, immune: false, bless: 0, channel: false, slowed: false, iced: false, shield: 0 }); log(e, depthNow()); drawStrip(); pop(u, boss ? `${u.name} falls` : 'Defeated', boss ? C.accent : C.mark, boss ? 60 : 34); snd('knockout', u); look([u], boss ? PLAY.camera.react : PLAY.camera.hit); goHome(u);
+    if (boss) { snd('finisher', u); if (!instant) { field.shake(16); const [x, y] = field.chest(u); fx.ring(x, y, 30, 260, C.accent, 0.9, 14); fx.spark(x, y, 90, C.accent, 460, 1.1, 200); } cutIn(u, `${u.name} falls`, blow(e.u), null, PLAY.cutin * 1.25, false, false, true); return PLAY.cutin * 1.25 + 500; }
     if (mine) { cutIn(u, `${u.short} falls`, blow(e.u), null, PLAY.cutinSmall, true, false, true); return PLAY.cutinSmall + 200; }
     return F[i + 1]?.t === 'death' ? 0 : PLAY.death; };
   S.revive = (e) => { const u = U[e.u]; u.alive = true; u.hp = e.left; u.st = 'idle'; if (turn === data.rules.turnsPerRound || F[i - 1]?.t === 'round') U[e.by].channel = false; else if (U[e.by].channel) U[e.by].channel = 'done'; log(e); root('Resurrection completes', T.line(e), u); banner('react', 'Resurrection completes', T.line(e), u); if (!instant) { const [x, y] = field.chest(u); field.show('holy', u, { size: 1.5, ms: 85 }); snd('choir', u); look([u], PLAY.camera.react); fx.ring(x, y, 20, 140, C.holy, 0.7, 12); fx.spark(x, y, 50, C.holy, 260, 0.7, -60); } return PLAY.revive; };

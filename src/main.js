@@ -11,6 +11,7 @@ import { applyTune } from './tune.js';
 import { DYNASTY as DATA } from './dynasty/data.js';
 import { ERA8 } from './dynasty/era8.js';
 import { eraDigest, newEra, choose } from './dynasty/sim.js';
+import { eraOf } from './dynasty/eras.js';
 import { sensibleBot } from './dynasty/bots.js';
 import { store } from './save.js';
 import { sampleEra } from './dynasty/sample.js';
@@ -71,9 +72,9 @@ function paintStart() {
   const s = saved?.s ?? newEra(NEW, seed), F = s.people.filter((p) => p.role === 'fighter');
   $('start').querySelectorAll('.v-astro, .v-fig').forEach((e) => e.remove());
   $('start').insertAdjacentHTML('afterbegin', astro() + figure(NEW.content, F[seed % F.length]));
-  $('resume').hidden = !saved; if (saved) $('resume').querySelector('span').textContent = `Year ${s.year} of ${s.years}. ${F.slice(0, 3).map((p) => p.name).join(', ')} and the rest are waiting.`;
-  const era = document.querySelector('.mode[data-mode="era"]'); era.classList.toggle('old', !!saved); era.querySelector('b').textContent = saved ? 'New era' : 'Play the era'; era.classList.remove('ask');
-  era.querySelector('span').textContent = saved ? 'A new family, from year 1.' : 'Raise the children, choose what your fighters learn, set the squad, and watch them use it. 25 to 40 minutes.';
+  $('resume').hidden = !saved; if (saved) $('resume').querySelector('span').textContent = `Year ${s.year} of ${s.years}, era ${eraOf(NEW, s.year)}. ${F.slice(0, 3).map((p) => p.name).join(', ')} and the rest are waiting.`;
+  const era = document.querySelector('.mode[data-mode="era"]'); era.classList.toggle('old', !!saved); era.querySelector('b').textContent = saved ? 'Start again' : 'Raise a family'; era.classList.remove('ask');
+  era.querySelector('span').textContent = saved ? 'A new family, from year 1.' : 'Raise the children, choose what your fighters learn, set the squad, and watch them use it. About 35 minutes an era; it saves as you go.';
 }
 drawStart();
 
@@ -120,7 +121,7 @@ function leave() {
 
 for (const b of document.querySelectorAll('.mode[data-mode]')) b.addEventListener('click', () => {
   if (b.dataset.mode === 'era' && !b.classList.contains('ask')) drawStart(); // another tab may have played on
-  if (b.dataset.mode === 'era' && saved && !b.classList.contains('ask')) { b.classList.add('ask'); b.querySelector('b').textContent = `Lose year ${saved.s.year}?`; b.querySelector('span').textContent = 'A new era takes the place of the saved one. Tap again to start it.'; askedAt = performance.now(); return; }
+  if (b.dataset.mode === 'era' && saved && !b.classList.contains('ask')) { b.classList.add('ask'); b.querySelector('b').textContent = `Lose year ${saved.s.year}?`; b.querySelector('span').textContent = 'A new family takes the place of the saved one. Tap again to start.'; askedAt = performance.now(); return; }
   if (b.classList.contains('ask') && performance.now() - askedAt < 500) return; // a double click is not a yes
   enter(b.dataset.mode);
 });
@@ -134,7 +135,7 @@ addEventListener('storage', () => { // something changed in another tab
 let asked = 0, askedAt = 0;
 const calm = () => { clearTimeout(asked); asked = 0; $('back').textContent = '‹ Back'; $('back').classList.remove('ask'); };
 $('back').addEventListener('click', () => {
-  if (screen === 'era' && game.begun && !(SAVES && kept) && !asked) { $('back').textContent = 'Lose this era?'; $('back').classList.add('ask'); askedAt = performance.now(); asked = setTimeout(calm, 4000); return; }
+  if (screen === 'era' && game.begun && !(SAVES && kept) && !asked) { $('back').textContent = 'Lose this family?'; $('back').classList.add('ask'); askedAt = performance.now(); asked = setTimeout(calm, 4000); return; }
   if (asked && performance.now() - askedAt < 500) return; // the second half of a double click is not a yes
   calm(); leave();
 });

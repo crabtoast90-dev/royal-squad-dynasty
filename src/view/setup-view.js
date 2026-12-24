@@ -1,13 +1,14 @@
 // The setup before a real fight (eight-year era): who fights (as many as the enemy has, 2 to 6), where they stand, and the order of
 // each one's three Regular Actions. It opens as last year's squad stood, so a year only needs changes.
 // Only reads the sim; the plan goes back in through onGo(plan). The rules it applies are kit.js's own.
-import { esc, person, chip, rating, outWhy, downsNote, signHtml, reactChance, foeGrade, squadGrade, odds } from './shared.js';
+import { esc, person, chip, rating, outWhy, downsNote, signHtml, signChip, reactChance, foeGrade, squadGrade, odds } from './shared.js';
 import { lineupBlockers, squadProblem } from '../dynasty/sim.js';
 import { bond, gifts } from '../dynasty/people.js';
 import { actionHtml } from '../dynasty/action-text.js';
 import { fromCompany, bondsIn, kinIn, isReaction, regulars, reactions, freePlace, openingPlan, worth, fighterStats, answersIt } from '../dynasty/kit.js';
 import { gearHtml, gearTap, gearIcons, idleLine, closeGear } from './gear-view.js';
-import { face } from '../fight/art.js';
+import { face, bossOf } from '../fight/art.js';
+import { eraOf, isBossYear, ERA_WORDS } from '../dynasty/eras.js';
 import { figure, nameplate, figureSrc } from '../vesper/stage.js';
 
 const fmt = (b) => String(Math.round(b * 10) / 10);
@@ -46,7 +47,7 @@ export function openSetup(data, s, q) {
     const kept = q.available.filter((id) => !plan.some((u) => u.id === id)).map((id) => [id, lineupBlockers(s, plan.map((u) => u.id), id)[0]?.id]).find(([, b]) => b);
     notes.unshift(kept ? `Only ${N[plan.length]} can fight together, against ${N[q.size]}: ${person(s, kept[0]).name} and ${person(s, kept[1]).name} parted.` : `You have only ${N[plan.length]} who can fight, against ${N[q.size]}.`);
   }
-  if (s.year === s.years - 1) notes.push(s.boons.some((b) => b.id === 'medics') ? 'Next year is the boss.' : 'Next year is the boss. Anyone who falls now misses it.');
+  if (isBossYear(data, s.year + 1)) notes.push(s.boons.some((b) => b.id === 'medics') ? 'Next year is the boss.' : 'Next year is the boss. Anyone who falls now misses it.');
   if (s.allHurt === s.year) notes.push('Nobody is fit to fight, so the injured fight this year.');
   for (const b of s.boons) { const B = data.real.boons[b.id], more = b.left > 1 && s.year < s.years ? 'this fight and the next' : 'this fight'; if (b.id === 'vengeance') notes.push(`${B.name}: your squad deals ${Math.round(B.dmg * 100)}% more damage, ${more}.`); else if (b.id === 'medics' && s.year < s.years) notes.push(`${B.name}: nobody who falls misses a year, ${more}.`); }
   for (const p of s.people) if (p.role === 'hired') notes.push(`${p.name}, a hired ${data.content.DISCIPLINES[p.discipline].name} (Rating ${rating(data, s, p).value}), can fight for you this year only.`);
@@ -81,7 +82,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw, onGear }) {
   const foeSlot = (place) => {
     const j = foes.units.findIndex((u) => u.at === place), u = foes.units[j], on = ui.sel.team === 'foe' && u && ui.sel.id === j;
     if (!u) return `<span class="su-slot foe free" aria-hidden="true"></span>`;
-    const src = face(u.boss ? 'boss' : u.cls, 1);
+    const src = face(u.boss ? bossOf(u.cls) : u.cls, 1);
     return `<button class="su-slot foe${on ? ' sel' : ''}${u.boss ? ' boss' : ''}" type="button" data-foe="${j}" aria-label="Enemy ${esc(u.name ?? data.combat.classes[u.cls].name)}">${src ? `<img src="${src}" alt="">` : ''}<b>${esc(u.name ?? data.combat.classes[u.cls].name)}</b></button>`;
   };
   // Who is close to whom: a line between every two in the squad whose bond is high, and what it gives them, named under the board
@@ -118,7 +119,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw, onGear }) {
   function editor() {
     if (ui.sel.team === 'foe') {
       const u = foes.units[ui.sel.id], c = data.combat.classes[u.cls], st = { ...c, ...u.stats, reactDamage: u.perk?.reactDamage };
-      return `<div class="reveal-label">${u.boss ? 'The boss' : 'Enemy'}</div><h3 class="su-name">${esc(u.name ?? c.name)}</h3><p class="su-line">Health ${Math.round(st.health)} · Agility ${st.agility}${st.dodge ? ` · Dodge ${st.dodge}%` : ''}${u.boss ? ' · towers over everyone here' : ''}</p>${perkLines(u.perk).map((t) => `<p class="su-line su-perk">${esc(t)}</p>`).join('')}
+      return `<div class="reveal-label">${u.boss ? 'The boss' : 'Enemy'}</div><h3 class="su-name">${esc(u.name ?? c.name)}</h3><p class="su-line">Health ${Math.round(st.health)} · Agility ${st.agility}${st.dodge ? ` · Dodge ${st.dodge}%` : ''}${u.boss ? ' · towers over everyone here' : ''}</p>${perkLines(u.perk).map((t) => `<p class="su-line su-perk">${esc(t)}</p>`).join('')}${(u.signs ?? []).map((id) => `<p class="su-line su-perk">${signChip(data, id)} ${esc(data.combat.signs[id].text)}</p>`).join('')}
         <div class="reveal-label">Regular Actions, in order</div><ol class="su-order">${u.order.map((k, i) => `<li><span class="su-n"><span>${i + 1}</span></span>${about(k, st, '', u.boss)}</li>`).join('')}</ol>
         <div class="reveal-label">Reactions</div>${u.reactions.map((k) => about(k, st, '', u.boss)).join('') || '<p class="su-line">Knows none.</p>'}`;
     }
@@ -129,7 +130,7 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw, onGear }) {
     const bonds = u ? ui.plan.filter((x) => x.id !== p.id).map((x) => [person(s, x.id), bond(s, p.id, x.id)]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
     const wed = p.married && u && mine(p.partner) ? person(s, p.partner) : null;
     const gone = out ? outWhy(s, p) : null, ex = blockers.map((b) => person(s, b.id).name).join(' and ');
-    const why = out ? `Cannot fight this year: ${gone?.text ?? 'away'}.${gone?.hurt ? ' Back next year.' : ''}` : blockers.length ? `${p.name} and ${ex} parted, and cannot be in the same squad ${Math.max(...blockers.map((b) => b.until)) >= s.years ? 'again this era' : `until year ${Math.max(...blockers.map((b) => b.until)) + 1}`}. ${blockers.length > 1 ? `Leave ${ex} out first.` : `${p.name} can take ${ex}'s place.`}` : '', risk = downsNote(data, p);
+    const why = out ? `Cannot fight this year: ${gone?.text ?? 'away'}.${gone?.hurt ? ' Back next year.' : ''}` : blockers.length ? `${p.name} and ${ex} parted, and cannot be in the same squad ${Math.max(...blockers.map((b) => b.until)) >= s.years ? 'again' : `until year ${Math.max(...blockers.map((b) => b.until)) + 1}`}. ${blockers.length > 1 ? `Leave ${ex} out first.` : `${p.name} can take ${ex}'s place.`}` : '', risk = downsNote(data, p);
     return `<div class="su-hero" style="--gift:${C.DOMAINS[gifts(p)[0]].hairColor}">${figure(C, p)}${nameplate(p, [cls(p.id), `Age ${p.age}`, gifts(p).map((g) => C.DOMAINS[g].name).join(' and '), `Rating ${rating(data, s, p).value ?? '?'}`])}
         ${u ? `<span class="su-tools"><button class="btn su-btn" id="su-move" type="button" aria-pressed="${!!ui.moving}">${ui.moving ? 'Cancel' : 'Move'}</button><button class="btn su-btn" id="su-out" type="button">Leave out</button></span>` : ''}</div>
       ${signHtml(data, p)}${gearHtml(data, s, p, { stores: true })}<p class="su-line su-own">Health ${own.health} · Armor ${own.armor} · Agility ${own.agility} (the highest acts first)</p>${risk ? `<p class="v-hurt">${CROSS}${esc(risk)}</p>` : ''}${why ? `<p class="f-why">${esc(why)}</p>` : !u ? `<p class="su-line">${ui.plan.length < q.size ? 'Tap an empty place to add them.' : 'Tap a place on your side: they take it from whoever stands there.'}</p>` : ''}
@@ -148,13 +149,13 @@ export function renderSetup(root, { data, s, q, ui, onGo, redraw, onGear }) {
   const problem = squadProblem(data, s, q, ui.plan);
   root.innerHTML = `
   <section class="setup" data-type="lineup">
-    <header class="ribbon card-title"><h2>${foes.boss ? 'The boss' : 'The squad'}</h2></header>
+    <header class="ribbon card-title"><h2>${foes.boss ? `The boss of the ${ERA_WORDS[eraOf(data, s.year)]} era` : 'The squad'}</h2></header>
     ${outs.length ? `<div class="su-outs"><b>Cannot fight this year</b>${outs.map(([p, w]) => `<span class="${w.hurt ? 'hurt' : 'away'}">${w.hurt ? CROSS : ''}${esc(p.name)}, ${esc(w.text)}</span>`).join('')}</div>` : ''}
     ${said.length ? `<div class="su-notes">${said.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
     <div class="su-main">
       <div class="su-field reveal"><div class="su-heads"><b>Your squad</b><i class="su-size">${ui.plan.length} against ${foes.units.length}</i><b class="foe">${esc(foes.name)}</b></div>
         <div class="su-grade" data-foe="${foeGrade(data, s.year)}"><span><b>${squadGrade(data, s, ui.plan.map((u) => person(s, u.id)), q.size)}</b><i>your average${ui.plan.length < q.size ? `, ${q.size - ui.plan.length} short` : ''}</i></span><em>${esc(odds(data, s, ui.plan.map((u) => person(s, u.id)), q.size))}</em><span class="foe"><i>their grade</i><b>${foeGrade(data, s.year)}</b></span></div>
-        <p class="su-line su-idea"><b>${esc(foes.name)}.</b> ${esc(foes.idea)}${answers.length ? ` <span class="su-answers">In your squad, ${esc(answers.join(', ').replace(/, ([^,]*)$/, ' and $1'))} ${answers.length > 1 ? 'bring' : 'brings'} an answer.</span>` : foes.id ? ' <span class="su-answers none">Nobody in your squad has an answer to them.</span>' : ''}</p>${board}${kinHtml}
+        <p class="su-line su-idea"><b>${esc(foes.name)}.</b> ${esc(foes.idea)}${foes.signs?.length ? ` <span class="su-back">They come back stronger: every one of them is ${foes.signs.map((id) => signChip(data, id)).join(' and ')}</span>` : ''}${answers.length ? ` <span class="su-answers">In your squad, ${esc(answers.join(', ').replace(/, ([^,]*)$/, ' and $1'))} ${answers.length > 1 ? 'bring' : 'brings'} an answer.</span>` : foes.id ? ' <span class="su-answers none">Nobody in your squad has an answer to them.</span>' : ''}</p>${board}${kinHtml}
         <p class="su-line su-sum">Total Health: <b>${ui.plan.reduce((n, u) => n + fighterStats(data, person(s, u.id), s).health, 0)}</b> against <b class="foe">${foes.units.reduce((n, u) => n + Math.round((u.stats?.health ?? data.combat.classes[u.cls].health)), 0)}</b></p>
         <p class="su-line" role="status">${ui.msg ? `<b class="su-msg">${esc(ui.msg)}</b> ` : ui.moving ? '<b class="su-go">Tap the place they should stand. Anyone there swaps with them.</b> ' : picking ? `<b class="su-go">Tap a lit place to put ${esc(person(s, picking).name)} there.</b> ` : s.year === 1 ? 'Drag a fighter to move or swap them. ' : ''} Enemies pick the front row more often.${s.year === 1 ? ' <b>Anyone who falls misses next year. A third fall is death.</b>' : ''} Tap an enemy to see what it does.</p></div>
       <div class="su-edit reveal">${editor()}</div>

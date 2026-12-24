@@ -15,7 +15,7 @@ const CLASS_NAMES = { warrior: 'Warrior', rogue: 'Rogue', mage: 'Mage', hunter: 
 const content = {
   cloaks: true, // under 16, a small hooded figure stands in for the portrait (portrait.js)
   ...CONTENT,
-  EVENTS: { ...CONTENT.EVENTS, spoils: { name: 'Spoils' }, rally: { name: 'After the loss' }, shop: { name: 'The shop' }, training: { name: 'Intensive training' }, drill: { name: 'Intensive training' }, drillpick: { name: 'Intensive training' }, secondchance: { name: 'Second chance' } },
+  EVENTS: { ...CONTENT.EVENTS, spoils: { name: 'Spoils' }, rally: { name: 'After the loss' }, eraend: { name: 'An era ends' }, shop: { name: 'The shop' }, training: { name: 'Intensive training' }, drill: { name: 'Intensive training' }, drillpick: { name: 'Intensive training' }, secondchance: { name: 'Second chance' } },
   SPOILS: { ...CONTENT.SPOILS },
   // The gifts keep their names, hair and identity; their ability is now the gift's Regular Action.
   // The Fire gift's was called Fireball. The Mage has a Fireball of its own, so the gift's is Wildfire *(my call)*.
@@ -79,8 +79,9 @@ export const ERA8 = {
   content,
   pairing: { ...DYNASTY.pairing, marriedTogether: 0.2 }, // at 0.1 marrying two fighters was never worth it
   combat: COMBAT,
-  era: { ...DYNASTY.era, years: 8, bossEvery: 8 },
-  simEras: 1000,
+  era: { ...DYNASTY.era, years: 32, bossEvery: 8 }, // four eras of eight years, a boss at the end of each (Brian, 2026-12-24)
+  simEras: 400, // each is 32 years
+ 
   aging: { ...DYNASTY.aging, youngFactor: 0.95 }, // strength at 16 (0.8 in the 20-year version): with eight years, a child you raised should be worth fielding soon *(my call)*
   roster: { ...DYNASTY.roster, stepDownChoices: 8, downedCard: 'deaths' }, // stepDownChoices: anyone but the newcomer ("Let me retire anyone", Brian, 2026-12-23). downedCard: only a death gets a card; an injury is told on the after-fight page *(my call)*. 'all' brings the others back
 
@@ -91,8 +92,11 @@ export const ERA8 = {
     // ---- gold, equipment, the shop and training (depth pass, stage 2). From the content sheet; the numbers are *(my call)*.
     economy: {
       start: 20, win: 15, loss: 8, // gold in the purse in year 1; for a won year; for a lost one. A purse for about two pieces a visit
-      price: { common: 20, rare: 30, epic: 45 }, rarity: { common: 55, rare: 33, epic: 12 }, // rarity: the odds (%) of each piece in the spoils and the shop
-      shopYears: [3, 6], shopSize: 5, trainYears: [2, 4, 6, 8], trainStat: 3, // trainStat: points for "a grade" (C to B)
+      price: { common: 20, rare: 30, epic: 45 }, // rarity: the odds (%) of each piece in the spoils and the shop, era by era; a beaten boss leaves pieces by the last line
+      rarity: { 1: { common: 55, rare: 33, epic: 12 }, 2: { common: 42, rare: 40, epic: 18 }, 3: { common: 32, rare: 44, epic: 24 }, 4: { common: 25, rare: 45, epic: 30 }, boss: { common: 0, rare: 40, epic: 60 } },
+      boss: 30, // gold for a beaten boss
+      shopYears: [3, 6], shopSize: 5, trainYears: [2, 4, 6, 8], // years of each era
+      trainStat: 3, // trainStat: points for "a grade" (C to B)
       heirloom: 0.1, // a piece carried by a second generation of the same family is this much stronger
     },
     // Rally boons: one of three after a loss.
@@ -125,27 +129,35 @@ export const ERA8 = {
     foes: {
       // How many a side, drawn from this list each year: "fights of varying unit size ... as little as 2 or 3 ... some use all 6 slots. Boss fights will trend towards more" (Brian, 2026-12-23)
       sizes: { 1: [2, 3], 2: [3, 4], 3: [2, 3, 4, 5], 4: [3, 4, 5, 6], 5: [2, 4, 5, 6], 6: [3, 4, 5, 6], 7: [2, 3, 4, 5, 6], 8: [4, 5, 6, 6] },
+      later: { 1: [3, 4, 5], 2: [3, 4, 5, 6] }, // the first years of the second era and after: no more small beginnings *(my call)*
+      // "Enemies return in stronger forms later in the campaign" (the pitch): from the second era each enemy squad shares a signature of its own, by rarity *(my call)*
+      signs: { 1: [], 2: ['common'], 3: ['rare'], 4: ['rare', 'common'] },
+      signPool: { common: ['eager', 'vengeful', 'quick', 'precise', 'sturdy', 'ruthless', 'merciful'], rare: ['hardy', 'bloodthirsty', 'provoked', 'relentless', 'warded', 'venomous', 'steadfast'] },
       // the enemy squad's grade each year: the average Rating a squad needs to win half the time (npm run grade; Brian's difficulty rating)
-    grade: { 1: 84, 2: 90, 3: 93, 4: 96, 5: 98, 6: 101, 7: 104, 8: 108 },
+      grade: { 1: 79, 2: 83, 3: 87, 4: 89, 5: 92, 6: 93, 7: 94, 8: 100, 9: 90, 10: 93, 11: 95, 12: 96, 13: 96, 14: 97, 15: 99, 16: 107, 17: 97, 18: 99, 19: 100, 20: 100, 21: 100, 22: 101, 23: 103, 24: 110, 25: 98, 26: 101, 27: 103, 28: 104, 29: 104, 30: 105, 31: 107, 32: 114 },
     huge: 1.25, hugePower: { 2: 1.1, 3: 1.35, 4: 1.1, 5: 1.25, 6: 1.4 }, // a Champion: health for as many as they stand for, times this; power by how many you field
       ease: 1, // "Fights are too easy now, we can undo the 15% nerf to enemies" (Brian, 2026-12-23, after 0.85 the same day): health and power, the boss too
-      health: { 1: 165, 2: 196, 3: 237, 4: 259, 5: 304, 6: 324, 7: 350, 8: 201 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23). From year 3: harder since anyone can be retired (R6) *(my call)*
-      power: { 1: 158, 2: 170, 3: 143, 4: 140, 5: 135, 6: 143, 7: 138, 8: 89 },
-      reactions: { 1: 0.67, 2: 0.67, 3: 0.75, 4: 0.75, 5: 0.75, 6: 0.75, 7: 0.75, 8: 0.33 },
-      boss: { health: 830, power: 121, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
+      // by year, 1 to 32. "Enemies have too much HP still, lets reduce it by about 30%" (Brian, 2026-12-24): the first era's health is 0.7 of what it was, and power made up what that made too easy
+      health: { 1: 165, 2: 196, 3: 237, 4: 259, 5: 304, 6: 324, 7: 350, 8: 201, 9: 330, 10: 340, 11: 350, 12: 355, 13: 360, 14: 370, 15: 380, 16: 215, 17: 360, 18: 368, 19: 376, 20: 384, 21: 392, 22: 400, 23: 410, 24: 225, 25: 385, 26: 393, 27: 401, 28: 409, 29: 417, 30: 425, 31: 435, 32: 235 },
+      power: { 1: 238, 2: 232, 3: 206, 4: 188, 5: 182, 6: 184, 7: 182, 8: 134, 9: 146, 10: 150, 11: 158, 12: 163, 13: 165, 14: 166, 15: 164, 16: 145, 17: 168, 18: 174, 19: 178, 20: 180, 21: 180, 22: 180, 23: 178, 24: 150, 25: 138, 26: 143, 27: 148, 28: 148, 29: 148, 30: 150, 31: 152, 32: 145 },
+      healthBy: 1, powerBy: 1, // both sides of every enemy at once (the candidate sets below)
+      reactions: { 1: 0.67, 2: 0.67, 3: 0.75, 4: 0.75, 5: 0.75, 6: 0.75, 7: 0.75, 8: 0.33 }, // by year of the era
+      boss: { 1: { health: 830, power: 156 }, 2: { health: 930, power: 166 }, 3: { health: 1030, power: 174 }, 4: { health: 1130, power: 174 } }, // each era's boss's own numbers (health is points, not %)
     },
 
-    // The boss's guard, by how many a side. Every other year's enemy is in identities.js.
-    boss: {
-      4: ['The boss', 'One huge fighter and three guards. The boss hits the whole front row, then one of you very hard, and may block an attack each round.', 'F2 boss, F1 paladin, B1 mage, B3 priest'],
-      5: ['The boss', 'One huge fighter and four guards. The boss hits the whole front row, then one of you very hard, and may block an attack each round.', 'F2 boss, F1 paladin, F3 warrior, B1 mage, B3 priest'],
-      6: ['The boss', 'One huge fighter and five guards. The boss hits the whole front row, then one of you very hard, and may block an attack each round.', 'F2 boss, F1 paladin, F3 warrior, B1 mage, B2 priest, B3 hunter'],
-    },
+    // The bosses' guard, by how many a side. Every other year's enemy is in identities.js.
+    boss: { 4: 'F2 boss, F1 paladin, B1 mage, B3 priest', 5: 'F2 boss, F1 paladin, F3 warrior, B1 mage, B3 priest', 6: 'F2 boss, F1 paladin, F3 warrior, B1 mage, B2 priest, B3 hunter' },
     guards: { // what each class of guard knows, in the order they are dealt Reactions
       warrior: ['slash', 'stunning', 'protector', 'parry', 'momentous', 'enrage'], rogue: ['stab', 'shadowstep', 'followup', 'executor', 'knives', 'stealth'], mage: ['fireball', 'missile', 'iceblock', 'flamestrike', 'resonance', 'counterspell'],
       hunter: ['shoot', 'rain', 'mark', 'teamup', 'deadly', 'pack'], priest: ['heal', 'nosferatu', 'mending', 'nova', 'resurrection', 'bless'], paladin: ['consecration', 'hammer', 'retribution', 'aura', 'layhands', 'vengeance'],
     },
-    bossUnit: { cls: 'warrior', name: 'The Boss', order: ['consecration', 'stunning', 'momentous'], reactions: ['parry', 'retribution'] },
+    // One boss an era. Built from the class sheet's own actions; the names are placeholders *(my call)*. guard: their first guard's class.
+    bosses: {
+      1: { name: 'The Warlord', cls: 'warrior', idea: 'One huge fighter and {n} guards. The boss hits the whole front row, then one of you very hard, and may block an attack each round.', order: ['consecration', 'stunning', 'momentous'], reactions: ['parry', 'retribution'], stats: { crit: 15, agility: 60 } },
+      2: { name: 'The Archmage', cls: 'mage', idea: 'A huge caster and {n} guards. Spells rain on all of you at once, and every Reaction you use may be answered with a bolt.', order: ['flamestrike', 'missile', 'pyroblast'], reactions: ['backlash', 'manashield'], stats: { crit: 15, agility: 60 } },
+      3: { name: 'The Huntmaster', cls: 'hunter', idea: 'A huge archer and {n} guards. Quick, hard to hit, and marks whoever is hit: a Marked fighter takes far more.', order: ['twinshot', 'rain', 'deadly'], reactions: ['mark', 'covering'], stats: { crit: 20, agility: 85, dodge: 25 } },
+      4: { name: 'The Tyrant', cls: 'paladin', idea: 'The last of them, and {n} guards. Strikes back at whoever wounds them, heals with every blow, and shrugs off part of each hit.', order: ['consecration', 'crusader', 'judgment'], reactions: ['retribution', 'parry', 'breath'], signs: ['bloodthirsty', 'hardy'], stats: { crit: 15, agility: 60 } },
+    },
     // The family is rolled anew for every era (family.js). traits: what a fighter over 28 took at one growth moment instead of an action.
     family: { traits: ['battlehardened', 'gifttouched', 'inspiring', 'swift', 'keeneye', 'tactician'] },
     deeds: { veteran: 10, untouched: 3, savior: 3 }, // how many battles or saves earn each trait (the pitch's own counts)
@@ -182,7 +194,7 @@ export const ERA8 = {
     bossWinSensible: { min: 50, max: 70 },
     bossWinRandom: { max: 25 },
     yearlyWin: { sensibleMin: 75, sensibleMax: 90 },
-differentSquads: 33, // the simple answer (the strongest who can fight, one in front) is the best squad in at most this % of years
+    differentSquads: 33, // the simple answer (the strongest who can fight, one in front) is the best squad in at most this % of years
     afterLoss: 65, answer: { min: 12, max: 28 }, bare: 30, shop: { min: 1.5, max: 2.5 }, doubles: { min: 1, max: 3.5 }, epic: 4, // % of wins after a loss; points an answer is worth; % of wins without one; pieces a visit; % of births; points an epic signature is worth
     eraMinutes: { min: 30, max: 40 },
     reactions: { ally: 1.5, enemy: 0.5 }, // "about 1.5 per allied character per fight and .5 per enemy character on average"
@@ -195,10 +207,10 @@ differentSquads: 33, // the simple answer (the strongest who can fight, one in f
       stat: [['S+', 22], ['S', 20], ['S-', 18], ['A+', 16], ['A', 14], ['A-', 13], ['B+', 12], ['B', 11], ['B-', 10], ['C+', 9], ['C', 8], ['C-', 7], ['D+', 6], ['D', 5], ['D-', 0]],
       rating: [['S+', 118], ['S', 112], ['S-', 106], ['A+', 100], ['A', 94], ['A-', 88], ['B+', 82], ['B', 76], ['B-', 71], ['C+', 66], ['C', 62], ['C-', 58], ['D+', 54], ['D', 50], ['D-', 0]],
     }, time: { card: 10, noPick: 4, classCard: 25, reveal: 5, setup: 45, report: 15, fight: 8, act: 3.35, react: 3.2 } },
-  // Three sets for Brian to choose from: "different squads" is the one target the depth pass has not reached.
+  // Three sets for Brian to choose from, around the current numbers: how tough the enemy is against how hard it hits.
   candidates: {
-    'Harder years': 'real.foes.health.1:248,real.foes.power.1:163,real.foes.health.2:294,real.foes.power.2:175,real.foes.health.3:356,real.foes.power.3:147,real.foes.health.4:388,real.foes.power.4:144,real.foes.health.5:456,real.foes.power.5:139,real.foes.health.6:486,real.foes.power.6:147,real.foes.health.7:525,real.foes.power.7:142',
-    'Shorter fights': 'real.foes.health.1:189,real.foes.power.1:186,real.foes.health.2:224,real.foes.power.2:201,real.foes.health.3:271,real.foes.power.3:169,real.foes.health.4:296,real.foes.power.4:165,real.foes.health.5:347,real.foes.power.5:159,real.foes.health.6:370,real.foes.power.6:169,real.foes.health.7:400,real.foes.power.7:163,real.foes.health.8:230,real.foes.power.8:105',
-    'Shorter and harder': 'real.foes.health.1:194,real.foes.power.1:196,real.foes.health.2:230,real.foes.power.2:211,real.foes.health.3:278,real.foes.power.3:177,real.foes.health.4:303,real.foes.power.4:174,real.foes.health.5:356,real.foes.power.5:167,real.foes.health.6:380,real.foes.power.6:177,real.foes.health.7:410,real.foes.power.7:171,real.foes.health.8:230,real.foes.power.8:105',
+    'Tougher, softer hits': 'real.foes.healthBy:1.15,real.foes.powerBy:0.88',
+    'Even less Health': 'real.foes.healthBy:0.85,real.foes.powerBy:1.12',
+    'Harder years': 'real.foes.healthBy:1.05,real.foes.powerBy:1.07',
   },
 };

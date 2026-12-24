@@ -65,12 +65,14 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 - [x] **R6. Retire anyone (Brian's call).** *Done 2026-12-23.* `DECISIONS.md` has what it did to the odds.
 - [x] **R7. Test notes 1 to 8.** *Done 2026-12-23.*
 - [x] **R8. The depth pass (major).** *Done 2026-12-23.* Signatures, six Regular Actions and six Reactions a class plus gift actions, seven enemy identities, bond reactions, slower reveals, the enemy's grade; then gold, equipment, spoils, rally boons, the shop, intensive training and heirlooms. `DECISIONS.md` has every call.
+- [x] **R9. Brian's four notes on R8.** *Done 2026-12-24.* Enemy Health down 30%, base values up and scaling down 30%, 42 sharper signatures, four eras over 32 years. `DECISIONS.md` has his words and every call.
 
 ## Next session starts here
-R8 is live. Brian's fun score and his two answers (who he built around; whether the enemy changed his squad) come first, then:
-1. Two targets are not reached, both narrowly: "different squads" (`BALANCE.md` has three sets, none better than the current one) and builds worth more than their parts (needs a rule that ties equipment to signatures, Brian's call).
-2. A child born during an era never comes of age in it, so an epic birth pays off only once there is more than one era.
-3. Training offers up to twenty actions at once; shorten the list if he finds it long.
+R9 is live. Brian's fun score comes first (he gave none for R8), then his calls on R9:
+1. Whether losing to a boss should end the run (now it does not).
+2. The twelve new signatures and the four bosses are drafts, names included.
+3. A full run is over two hours. If that is too long, shorter eras or a way to start later are the levers.
+4. Builds worth more than their parts still need a rule that ties equipment to signatures (his call).
 Later changes to what an era remembers can break old saves: raise `SHAPE` in `src/save.js` when they do.
 Known and left alone: his class sheet's weak reactions (Vengeance, Lay on Hands, Enrage, Protector, Stealth, Arcane Resonance), cut-ins that cover fighters, stand-in portraits that do not match a person's gift.
 The eight-year era lives in `src/dynasty/era8.js` (numbers and content), `src/dynasty/kit.js` (from people to fighters and back), `src/combat/` (the fight), `src/fight/` (the battle screen), `src/view/setup-view.js` and `aftermath-view.js`, and `src/vesper/` (the look). The 20-year items above (D2, D3, E1) are on hold: the eight-year era replaces that direction unless Brian says otherwise.

@@ -2,7 +2,7 @@
 
 **Play: https://crabtoast90-dev.github.io/royal-squad-dynasty/**
 
-Raise a squad over eight years, with one real fight a year and a boss at the end. It joins two earlier prototypes: the dynasty (cards, growth moments, pairings, children) and royal-squad-combat (the auto-battler with reactions). It asks whether building and growing a squad across many real fights stays interesting. Design: `docs/Royal_Squad_Pitch.pdf`.
+Raise a squad over 32 years, with one real fight a year and a boss at the end of every eight. It joins two earlier prototypes: the dynasty (cards, growth moments, pairings, children) and royal-squad-combat (the auto-battler with reactions). It asks whether building and growing a squad across many real fights stays interesting. Design: `docs/Royal_Squad_Pitch.pdf`.
 
 The start screen also opens the 20-year version that came before it, with simulated battles.
 

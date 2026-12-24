@@ -17,7 +17,8 @@ import {
   giftOdds, randomGenes, inheritGenes, revealOrder, newPerson, randomName, related, className, shownStats, statLetter,
 } from './people.js';
 import { resolveBattle, power } from './battle.js';
-import { rollFamily, rollSizes, rollIdentities, giveFace } from './family.js';
+import { rollFamily, rollSizes, rollIdentities, rollFoeSigns, giveFace } from './family.js';
+import { eraOf, yearIn, isBossYear } from './eras.js';
 import { freshFor, familySigns, inheritSigns, signOdds, dealKit, dealGrowth, dealGift, RANK, rarityOf } from './library.js';
 import { dealPieces, priceOf, newPiece, gearText, dropGear, carried, dealBoons, boonOn, boonSupplies, canLearn, trainAction, canMaster, trainees, give } from './gear.js';
 import { worth, learn, learnClass, learnForAge, extraAt16, isReaction, giftActions, makeFoes, planProblem, realBattle } from './kit.js';
@@ -33,7 +34,7 @@ export function newEra(data, seed = 1, opts = {}) {
   };
   const keyToId = {}, start = data.real ? rollFamily(data, seed) : data.start;
   if (data.real) { s.gold = data.real.economy.start; s.stash = []; s.boons = []; }
-  if (data.real) { s.sizes = rollSizes(data, seed); s.idents = rollIdentities(data, seed, s.sizes); }
+  if (data.real) { s.sizes = rollSizes(data, seed); s.idents = rollIdentities(data, seed, s.sizes); s.foeSigns = rollFoeSigns(data, seed, s.idents); }
   for (const e of start) {
     const parents = (e.parents ?? []).map((k) => byId(s, keyToId[k]));
     let genes;
@@ -168,9 +169,9 @@ function startYear(data, s) {
   s.deferred = [];
   // Children's milestones and due events first; adult cards can wait a year if the year is full.
   // 2. Trigger cards, checked when reached (a card earlier in the year can change them).
-  if (!(data.real && s.year === s.years)) q.push({ type: 'growingclose', optional: true }, { type: 'anotherchild', optional: true }); // no new family plans in the boss year
+  if (!(data.real && s.year === s.years)) q.push({ type: 'growingclose', optional: true }, { type: 'anotherchild', optional: true }); // no new family plans in the last year
   q.push({ type: 'recruiting', optional: true });
-  if (data.real) { const E = data.real.economy; if (s.extraPick === s.year) q.push({ type: 'secondchance', free: true }); if (E.trainYears.includes(s.year)) q.push({ type: 'training', free: true }); if (E.shopYears.includes(s.year)) q.push({ type: 'shop', stock: dealPieces(data, s, E.shopSize), free: true }); }
+  if (data.real) { const E = data.real.economy; if (s.extraPick === s.year) q.push({ type: 'secondchance', free: true }); if (E.trainYears.includes(yearIn(data, s.year))) q.push({ type: 'training', free: true }); if (E.shopYears.includes(yearIn(data, s.year))) q.push({ type: 'shop', stock: dealPieces(data, s, E.shopSize), free: true }); }
   const rank = (x) => (x.free ? 3 : x.optional ? 2 : x.flex ? 1 : 0);
   q.sort((a, b) => rank(a) - rank(b));
   if (data.real && s.year === 1) q.sort((a, b) => (b.flex ? 1 : 0) - (a.flex ? 1 : 0)); // the first card of the game is a fighter learning something
@@ -281,7 +282,7 @@ function buildCard(data, s, item) {
       const [a, b] = pairs[0];
       return card('growingclose', {
         subject: a.id, subject2: b.id, bond: bond(s, a.id, b.id), marryOdds: marryOdds(data, s, a, b), giftOdds: oddsByHouse(data, a, b), signOdds: signsByHouse(data, a, b),
-        options: [{ kind: 'together', label: 'Guide them together', text: data.real && s.year + 1 === s.years ? 'A child next year. The parent who raises it misses the boss fight.' : data.real ? 'A child next year, and one of them misses that fight to raise the child. Then they wed, or part and cannot share a squad ' + (s.year + 2 === s.years ? 'against the boss.' : 'for the next few fights.') : 'A child next year; then they wed or part.' }, { kind: 'apart', label: 'Guide them apart', text: 'They will not be offered to each other again.' }],
+        options: [{ kind: 'together', label: 'Guide them together', text: data.real && isBossYear(data, s.year + 1) ? 'A child next year. The parent who raises it misses the boss fight.' : data.real ? 'A child next year, and one of them misses that fight to raise the child. Then they wed, or part and cannot share a squad ' + (isBossYear(data, s.year + 2) ? 'against the boss.' : 'for the next few fights.') : 'A child next year; then they wed or part.' }, { kind: 'apart', label: 'Guide them apart', text: 'They will not be offered to each other again.' }],
       });
     }
     case 'childborn': {
@@ -319,8 +320,8 @@ function buildCard(data, s, item) {
       return card('downed', { subject: d.id, dies, options: [{ kind: 'continue', label: 'Continue', text: dies ? `${d.name} falls for the third time and dies.` : data.real ? `${d.name} is Scarred and cannot fight next year.` : `${d.name} gains Scarred and sits out next year.` }] });
     }
     case 'spoils': if (data.real) {
-      const ids = dealPieces(data, s, 3);
-      return card('spoils', { gold: item.gold, options: ids.map((id) => pieceOption(data, id)) });
+      const ids = dealPieces(data, s, 3, item.boss);
+      return card('spoils', { gold: item.gold, ...(item.boss ? { boss: true } : {}), options: ids.map((id) => pieceOption(data, id)) });
     } else {
       const opts = shuffle(s, Object.keys(C.SPOILS)).slice(0, 3);
       return card('spoils', { placeholder: true, options: opts.map((k) => ({ kind: k, label: C.SPOILS[k].name, text: C.SPOILS[k].text })) });
@@ -335,7 +336,8 @@ function depthCard(data, s, item, p, card) {
   const AB = data.combat.abilities, E = data.real.economy, who = (list) => list.sort((a, b) => worth(data, b, s) - worth(data, a, s)).map((f) => ({ kind: 'fighter', fighter: f.id, label: f.name, text: '' }));
   const back = { kind: 'back', label: 'Back', text: '' };
   switch (item.type) {
-    case 'rally': return card('rally', { gold: item.gold, options: dealBoons(data, s).map((k) => ({ kind: k, label: data.real.boons[k].name, text: s.year === s.years - 1 ? data.real.boons[k].last ?? data.real.boons[k].text : data.real.boons[k].text })) });
+    case 'rally': return card('rally', { gold: item.gold, options: dealBoons(data, s).map((k) => ({ kind: k, label: data.real.boons[k].name, text: s.year === s.years - 1 && isBossYear(data, s.year + 1) ? data.real.boons[k].last ?? data.real.boons[k].text : data.real.boons[k].text })) });
+    case 'eraend': return card('eraend', { era: eraOf(data, s.year), win: item.win, options: [{ kind: 'continue', label: 'Continue', text: '' }] });
     case 'shop': return card('shop', { stock: [...item.stock], bought: item.bought ?? [], options: [...item.stock.map((id) => ({ ...pieceOption(data, id), price: priceOf(data, id), dear: priceOf(data, id) > s.gold })), { kind: 'leave', label: 'Leave the shop', text: '' }] });
     case 'secondchance': return card('secondchance', { options: who(trainees(s)) });
     case 'training': return card('training', { options: who(trainees(s)) });
@@ -684,7 +686,7 @@ function fight(data, s, choice) {
   if (data.real) {
     for (const b of s.boons) b.left--;
     s.boons = s.boons.filter((b) => b.left > 0); s.supplies = boonSupplies(data, s);
-    rep.gold = rep.boss ? 0 : data.real.economy[rep.win ? 'win' : 'loss']; s.gold += rep.gold; s.metrics.gold.push(rep.gold);
+    rep.gold = s.year === s.years ? 0 : data.real.economy[rep.win ? (rep.boss ? 'boss' : 'win') : 'loss']; s.gold += rep.gold; s.metrics.gold.push(rep.gold);
     rep.gear = Object.fromEntries(squad.map((p) => [p.id, (p.gear ?? []).map((g) => ({ n: g.n, id: g.id, heirloom: !!g.heirloom }))])); // who carried what, for the page after the fight
     if (rep.fighters.some((r) => r.perks?.phoenix)) s.burned = true; // one Phoenix Feather an era
     rep.heirlooms = squad.flatMap((p) => carried(s, p, rep.fighters.find((r) => r.id === p.id).perks));
@@ -694,8 +696,9 @@ function fight(data, s, choice) {
   s.metrics.wins.push(rep.win);
   s.metrics.downs.push(rep.fighters.filter((r) => r.downed).length);
   s.metrics.squadPower.push(Math.round(squad.reduce((a, p) => a + worth(data, p, s), 0)));
-  if (rep.boss && s.year === data.era.bossEvery) s.metrics.boss = rep.win;
+  if (rep.boss && s.year === (data.real ? s.years : data.era.bossEvery)) s.metrics.boss = rep.win; // the last one decides how it ends
   if (rep.boss) (s.metrics.bosses ??= []).push(rep.win);
+  if (data.real && rep.boss && rep.win) { for (const p of squad) p.bosses = (p.bosses ?? 0) + 1; const k = rep.fighters.find((f) => f.bossKill); if (k) (s.bossSlain ??= {})[eraOf(data, s.year)] = k.id; } // for the page that closes the era
   const bondMult = (p) => (p.traits.some((t) => data.content.TRAITS[t]?.bondMult) ? 2 : 1); // Inspiring
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) addBond(s, ids[i], ids[j], data.pairing.bondPerBattle * Math.max(bondMult(squad[i]), bondMult(squad[j])));
   if (rep.real) {
@@ -736,8 +739,9 @@ function fight(data, s, choice) {
       if (p.downs >= data.roster.deathOnDown || !(last || data.roster.downedCard === 'deaths')) after.push({ type: 'downed', who: p.id });
     }
   }
-  if (rep.win && !last) after.push({ type: 'spoils', gold: rep.gold });
+  if (rep.win && !last) after.push({ type: 'spoils', gold: rep.gold, ...(data.real && rep.boss ? { boss: true } : {}) });
   if (data.real && !rep.win && !last) after.push({ type: 'rally', gold: rep.gold });
+  if (data.real && rep.boss && !last) after.push({ type: 'eraend', win: rep.win }); // the era turns over: won or lost, the family goes on *(my call)*
   s.queue = after;
   s.phase = 'after';
 }
@@ -753,6 +757,7 @@ function endYear(data, s) {
   for (const p of s.people) if (onRoster(p)) p.age++;
   if (s.year >= s.years) { s.over = true; s.phase = 'over'; return; }
   s.year++;
+  if (data.real && yearIn(data, s.year) === 1) { s.burned = false; for (const p of s.people) p.downs = 0; } // a new era: one Phoenix Feather each, and old falls are forgotten *(my call: three falls was a rule for eight years)*
   s.phase = 'yearStart';
 }
 

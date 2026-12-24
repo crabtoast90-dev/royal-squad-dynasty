@@ -5,14 +5,15 @@ const SHEETS = { warrior: 'knight-drawn', rogue: 'rogue', mage: 'mage', hunter: 
 const READY = __SPRITES__;                                  // the sheets that exist, listed at build time
 const loadImage = (src) => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('picture failed to load: ' + src)); im.src = src; });
 
-// The boss: the red Warrior's own drawing, its reds turned to violet and darkened, drawn larger on the field.
+// A boss: their class's own red drawing, its reds turned to violet and darkened, drawn larger on the field.
+export const bossOf = (cls) => `boss-${cls}`;
 function dusk(im) {
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
   const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
   for (let i = 0; i < a.length; i += 4) { const [r, G, b] = [a[i], a[i + 1], a[i + 2]]; if (r > 60 && r > G * 1.5 && r > b * 1.4) { a[i] = r * 0.52; a[i + 1] = G * 0.45; a[i + 2] = Math.min(255, r * 0.82); } else { a[i] = r * 0.72; a[i + 1] = G * 0.68; a[i + 2] = b * 0.82; } }
   g.putImageData(d, 0, 0); return c;
 }
-export const PLACES = { 'Ember Court': 'ember', 'Night Knives': 'night', 'The Hunt': 'hunt', 'The boss': 'boss', 'Glass cannons': 'ember', 'Casters and healers': 'ember', Swarm: 'night', Duelists: 'night', 'Dodgers and fliers': 'hunt' };
+export const PLACES = { 'Ember Court': 'ember', 'Night Knives': 'night', 'The Hunt': 'hunt', 'The Warlord': 'boss', 'The Archmage': 'boss', 'The Huntmaster': 'boss', 'The Tyrant': 'boss', 'Glass cannons': 'ember', 'Casters and healers': 'ember', Swarm: 'night', Duelists: 'night', 'Dodgers and fliers': 'hunt' };
 export const art = { sheets: {}, fx: {}, portraits: {}, field: null, drawn: Object.keys(COMBAT.classes).filter((c) => READY.includes(`${SHEETS[c]}-pixel-blue`)) };
 // Where a fight happens, by the enemy squad's name. The meadow is the home field, and stands in until another painting has loaded.
 const places = {};
@@ -31,7 +32,7 @@ export async function loadArt() {
   jobs.push(place(''));
   jobs.push(fetch('fx/fx.json').then((r) => r.json()).then((m) => Promise.all(Object.entries(m).map(async ([k, v]) => { art.fx[k] = { ...v, im: await loadImage(`fx/${k}.webp`) }; }))));
   await Promise.all(jobs);
-  if (art.sheets.warrior) art.sheets.boss = art.sheets.warrior.map((m) => ({ ...m, im: dusk(m.im) }));
+  for (const c of ['warrior', 'mage', 'hunter', 'paladin']) if (art.sheets[c]) art.sheets[bossOf(c)] = art.sheets[c].map((m) => ({ ...m, im: dusk(m.im) })); // one boss an era
   // the portraits come right after, so the page opens sooner; a cut-in that is not here yet shows its words alone
   loadImage('cutins/boss.webp').then((im) => { art.portraits.boss = im; }).catch((e) => console.warn(e.message));
   for (const c of Object.keys(COMBAT.classes)) ['blue', 'red'].forEach((t, i) => loadImage(`cutins/${c}-${t}.webp`).then((im) => { (art.portraits[c] ??= [])[i] = im; }).catch((e) => console.warn(e.message)));

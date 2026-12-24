@@ -3,6 +3,7 @@
 // names, sexes, classes, gifts, houses, traits and faces are rolled here from the era's seed. Pure, on its own random
 // stream, so a face never changes how a fight goes.
 import { pick, shuffle } from './rng.js';
+import { eraOf, yearIn, isBossYear } from './eras.js';
 
 const stream = (seed, salt) => ({ rng: (Math.imul(seed, 48271) + salt) >>> 0 || 1 });
 const other = (sex) => (sex === 'm' ? 'f' : 'm');
@@ -33,22 +34,37 @@ export function rollFamily(data, seed) {
 // How many a side each year's fight has. Rolled at the start, so the screens can say what is coming. Never the same twice running.
 export function rollSizes(data, seed) {
   const r = stream(seed, 7013), out = {}; let last = 0;
-  for (const [y, list] of Object.entries(data.real.foes.sizes)) { const l = list.filter((n) => n !== last); last = out[y] = pick(r, l.length ? l : list); }
+  for (let y = 1; y <= data.era.years; y++) {
+    const F = data.real.foes, k = yearIn(data, y), list = (y > data.era.bossEvery && F.later[k]) || F.sizes[k];
+    const l = list.filter((n) => n !== last); last = out[y] = pick(r, l.length ? l : list); }
   return out;
 }
 
 // Which of the seven identities each year's enemy has: every one once an era, in a new order; six against two is no fight, so the
 // Swarm waits for a year with at least three of yours *(my call)*. Nothing on screen says what comes later.
 export function rollIdentities(data, seed, sizes) {
-  const r = stream(seed, 7039), ids = Object.keys(data.real.identities), years = Object.keys(data.real.foes.sizes).filter((y) => +y < data.era.years);
-  for (;;) { const l = shuffle(r, ids), out = Object.fromEntries(years.map((y, i) => [y, l[i % l.length]])); if (years.every((y) => out[y] !== 'swarm' || (sizes[y] >= 3 && +y > 1))) return out; }
+  const r = stream(seed, 7039), ids = Object.keys(data.real.identities), out = {};
+  for (let from = 1; from <= data.era.years; from += data.era.bossEvery) {
+    const years = Array.from({ length: data.era.bossEvery }, (_, i) => from + i).filter((y) => y <= data.era.years && !isBossYear(data, y));
+    for (;;) { const l = shuffle(r, ids); years.forEach((y, i) => { out[y] = l[i % l.length]; }); if (years.every((y) => out[y] !== 'swarm' || (sizes[y] >= 3 && y > 1))) break; }
+  }
+  return out;
+}
+// The signature each returning enemy squad shares, from the second era on: a different one every year of an era.
+export function rollFoeSigns(data, seed, idents) {
+  const r = stream(seed, 7057), F = data.real.foes, out = {}, decks = {};
+  for (const y of Object.keys(idents)) {
+    out[y] = F.signs[eraOf(data, +y)].map((rare) => { const k = `${eraOf(data, +y)}${rare}`; if (!decks[k]?.length) decks[k] = shuffle(r, F.signPool[rare]); return decks[k].pop(); });
+  }
+  return out;
 }
 
 // A face from the bank: their sex, hair that does not contradict the gift, about their age, and nobody else's this era.
 export function giveFace(data, s, p) {
   const P = data.content.PORTRAITS, bank = { ...P.bank, ...P.bank8 }, r = (s.faces ??= { ...stream(s.seed, 7027), used: {} }), g = p.genes.expressed;
   const fits = Object.keys(bank).filter((k) => bank[k].sex === p.sex && !P.twins.includes(k) && (!bank[k].hair || g.includes(bank[k].hair)) && (p.age >= 36 || !bank[k].old));
-  const few = Math.min(...fits.map((k) => r.used[k] ?? 0)), free = fits.filter((k) => (r.used[k] ?? 0) === few);
+  const taken = new Set(s.people.filter((o) => o !== p && ['child', 'fighter', 'elder', 'hired'].includes(o.role)).map((o) => o.face)), open = fits.filter((k) => !taken.has(k)), from = open.length ? open : fits; // never the face of someone still here
+  const few = Math.min(...from.map((k) => r.used[k] ?? 0)), free = from.filter((k) => (r.used[k] ?? 0) === few);
   const best = free.filter((k) => bank[k].hair), aged = p.age >= 36 ? best.filter((k) => bank[k].old) : [];
   p.face = pick(r, aged.length ? aged : best.length ? best : free);
   r.used[p.face] = (r.used[p.face] ?? 0) + 1;

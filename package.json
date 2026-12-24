@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "node scripts/check.mjs",
+    "check": "node scripts/check.mjs && node scripts/check-grid.mjs",
+    "check:grid": "node scripts/check-grid.mjs",
     "sim": "node scripts/sim.mjs",
     "depth": "node scripts/depth.mjs",
+    "grid": "node scripts/grid.mjs",
     "grade": "node scripts/grade.mjs",
     "tune-search": "node scripts/tune-search.mjs",
     "log-time": "node scripts/log-time.mjs"

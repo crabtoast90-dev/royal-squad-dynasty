@@ -14,3 +14,10 @@ Anything beyond the current scope goes here, not into the build. Brian decides i
 - Child portraits, one per child, in the style of the portrait bank.
 - More reason to use different units in each fight (Brian, 2026-12-23, "no action needed right now"): "I think we'll want some more depth to class strategy/reason to use different units in each fight. Either something like "magic damage increased this fight" or obvious unit counter things like "they have an armored knight, I need magic damage to beat it" or "they have a flying unit, I need a Hunter to shoot them down"". In `docs/Depth_and_Agency_Brainstorm.md`.
 - A little agency inside the fight (Brian, 2026-12-23, "no action needed right now"): "adding just a little player agency into the combat could be good. Letting the player choose one action at the start of each turn (a character to empower in some way) could go a long way." In the same document.
+
+## Grid
+Ideas from building the grid fight and the grid era. None of these are in it.
+- Holding a square to choose which way a fighter faces at the end of their turn.
+- Enemy abilities, warned a turn ahead by marked squares.
+- A walking picture for each class in place of the hop.
+- Boards with more than one goal: hold a gate, reach a square, protect someone.

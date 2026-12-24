@@ -351,6 +351,17 @@ Claude's calls, all *(my call)*:
 - **For Brian to decide**: winning or losing years 1 to 7 barely changes the boss fight (56% against 43% even if you throw all seven). Tested: each year won takes 2% off the boss fight's health; good play gains about 10 points and throwing gains nothing. Not built.
 - **One word for one thing**: "Gift" is the stat and what a parent passes on, "gift action" is the ability.
 
+## The grid fight (2026-12-24, `docs/GRID_HANDOFF.md` has Brian's kickoff word for word)
+Brian's: a new page beside the live game, which stays as it is; classic turns, no scrolling or fog; four fighters against five or six; a basic attack and one ability each with about three turns between uses, taken from the class's library; hits from the side or behind count for more; a few blocked squares and nothing else; the pixel sprites; one blow at a time on the board; one button for the enemy's reach; a downed fighter is out, not dead; three boards; mouse and touch.
+- *(my call)* The six abilities: Knight Cleave, Paladin Hammer of Justice, Rogue Shadow Step, Hunter Piercing Shot, Mage Flamestrike, Priest Holy Nova. Their old shapes were rows, so on a board: Cleave is the three squares in front, Piercing Shot a straight line of six, Flamestrike a 3 by 3 patch, Holy Nova everyone within two squares. Hammer costs its target the next turn; Shadow Step always lands behind. Flamestrike's burn is dropped. The Warrior is called Knight here, as in the kickoff.
+- *(my call)* 10 by 8 squares. Side hits do 25% more, hits from behind 50% more. Facing is automatic: toward whoever you just struck, or else the nearest enemy. An area spell has no direction, so it gets no bonus. Abilities cannot be dodged, and nobody dodges a hit from behind.
+- *(my call)* An ability used on turn 2 is ready again on turn 5. After 20 turns without a winner the enemy holds the field.
+- *(my call)* How the enemies decide: the nearest to you goes first. A Healer mends the most hurt friend it can reach. Everyone else looks at whom it can reach and hit this turn: one it would down, or else the one it would hurt the most, from the best side it can get to. If it can hit nobody it walks toward the nearest of yours. Tapping an enemy says whom it would go for if you ended the turn now. Enemies never land critical hits.
+- *(my call)* Enemy types kept from the auto-battler, each with one answer: Shield (go around, or magic), Archer (get beside it), Knife (hit an area), Brute (single blows from behind), Shade (abilities or from behind), Caster and Healer (reach them first). Enemies only have a basic attack.
+- *(my call)* A tap picks and a second tap does it, the same for mouse and finger. A move can be taken back until the fighter has acted. The turn ends by itself when everyone has gone.
+- *(my call)* No walking picture exists in the bank; fighters hop from square to square instead, so nothing was bought.
+- *(my call)* Any four of the six classes can fight on any board; each opens with a suggested four, so all six are seen across the three.
+
 ## Ambiguities and contradictions in the pitch (for Brian)
 1. "Every card is a pick of one from three", but Coming of age shows six, Growing close and A child is born two, and Wed or parted and Downed have no pick. Built as the card set says.
 2. Main stats are used but never named (see above).

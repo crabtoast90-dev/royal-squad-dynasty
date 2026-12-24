@@ -1,0 +1,9 @@
+/* The grid fight's own few colors, on top of the battle screen's (src/fight/theme.css), which it wears unchanged. */
+.fight.grid, .fight.grid-theme {
+  --color-move: #6fa8ff;
+  --color-start: #ffd34d;
+  --color-danger: #ff4a3d;
+  --color-good-side: #6fe07a;
+  --color-line-grid: #0a0c2466;
+  --rock-1: #2b2a33; --rock-2: #56545f; --rock-3: #85828c; --rock-4: #b5b1b4; --rock-moss: #5d7a3c;
+}

@@ -19,5 +19,6 @@ const sprites = existsSync('public/sprites') ? readdirSync('public/sprites').fil
 export default defineConfig({
   base: './',
   define: { __BUILD_COMMIT__: JSON.stringify(commit()), __SPRITES__: JSON.stringify(sprites) },
-  build: { chunkSizeWarningLimit: 1500 },
+  // The live game's page, and the grid fight's beside it.
+  build: { chunkSizeWarningLimit: 1500, rollupOptions: { input: ['index.html', 'grid.html'] } },
 });

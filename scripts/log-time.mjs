@@ -115,7 +115,7 @@ if (row) {
 
 // Recompute. Sweep every moment across all sessions; each moment counts once.
 const recs = existsSync(DIR)
-  ? readdirSync(DIR).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')))
+  ? readdirSync(DIR).filter((f) => f.endsWith('.json')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')))
   : [];
 const parse = (list) => list.map(([a, b]) => [Date.parse(a), Date.parse(b)]);
 const sessions = recs.map((r) => ({ row: r.row, claude: parse(r.claude), user: parse(r.user) }));

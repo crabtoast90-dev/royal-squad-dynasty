@@ -35,7 +35,7 @@ export function node8({ failures, summaries }) {
   else summaries.push('[node8] 200 plain fights play out exactly as in the combat prototype (with what the era changed undone for the comparison)');
 
   { // every signature that has a rule in the fight changes what happens there
-    const C = ERA8.combat, dead = [], flow = (f) => JSON.stringify(f.events.filter((e) => ['hits', 'heal', 'death', 'react', 'tick'].includes(e.t)));
+    const C = ERA8.combat, dead = [], flow = (f) => JSON.stringify(f.events.filter((e) => ['hits', 'heal', 'death', 'react', 'burn'].includes(e.t)));
     for (const [id, X] of Object.entries(C.signs)) if (X.fight) {
       const q = makeRng(5); let n = 0;
       for (let i = 0; i < 30 && n < 3; i++) { const a = randomSquad(C, q, 4), b = randomSquad(C, q, 4); a[0].order = ['wildfire', 'icelance', 'sunburst']; a[1].order = ['icelance', 'icebreaker', a[1].order[2]]; if (flow(runFight(C, [a, b], i + 1)) !== flow(runFight(C, [a.map((u) => ({ ...u, signs: [id] })), b], i + 1))) n++; }
@@ -93,7 +93,8 @@ function families({ failures, summaries }) {
         for (const e of f.events) { // the first turn's hits, before anything is set off: the text's number less the target's armor
           if (['react', 'death', 'stance', 'perk'].includes(e.t) || (e.t === 'turn' && e.n > 1)) break;
           if (e.t === 'hits' && ERA8.combat.abilities[e.k].damage && ERA8.combat.abilities[e.k].text) for (const h of e.hits) if (h.kind === 'hit' && !U[h.to].boss && !h.parts?.length && !h.why && !['champion', 'swarm', 'glass', 'duelists', 'wall', 'casters'].includes(s.foes.id)) { // (an identity that changes damage is said in its hint)
-            const N = actionNumbers(ERA8, e.k, U[e.by].base), says = h.crit ? N.crit : N.damage; hits++;
+            const by = U[e.by], N = actionNumbers(ERA8, e.k, { ...by.base, slot: 0, opener: by.side ? (s.foes.signs?.includes('eager') ? ERA8.combat.signs.eager.fight.opener : 0) : by.base.opener }), // (the first turn is the first action, as the setup screen counts it)
+              says = h.crit ? N.crit : N.damage; hits++;
             if (Math.abs(h.amount - says * (1 - (ERA8.combat.abilities[e.k].pierce ? 0 : U[h.to].base.armor) / 100)) > 1.01) bad(`seed ${seed} year ${s.year}: ${e.k} says ${says}, did ${h.amount}`);
           }
         }

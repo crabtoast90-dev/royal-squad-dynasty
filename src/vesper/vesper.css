@@ -592,3 +592,4 @@ body.vesper:has(.card[data-dies]) .v-sweep { animation: none; } body.vesper:has(
   .vesper .report[data-type='over'] .lineup-hint { padding: 6px 10px; background: color-mix(in srgb, var(--deep) 72%, transparent); }
 }
 .vesper .g-more { min-height: 44px; margin-top: 6px; padding: 6px 16px; color: var(--color-gilt-light); background: var(--glass-2); border: 1px solid var(--color-gilt); font: 600 15px var(--font-ui); cursor: pointer; }
+@media (max-width: 899px) { .vesper .su-slot.foe.boss b { font-size: 14px; max-width: none; overflow: visible; } }

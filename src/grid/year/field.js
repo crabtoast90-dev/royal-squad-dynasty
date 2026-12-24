@@ -19,7 +19,7 @@ export function createField({ root, onLeave, openCard }) {
   function squad(id, on) {
     const { data, s } = now, p = who(id), beside = on.filter((x) => x !== id).map(who), u = unit(data, p, s, [p, ...beside]);
     const wed = beside.find((o) => p.partner === o.id && p.married), close = beside.filter((o) => o !== wed && bond(s, o.id, id) >= data.pairing.bondThreshold);
-    return { ...u, note: [wed ? `Beside ${wed.name}, whom they married.` : '', close.length ? `Bonded with ${words(close.map((o) => o.name))}.` : ''].filter(Boolean).join(' ') };
+    return { ...u, note: [p.early === s.year ? 'Back early from an injury: too few could fight.' : '', wed ? `Beside ${wed.name}, whom they married.` : '', close.length ? `Bonded with ${words(close.map((o) => o.name))}.` : ''].filter(Boolean).join(' ') };
   }
   const year = (s) => ({ name: `Year ${s.year}`, title: s.foes.name, board: boardOf(s.foes), foes: structuredClone(s.foes.units), seed: s.foes.seed, onLeave });
 
@@ -34,7 +34,8 @@ export function createField({ root, onLeave, openCard }) {
     now = { data, s }; plan[0].orders ??= []; 
     const go = { onOrder(o) { plan[0].orders.push(o); onOrder(); }, onDone: () => { result = game.fight.over; onDone(); } };
     if (game.fight && !plan[0].orders.length && !root.hidden && game.placed) { game.attach(go); return; }
-    game.open({ ...year(s), ...go, mine: plan.map((u) => ({ ...unit(data, who(u.id), s, plan.map((x) => who(x.id))), spot: u.spot })), resume: plan[0].orders });
+    const open = () => game.open({ ...year(s), ...go, mine: plan.map((u) => ({ ...unit(data, who(u.id), s, plan.map((x) => who(x.id))), spot: u.spot })), resume: plan[0].orders });
+    try { open(); } catch (e) { console.warn(`this fight starts over: ${e.message}`); plan[0].orders = []; open(); game.say('The game was updated since you left, so this fight starts over.'); } // orders given under older numbers
   }
   let result = null;
   const muteText = () => { const b = document.getElementById('mute'); if (b) { b.setAttribute('aria-label', sound.muted ? 'Sound: off' : 'Sound: on'); b.setAttribute('aria-pressed', String(!sound.muted)); } };

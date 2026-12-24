@@ -68,7 +68,14 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 - [x] **R9. Brian's four notes on R8.** *Done 2026-12-24.* Enemy Health down 30%, base values up and scaling down 30%, 42 sharper signatures, four eras over 32 years. `DECISIONS.md` has his words and every call.
 - [x] **R10. The last four changes.** *Done 2026-12-24.* Training offers one of three; Mark hunts one enemy from the start of combat; the first boss is easier and every boss follows how many you field; the first generation starts at C and B and children outdo their parents.
 
+## Lane G: the grid fight (Brian's kickoff, 2026-12-24)
+- [x] **G1. The grid fight alone.** `grid.html`: three boards, four fighters, one attack and one ability each.
+- [x] **G2. One era with grid fights.** `grid-era.html`: the live game's year, with the fight in the player's hands.
+- [ ] **G3. Brian's scores.** The fight alone, the era, and his answers; then the studio repository's prototype page and board. What comes next is his call.
+
 ## Next session starts here
+**The grid (2026-12-24):** two new pages beside the live game wait for Brian's scores. Read `docs/GRID_HANDOFF.md` first (the kickoff and where it stands), `BALANCE-GRID.md` for the numbers and `DECISIONS.md` for what is switched off. The live game below is unchanged and still paused.
+
 **Paused (Brian, 2026-12-24): "After these changes we can stop here for now."** The fights hold up; the choices between them, dealt one card at a time, do not keep his interest over generations: "I don't think on-rails out of combat flow is quite working, I think it's a fundamental mismatch with auto battler combat ... we'll need to rethink things." His full words are in `DECISIONS.md` (R10). Do not tune or add to this version; wait for a new direction from him. What carries over whatever the direction: the fight and its screen, the equipment, signatures and enemy identities, and the family rules.
 Later changes to what an era remembers can break old saves: raise `SHAPE` in `src/save.js` when they do.
 Known and left alone: his class sheet's weak reactions (Vengeance, Lay on Hands, Enrage, Protector, Stealth, Arcane Resonance), cut-ins that cover fighters, stand-in portraits that do not match a person's gift.

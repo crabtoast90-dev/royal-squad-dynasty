@@ -77,6 +77,8 @@ Copied from royal-squad-combat as it scored 4.7. Its look lives in `src/fight/th
 ## The grid fight
 `grid.html` wears the battle screen's colors and type unchanged (`src/fight/theme.css`), plus a few of its own in `src/grid/theme.css`: blue squares are where you can go, red is what an enemy can hit, gold is where you start and what is aimed at, green numbers are hits from behind. The board is drawn as pixels from the battle paintings. The acting pair is lit and named, everyone else slightly dark, as in the old fight. On a tall screen the board is turned, so your side is always at the bottom.
 
+In the grid era (`grid-era.html`) the fight keeps this look and everything around it keeps the Vesper look; faces from the family stand on the fighters' row while the board keeps the class figures. `src/grid/year/year.css` holds layout only.
+
 ## The Vesper look (the start screen and the eight-year era, outside the fight)
 
 Brian, 2026-12-23: "the vesper hall UI yes, for the out of combat aspects". The studio recipe is KellyNToast1 `recipes/interface.md`. It applies while the page has the class `vesper`; the 20-year version keeps the Frame look above.

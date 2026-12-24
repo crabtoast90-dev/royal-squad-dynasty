@@ -49,4 +49,12 @@ body.grid-page { margin: 0; overflow: hidden; }
 .tall .g-team.many { flex-wrap: wrap; } .tall .g-team.many .g-chip { flex: 1 0 23%; } .tall .g-team.many .g-chip em { font-size: 12px; } .grid .btn[data-do=card] { grid-column: 1 / -1; }
 @media (max-height: 480px) and (orientation: landscape) { .g-team.many .g-chip img { display: none; } }
 .grid .g-speed { min-width: 44px; }
-.tall .btn[data-do=card] { grid-column: 1; } .tall .btn[data-do=card] + .btn { grid-column: 2 / -1; }
+.g-out { padding-left: var(--space-2); border-left: 3px solid var(--color-mark); } .g-ab { white-space: normal !important; } .tall .g-ab { white-space: nowrap !important; }
+/* the buttons stand at the top of the panel, always in the same places */
+.g-acts { order: -1; } .grid .btn.primary:disabled { color: var(--color-blue-soft); background: var(--color-panel); border-color: var(--color-line); }
+.tall .g-acts { grid-template-columns: repeat(4, 1fr); } .tall .g-acts .btn { min-height: 48px; line-height: 1; } .tall .g-acts [data-do=go] { grid-column: auto; order: 1; font-size: 14px; } .tall .g-acts [data-do=wait], .tall .g-acts [data-do=cancel] { order: 2; } .tall .g-acts [data-do=fight]:not(:only-child), .tall .btn[data-do=card] { grid-column: span 2; font-size: 14px; }
+.grid [data-do=cancel] { grid-column: 1 / -1; } .tall [data-do=cancel] { grid-column: auto; } .tall .g-fore { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+/* the notes button must not lie on a fighter's card */
+body:has(.fight.grid.tall:not([hidden])) .fb-btn { left: auto; right: var(--space-1); bottom: 76px; } body:has(.fight.grid.tall:not([hidden]) .g-team.many) .fb-btn { bottom: 150px; } .fb-window, .fb-window * { box-sizing: border-box; }
+/* a phone has little room under the board: the turn takes the name's place, and what the enemy would do comes first */
+.tall .g-top:has(.g-turn:not(:empty)) .g-name { display: none; } .tall .g-acts { order: -2; } .tall .g-out { order: -1; } .tall .g-info header:has(+ .g-fore) { display: none; }

@@ -16,7 +16,7 @@ export function createBoard(canvas, G, UI) {
   const rock = [1, 2, 3, 4].map((n) => css(`--rock-${n}`)), moss = css('--rock-moss');
   let turned = false, T = 80, K = 1, W = 10, H = 8, ground = null, walls = [], clock = 0, shake = 0, rate = 1, field = '';
   const V = new Map(), shows = [], bolts = [];
-  let steps = [], time = 0, after = null, lit = null, callout = null, banner = null;
+  let turn = null; let steps = [], time = 0, after = null, lit = null, callout = null, banner = null;
   let marks = { cells: [], labels: [], lines: [], ring: null, target: null };
 
   // ---- where things are. Board squares to screen squares, and back
@@ -89,7 +89,8 @@ export function createBoard(canvas, G, UI) {
   }
   function arrowHead(v) {                                   // a chevron on the edge of the square they face
     if (!v.alive || v.hop) return; const [x, y] = mid(v.x, v.y), [dx, dy] = DIRS[v.f], [a, b] = sc(0, 0), [c, d] = sc(dx, dy), ang = Math.atan2(d - b, c - a);
-    g.save(); g.translate(x + Math.cos(ang) * Q * 0.43, y + Math.sin(ang) * Q * (Math.sin(ang) > 0.5 ? 0.47 : 0.43)); g.rotate(ang); g.beginPath(); g.moveTo(13, 0); g.lineTo(-7, -17); g.lineTo(-1, 0); g.lineTo(-7, 17); g.closePath(); g.lineWidth = 7; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.stroke(); g.fillStyle = v.side ? C.red : C.blue; g.fill(); g.lineWidth = 2; g.strokeStyle = C.text; g.stroke(); g.restore();
+    const up = Math.sin(ang) < -0.5; g.save(); g.translate(up ? x + Q * 0.38 : x + Math.cos(ang) * Q * 0.43, up ? y + Q * 0.06 : y + Math.sin(ang) * Q * 0.47); // pointing up it stands beside its owner, not on a face
+     g.rotate(ang); g.beginPath(); g.moveTo(13, 0); g.lineTo(-7, -17); g.lineTo(-1, 0); g.lineTo(-7, 17); g.closePath(); g.lineWidth = 7; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.stroke(); g.fillStyle = v.side ? C.red : C.blue; g.fill(); g.lineWidth = 2; g.strokeStyle = C.text; g.stroke(); g.restore();
   }
   function strip(s) { const e = art.fx[s.name], n = s.a + Math.floor(s.t / s.ms); if (!e || n >= s.b) return false; const k = Math.max(1, Math.round(((T * 1.14) / 84) * s.size)); g.save(); g.setTransform(1, 0, 0, 1, Math.round(s.x * K), Math.round(s.y * K)); if (s.flip) g.scale(-1, 1); g.imageSmoothingEnabled = false; g.drawImage(e.im, n * e.size, 0, e.size, e.size, -(e.size >> 1) * k, -e.foot * k, e.size * k, e.size * k); g.restore(); return true; }
   const show = (name, v, { size = 1, ms = 62, frames, flip = v.look < 0 } = {}) => { const e = art.fx[name]; if (e) shows.push({ name, x: foot(v)[0], y: name in { pillar: 1, holy: 1, quake: 1, ice: 1, heal: 1 } ? foot(v)[1] + 6 : chest(v)[1], size: size * 0.9, ms, a: frames?.[0] ?? 0, b: frames?.[1] ?? e.frames, t: 0, flip }); };
@@ -123,7 +124,8 @@ export function createBoard(canvas, G, UI) {
     for (let i = shows.length - 1; i >= 0; i--) { const s = shows[i]; if (!strip(s)) shows.splice(i, 1); else s.t += dt; }
     for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.t += dt; if (b.t < 0) continue; if (b.t >= b.ms) { bolts.splice(i, 1); continue; } drawBolt(b); }
     fx.draw(Math.min(sec, 0.05));
-    for (const l of marks.labels) { const v = V.get(l.id), [x, y] = foot(v), top = y - tall(v) - (l.sub ? 22 : 4), yy = Math.max(l.sub ? 42 : 40, top); text(l.text, x, yy, 42, C[l.col ?? 'accent']); if (l.sub) text(l.sub, x, yy + 25, 25, C.text); }
+    for (const l of marks.labels) { const v = V.get(l.id), [mx, y] = mid(v.x, v.y); g.font = '800 25px "Barlow Condensed", "Arial Narrow", sans-serif'; const w = Math.max(l.sub ? g.measureText(l.sub).width + 18 : 0, l.text.length * 19 + 16), x = Math.min(W * Q - w / 2 - 2, Math.max(w / 2 + 2, mx)); // inside their own square, so it is plain whose it is
+      g.globalAlpha = 0.72; g.fillStyle = C.ink; g.fillRect(x - w / 2, y - 36, w, l.sub ? 68 : 46); g.globalAlpha = 1; text(l.text, x, y + 2, 42, C[l.col ?? 'accent']); if (l.sub) text(l.sub, x, y + 26, 25, C.text); }
     if (callout) { const v = V.get(callout.id), [x, y] = foot(v), half = 14 * callout.text.length * 0.5 + 20; text(callout.text, Math.min(W * Q - half, Math.max(half, x)), Math.max(34, y - tall(v) - 14), 34, v.side ? C.mark : C.text); }
     if (banner) { banner.t += dt; const p = banner.t / banner.ms, a = Math.min(1, p * 6, (1 - p) * 6), X = (W * Q) / 2, Y = ((H + HEAD) * Q) / 2; if (p >= 1) banner = null; else { g.globalAlpha = Math.max(0, a) * 0.86; g.fillStyle = C.ink; g.fillRect(-20, Y - 74, W * Q + 40, 124); g.fillStyle = C[banner.col]; g.fillRect(-20, Y - 78, W * Q + 40, 5); g.fillRect(-20, Y + 48, W * Q + 40, 5); g.globalAlpha = Math.max(0, a); text(banner.text, X + (1 - Math.min(1, p * 5)) * -60, Y + 14, 84, C[banner.col]); g.globalAlpha = 1; } }
   }
@@ -139,7 +141,7 @@ export function createBoard(canvas, G, UI) {
   const swing = (v, k, hit, total) => Object.assign(v, { st: 'attack', k, t: 0, hit, total });
   const pop = (v, t, col, size = 46, up = 0) => { const [x, y] = foot(v); const half = (t.length * size) / 5 + 12; fx.pop(Math.min(W * Q - half, Math.max(half, x)), Math.max(52, y - tall(v) * 0.75 - up), t, col, size); };
   const P = {
-    side(e) { for (const v of V.values()) v.grey = false; banner = { text: e.side ? 'Enemy turn' : `Your turn ${e.turn}`, col: e.side ? 'mark' : 'accent', t: 0, ms: UI.side }; sound.play(e.side ? 'taiko' : 'bell', 0, 0.6); return UI.side * 0.8; },
+    side(e) { turn = e; for (const v of V.values()) v.grey = false; banner = { text: e.side ? 'Enemy turn' : `Your turn ${e.turn}`, col: e.side ? 'mark' : 'accent', t: 0, ms: UI.side }; sound.play(e.side ? 'taiko' : 'bell', 0, 0.6); return UI.side * 0.8; },
     move(e) { const v = V.get(e.u); lit = null; return (v.side ? UI.think : 0) + (at(v.side ? UI.think : 0, () => walk(v, e.path)), (e.path.length - 1) * UI.step) + 60; },
     leap(e) { const v = V.get(e.u); show('smoke', v, { size: 0.9, ms: 50 }); sound.play('smoke', pan(v)); at(130, () => { [v.x, v.y] = e.to; show('smoke', v, { size: 0.7, ms: 45 }); }); return UI.leap; },
     done(e) { const v = V.get(e.u); turnTo(v, e.f); lit = null; callout = null; if (!v.side) v.grey = true; return UI.gap; },
@@ -177,11 +179,12 @@ export function createBoard(canvas, G, UI) {
     const keep = marks.cells; if (glow.length) marks = { ...marks, cells: [...keep, ...glow.map((q) => ({ x: q.x, y: q.y, col: q.col, a: 0.4 * (1 - q.t / q.ms) + 0.1 }))] }; draw(d); marks.cells = keep;
   }
   function load(f, faces = {}) {                            // a new fight: everyone where the sim has them
-    V.clear(); shows.length = bolts.length = steps.length = glow.length = 0; queue = []; after = null; lit = callout = banner = null; fx.clear(); ground = null; walls = []; f.walls.forEach((r, y) => r.forEach((w, x) => { if (w) walls.push([x, y]); })); marks = { cells: [], labels: [], lines: [], ring: null };
+    V.clear(); shows.length = bolts.length = steps.length = glow.length = 0; turn = null; queue = []; after = null; lit = callout = banner = null; fx.clear(); ground = null; walls = []; f.walls.forEach((r, y) => r.forEach((w, x) => { if (w) walls.push([x, y]); })); marks = { cells: [], labels: [], lines: [], ring: null };
     f.units.forEach((u, i) => add(u, i));
   }
   function add(u, i = V.size) { const v = { id: u.id, side: u.side, cls: u.cls, label: u.label, max: u.max, hp: u.hp, ghost: u.hp / u.max, x: u.x, y: u.y, f: u.f, huge: u.huge, boss: u.boss, pale: u.pale, alive: u.alive, stun: u.stun, look: u.side ? -1 : 1, st: 'idle', t: 0, seat: i, flash: 0, hop: 0, fade: 1 }; V.set(u.id, v); return v; }
   function sync(f) { for (const u of f.units) { const v = V.get(u.id); if (!v) continue; v.path = null; v.hop = 0; v.ox = v.oy = 0; Object.assign(v, { x: u.x, y: u.y, hp: u.hp, stun: u.stun, grey: !u.side && u.done && !f.over }); if (v.f !== u.f) turnTo(v, u.f); if (v.alive !== u.alive) { v.alive = u.alive; v.t = 0; } } }
   return { fit, cellAt, pageXY, load, sync, play, tick, view: (id) => V.get(id), units: V, walk: (id, path) => walk(V.get(id), path, 70), turnTo: (id, f) => turnTo(V.get(id), f),
-    set marks(m) { marks = { cells: [], labels: [], lines: [], ring: null, ...m }; }, get busy() { return !!after; }, set rate(n) { rate = n; }, get rate() { return rate; }, log, get turned() { return turned; }, colors: C, get tile() { return T; } };
+    set marks(m) { marks = { cells: [], labels: [], lines: [], ring: null, ...m }; }, get busy() { return !!after; }, get turn() { return turn; }, // whose turn is on screen, and which
+    set rate(n) { rate = n; }, get rate() { return rate; }, log, get turned() { return turned; }, colors: C, get tile() { return T; } };
 }

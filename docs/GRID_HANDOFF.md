@@ -5,7 +5,7 @@ Read this and the kickoff below after any memory compression, then carry on. Sta
 ## Where it stands
 - [x] Step one: the grid fight (`grid.html`), live and checked on the live link
 - [ ] Step two: one era with grid fights (`grid-era.html`)
-- [ ] Fresh reviewer, one more pass
+- [x] Fresh player, and the pass on their notes
 - [ ] Report, then Brian's scores
 
 ## Next

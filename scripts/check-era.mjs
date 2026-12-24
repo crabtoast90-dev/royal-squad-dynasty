@@ -73,12 +73,19 @@ async function play(name, seed, years, query) {
     const b = await P.page.evaluate(() => { const x = window.__era.bot(); return x.wait ? x : { view: x.view }; }); if (b.wait) { await P.advance(b.wait); continue; }
     if (z.view !== 'card') { bad(`[${name}] year ${s.year}: stuck on ${z.view}`); return; }
     if (z.card.title !== s.pending.title || z.digest !== eraDigest(s)) { bad(`[${name}] year ${s.year}: the page shows ${z.card.title}, Node ${s.pending.title}`); if (++wrong > 2) return; }
-    const c = s.pending.type; if (!seen.has(c)) { seen.add(c); await P.advance(200); await P.shot(`card-${c}`, 700); await P.layout(`card ${c}`); const t = await P.page.evaluate(() => document.getElementById('card-root').innerText); const no = t.match(/\bReactions?\b|gift actions?|Regular Action|undefined|NaN/i); if (no) bad(`[${name}] ${c} speaks of "${no[0]}"`); }
+    const c = s.pending.type; if (!seen.has(c)) { seen.add(c); await P.advance(200); await P.shot(`card-${c}`, 700); await P.layout(`card ${c}`); const t = await P.page.evaluate(() => document.getElementById('card-root').innerText); const no = t.match(/\bReactions?\b|gift actions?|Regular Action|new action|squad screen|undefined|NaN/i); if (no) bad(`[${name}] ${c} speaks of "${no[0]}"`); }
     const k = sensibleBot(DATA, s); await P.press(`.option[data-i="${k}"]`); choose(DATA, s, k); cards++;
   }
   if (s.over) { const z = await P.state(); if (z.view !== 'over') bad(`[${name}] the era did not end on its last page (${z.view})`); await P.shot('over', 700); }
   notes.push(`[${name}] seed ${seed}: ${won.length} years by hand (${won.map((w) => (w ? 'won' : 'lost')).join(', ')}), ${cards} cards of ${seen.size} kinds, in step with Node all the way`); await P.ctx.close();
 }
-const jobs = []; if (!ONLY || ONLY === 'laptop') jobs.push(play('laptop', 1, 8, '&savetest')); if (!ONLY || ONLY === 'phone') jobs.push(play('phone', 2, 2, '')); await Promise.all(jobs);
+// a fight saved under older numbers, whose orders cannot be played any more, starts over: the family is kept
+async function stale() {
+  const P = await open('laptop', 'test&seed=1&savetest&year=2'); await P.press('#new'); for (let i = 0; i < 80 && (await P.state()).view !== 'lineup'; i++) { const b = await P.page.evaluate(() => { const x = window.__era.bot(); return x.wait ?? null; }); if (b) await P.advance(b); else { const s = await P.page.evaluate(() => window.__era.state().card?.options.length); if (s) await P.press('.option[data-i="0"]'); else await P.advance(200); } }
+  await P.advance(300); await P.press('[data-do=fight]'); await P.settle(); await P.press('[data-do=end]'); await P.settle(); const year = (await P.state()).year;
+  const hit = await P.page.evaluate(() => { let n = 0; for (const k of Object.keys(localStorage)) { const t = localStorage.getItem(k); if (t.includes('{"do":"end"}')) { localStorage.setItem(k, t.replace('{"do":"end"}', '{"id":"p1","to":[9,7],"do":"wait"}')); n++; } } return n; }); if (!hit) bad('[stale] no saved orders to spoil');
+  await P.load(); await P.press('#resume'); await P.settle(); const z = await P.state(); if (z.screen !== 'era' || z.year !== year || z.field?.turn !== 1) bad(`[stale] the family was lost or the fight did not start over (${z.screen}, year ${z.year}, turn ${z.field?.turn})`); else notes.push('[stale] a fight whose saved orders no longer fit starts over, and the family is kept'); await P.shot('stale'); await P.ctx.close();
+}
+const jobs = []; if (!ONLY || ONLY === 'stale') jobs.push(stale()); if (!ONLY || ONLY === 'laptop') jobs.push(play('laptop', 1, 8, '&savetest')); if (!ONLY || ONLY === 'phone') jobs.push(play('phone', 2, 2, '')); await Promise.all(jobs);
 await browser.close(); await server?.close?.(); server?.httpServer?.close();
 const text = [`# Grid era check ${failures.length ? 'FAILED' : 'passed'}${ONLY ? ` (only ${ONLY})` : ''}`, `target: ${base}`, '', ...notes, '', '## failures', ...(failures.length ? [...new Set(failures)] : ['none'])].join('\n'); writeFileSync(`${OUT}/summary.txt`, `${text}\n`); console.log(text); process.exit(failures.length ? 1 : 0);

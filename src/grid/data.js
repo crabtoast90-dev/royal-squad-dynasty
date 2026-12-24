@@ -48,11 +48,11 @@ export const GRID = {
   // S: where your fighters may start. #: blocked. A letter: that enemy starts there. Left is your side.
   boards: [
     { id: 'gate', name: 'The Shield Wall', field: 'bg-ground', squad: ['warrior', 'rogue', 'hunter', 'mage'], hint: 'Shields in front, archers behind. The front is where the Shields are strong.',
-      map: ['..........', 'SS......a.', 'SS.#..s...', 'SS....s...', 'SS....s...', 'SS.#..s...', 'SS......a.', '..........'] },
-    { id: 'night', name: 'The Night Pack', field: 'night', squad: ['warrior', 'paladin', 'mage', 'priest'], hint: 'Six quick ones, two of them hard to hit. They go for whoever they can hurt most.',
-      map: ['.......k..', '..#.....h.', 'SS....#...', 'SS......k.', 'SS......k.', 'SS....#...', '..#.....h.', '.......k..'] },
+      map: ['..........', '.SS.....a.', '.SS#..s...', '.SS...s...', '.SS...s...', '.SS#..s...', '.SS.....a.', '..........'] },
+    { id: 'night', name: 'The Night Pack', field: 'night', squad: ['warrior', 'paladin', 'mage', 'priest'], hint: 'Six quick ones, two of them hard to hit. They go for whoever they can hit hardest.',
+      map: ['.......k..', '..#.....h.', '.SS...#...', '.SS.....k.', '.SS.....k.', '.SS...#...', '..#.....h.', '.......k..'] },
     { id: 'brute', name: 'The Brute', field: 'boss', squad: ['paladin', 'rogue', 'hunter', 'priest'], hint: 'One huge enemy with help. It can only face one way.',
-      map: ['..........', '..#.....c.', 'SS...#.s..', 'SS......B.', 'SS........', 'SS...#.s..', '..#.....m.', '..........'] },
+      map: ['..........', '..#.....c.', '.SS..#.s..', '.SS.....B.', '.SS.......', '.SS..#.s..', '..#.....m.', '..........'] },
   ],
   letters: { s: 'shield', a: 'archer', k: 'knife', B: 'brute', h: 'shade', c: 'caster', m: 'healer' },
 };

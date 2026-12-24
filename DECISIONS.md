@@ -362,6 +362,12 @@ Brian's: a new page beside the live game, which stays as it is; classic turns, n
 - *(my call)* No walking picture exists in the bank; fighters hop from square to square instead, so nothing was bought.
 - *(my call)* Any four of the six classes can fight on any board; each opens with a suggested four, so all six are seen across the three.
 
+**After a fresh player's two fights (2026-12-24)** *(my call, all of it)*
+- Both sides start one square closer: before, passing was the right first turn on every board. Who wins stayed the same.
+- The panel says what the enemy would do if the turn ended after the move being considered, played on a copy of the fight with luck left out.
+- Numbers on the board sit inside their own target's square; a target that may dodge shows its dodge, not "kills". The fighters' row shows only the hits that have landed. Buttons keep their places. The game's own first aim never fires on the first tap.
+- Left as they are, for Brian: the Shields walk out of their wall after a turn; a fighter's facing follows the last move or hit and cannot be chosen; when the last fighter has gone, the turn ends by itself.
+
 ## One era with grid fights (step two, 2026-12-24)
 Brian's: one eight-year era with a boss in the eighth year; the same flow between fights as the live game (cards, growth, children, training, gold, shop); each year's fight is a grid fight with the real fighters' stats, classes and equipment; four chosen and placed; losing never ends the run; what does not carry over simply is switched off and listed, not reinvented; a signature that only changes a stat still applies.
 **Switched off**
@@ -374,7 +380,7 @@ Brian's: one eight-year era with a boss in the eighth year; the same flow betwee
 - 15 signatures that are numbers: Nimble, Sturdy, Strong, Quick, Precise, Fleet, Deadly, Gifted, Hardy, Stormborn, Titan's Blood, Ageless, Prodigy, Unshakable, Executioner. Where the live one also did something in the auto-battle, only its number is kept and its line says so.
 - Ten pieces: Whetstone, Iron Plate, Swift Boots, Gift Focus, Field Vial, Guardian's Crest, Vampiric Fang, Twinned Blade, Executioner's Axe, Phoenix Feather.
 **How people become fighters** *(my call, all of it)*
-- The class's main stat makes the attack and the ability stronger; Gift makes the ability stronger whatever the class; Vigor is Health; Finesse is critical hits, dodge and, when high, a square or two more movement. Agility (Quick, Swift Boots) is one more square.
+- The class's main stat makes the attack and the ability stronger; Gift makes the ability stronger whatever the class; Vigor is Health; Finesse is critical hits and dodge. Only Quick and Swift Boots add a square of movement.
 - With nothing left to unlock, a growth moment offers what the 20-year version did: their ability 15% stronger, +3 to a stat, or a general trait, and any trait earned in battle on top. Training raises a stat or masters the ability (20%).
 - If fewer than four could fight, the injured come back early, so there are always four to choose.
 - Seven enemy squads, one a year in a new order each time: the three from step one and four more from the same kinds of enemy (The Firing Line, The Coven, The Shades, Two Brutes). The boss is The Warlord, whose blow also hits whoever stands on either side of the target.

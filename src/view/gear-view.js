@@ -19,7 +19,7 @@ const rare = (data, id) => data.combat.gear[id].rarity;
 export const gearChip = (data, g) => `<span class="sign-c ${rare(data, g.id)}" title="${esc(gearText(data, g.id))}">${esc(data.combat.gear[g.id].name)}${g.heirloom ? ' (Heirloom)' : ''}</span>`;
 export const gearIcons = (data, p) => (p.gear?.length ? `<span class="g-icons">${p.gear.map((g) => `<span class="g-i ${rare(data, g.id)}" title="${esc(data.combat.gear[g.id].name)}">${gearIcon(g.id)}</span>`).join('')}</span>` : '');
 const past = (s, g) => g.past.map((id) => person(s, id)?.name).filter(Boolean).join(', then ');
-export const pieceHtml = (data, s, g, extra = '') => `<span class="g-i ${rare(data, g.id)}">${gearIcon(g.id)}</span><span class="g-body"><b class="sign-c ${rare(data, g.id)}">${esc(data.combat.gear[g.id].name)}</b> <i>${RARITY[rare(data, g.id)]}${g.heirloom ? ', Heirloom: 10% stronger' : ''}</i><span>${esc(pieceText(data, g))}</span>${g.past.length > 1 || g.heirloom ? `<small>Carried by ${esc(past(s, g))}</small>` : ''}${extra}</span>`;
+export const pieceHtml = (data, s, g, extra = '') => `<span class="g-i ${rare(data, g.id)}">${gearIcon(g.id)}</span><span class="g-body"><b class="sign-c ${rare(data, g.id)}">${esc(data.combat.gear[g.id].name)}</b> <i>${RARITY[rare(data, g.id)]}${g.heirloom ? (data.combat.gear[g.id].move ? ', Heirloom' : ', Heirloom: 10% stronger') : ''}</i><span>${esc(pieceText(data, g))}</span>${g.past.length > 1 || g.heirloom ? `<small>Carried by ${esc(past(s, g))}</small>` : ''}${extra}</span>`;
 
 // Which place is open for picking: one at a time, wherever it is shown.
 let open = null; // { who, slot }

@@ -308,7 +308,7 @@ function buildCard(data, s, item) {
       return card('anotherchild', { subject: pr.a, subject2: pr.b, giftOdds: oddsByHouse(data, byId(s, pr.a), byId(s, pr.b)), signOdds: signsByHouse(data, byId(s, pr.a), byId(s, pr.b)), pair: pr, options: [...parents.map((x) => ({ kind: x.sex === 'f' ? 'mother' : 'father', parent: x.id, label: `Yes: ${x.name} takes the year off`, text: 'A child is born this year.' })), { kind: 'notnow', label: 'Not now', text: data.real ? 'No child this year.' : 'Both keep fighting.' }] });
     }
     case 'recruiting': {
-      if (item.rescued) return card('recruiting', { freed: true, candidates: item.rescued, options: [...item.rescued.map((c) => ({ kind: c.discipline, recruit: c, label: `${c.name}, ${c.age}, ${className(data, c)}`, text: `${data.content.DOMAINS[gifts(c)[0]].name} gift; level ${c.lv}` })), { kind: 'none', label: 'Let them go home', text: 'Nobody joins.' }] });
+      if (item.rescued) return card('recruiting', { title: 'Set free', freed: true, candidates: item.rescued, options: [...item.rescued.map((c) => ({ kind: c.discipline, recruit: c, label: `${c.name}, ${c.age}, ${className(data, c)}`, text: `${data.content.DOMAINS[gifts(c)[0]].name} gift; level ${c.lv}` })), { kind: 'none', label: 'Let them go home', text: 'Nobody joins.' }] });
       const short = data.roster.fighterCap - fighters(s).length;
       if (short <= 0) return null;
       if (rand(s) >= (short >= 2 ? data.recruiting.veryShortChance : data.recruiting.shortChance)) return null;

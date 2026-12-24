@@ -4,3 +4,5 @@ a.mode { display: block; text-decoration: none; }
 /* the board's buttons keep the battle screen's shape */
 .vesper .fight.grid .btn { clip-path: none; border-radius: var(--radius); box-shadow: none; border: var(--line-width) solid var(--color-line); font-family: var(--font-ui); letter-spacing: 0; } .vesper .fight.grid .btn:not(.g-reach) { text-transform: none; }
 .vesper .fight.grid .btn:not(.primary):not([aria-pressed='true']) { background: var(--color-panel); } .vesper .fight.grid .btn.primary, .vesper .fight.grid .btn[aria-pressed='true'] { background: var(--color-accent); color: var(--color-on-accent); }
+/* a phone: the next fight takes the room the hoods had, and never pushes the arrow off the side */
+@media (max-width: 899px) { .vesper .nu-bar:has(.nu-size) .nu-chips { display: none; } .vesper .nu-soon:has(.nu-size) { flex: 1 1 0; min-width: 0; } }

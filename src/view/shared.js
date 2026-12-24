@@ -49,7 +49,7 @@ export const odds = (data, s, people, size) => { const d = people.reduce((a, p) 
 export function outWhy(s, p) {
   if (p.sitOutYear < s.year || p.sitOutYear > s.year) return null; // hurt in the fight just over: that is next year
   if (p.hurtUntil >= s.year) return { hurt: true, text: 'injured' };
-  const kid = s.people.find((x) => x.parents.includes(p.id) && x.bornYear === s.year);
+  const kid = s.people.find((x) => x.parents.includes(p.id) && (x.bornYear === s.year || (s.foes?.board && x.bornYear === s.year - 1))); // the grid era fights every second year
   return { hurt: false, text: kid ? `raising ${kid.name}` : 'taking the year off' };
 }
 // The age at which a fighter next learns something in this era, or 0 (eight-year era). A card still waiting this year counts,

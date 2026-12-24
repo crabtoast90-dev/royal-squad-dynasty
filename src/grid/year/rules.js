@@ -84,7 +84,7 @@ const away = (data, s) => (fights(data, s.year) ? 0 : 1), rest = 2;
 export const boardOf = (foes) => foes.board;
 function makeFoes(data, s) {
   const y = s.year, id = missionOf(data, s, y), side = id === 'boss' ? s.idents[y - 1] : s.idents[y], board = mission(G, id, side, randInt(s, G.missions[id].maps.length), rand(s) < 0.5), T = data.tune.years[y], F = missionFight(G, board, foeLevel(data, y), { by: T.by, hit: T.hit });
-  s.sizes[y] = board.bring; const held = readBoard(G, board).captives.map(() => makeRecruit(data, s));
+  s.sizes[y] = board.bring; const held = []; for (const _ of readBoard(G, board).captives) { let r = makeRecruit(data, s); for (let i = 0; i < 9 && held.some((h) => h.name === r.name); i++) r = makeRecruit(data, s); held.push(r); } // never two of one name
   return { name: board.name, title: board.title, idea: board.goal, id, side, board, units: F.foes, send: F.send, lv: F.lv, held, bring: board.bring, boss: id === 'boss', seed: 1 + randInt(s, 999999) };
 }
 const captives = (foes) => foes.held.map((p) => ({ ref: p.id, name: p.name, cls: p.discipline }));

@@ -7,7 +7,7 @@ import { sound } from '../fight/sound.js';
 import { DIRS } from './sim.js';
 
 const Q = 120;                                              // a square is 120 units wide in here, whatever the screen
-const HEAD = 0.6;                                          // room above the top row for heads
+const HEAD = 0.95;                                          // room above the top row for heads
 const MELEE = new Set(['one', 'arc', 'leap']);
 // tell: what the page around the board needs to know: { level(e, unit) or level(null), focus(x, y) }
 export function createBoard(canvas, G, UI, tell = {}) {
@@ -119,7 +119,8 @@ export function createBoard(canvas, G, UI, tell = {}) {
   function drawCaptive(c) {                                 // someone behind bars
     if (c.state !== 'held') return; const [x, y] = mid(c.x, c.y), s = art.sheets[c.cls ?? 'priest']?.[0], k = px(); if (s) { g.setTransform(1, 0, 0, 1, 0, 0); drawFrame(g, s, frameAt(s, 'idle', clock), x * K, (y + Q * 0.3) * K, k, true); g.setTransform(K, 0, 0, K, 0, 0); }
     const top = y - Q * 0.62, bot = y + Q * 0.4; for (const [col, w] of [[C.ink, 11], [C.wood, 5]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (const i of [-2, -1, 0, 1, 2]) { g.moveTo(x + i * 23, top); g.lineTo(x + i * 23, bot); } g.moveTo(x - 52, top); g.lineTo(x + 52, top); g.moveTo(x - 52, bot); g.lineTo(x + 52, bot); g.stroke(); }
-    const n = posts.until - posts.turn + 1; text(n > 1 ? `${n} turns` : 'Last turn', x, top - 8, 28, n > 2 ? C.good : C.burn);
+  }
+  function countdown(c) { if (c.state !== 'held') return; const [x, y] = mid(c.x, c.y), top = y - Q * 0.62, n = posts.until - posts.turn + 1; text(n > 1 ? `${n} turns` : 'Last turn', x, top - 8, 28, n > 2 ? C.good : C.burn);
   }
 
   function square(x, y, col, alpha, inset = 5, edge = true) { const [c, r] = sc(x, y), X = c * Q + inset, Y = (r + HEAD) * Q + inset, s = Q - inset * 2; g.globalAlpha = alpha; g.fillStyle = col; g.fillRect(X, Y, s, s); if (edge) { g.globalAlpha = Math.min(1, alpha * 2.4); g.strokeStyle = col; g.lineWidth = 4; g.strokeRect(X + 2, Y + 2, s - 4, s - 4); } g.globalAlpha = 1; }
@@ -139,10 +140,12 @@ export function createBoard(canvas, G, UI, tell = {}) {
     }
     const paint = (v) => { g.setTransform(1, 0, 0, 1, jx * K, 0); g.globalAlpha = v.alive ? (v.pale ? 0.62 : 1) : 0.75 * (v.fade ?? 1); body(v); g.globalAlpha = 1; g.setTransform(K, 0, 0, K, jx * K, 0); };
     for (const c of posts.captives) drawCaptive(c);
+    for (const v of order) if (v.alive && !v.hop) square(v.x, v.y, v.side ? C.red : C.blue, 0.24, 6); // whose square it is, also in a crowd
+    if (!lit && over) { const i = order.findIndex((v) => v.alive && v.x === over[0] && v.y === over[1]); if (i >= 0) order.push(...order.splice(i, 1)); } // the one under the mouse stands in front
     for (const v of order) if (!lit?.includes(v.id)) paint(v);
     if (lit) { g.globalAlpha = 0.34; g.fillStyle = C.ink; g.fillRect(-20, 0, canvas.width / K + 40, canvas.height / K); g.globalAlpha = 1; for (const v of order) if (lit.includes(v.id)) paint(v); }
     for (const v of order) plate(v);
-    for (const v of order) arrowHead(v);
+    for (const v of order) arrowHead(v); for (const c of posts.captives) countdown(c);
     for (const [a, b, col] of marks.lines) { const [x0, y0] = chest(V.get(a)), [x1, y1] = chest(V.get(b)); g.globalAlpha = 0.9; g.strokeStyle = C[col]; g.lineWidth = 6; g.setLineDash([16, 12]); g.lineDashOffset = -clock / 18; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, Math.min(y0, y1) - 60, x1, y1); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
     for (let i = shows.length - 1; i >= 0; i--) { const s = shows[i]; if (!strip(s)) shows.splice(i, 1); else s.t += dt; }
     for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.t += dt; if (b.t < 0) continue; if (b.t >= b.ms) { bolts.splice(i, 1); continue; } drawBolt(b); }
@@ -171,11 +174,11 @@ export function createBoard(canvas, G, UI, tell = {}) {
     stunned(e) { const v = V.get(e.u); v.stun = false; lit = [v.id]; pop(v, 'Stunned: no turn', C.accent, 36); fx.spark(...chest(v), 26, C.accent, 150, 0.8, 60); sound.play('palm_strike', pan(v), 0.6); return UI.stunned; },
     over() { lit = null; return 500; },
     exp(e) { const v = V.get(e.u); pop(v, `+${e.n} exp`, C.holy, 32, 34); log.push(`${e.u}*${e.n}`); return UI.exp; },
-    level(e) { const v = V.get(e.u); lit = [v.id]; v.lv = e.lv; v.max = e.max; v.hp = e.hp; const [x, y] = chest(v); fx.ring(x, y, 20, 120, C.accent, 0.6, 9); fx.spark(x, y, 60, C.accent, 240, 0.9, -160); sound.play('shimmer', pan(v)); sound.play('bell', pan(v), 0.7); tell.focus?.(v.x, v.y); tell.level?.(e, v); at(UI.level, () => tell.level?.(null)); return UI.level; },
+    level(e) { const v = V.get(e.u); lit = [v.id]; v.lv = e.lv; v.max = e.max; v.hp = e.hp; const [x, y] = chest(v); fx.ring(x, y, 20, 120, C.accent, 0.6, 9); fx.spark(x, y, 60, C.accent, 240, 0.9, -160); sound.play('shimmer', pan(v)); sound.play('bell', pan(v), 0.7); tell.focus?.(v.x, v.y); tell.level?.(e, v); at(long(UI.level, 0.7), () => tell.level?.(null)); return long(UI.level, 0.7); },
     mark(e) { posts.due = e.at; sound.play('taiko', 0, 0.5); return UI.mark; },
     arrive(e) { posts.due = []; for (const u of e.units) { const v = add(u); v.t = 0; turnTo(v, u.f); show('smoke', v, { size: 0.9, ms: 50 }); pop(v, 'Arrives', C.mark, 32); } sound.play('smoke', 0); tell.focus?.(e.units[0].x, e.units[0].y); return UI.arrive; },
-    camp(e) { const c = posts.camps[e.i], v = V.get(e.u); c.up = false; posts.due = e.due; const [x, y] = mid(c.x, c.y); fx.burst(x, y, C.accent, 22, 90); fx.spark(x, y, 70, C.burn, 300, 0.8, 300); pop(v, 'Camp broken', C.accent, 42, 60); sound.play('impact', pan(v)); if (!reduce) shake = 8; return UI.arrive; },
-    free(e) { const c = posts.captives[e.i], v = V.get(e.u); c.state = 'free'; const [x, y] = mid(c.x, c.y); fx.ring(x, y, 20, 130, C.good, 0.6, 9); fx.spark(x, y, 60, C.good, 240, 0.9, -160); pop(v, `${c.name ?? 'The captive'} is free`, C.good, 40, 60); sound.play('shimmer', pan(v)); return UI.arrive; },
+    camp(e) { const c = posts.camps[e.i], v = V.get(e.u); c.up = false; posts.due = e.due; const [x, y] = mid(c.x, c.y); fx.burst(x, y, C.accent, 22, 90); fx.spark(x, y, 70, C.burn, 300, 0.8, 300); pop(v, 'Camp broken', C.accent, 42, 60); sound.play('impact', pan(v)); if (!reduce) shake = 8; return long(UI.arrive + 200, 0.7); },
+    free(e) { const c = posts.captives[e.i], v = V.get(e.u); c.state = 'free'; const [x, y] = mid(c.x, c.y); fx.ring(x, y, 20, 130, C.good, 0.6, 9); fx.spark(x, y, 60, C.good, 240, 0.9, -160); pop(v, `${c.name ?? 'The captive'} is free`, C.good, 40, 60); sound.play('shimmer', pan(v)); return long(UI.arrive + 400, 0.7); },
     lost(e) { const c = posts.captives[e.i], [x, y] = mid(c.x, c.y); c.state = 'lost'; tell.focus?.(c.x, c.y); fx.pop(Math.min(W * Q - 150, Math.max(150, x)), y - 60, `${c.name ?? 'The captive'} is lost`, C.mark, 40); sound.play('knockout', 0, 0.7); return UI.arrive + 300; },
     hit(e) {
       const v = V.get(e.u), m = MOVES[e.look], ab = e.k && G.abilities[e.k], list = e.hits.map((h) => ({ ...h, v: V.get(h.to) })), heals = (e.heals ?? []).map((h) => ({ ...h, v: V.get(h.to) }));
@@ -199,6 +202,7 @@ export function createBoard(canvas, G, UI, tell = {}) {
   };
   const glow = [], log = [];
   const at = (t, fn, abs = false) => { steps.push({ t: abs ? t : base + t, fn }); steps.sort((a, b) => a.t - b.t); };
+  let over = null; const long = (ms, k) => ms * Math.max(1, rate * k); // read, not only seen: at 3x these are cut short less
   let base = 0, queue = [], marching = 0;
   function next() { if (!queue.length) { lit = null; callout = null; const fn = after; after = null; fn?.(); return; } base = time; if (!queue[0].quick && marching > time) { at(marching - time, next); return; } const e = queue.shift(); const len = P[e.t]?.(e) ?? 0; at(len, next); }
   // play these events, then call back
@@ -217,5 +221,5 @@ export function createBoard(canvas, G, UI, tell = {}) {
   function sync(f) { setPosts(f); for (const u of f.units) { const v = V.get(u.id) ?? add(u); v.path = null; v.hop = 0; v.ox = v.oy = 0; Object.assign(v, { x: u.x, y: u.y, hp: u.hp, max: u.max, lv: u.lv, stun: u.stun, grey: !u.side && u.done && !f.over }); if (v.f !== u.f) turnTo(v, u.f); if (v.alive !== u.alive) { v.alive = u.alive; v.t = 0; } } }
   return { fit, cellAt, pageXY, load, sync, play, tick, view: (id) => V.get(id), units: V, walk: (id, path) => walk(V.get(id), path, 70), turnTo: (id, f) => turnTo(V.get(id), f),
     set marks(m) { marks = { cells: [], labels: [], lines: [], ring: null, ...m }; }, get busy() { return !!after; }, get turn() { return turn; }, // whose turn is on screen, and which
-    set rate(n) { rate = n; }, get rate() { return rate; }, log, get turned() { return turned; }, colors: C, get tile() { return T; } };
+    hover(c) { over = c; }, set rate(n) { rate = n; }, get rate() { return rate; }, log, get turned() { return turned; }, colors: C, get tile() { return T; } };
 }

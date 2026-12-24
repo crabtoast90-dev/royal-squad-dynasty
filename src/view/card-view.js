@@ -168,7 +168,7 @@ const knownBefore = (data, p, fresh) => { const old = shownStats(data, p).filter
 // An option: whose house, what gift that makes likely, and who is missing from this year's fight.
 function parentText(data, s, card, x) {
   const C = data.content, h = card.giftOdds.find((o) => o.house === x.house), odds = oddChips(C, h.odds);
-  const cost = x.role === 'fighter' && x.sitOutYear >= s.year ? `Injured and out ${data.grid ? 'of the next fight' : 'this year'} anyway, so it costs you nothing more` : x.role === 'fighter' ? `<b>Misses ${data.grid ? 'the next' : "this year's"} fight:</b> ${esc(C.DISCIPLINES[x.discipline].name)}, Rating ${rating(data, s, x).value ?? '?'}` : 'A mentor, so you lose no fighter';
+  const cost = x.role === 'fighter' && x.sitOutYear >= s.year ? `${data.grid && !(x.hurtUntil >= s.year) ? 'Raising a child, and out' : 'Injured and out'} ${data.grid ? 'of the next fight' : 'this year'} anyway, so it costs you nothing more` : x.role === 'fighter' ? `<b>Misses ${data.grid ? 'the next' : "this year's"} fight:</b> ${esc(C.DISCIPLINES[x.discipline].name)}, Rating ${rating(data, s, x).value ?? '?'}` : 'A mentor, so you lose no fighter';
   return `<span class="opt-text">Raised in ${esc(C.HOUSES[x.house]?.name ?? x.house)}: ${odds}</span><span class="opt-text">${cost}</span>`;
 }
 // Side by side: each parent's gift, the stats they were born with (what a child takes after), and what that makes of the child.

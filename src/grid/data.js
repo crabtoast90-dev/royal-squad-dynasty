@@ -77,7 +77,7 @@ export const GRID = {
     captain: { name: 'Take the Captain', bring: 4, every: 3, most: 13, goal: 'The fight is won the moment the Captain falls, whoever else still stands.', maps: [
       ['r....#......C..', '..S....3.......', '.SS.......2..#.', '.SS...#..1.....', '.SS.......4..K.', '.SS...#..1.....', '.SS.......2..#.', '..S....3.......', '.......#....r..', 'r....#......C..'],
       ['r.......#....K.', '.....#....1..J.', '..S....3....2..', '.SS......1.....', '.SS..#......#..', '.SS....#..4....', '.SS..........C.', '..S...3..2.....', '....#.....r....', 'r......#.......']] },
-    rescue: { name: 'Rescue', bring: 5, every: 3, until: 8, most: 14, goal: 'Reach the captives before turn {until} is over, or they are lost. Then beat everyone who is left.', maps: [
+    rescue: { name: 'Rescue', bring: 5, every: 3, until: 8, most: 14, goal: 'Stand on a cage to free a captive before turn {until} is over, or they are lost. Then beat everyone who is left and break the camp.', maps: [
       ['..S..#....2.JP.', '.SS......1.....', '.SS..3..#....r.', '.SS.......1....', '.SS...1.......C', '..S..3..#...2..', '.......1.....r.', 'r...#..........', '.....#...3..JP.', 'r.........2....'],
       ['.....#..1..JP..', '..S.......2....', '.SS..3........r', '.SS......#..1..', '.SS..#....2...C', '.SS......#..1..', '.SS..3........r', '..S.......2....', '.....#..1..JP..', 'r........#.....']] },
     boss: { name: 'The Warlord', bring: 6, every: 3, most: 15, goal: 'Bring down the Warlord to win. Two camps send more fighters until you stand on them.', maps: [

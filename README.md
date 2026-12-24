@@ -4,9 +4,9 @@
 
 Raise a squad over 32 years, with one real fight a year and a boss at the end of every eight. It joins two earlier prototypes: the dynasty (cards, growth moments, pairings, children) and royal-squad-combat (the auto-battler with reactions). It asks whether building and growing a squad across many real fights stays interesting. Design: `docs/Royal_Squad_Pitch.pdf`.
 
-**The grid fight (a separate page): https://crabtoast90-dev.github.io/royal-squad-dynasty/grid.html** Four fighters you control on a board, against three enemy squads. Rules in `src/grid/`, numbers in `src/grid/data.js`, measurements in `BALANCE-GRID.md` (`npm run grid`), its check `npm run check:grid`.
+**The grid fight (a separate page): https://crabtoast90-dev.github.io/royal-squad-dynasty/grid.html** Fighters you control on a board: four missions on large maps, and three small boards. Rules in `src/grid/`, numbers in `src/grid/data.js`, measurements in `BALANCE-GRID.md` (`npm run grid`), its check `npm run check:grid`.
 
-**One era with grid fights: https://crabtoast90-dev.github.io/royal-squad-dynasty/grid-era.html** The live game's year with the grid fight in place of the auto-battle: `src/grid/year/`, its check `npm run check:era`.
+**One era with grid fights: https://crabtoast90-dev.github.io/royal-squad-dynasty/grid-era.html** The live game's year with a grid fight every second year in place of the auto-battle: `src/grid/year/`, its check `npm run check:era`.
 
 The start screen also opens the 20-year version that came before it, with simulated battles.
 

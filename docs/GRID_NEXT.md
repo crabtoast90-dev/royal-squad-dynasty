@@ -1,6 +1,8 @@
 # The grid era, next version: a proposal (2026-12-24)
 
-For Brian to rule on. Nothing here is built. All of it is a proposal *(my call)* except the words in quotation marks, which are his.
+**Ruled on and built (2026-12-24).** Brian: "Don't have enemies hold their ground, that can be a rare thing for certain enemy types, but by default they should move towards the player to act." "We should 100% add experience to the game, I should have thought of this sooner. We can keep the out of combat growth moments as additional progression, but of course a huge part of having a carry is they getting lots of kills and getting overleveled. Mimic how Fire Emblem does this, where once you are overleveled your exp gains slow down drastically." "Fire Emblem has double attacks if you have enough of a speed advantage over your opponent, add this. It gives important texture to classes." "Lets build this". So rule 1 below is overruled, and experience takes the place of the lasting growth in rule 3. How each part came out is in `DECISIONS.md`. The rest is the proposal as he read it.
+
+For Brian to rule on. All of it is a proposal *(my call)* except the words in quotation marks, which are his.
 
 **The two notes it answers.** "Fights need to last longer and have larger maps and more enemies, and time between fights outside of combat needs to be longer." And: "The best play is almost always to back up and let the enemy come to you ... We need some sort of incentive for the player to want to win fast or move forward on the map."
 

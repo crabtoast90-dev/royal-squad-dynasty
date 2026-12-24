@@ -8,11 +8,13 @@ Read this and the kickoff below after any memory compression, then carry on. Sta
 - [x] Fresh player, and the pass on their notes
 - [x] Report, and Brian's scores: fight 3.3, era 3.6, look 3.7
 - [x] His notes 1 to 4: counterattacks, weaker abilities, the menu with spacebar, who is who when choosing
-- [ ] His notes 5 and 6: proposed in `docs/GRID_NEXT.md`, waiting for his ruling
+- [x] His notes 5 and 6, as he ruled on them: missions on large maps, a fight every second year, experience, striking twice
+- [ ] His scores and notes on that version
 
 ## Next
 See the newest line at the bottom of this section.
-- Wait for Brian's ruling on `docs/GRID_NEXT.md`. Where his later notes and the kickoff differ, his later notes win (counterattacks, larger maps).
+- Wait for Brian's scores on the missions and the longer era. Where his later notes and the kickoff differ, his later notes win (counterattacks, larger maps, experience, more than four fighters).
+- Later, if he still wants it: a rare second ability for one person (the end of `docs/GRID_NEXT.md`).
 
 ## The kickoff, word for word
 First, tell me which model you are running on.

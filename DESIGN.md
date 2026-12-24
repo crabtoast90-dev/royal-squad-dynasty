@@ -78,6 +78,8 @@ Copied from royal-squad-combat as it scored 4.7. Its look lives in `src/fight/th
 What a fighter can do opens in a small menu beside them (`.g-pop`): dark, gold edge, one lit row with a white bar, the thing to confirm in gold. It must not cover the fighter or a target; on a phone it sits under the board while aiming. When choosing who fights, red is marriage and green is friendship.
 `grid.html` wears the battle screen's colors and type unchanged (`src/fight/theme.css`), plus a few of its own in `src/grid/theme.css`: blue squares are where you can go, red is what an enemy can hit, gold is where you start and what is aimed at, green numbers are hits from behind. The board is drawn as pixels from the battle paintings. The acting pair is lit and named, everyone else slightly dark, as in the old fight. On a tall screen the board is turned, so your side is always at the bottom.
 
+On the large maps: a red tent on a gold square is a camp (a flat grey-red heap once broken), a red square with a falling arrow is where someone arrives next turn, a cage on green with a countdown is a captive. The small number at the left of a Health plate is the level. Pale yellow is experience. A level opens a small gold-edged sheet over the fighter. All of it is drawn by the page; nothing was bought.
+
 In the grid era (`grid-era.html`) the fight keeps this look and everything around it keeps the Vesper look; faces from the family stand on the fighters' row while the board keeps the class figures. `src/grid/year/year.css` holds layout only.
 
 ## The Vesper look (the start screen and the eight-year era, outside the fight)

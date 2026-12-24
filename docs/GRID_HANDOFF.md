@@ -4,14 +4,14 @@ Read this and the kickoff below after any memory compression, then carry on. Sta
 
 ## Where it stands
 - [x] Step one: the grid fight (`grid.html`), live and checked on the live link
-- [ ] Step two: one era with grid fights (`grid-era.html`)
+- [x] Step two: one era with grid fights (`grid-era.html`)
 - [x] Fresh player, and the pass on their notes
 - [ ] Report, then Brian's scores
 
 ## Next
 See the newest line at the bottom of this section.
-- Step two is built (`src/grid/year/`): check it whole, have a reviewer read the SHARED diff (`src/dynasty/sim.js`), merge, check the live link.
-- Then the fresh player's notes, one more pass, the report. After Brian's answers: KellyNToast1 (`prototypes/2026-12-23-royal-squad-grid`, `BOARD.md`), LOG row, time log last.
+- Both pages are built, reviewed and live. What is left: Brian's scores and answers.
+- After Brian's answers: KellyNToast1 (`prototypes/2026-12-23-royal-squad-grid`, `BOARD.md`), LOG row, time log last.
 
 ## The kickoff, word for word
 First, tell me which model you are running on.

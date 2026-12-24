@@ -1,0 +1,68 @@
+[
+ {
+  "out": "/tmp/air-castle",
+  "note": "room sound: castle",
+  "input": {
+   "text": "Outdoor ambience of a medieval castle courtyard on a hill in the evening: soft wind, distant birds, a flag flapping now and then, very faint faraway village sounds. Calm. No music, no voices.",
+   "duration_seconds": 20,
+   "loop": true,
+   "prompt_influence": 0.45,
+   "output_format": "mp3_44100_128"
+  }
+ },
+ {
+  "out": "/tmp/air-table",
+  "note": "room sound: table",
+  "input": {
+   "text": "Quiet stone tower room ambience: a low fire brazier crackling softly, wind outside open arches, a candle flutter. Calm. No music, no voices.",
+   "duration_seconds": 20,
+   "loop": true,
+   "prompt_influence": 0.45,
+   "output_format": "mp3_44100_128"
+  }
+ },
+ {
+  "out": "/tmp/air-barracks",
+  "note": "room sound: barracks",
+  "input": {
+   "text": "Training yard ambience, medieval: occasional wooden practice swords clacking at a distance, footsteps on sand, light breeze, birds. Calm. No music, no voices.",
+   "duration_seconds": 20,
+   "loop": true,
+   "prompt_influence": 0.45,
+   "output_format": "mp3_44100_128"
+  }
+ },
+ {
+  "out": "/tmp/air-smith",
+  "note": "room sound: smith",
+  "input": {
+   "text": "Medieval blacksmith's forge ambience: steady furnace fire and slow bellows, now and then a few hammer strikes on an anvil further away. No music, no voices.",
+   "duration_seconds": 20,
+   "loop": true,
+   "prompt_influence": 0.45,
+   "output_format": "mp3_44100_128"
+  }
+ },
+ {
+  "out": "/tmp/air-infirmary",
+  "note": "room sound: infirmary",
+  "input": {
+   "text": "Quiet cloister garden heard from inside a calm room: gentle birdsong, a small fountain trickling, soft air. No music, no voices.",
+   "duration_seconds": 20,
+   "loop": true,
+   "prompt_influence": 0.45,
+   "output_format": "mp3_44100_128"
+  }
+ },
+ {
+  "out": "/tmp/air-hall",
+  "note": "room sound: hall",
+  "input": {
+   "text": "Great stone hall ambience: a large fireplace crackling, a deep soft room echo, faint clink of a cup now and then. No music, no voices.",
+   "duration_seconds": 20,
+   "loop": true,
+   "prompt_influence": 0.45,
+   "output_format": "mp3_44100_128"
+  }
+ }
+]

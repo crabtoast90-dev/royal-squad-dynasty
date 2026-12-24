@@ -52,3 +52,23 @@ date | service | what | cost | running total
 2026-12-23 | fal | Nano Banana 3 Edit: new portrait, light woman 2 | $0.049 | $2.18
 2026-12-23 | fal | Nano Banana 3 Edit: new portrait, light woman 3 | $0.052 | $2.23
 2026-12-23 | fal | Nano Banana 3 Edit: new portrait, light woman 4 | $0.048 | $2.28
+
+## Castle campaign (Brian's budget: $10 in all, no call over $1)
+Its own running total. `art/castle/` holds the prompts.
+
+date | where | what | cost | running total
+--- | --- | --- | --- | ---
+2026-12-24 | fal | Nano Banana 3 Edit: castle home | $0.074 | $0.07
+2026-12-24 | fal | Nano Banana 3 Edit: War Table map | $0.048 | $0.12
+2026-12-24 | fal | Nano Banana 3 Edit: War Table room | $0.066 | $0.19
+2026-12-24 | fal | Nano Banana 3 Edit: Barracks | $0.047 | $0.23
+2026-12-24 | fal | Nano Banana 3 Edit: Blacksmith | $0.063 | $0.30
+2026-12-24 | fal | Nano Banana 3 Edit: Infirmary | $0.052 | $0.35
+2026-12-24 | fal | Nano Banana 3 Edit: Great Hall | $0.058 | $0.41
+2026-12-24 | fal | Nano Banana 3 Edit: the last night | $0.047 | $0.45
+2026-12-24 | fal | ElevenLabs Sound Effects v3, 20 s: room sound, castle | $0.04 (worked out from its price a second) | $0.49
+2026-12-24 | fal | ElevenLabs Sound Effects v3, 20 s: room sound, War Table | $0.04 (worked out from its price a second) | $0.54
+2026-12-24 | fal | ElevenLabs Sound Effects v3, 20 s: room sound, Barracks | $0.04 (worked out from its price a second) | $0.58
+2026-12-24 | fal | ElevenLabs Sound Effects v3, 20 s: room sound, Blacksmith | $0.04 (worked out from its price a second) | $0.62
+2026-12-24 | fal | ElevenLabs Sound Effects v3, 20 s: room sound, Infirmary | $0.04 (worked out from its price a second) | $0.66
+2026-12-24 | fal | ElevenLabs Sound Effects v3, 20 s: room sound, Great Hall | $0.04 (worked out from its price a second) | $0.70

@@ -38,7 +38,7 @@ export function unit(data, p, s, allies = []) {
 // What a level raises, chance by chance: the class's, moved by the grades they were born with. So a strong bloodline grows faster *(my call)*.
 export function odds(data, p) { const by = G.level.by[p.discipline], T = data.tune, g = p.genes.stats, at = { health: 'vigor', power: data.content.DISCIPLINES[p.discipline].main, speed: 'finesse', ap: 'gift' }; return Object.fromEntries(Object.entries(by).map(([k, v]) => [k, Math.max(5, v + T.born[k] * (g[at[k]] - T.par))])); }
 // Levels someone has before they first fight for you, rolled like any other.
-function raise(data, s, p, to) { p.lv ??= 1; p.exp ??= 0; const o = odds(data, p); for (; p.lv < Math.min(G.xp.cap, to); p.lv++) { const up = Object.fromEntries(Object.keys(o).map((k) => [k, Math.floor(o[k] / 100) + (rand(s) * 100 < o[k] % 100 ? 1 : 0)])); least(up); p.got = Object.fromEntries(Object.keys(up).map((k) => [k, (p.got?.[k] ?? 0) + up[k]])); } }
+export function raise(data, s, p, to) { p.lv ??= 1; p.exp ??= 0; const o = odds(data, p); for (; p.lv < Math.min(G.xp.cap, to); p.lv++) { const up = Object.fromEntries(Object.keys(o).map((k) => [k, Math.floor(o[k] / 100) + (rand(s) * 100 < o[k] % 100 ? 1 : 0)])); least(up); p.got = Object.fromEntries(Object.keys(up).map((k) => [k, (p.got?.[k] ?? 0) + up[k]])); } }
 const foeLevel = (data, year) => data.tune.foeLevel[Math.min(data.era.years, year + (year % 2))];
 export const heirLevel = (data, s, p) => Math.max(1, ...p.parents.map((id) => Math.floor((byId(s, id)?.lv ?? 0) * data.tune.child)));
 const begins = (data, s, p) => raise(data, s, p, heirLevel(data, s, p));

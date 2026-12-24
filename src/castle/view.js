@@ -1,0 +1,212 @@
+// Every screen of the castle as HTML, read from the campaign's state. Decides nothing: buttons carry data-act, and main.js turns them into orders.
+import { CASTLE, FACILITIES } from './data.js';
+import * as S from './sim.js';
+import { esc, rating, signsOf, statGrade } from '../view/shared.js';
+import { portraitFile, cloaked, cloakSvg } from '../view/portrait.js';
+import { gearIcon, GOLD } from '../view/gear-view.js';
+import { pieceText, gearText } from '../dynasty/gear.js';
+import { abilityText } from '../grid/data.js';
+import { letter } from '../dynasty/people.js';
+import { chance, words, SUITS } from './odds.js';
+
+const BASE = import.meta.env?.BASE_URL ?? '/', cap = (t) => t[0].toUpperCase() + t.slice(1), days = (n) => `${n} day${n === 1 ? '' : 's'}`;
+export const SPOTS = { table: { x: 57, y: 24 }, hall: { x: 24, y: 36 }, barracks: { x: 10.5, y: 72 }, smith: { x: 41, y: 86 }, infirmary: { x: 62, y: 63 } };
+const btn = (act, label, data = {}, { on = true, cls = '', title = '' } = {}) => `<button type="button" class="cb ${cls}" data-act="${act}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}${on ? '' : ' disabled'}${title ? ` title="${esc(title)}"` : ''}>${label}</button>`;
+const bar = (done, of, cls = '') => `<span class="bar ${cls}"><i style="width:${Math.round((100 * done) / Math.max(1, of))}%"></i></span>`;
+
+export function createView({ D, get }) {
+  const C = D.content, K = D.castle, abil = (p) => S.G.abilities[S.G.classes[p.discipline].ability];
+  const cls = (p) => C.DISCIPLINES[p.discipline]?.name ?? '', rate = (s, p) => rating(D, s, p).value ?? '';
+  const face = (p, size = '') => (cloaked(C, p) ? `<span class="face ${size}">${cloakSvg(p, [], { small: true })}</span>` : `<span class="face ${size}"><img src="${BASE}portraits/${portraitFile(C, p)}.webp" alt="" loading="lazy"></span>`);
+  const P = (s, id) => S.byId(s, id);
+
+  // ---- who somebody belongs with: spouse, family, friends (a bond of 4 makes both stronger side by side)
+  function ties(s, p, all = false) {
+    const out = [];
+    for (const o of s.people) {
+      if (o === p || (!all && o.role !== 'fighter')) continue; const b = S.bond(s, p.id, o.id), kin = (o.parents ?? []).includes(p.id) ? 'child' : (p.parents ?? []).includes(o.id) ? 'parent' : (p.parents ?? []).some((x) => (o.parents ?? []).includes(x)) ? 'sibling' : null;
+      if (p.partner === o.id) out.push({ o, k: 'wed', say: o.name, b }); else if (b >= D.pairing.bondThreshold) out.push({ o, k: 'bond', say: kin ? `${o.name} (${kin})` : o.name, b }); else if (kin) out.push({ o, k: 'kin', say: `${kin}: ${o.name}`, b });
+    }
+    return out.sort((a, b) => 'wbk'.indexOf(a.k[0]) - 'wbk'.indexOf(b.k[0]));
+  }
+  const MARK = { wed: '♥ ', bond: '+ ', kin: '' };
+  const tieLine = (s, p, here = []) => ties(s, p).map((t) => `<span class="t-${t.k}${here.includes(t.o.id) ? ' here' : ''}">${MARK[t.k]}${esc(t.say)}</span>`).join(' ') || '<span class="none">No close ties</span>';
+  // The card used wherever fighters are listed: everything about who to care about, without a click.
+  function card(s, p, { act = 'who', data = {}, on = false, here = [], off = false, extra = '', best = '' } = {}) {
+    const w = S.whereIs(D, s, p);
+    return `<button type="button" class="pc at-${w.at}${on ? ' on' : ''}${off ? ' off' : ''}" data-key="${p.id}" data-act="${act}" data-id="${p.id}"${Object.entries(data).map(([k, v]) => ` data-${k}="${v}"`).join('')}${off ? ' aria-disabled="true"' : ''}>
+      ${face(p)}<span class="pc-b"><span class="pc-n"><b>${esc(p.name)}</b> <i>${p.age}</i><em class="rate">${esc(rate(s, p))}</em></span>
+      <span class="pc-c">${esc(cls(p))} ${p.lv ?? 1}${best ? ` <u>${best}</u>` : ''}${p.gear.length ? ` <span class="gi">${p.gear.map((g) => `<span class="${D.combat.gear[g.id].rarity}">${gearIcon(g.id)}</span>`).join('')}</span>` : ''}${p.due ? ' <span class="due" title="An honour is due">★</span>' : ''}</span>
+      <span class="pc-t">${tieLine(s, p, here)}</span>
+      <span class="pc-w">${extra || `${w.text}${w.days ? `, ${days(w.days)}` : ''}`}</span></span></button>`;
+  }
+  const sorted = (s) => S.fighters(s).sort((a, b) => S.rate(D, s, b) - S.rate(D, s, a));
+
+  // ---- one person, in full
+  function who(s, p, extra = '') {
+    if (!p) return ''; const F = p.role === 'fighter', w = F ? S.whereIs(D, s, p) : null, u = F ? S.squadUnit(D, s, p.id, [p.id]) : null;
+    return `<section class="who" data-key="who-${p.id}"><header>${face(p, 'big')}<div><h3>${esc(p.name)}</h3><p>${F ? `Level ${p.lv ?? 1} ${esc(cls(p))}, ` : p.role === 'elder' ? 'Elder, ' : 'Child, '}age ${p.age}. ${esc(C.HOUSES[p.house].name)}</p>${F ? `<p class="soft">${w.text}${w.days ? `, ${days(w.days)}` : ''}. ${p.fights ? `${p.fights} mission${p.fights === 1 ? '' : 's'}, ${p.deeds.kills} beaten` : 'No missions yet'}</p>` : ''}</div>${F ? `<em class="rate big">${esc(rate(s, p))}</em>` : ''}</header>
+      ${F ? `<div class="stats">${C.STATS.map((k) => `<span${k === S.mainOf(D, p) ? ' class="main"' : ''}>${esc(C.STAT_NAMES[k])} <b>${esc(statGrade(D, p, k, true))}</b></span>`).join('')}</div>
+      <p class="nums">${u.max} Health. Hits for ${Math.round((u.hit * u.power) / 100)}. Speed ${u.speed}. Moves ${u.move}.${u.crit ? ` ${u.crit}% critical.` : ''}${u.dodge ? ` Dodges ${u.dodge}%.` : ''}${u.armor ? ` Armor ${u.armor}%.` : ''}</p>
+      <p><b class="gold">${esc(abil(p).name)}</b> ${esc(abilityText(S.G, u))}</p>
+      ${signsOf(D, p).map((g) => `<p><b class="${g.rare}">${esc(g.name)}</b> ${esc(g.text)}</p>`).join('')}${p.traits.filter((t) => C.TRAITS[t] && !C.TRAITS[t].temperament).map((t) => `<p><b>${esc(C.TRAITS[t].name)}</b> ${esc(C.TRAITS[t].text)}</p>`).join('')}
+      ${p.gear.map((g) => `<p><b class="${D.combat.gear[g.id].rarity}">${esc(D.combat.gear[g.id].name)}</b> ${esc(pieceText(D, g))}</p>`).join('')}` : ''}
+      <p class="pc-t full">${ties(s, p, true).map((t) => `<span class="t-${t.k}">${MARK[t.k]}${esc(t.say)}</span>`).join(' ') || 'No close ties'}</p>${extra}</section>`;
+  }
+  const improve = (s, f) => { const W = K.works[f]; if (!W) return ''; if (s.built[f]) return `<p class="improve done"><b>${esc(W.name)}</b> ${esc(W.text)}.</p>`; if (s.work?.at === f) return `<p class="improve"><b>Building: ${esc(W.name)}</b> ${bar(s.work.of - s.work.left, s.work.of)} ${days(s.work.left)} left</p>`;
+    return `<div class="improve"><b>${esc(W.name)}</b> <span>${esc(W.text)}.</span> ${btn('build', `Build: ${W.cost} gold, ${days(W.days)}`, { at: f }, { on: !s.work && s.gold >= W.cost })}${s.work ? `<small>The builders are busy for ${days(s.work.left)}.</small>` : s.gold < W.cost ? `<small>You have ${s.gold} gold.</small>` : ''}</div>`; };
+
+  // ---- the top bar and the castle
+  function top(s, ui) {
+    const d = S.dateOf(D, s.day), left = K.calendar.days - s.day, t = Math.floor(s.threat);
+    return `<div class="date"><b>${d.day} ${d.month}</b><span>Year ${d.year}</span></div>
+      <div class="clock" role="group" aria-label="The calendar">${btn('pause', '<svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>', {}, { cls: ui.play ? '' : 'on', title: 'Pause (space)' })}${btn('play', '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>', { x: 1 }, { cls: ui.play === 1 ? 'on' : '', title: 'Play (space)' })}${btn('play', '<svg viewBox="0 0 24 24"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg>', { x: 2 }, { cls: ui.play === 2 ? 'on' : '', title: 'Fast' })}</div>
+      <div class="threat${t >= K.threat.warn ? ' high' : ''}" title="At 100 the realm falls. The higher it is on the last day, the stronger the Warlord."><span>Threat <b>${t}</b> of 100</span>${bar(s.threat, 100)}<em>${left > 0 ? `The Warlord arrives in ${days(left)}` : 'The Warlord is here'}</em></div>
+      <div class="gold-n" title="Rents bring ${K.gold.month} gold a month">${GOLD}<b>${s.gold}</b></div>
+      ${btn('mute', ui.muted ? 'Sound off' : 'Sound on', {}, { cls: 'quiet' })}${btn('leave', 'Leave', {}, { cls: 'quiet' })}`;
+  }
+  // what a facility is doing, in one or two short lines, for its plate on the castle
+  function plate(s, f) {
+    const l = [], soon = (x) => Math.min(...x);
+    if (f === 'table') { const o = s.missions.filter((m) => m.state === 'open'); l.push(o.length ? `<b>${o.length} mission${o.length > 1 ? 's' : ''}</b>, leave within ${days(Math.max(0, soon(o.map((m) => S.leaveBy(D, s, m)))))}` : 'No missions now'); for (const q of s.squads.slice(0, 3)) l.push(q.phase === 'there' ? '<b>A squad has arrived</b>' : `Squad ${q.phase === 'out' ? 'there' : 'home'} in ${days(q.left)}`); }
+    if (f === 'barracks') { const n = S.places(D, s), t = s.train; l.push(`<b>${t.length} of ${n}</b> training`); if (t.length) { const x = [...t].sort((a, b) => a.left - b.left)[0]; l.push(`${esc(P(s, x.id).name)} done in ${days(x.left)}`); } }
+    if (f === 'smith') { if (s.forge.length) for (const x of s.forge) l.push(`<b>${esc(D.combat.gear[x.id].name)}</b> in ${days(x.left)}`); else l.push('The anvil is cold'); if (s.stash.length) l.push(`${s.stash.length} in the stores`); }
+    if (f === 'infirmary') { const h = S.fighters(s).filter((p) => S.whereIs(D, s, p).at === 'hurt'), b = S.beds(D, s); l.push(h.length ? `<b>${s.beds.length} of ${b}</b> beds taken` : 'All beds free'); if (h.length) { const x = [...h].sort((a, c) => S.healDays(D, s, a) - S.healDays(D, s, c))[0]; l.push(`${esc(x.name)} healed in ${days(S.healDays(D, s, x))}`); if (h.length > s.beds.length) l.push(`${h.length - s.beds.length} waiting for a bed`); } }
+    if (f === 'hall') { const due = S.fighters(s).filter((p) => p.due && S.whereIs(D, s, p).at !== 'away').length; l.push(due ? `<b>${due} honour${due > 1 ? 's' : ''}</b> to give` : `${S.fighters(s).length} of ${K.roster.max} fighters`); }
+    if (s.work?.at === f) l.push(`Building, ${days(s.work.left)}`);
+    return l.map((x) => `<span>${x}</span>`).join('');
+  }
+  const wants = (s) => { const out = {}; for (const t of S.todo(D, s)) if (t.k !== 'give') out[t.to] = 1; return out; };
+  function rail(s, ui) { const w = wants(s); return ['table', 'barracks', 'smith', 'infirmary', 'hall'].map((f, i) => `<button type="button" class="rl${ui.at === f ? ' on' : ''}${w[f] ? ' want' : ''}" data-act="go" data-to="${f}" data-key="r-${f}"><kbd>${i + 1}</kbd>${esc(FACILITIES[f].name)}</button>`).join(''); }
+  function road(s) {
+    return s.squads.map((q) => { const m = s.missions.find((x) => x.n === q.m), at = q.phase === 'out' ? 1 - q.left / q.trip : q.phase === 'back' ? q.left / q.trip : 1; return `<li data-key="q-${q.n}"><span class="rd"><i style="left:${(at * 100).toFixed(1)}%">${q.ids.map((id) => face(P(s, id), 'tiny')).join('')}</i></span><span>${q.phase === 'out' ? `To ${esc(S.placeOf(D, m).name)}, ${days(q.left)}` : q.phase === 'back' ? `Home from ${esc(S.placeOf(D, m).name)}, ${days(q.left)}` : `At ${esc(S.placeOf(D, m).name)}`}</span></li>`; }).join('');
+  }
+  const soonList = (s, n) => S.coming(D, s).slice(0, n).map((e) => `<li class="c-${e.t}${e.bad ? ' bad' : ''}"><button type="button" data-act="go" data-to="${e.to}"${e.m ? ` data-m="${e.m}"` : ''}><b>${e.in}</b><span>${esc(e.text)}</span></button></li>`).join('');
+  // night falls over the castle as the threat fills, and is full on the last day
+  const night = (s) => (s.final ? 1 : Math.min(0.85, Math.max(0, (s.threat - 55) / 45, (30 - (K.calendar.days - s.day)) / 40)));
+  function home(s, ui) {
+    const w = wants(s), r = road(s);
+    return `<div class="stage" data-key="stage"><div class="paint"${ui.art('castle')}></div><div class="paint night"${ui.art('siege', `opacity:${night(s).toFixed(2)}`)}></div>${Object.entries(SPOTS).map(([f, at]) => `<button type="button" class="spot s-${f}${w[f] ? ' want' : ''}" data-key="s-${f}" data-act="go" data-to="${f}" style="left:${at.x}%;top:${at.y}%"><strong>${esc(FACILITIES[f].name)}</strong>${plate(s, f)}</button>`).join('')}</div>
+      <aside class="soon" data-key="soon">${r ? `<h2>On the road</h2><ul class="road">${r}</ul>` : ''}<h2>Coming, in days</h2><ul class="next">${soonList(s, K.ui.ahead)}</ul></aside>`;
+  }
+
+  // ---- the War Table
+  const side = (k) => S.G.sides[k], enemyLine = (m) => `<b>${esc(side(m.enemy).name)}</b>, ${K.hard[m.hard].name}, level ${S.levelOn(D, m.opens)}`;
+  const pays = (m) => [m.gold ? `${m.gold} gold` : '', m.piece ? D.combat.gear[m.piece].name : '', K.jobs[m.job].people ? 'whoever you save' : ''].filter(Boolean).join(', ');
+  const held = (s, m) => (m.held.length ? `<dt>Held there</dt><dd>${m.held.map((id) => { const p = P(s, id); return `${esc(p.name)}, ${esc(cls(p))} <em class="rate">${esc(rate(s, p))}</em>`; }).join('<br>')}</dd>` : '');
+  function table(s, ui) {
+    const m = s.missions.find((x) => x.n === ui.m); if (m && ui.pick && m.state === 'open') return choose(s, ui, m);
+    const live = s.missions.filter((x) => ['open', 'scouted', 'taken'].includes(x.state)).sort((a, b) => 'ots'.indexOf(a.state[0]) - 'ots'.indexOf(b.state[0]) || a.until - b.until);
+    const pins = live.map((x) => { const p = S.placeOf(D, x); return `<button type="button" class="pin p-${x.state} j-${x.job}${ui.m === x.n ? ' on' : ''}" data-key="p-${x.n}" data-act="mission" data-m="${x.n}" style="left:${p.x}%;top:${p.y}%"><i></i><span>${esc(p.name)}</span></button>`; }).join('');
+    const lines = live.filter((x) => x.state !== 'scouted').map((x) => { const p = S.placeOf(D, x); return `<line x1="${K.home.x}" y1="${K.home.y}" x2="${p.x}" y2="${p.y}" class="l-${x.state}"/>`; }).join('');
+    const toks = s.squads.map((q) => { const p = S.placeOf(D, s.missions.find((x) => x.n === q.m)), at = q.phase === 'out' ? 1 - q.left / q.trip : q.phase === 'back' ? q.left / q.trip : 1; return `<span class="tok" data-key="t-${q.n}" style="left:${K.home.x + (p.x - K.home.x) * at}%;top:${K.home.y + (p.y - K.home.y) * at}%">${face(P(s, q.ids[0]), 'tiny')}</span>`; }).join('');
+    return `<div class="map" data-key="map"${ui.art('map')}><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg><span class="keep" style="left:${K.home.x}%;top:${K.home.y}%">Castle</span>${pins}${toks}</div>
+      <div class="side">${live.length ? live.map((x) => mission(s, ui, x)).join('') : '<section class="panel"><h3>The table is quiet</h3><p>No missions, and nothing the scouts can see yet. A good time to train and to forge.</p></section>'}${improve(s, 'table')}</div>`;
+  }
+  function mission(s, ui, m) {
+    const J = K.jobs[m.job], p = S.placeOf(D, m), j = S.journey(D, s, m), l = S.leaveBy(D, s, m), q = s.squads.find((x) => x.m === m.n);
+    return `<section class="panel mis m-${m.state}${ui.m === m.n ? ' on' : ''}" data-key="m-${m.n}"><h3>${esc(J.name)} <small>${esc(p.name)}</small></h3><p class="soft">${esc(J.text)}</p>
+      <dl><dt>Enemy</dt><dd>${enemyLine(m)}</dd><dt>Pays</dt><dd>${esc(pays(m))}, threat −${J.win}</dd>${held(s, m)}<dt>Journey</dt><dd>${days(j)} each way</dd>${m.state === 'open' ? `<dt>Let it go</dt><dd class="bad">Threat +${J.miss}</dd><dt>Leave</dt><dd class="${l <= 6 ? 'bad' : ''}">within ${days(Math.max(0, l))}</dd>` : m.state === 'scouted' ? `<dt>Opens</dt><dd>in ${days(m.opens - s.day)}</dd>` : ''}</dl>
+      ${m.state === 'open' ? btn('pick', 'Choose a squad', { m: m.n }, { cls: 'go' }) : m.state === 'taken' && q ? `<p class="soft">${q.ids.map((id) => esc(P(s, id).name)).join(', ')}: ${q.phase === 'out' ? `there in ${days(q.left)}` : q.phase === 'back' ? `home in ${days(q.left)}` : 'fighting'}</p>` : '<p class="soft">Scouts only. Nobody can set out yet.</p>'}</section>`;
+  }
+  const oddsHtml = (s, ids, job, enemy, by) => { if (!ids.length) return '<p class="odds">Nobody chosen yet</p>'; const c = chance(D, s, ids.map((id) => P(s, id)), job, enemy, by); return `<p class="odds o-${words(c)[0]}"><b>${words(c)[1]}</b></p>`; };
+  const slots = (s, ids, act, n = K.squad.max) => `<div class="slots">${Array.from({ length: n }, (_, i) => { const p = ids[i] && P(s, ids[i]); return p ? `<button type="button" class="slot" data-act="${act}" data-id="${p.id}" title="Take ${esc(p.name)} out">${face(p, 'mid')}<b>${esc(p.name)}</b><span>${esc(cls(p))} <em class="rate">${esc(rate(s, p))}</em></span></button>` : '<span class="slot empty"><i>+</i></span>'; }).join('')}</div>`;
+  function together(s, ids) {
+    const l = ids.map((id) => P(s, id)), out = []; l.forEach((a, i) => l.slice(i + 1).forEach((b) => { if (a.partner === b.id) out.push(`<span class="t-wed">♥ ${esc(a.name)} and ${esc(b.name)}</span>`); else if (S.bond(s, a.id, b.id) >= D.pairing.bondThreshold) out.push(`<span class="t-bond">+ ${esc(a.name)} and ${esc(b.name)}</span>`); }));
+    return out.length ? `<p class="pc-t full">Stronger side by side: ${out.join(' ')}</p>` : '';
+  }
+  function choose(s, ui, m) {
+    const J = K.jobs[m.job], p = S.placeOf(D, m), j = S.journey(D, s, m), l = S.leaveBy(D, s, m), ids = ui.squad, by = S.strengthOf(D, m.opens, m.hard, m.job), I = side(m.enemy), fit = SUITS[m.enemy], away = S.coming(D, s).filter((e) => e.t === 'open' || (e.t === 'leave' && e.m !== m.n)).slice(0, 3);
+    return `<div class="choose" data-key="choose"><section class="panel lead"><h3>${esc(J.name)} <small>${esc(p.name)}</small></h3><p class="soft">${esc(J.text)}</p><p>${enemyLine(m)}. ${esc(I.hint)}</p><p class="soft">Good against them: ${fit.map((k) => esc(C.DISCIPLINES[k].name)).join(', ')}.</p>
+        <dl><dt>Pays</dt><dd>${esc(pays(m))}, threat −${J.win}</dd>${held(s, m)}<dt>Away</dt><dd><b>${days(j * 2)}</b>, there and back</dd><dt>Leave</dt><dd class="${l <= 6 ? 'bad' : ''}">within ${days(Math.max(0, l))}</dd></dl>
+        ${slots(s, ids, 'unpick')}${oddsHtml(s, ids, m.job, m.enemy, by)}${together(s, ids)}
+        <div class="acts">${btn('send', ids.length ? `Send ${ids.length === 4 ? 'the four' : ids.length}` : 'Send', { m: m.n }, { on: ids.length > 0, cls: 'go' })}${btn('unchoose', 'Back to the map')}</div>
+        <p class="soft">While they are away: ${away.length ? away.map((e) => `${esc(e.text.toLowerCase().replace(/^./, (c) => c))} (${days(e.in)})`).join('; ') : 'nothing else is known to be coming'}.</p></section>
+      <section class="grid20">${sorted(s).map((q) => { const w = S.whereIs(D, s, q), ok = S.isFree(D, s, q), on = ids.includes(q.id); return card(s, q, { act: on ? 'unpick' : 'add', on, off: !ok, here: ids, best: fit.includes(q.discipline) ? 'suits' : '', extra: w.at === 'training' ? `${esc(w.text)}, ${days(w.days)} left. Would stop` : '' }); }).join('')}</section></div>`;
+  }
+
+  // ---- the Barracks
+  function barracks(s, ui) {
+    const n = S.places(D, s), p = P(s, ui.who), at = p && S.whereIs(D, s, p);
+    const tiles = Array.from({ length: n }, (_, i) => { const t = s.train[i], q = t && P(s, t.id); return t ? `<div class="tile" data-key="tr-${t.id}">${face(q, 'mid')}<div><b>${esc(q.name)}</b><span>${esc(S.drillText(D, s, q, t.drill))}</span>${bar(t.of - t.left, t.of)}<small>${days(t.left)} left</small></div>${btn('calloff', 'Call off', { id: q.id }, { cls: 'quiet' })}</div>` : `<div class="tile free" data-key="tr-free${i}"><div><b>A free place</b><span>Pick a fighter, then what they train</span></div></div>`; }).join('');
+    let extra = ''; if (p?.role === 'fighter') {
+      if (at.at === 'home') extra = `<div class="drills"><h4>Train ${esc(p.name)}</h4>${Object.keys(K.training.drills).map((k) => { const d = S.drillDays(D, p, k), q = after(p, k), was = rate(s, p), to = rate(s, q); return `<button type="button" class="opt" data-act="train" data-id="${p.id}" data-drill="${k}"${s.train.length >= n || S.drillNo(D, s, p, k) ? ' disabled' : ''}><b>${esc(K.training.drills[k].name)}</b><span>${esc(S.drillText(D, s, p, k))}</span><em>${S.drillNo(D, s, p, k) ? esc(S.drillNo(D, s, p, k)) : days(d)}${was !== to ? `, rating ${was} → ${to}` : ''}</em></button>`; }).join('')}${s.train.length >= n ? '<p class="soft">Every place is taken.</p>' : ''}</div>`;
+      else extra = `<p class="soft">${at.at === 'training' ? 'Training now.' : at.at === 'away' ? 'Away: nobody can train on the road.' : 'Hurt: the Infirmary first.'}</p>`;
+    }
+    return `<div class="left"><section class="panel"><h3>Training places</h3><div class="tiles">${tiles}</div>${improve(s, 'barracks')}</section></div><section class="grid20">${sorted(s).map((q) => card(s, q, { on: ui.who === q.id })).join('')}</section><div class="right">${p ? who(s, p, extra) : '<section class="panel"><p>Pick a fighter to see them in full and to train them.</p></section>'}</div>`;
+  }
+  function after(p, k) { const T = K.training.drills[k], q = { ...p, bonus: { ...p.bonus }, ranks: { ...p.ranks } }; if (T.stat) q.bonus[T.stat === 'main' ? S.mainOf(D, p) : T.stat] += T.by; if (T.rank) q.ranks.gift = (q.ranks.gift ?? 0) + 1; return q; }
+
+  // ---- the Blacksmith
+  function smith(s, ui) {
+    const n = S.anvils(D, s), piece = ui.piece != null && [...s.stash, ...s.people.flatMap((p) => p.gear ?? [])].find((g) => g.n === ui.piece), free = s.forge.length < n;
+    const row = (id, tail) => { const g = D.combat.gear[id]; return `<span class="gi ${g.rarity}">${gearIcon(id)}</span><span class="gb"><b class="${g.rarity}">${esc(g.name)}</b><span>${esc(gearText(D, id))}</span>${tail}</span>`; };
+    const forge = Array.from({ length: n }, (_, i) => { const f = s.forge[i]; return f ? `<div class="tile" data-key="f-${i}"><span class="gi ${D.combat.gear[f.id].rarity}">${gearIcon(f.id)}</span><div><b>${esc(D.combat.gear[f.id].name)}</b>${bar(f.of - f.left, f.of)}<small>${days(f.left)} left</small></div></div>` : `<div class="tile free" data-key="f-${i}"><div><b>The anvil is cold</b><span>Choose something to forge</span></div></div>`; }).join('');
+    const list = S.forgeable(D).map((id) => { const c = S.pieceCost(D, id); return `<button type="button" class="opt gear" data-act="forge" data-piece="${id}"${free && s.gold >= c ? '' : ' disabled'}>${row(id, `<em>${c} gold, ${days(S.pieceDays(D, id))}</em>`)}</button>`; }).join('');
+    const stores = s.stash.map((g) => `<button type="button" class="opt gear${ui.piece === g.n ? ' on' : ''}" data-key="g-${g.n}" data-act="piece" data-n="${g.n}">${row(g.id, '')}</button>`).join('') || '<p class="soft">Nothing in the stores. Everything forged or won is carried by somebody.</p>';
+    const cards = sorted(s).map((p) => { const w = S.whereIs(D, s, p), carries = p.gear.map((g) => D.combat.gear[g.id].name).join(', ') || 'Carries nothing'; if (!piece) return card(s, p, { act: 'gearof', on: ui.who === p.id, extra: esc(carries) });
+      const no = w.at === 'away' ? 'Away' : p.gear.some((g) => g.id === piece.id) ? 'Already has one' : p.gear.length >= 2 ? 'Carries two' : '', to = no ? '' : rate(s, { ...p, gear: [...p.gear, piece] }), was = rate(s, p); return card(s, p, { act: 'giveto', off: !!no, extra: no || (to === was ? `Rating stays ${was}` : `Rating ${was} → ${to}`) }); }).join('');
+    const p = P(s, ui.who), own = !piece && p?.role === 'fighter' ? `<section class="panel"><h3>${esc(p.name)} carries</h3>${p.gear.map((g) => `<div class="opt gear">${row(g.id, btn('takeoff', 'Take it off', { n: g.n }, { on: S.whereIs(D, s, p).at !== 'away', cls: 'quiet' }))}</div>`).join('') || '<p class="soft">Nothing. Pick a piece from the stores, then tap them.</p>'}</section>` : '';
+    return `<div class="left"><section class="panel"><h3>On the anvil</h3><div class="tiles">${forge}</div></section><section class="panel"><h3>Forge something new</h3><div class="opts">${list}</div>${improve(s, 'smith')}</section></div>
+      <div class="mid"><section class="panel"><h3>In the stores</h3><div class="opts two">${stores}</div></section><p class="lead-in">${piece ? `Who carries the ${esc(D.combat.gear[piece.id].name)}? ${btn('piece', 'Nobody', { n: '' }, { cls: 'quiet' })}` : 'Two pieces each. Pick a piece above, then who carries it.'}</p><section class="grid20">${cards}</section>${own}</div>`;
+  }
+
+  // ---- the Infirmary
+  function infirmary(s, ui) {
+    const n = S.beds(D, s), hurt = S.fighters(s).filter((p) => p.hurt > 0), here = hurt.filter((p) => S.whereIs(D, s, p).at === 'hurt'), wait = here.filter((p) => !s.beds.includes(p.id)), road = hurt.filter((p) => !here.includes(p));
+    const bed = (i) => { const p = s.beds[i] && P(s, s.beds[i]); return p ? `<button type="button" class="bed${ui.bed ? ' pickable' : ''}" data-key="b-${p.id}" data-act="${ui.bed ? 'swapbed' : 'who'}" data-id="${p.id}">${face(p, 'mid')}<b>${esc(p.name)} <em class="rate">${esc(rate(s, p))}</em></b><span>${esc(cls(p))}</span><small>${ui.bed ? 'Give up this bed' : `${days(S.healDays(D, s, p))} in bed`}</small></button>` : `<div class="bed free" data-key="bf-${i}"><i>${gearIcon('vial')}</i><b>A free bed</b></div>`; };
+    return `<div class="wide"><section class="panel"><h3>Beds</h3><p class="soft">In a bed somebody heals more than twice as fast as without one.</p><div class="beds">${Array.from({ length: n }, (_, i) => bed(i)).join('')}</div></section>
+      <section class="panel"><h3>${wait.length ? 'Waiting for a bed' : here.length ? 'Nobody is waiting' : 'Nobody is hurt'}</h3>${wait.map((p) => `<div class="tile" data-key="w-${p.id}">${face(p, 'mid')}<div><b>${esc(p.name)} <em class="rate">${esc(rate(s, p))}</em></b><span>${days(S.healDays(D, s, p))} without a bed</span></div>${btn('wantbed', ui.bed === p.id ? 'Tap whose bed they take' : 'Give them a bed', { id: p.id }, { cls: ui.bed === p.id ? 'on' : '' })}</div>`).join('')}${road.length ? `<p class="soft">Hurt, and still on the road: ${road.map((p) => esc(p.name)).join(', ')}.</p>` : ''}
+      <p class="soft">After a fight: down is ${K.wounds.down} days in bed, under a third of Health ${K.wounds.bad.days}, under two thirds ${K.wounds.light.days}. More than that and they are ready to go.</p>${improve(s, 'infirmary')}</section></div>`;
+  }
+
+  // ---- the Great Hall
+  function hall(s, ui) {
+    const due = S.fighters(s).filter((p) => p.due > 0), p = P(s, ui.who), at = p?.role === 'fighter' && S.whereIs(D, s, p).at;
+    const honour = p?.due && p.offer ? `<div class="drills"><h4>An honour for ${esc(p.name)}</h4>${at === 'away' ? '<p class="soft">When they are home.</p>' : p.offer.map((h, i) => `<button type="button" class="opt" data-act="honour" data-id="${p.id}" data-i="${i}"><b>${esc(h.label)}</b><span>${esc(h.text)}</span></button>`).join('')}</div>` : '';
+    const fam = Object.entries(C.HOUSES).map(([h, H]) => { const l = s.people.filter((q) => q.house === h && ['fighter', 'elder', 'child'].includes(q.role)).sort((a, b) => b.age - a.age); if (!l.length) return ''; const seen = new Set(), units = [];
+      for (const q of l) { if (seen.has(q.id)) continue; seen.add(q.id); const o = q.partner && P(s, q.partner); if (o) seen.add(o.id); units.push(o && o.house === h ? [q, o] : [q]); if (o && o.house !== h) seen.delete(o.id); }
+      return `<section class="house" style="--house:${H.color}"><h3>${esc(H.name)}</h3><div class="kin">${units.map((u) => `<span class="couple">${u.map((q) => `<button type="button" class="kinp${ui.who === q.id ? ' on' : ''}${p && (ties(s, p, true).some((t) => t.o === q)) ? ' tied' : ''}" data-act="who" data-id="${q.id}">${face(q, 'mid')}<b>${esc(q.name)}</b><span>${q.age}${q.role === 'fighter' ? ` · ${esc(cls(q))} <em class="rate">${esc(rate(s, q))}</em>` : q.role === 'elder' ? ' · elder' : ''}</span>${q.due ? '<i class="due">★</i>' : ''}</button>`).join('<i class="heart">♥</i>')}</span>`).join('')}</div></section>`; }).join('');
+    return `<div class="left"><section class="panel"><h3>Honours</h3>${due.length ? `<p>After their first fight, and again after the third, sixth and tenth, a fighter has earned an honour.</p><div class="duel">${due.map((q) => `<button type="button" class="cb${ui.who === q.id ? ' on' : ''}" data-act="who" data-id="${q.id}">★ ${esc(q.name)}${S.whereIs(D, s, q).at === 'away' ? ' (away)' : ''}</button>`).join('')}</div>` : '<p class="soft">None to give now. A fighter earns one after their first fight, then the third, sixth and tenth.</p>'}</section>
+        <section class="panel"><h3>The calendar</h3><ul class="next">${soonList(s, 12)}</ul></section></div>
+      <div class="mid fams">${fam}</div><div class="right">${p ? who(s, p, honour) : ''}<section class="panel"><h3>What has happened</h3><ul class="log">${s.log.filter((e) => e.t !== 'rent').slice(-14).reverse().map((e) => { const d = S.dateOf(D, e.day); return `<li class="${e.bad ? 'bad' : ''}"><b>${d.day} ${d.month.slice(0, 3)}</b> ${esc(e.text)}</li>`; }).join('') || '<li>Nothing yet.</li>'}</ul></section></div>`;
+  }
+  const ROOMS = { table, barracks, smith, infirmary, hall };
+  const room = (s, ui) => `<div class="room at-${ui.at}${ui.pick ? ' choosing' : ''}" data-key="room-${ui.at}"><div class="paint"${ui.art(ui.at)}></div><header class="rh">${btn('home', '‹ Castle', {}, { cls: 'back' })}<h1>${esc(FACILITIES[ui.at].name)}</h1><p>${esc(FACILITIES[ui.at].job)}</p></header><div class="rb">${ROOMS[ui.at](s, ui)}</div></div>`;
+
+  // ---- what stopped the clock
+  const GO = { arrived: 'Begin the fight', mission: 'Go to the War Table', expiring: 'Go to the War Table', trained: 'Go to the Barracks', forged: 'Go to the Blacksmith', healed: '', home: '', built: '', missed: '', march: '', warlord: 'To the walls' };
+  function notice(s, ui) {
+    if (s.fight) { const F = S.fightSetup(D, s); return `<div class="note big"><p><b>${s.fight.kind === 'mission' ? `Your squad has reached ${esc(F.title)}.` : esc(F.title)}</b><span>${esc(F.board.title)}: ${esc(F.board.name)}</span></p>${btn('fight', s.fight.plan ? 'Back to the fight' : 'Begin the fight', {}, { cls: 'go' })}</div>`; }
+    if (s.final?.stage === 'choose') return `<div class="note big"><p><b>The Warlord is at the gates.</b><span>Choose who holds the gate and who faces him.</span></p>${btn('walls', 'To the walls', {}, { cls: 'go' })}</div>`;
+    if (!ui.notes.length || ui.play || ui.at) return ''; const to = ui.notes.find((e) => GO[e.t]);
+    return `<div class="note">${ui.notes.map((e) => `<p class="${e.bad ? 'bad' : ''}">${esc(e.text)}</p>`).join('')}<div class="acts">${to ? btn('go', GO[to.t], { to: to.to, ...(to.m ? { m: to.m } : {}) }, { cls: ui.at === to.to ? 'hide' : '' }) : ''}${btn('play', 'Carry on', { x: ui.speed }, { cls: 'go' })}</div></div>`;
+  }
+  // ---- the last day: two fights, two squads
+  function walls(s, ui) {
+    const G1 = ui.gate, L = ui.lord, spot = ui.wall, l = S.defenders(D, s).map((p) => p.id), box = (k, ids, title, text) => `<section class="panel wall${spot === k ? ' on' : ''}"><button type="button" class="wh" data-act="wall" data-k="${k}"><h3>${title}</h3><span>${spot === k ? 'Choosing now' : 'Choose these'}</span></button><p>${text}</p>${slots(s, ids, 'unwall')}${oddsHtml(s, ids, K.final[k].job, K.final[k].enemy, S.finalStrength(D, s, k))}${together(s, ids)}</section>`;
+    return `<div class="paint back"${ui.art('siege')}></div><div class="over-page walls"><h1>The Warlord is at the gates</h1><p>Two fights, one after the other, and nobody can be in both. The threat stands at ${Math.floor(s.threat)}: ${s.threat > K.final.par + 5 ? 'he comes stronger for it' : s.threat < K.final.par - 5 ? 'he comes weaker for it' : 'he comes at his usual strength'}. Lose the gate and the Warlord is ${Math.round((K.final.broken - 1) * 100)}% stronger. Lose to the Warlord and the castle falls.</p>
+      <div class="two">${box('gate', G1, 'Hold the gate', `Reinforcements: camps that send more until you stand on them. ${esc(side(K.final.gate.enemy).name)}. ${esc(side(K.final.gate.enemy).hint)}`)}${box('lord', L, 'Face the Warlord', 'Bring him down to win. Two camps feed the fight. He hits the three squares in front of him, and shrugs off abilities that hit an area.')}</div>
+      <section class="grid20">${sorted(s).map((p) => { const at = G1.includes(p.id) ? 'gate' : L.includes(p.id) ? 'lord' : null; return card(s, p, { act: at ? 'unwall' : 'toWall', on: !!at, off: !l.includes(p.id), here: spot === 'gate' ? G1 : L, extra: at === 'gate' ? 'At the gate' : at === 'lord' ? 'Facing the Warlord' : '' }); }).join('')}</section>
+      <div class="acts">${btn('defend', G1.length && L.length ? 'Stand and fight' : 'Choose both squads', {}, { on: G1.length > 0 && L.length > 0, cls: 'go' })}</div></div>`;
+  }
+  function report(s, r) {
+    const list = [r.gold ? `${r.gold} gold` : '', r.piece ? D.combat.gear[r.piece].name : '', ...r.freed.map((id) => P(s, id).name)].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    return `<div class="over-page rep ${r.won ? 'won' : 'lost'}"><h1>${r.won ? 'Victory' : 'Defeat'}</h1><p>${r.kind === 'mission' ? `${esc(K.jobs[r.job].name)} at ${esc(r.title)}, ` : ''}${esc(r.name)}, ${r.turns} turns.${r.held ? ` ${r.freed.length} of ${r.held} captives saved.` : ''}${r.threat ? ` Threat ${Math.floor(r.threat[0])} → ${Math.floor(r.threat[1])}.` : ''}</p>${r.kind === 'mission' ? `<p>${list ? `They bring home ${esc(list)}. ` : ''}Home in ${days(r.back)}.</p>` : ''}
+      <ul>${r.rows.map((x) => { const p = P(s, x.id); return `<li>${face(p, 'mid')}<div><b>${esc(p.name)}</b> <span>${esc(cls(p))}</span><p>${x.kills} beaten, ${x.damage} damage${x.healing ? `, ${x.healing} healed` : ''}${x.freed ? `, freed ${x.freed}` : ''}${x.camps ? `, broke ${x.camps} camp${x.camps > 1 ? 's' : ''}` : ''}</p>${x.level[1] > x.level[0] ? `<p class="gold">Level ${x.level[0]} → ${x.level[1]}</p>` : ''}<p class="${x.hurt ? 'bad' : 'good'}">${x.down ? `Went down${x.by ? ` to ${esc(x.by)}` : ''}: ` : ''}${x.hurt ? `${days(x.hurt)} in a bed` : 'Fit to go again'}</p>${x.honour ? '<p class="gold">★ Has earned an honour</p>' : ''}</div></li>`; }).join('')}</ul>
+      ${r.won ? '' : `<p class="soft">Still standing: ${r.standing.map((u) => `${esc(u.name)} (${u.hp} of ${u.max})`).join(', ')}.</p>`}<div class="acts">${btn('closerep', 'Continue', {}, { cls: 'go' })}</div></div>`;
+  }
+  function end(s, ui) {
+    const used = S.fighters(s).filter((p) => p.fights).sort((a, b) => b.fights - a.fights), v = Object.entries(s.tally?.visits ?? {}).sort((a, b) => b[1] - a[1]), T = s.tally ?? {};
+    return `<div class="paint back"${ui.art(s.over.won ? 'castle' : 'siege')}></div><div class="over-page end ${s.over.won ? 'won' : 'lost'}"><h1>${s.over.won ? 'The realm is safe' : s.over.why === 'threat' ? 'The realm has fallen' : 'The castle has fallen'}</h1><p>${esc(s.log.at(-1).text)}</p>
+      <div class="sum"><span><b>${s.count.won}</b> missions won</span><span><b>${s.count.lost}</b> lost</span><span><b>${s.count.missed}</b> let go</span><span><b>${used.length}</b> of ${S.fighters(s).length} fighters fought</span><span><b>${T.choices ?? 0}</b> choices you made</span><span><b>${Math.round((T.ms ?? 0) / 60000)}</b> minutes played</span></div>
+      <ul class="used">${used.map((p) => `<li>${face(p, 'mid')}<b>${esc(p.name)}</b><span>${p.fights} fight${p.fights > 1 ? 's' : ''}, ${p.deeds.kills} beaten</span></li>`).join('')}</ul>${v.length ? `<p class="soft">Places you visited: ${v.map(([k, n]) => `${esc(FACILITIES[k]?.name ?? k)} ${n}`).join(', ')}.</p>` : ''}
+      <div class="acts">${btn('again', 'A new campaign', {}, { cls: 'go' })}${btn('leave', 'Leave')}</div></div>`;
+  }
+  function start(ui) {
+    const s = ui.saved, d = s && S.dateOf(D, s.day);
+    return `<div class="start"><div class="paint"${ui.art('castle')}></div><div class="sbox"><h1>Royal Squad</h1><h2>The castle</h2><p>A castle, fifteen fighters, and two years until the Warlord comes. Send squads out, train and arm the rest, and keep the threat down until then. The clock only runs when you press Play.</p><div class="acts">${s ? btn('resume', `Continue: ${d.day} ${d.month}, year ${d.year}`, {}, { cls: 'go' }) : ''}${btn('new', s ? (ui.sure ? 'Lose the saved one?' : 'Start again') : 'Begin', {}, { cls: s ? '' : 'go' })}</div><p class="soft">It saves as you go. Other versions: <a href="./">the auto-battler</a>, <a href="./grid.html">one grid fight</a>, <a href="./grid-era.html">one era</a>.</p></div></div>`;
+  }
+  return { top, home, room, rail, notice, walls, report, end, start };
+}
+export { cap, letter, CASTLE };

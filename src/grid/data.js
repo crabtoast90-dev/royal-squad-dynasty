@@ -7,6 +7,7 @@ const from = (cls, o) => { const c = COMBAT.classes[cls]; return { health: Math.
 export const GRID = {
   size: { w: 10, h: 8 },
   squad: 4,
+  damage: 3,                       // every hit in the tables below, yours and theirs, times this (Brian, 2026-12-24). Healing is not touched
   rules: {
     side: 1.25, behind: 1.5,       // a hit from the side, and from behind
     crit: 1.5,                     // a critical hit
@@ -56,6 +57,8 @@ export const GRID = {
   ],
   letters: { s: 'shield', a: 'archer', k: 'knife', B: 'brute', h: 'shade', c: 'caster', m: 'healer' },
 };
+
+for (const table of [GRID.classes, GRID.abilities, GRID.foes]) for (const o of Object.values(table)) o.hit *= GRID.damage;
 
 // The page: how long things take to play out (ms), and what a square is called. Nothing here changes a fight.
 export const GRID_UI = {

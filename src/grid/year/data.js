@@ -22,7 +22,7 @@ export const ENEMIES = {
 };
 export const BOSS = enemy('The Warlord', '', 'boss', 'The Warlord hits the three squares in front of them. Stay spread out, and get behind.',
   ['..........', '..#....a..', '.SS..#....', '.SS....sW.', '.SS.....m.', '.SS..#....', '..#....a..', '..........']);
-const foes = { ...GRID.foes, warlord: { name: 'The Warlord', cls: 'warrior', type: 'Boss', health: 510, armor: 0, hit: 30, move: 3, thick: true, huge: true, boss: true, sweep: true, know: 'Hits the three squares in front of them. Takes 65% less from abilities that hit an area.', answer: 'Spread out, stun them, and strike from behind.' } };
+const foes = { ...GRID.foes, warlord: { name: 'The Warlord', cls: 'warrior', type: 'Boss', health: 510, armor: 0, hit: 30 * GRID.damage, move: 3, thick: true, huge: true, boss: true, sweep: true, know: 'Hits the three squares in front of them. Takes 65% less from abilities that hit an area.', answer: 'Spread out, stun them, and strike from behind.' } };
 
 // ---- the board's table, for this era
 export const YEAR_GRID = { ...GRID, foes, letters: { ...GRID.letters, W: 'warlord' }, boards: [] };

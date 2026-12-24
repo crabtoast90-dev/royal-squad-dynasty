@@ -368,6 +368,8 @@ Brian's: a new page beside the live game, which stays as it is; classic turns, n
 - Numbers on the board sit inside their own target's square; a target that may dodge shows its dodge, not "kills". The fighters' row shows only the hits that have landed. Buttons keep their places. The game's own first aim never fires on the first tap.
 - Left as they are, for Brian: the Shields walk out of their wall after a turn; a fighter's facing follows the last move or hit and cannot be chosen; when the last fighter has gone, the turn ends by itself.
 
+**Brian's first tuning note (2026-12-24):** "damage is too low, just triple the damage on everything real quick". Every hit, his side's and the enemy's, attack and ability, on both pages, is three times what it was. Healing, Health and the enemy's numbers by year are as they were *(my call)*. One number to change it: `damage` in `src/grid/data.js`.
+
 ## One era with grid fights (step two, 2026-12-24)
 Brian's: one eight-year era with a boss in the eighth year; the same flow between fights as the live game (cards, growth, children, training, gold, shop); each year's fight is a grid fight with the real fighters' stats, classes and equipment; four chosen and placed; losing never ends the run; what does not carry over simply is switched off and listed, not reinvented; a signature that only changes a stat still applies.
 **Switched off**

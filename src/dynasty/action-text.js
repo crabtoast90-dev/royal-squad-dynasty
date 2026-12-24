@@ -14,6 +14,7 @@ export function actionNumbers(data, k, who) {
   };
 }
 export function actionText(data, k, who, boss = false) {
+  if (data.grid) return data.grid.abilityText(data, k, who);
   const D = data.combat, A = D.abilities[k]; let t = A.text;
   if (who) {
     const n = actionNumbers(data, k, who);
@@ -32,9 +33,10 @@ export function actionText(data, k, who, boss = false) {
 }
 // The same as HTML, with the numbers picked out.
 const safe = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-export const actionHtml = (data, k, who, boss) => { const h = safe(actionText(data, k, who, boss)); return who ? h.replace(/\b\d+(?= (?:damage|healing)\b)|(?<=Shield of )\d+|(?<=% health for )\d+|(?<=crit for )\d+/g, '<em class="act-n">$&</em>') : h; };
+export const actionHtml = (data, k, who, boss) => { const h = safe(actionText(data, k, who, boss)); return data.grid ? h : who ? h.replace(/\b\d+(?= (?:damage|healing)\b)|(?<=Shield of )\d+|(?<=% health for )\d+|(?<=crit for )\d+/g, '<em class="act-n">$&</em>') : h; };
 // "81 damage", "3 x 40 damage", "52 healing", or '' for an action with no number of its own.
 export function actionShort(data, k, who) {
+  if (data.grid) return data.grid.abilityShort(data, k, who);
   const A = data.combat.abilities[k], n = actionNumbers(data, k, who);
   return [n.damage ? `${A.shots ? `${A.shots} × ` : ''}${A.alwaysCrit ? n.crit : n.damage} damage` : '', n.heal ? `${n.heal} healing` : '', n.shield ? `Shield ${n.shield}` : ''].filter(Boolean).join(', ');
 }

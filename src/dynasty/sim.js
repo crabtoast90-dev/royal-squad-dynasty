@@ -229,7 +229,7 @@ function buildCard(data, s, item) {
       const fs = shuffle(s, fighters(s).filter((f) => f.id !== p.id)).slice(0, 3);
       return card('squire', {
         subject: p.id, reveal: { stats: shownStats(data, p).filter((k) => !before.includes(k)) },
-        options: fs.map((f) => ({ kind: data.content.DISCIPLINES[f.discipline].main, fighter: f.id, label: `${f.name}, ${className(data, f)}`, text: `+${data.growth.squireStat * (f.mastery === 'teacher' ? data.growth.teacherMult : 1)} ${C.STAT_NAMES[mainStat(data, f)]}, a bond with ${f.name}${data.real ? `, and in a fight together one repeats the other's actions (As I Was Taught)` : ''}${data.real && !f.traits.some((x) => C.TRAITS[x]?.inherited) ? '' : ', and maybe one of their traits'}` })),
+        options: fs.map((f) => ({ kind: data.content.DISCIPLINES[f.discipline].main, fighter: f.id, label: `${f.name}, ${className(data, f)}`, text: `+${data.growth.squireStat * (f.mastery === 'teacher' ? data.growth.teacherMult : 1)} ${C.STAT_NAMES[mainStat(data, f)]}, a bond with ${f.name}${data.real && !data.grid ? `, and in a fight together one repeats the other's actions (As I Was Taught)` : ''}${data.real && !f.traits.some((x) => C.TRAITS[x]?.inherited) ? '' : ', and maybe one of their traits'}` })),
       });
     }
     case 'comingofage': {
@@ -345,11 +345,11 @@ function depthCard(data, s, item, p, card) {
       const o = [];
       if (canLearn(data, p).length) o.push({ kind: 'learn', label: 'Learn a new action', text: 'One of three from their library, in place of one they know' });
       o.push({ kind: 'stat', label: 'Raise a stat', text: `One stat goes up a letter grade (+${E.trainStat})` });
-      if (canMaster(data, p).length) o.push({ kind: 'master', label: 'Master an action', text: `A Regular Action becomes ${data.combat.rules.honed}% stronger; a Reaction fires ${50 + data.combat.rules.honedReact}% of the time, not 50%` });
+      if (canMaster(data, p).length) o.push({ kind: 'master', label: data.grid ? 'Master their ability' : 'Master an action', text: data.grid ? `Their ability becomes ${data.combat.rules.honed}% stronger` : `A Regular Action becomes ${data.combat.rules.honed}% stronger; a Reaction fires ${50 + data.combat.rules.honedReact}% of the time, not 50%` });
       return card('drill', { subject: p.id, options: [...o, back] });
     }
     case 'drillpick': {
-      const kinds = (k) => (AB[k].type === 'reaction' ? 'Reaction' : 'Regular Action');
+      const kinds = (k) => (data.grid ? 'Ability' : AB[k].type === 'reaction' ? 'Reaction' : 'Regular Action');
       const o = item.how === 'learn' ? drillDeal(data, s, p).map(({ k, out, place }) => ({ kind: 'learn', action: k, type: kinds(k), forgets: out, place, label: AB[k].name, text: AB[k].text }))
         : item.how === 'master' ? canMaster(data, p).map((k) => ({ kind: 'master', action: k, type: kinds(k), label: AB[k].name, text: AB[k].text }))
           : data.content.STATS.map((k) => ({ kind: 'stat', stat: k, label: data.content.STAT_NAMES[k], text: '' }));
@@ -376,6 +376,7 @@ function drillDeal(data, s, p) {
 }
 const unlockOptions = (data, s, p, n = 3) => dealGrowth(data, s, p, n).map((k) => ({ kind: 'unlock', action: k, type: isReaction(data, k) ? 'Reaction' : 'Regular Action', label: data.combat.abilities[k].name, text: data.combat.abilities[k].text }));
 function growthOptions(data, s, p) {
+  if (data.grid) return data.grid.growth(data, s, p);
   const T = data.content.TRAITS, options = unlockOptions(data, s, p);
   for (const t of p.pendingDeeds) if (options.length < data.real.maxGrowth) options.push({ kind: 'deed', trait: t, label: T[t].name, text: T[t].text });
   const pool = shuffle(s, Object.keys(T).filter((t) => T[t].general && !p.traits.includes(t)));
@@ -669,6 +670,7 @@ function askLineup(data, s) {
   M.childrenPerYear.push(children(s).length);
   M.allDomainsYears.push(Object.keys(data.content.DOMAINS).every((d) => fs.some((f) => gifts(f).includes(d))));
   // Nobody left standing: the injured fight rather than nobody (eight-year era) *(my call)*.
+  if (data.grid) data.grid.muster(s, fs); // the grid era: there are always four to choose
   if (data.real && fs.length && fs.every((f) => f.sitOutYear >= s.year)) { s.allHurt = s.year; const hurt = fs.filter((f) => f.hurtUntil >= s.year); for (const f of hurt.length ? hurt : fs) { f.sitOutYear = s.year - 1; f.hurtUntil = s.year - 1; } }
   if (data.real) fs.push(...hired(s));
   const available = fs.filter((f) => f.sitOutYear < s.year).map((f) => f.id);

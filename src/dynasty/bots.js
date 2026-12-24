@@ -97,6 +97,7 @@ export function sensibleBot(data, s) {
   const best = (scores) => scores.indexOf(Math.max(...scores));
   switch (q.type) {
     case 'lineup': {
+      if (data.grid) return data.grid.botPlan(data, s);
       const fit = (id) => power(data, byId(s, id), s) * (data.real && s.foes.id && answersIt(data, s.foes.id, byId(s, id)) ? 1.12 : 1);
       const strong = [...q.available].sort((a, b) => fit(b) - fit(a));
       let squad = validLineup(s, strong, q.size);

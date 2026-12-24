@@ -65,6 +65,7 @@ export function nextGrowth(s, p, traits) {
 }
 // How near death someone is, once they have been Downed.
 export function downsNote(data, p) {
+  if (data.grid) return ''; // nobody dies there
   const left = data.roster.deathOnDown - p.downs;
   return !p.downs ? '' : left <= 0 ? 'Downed for the third time' : left <= 1 ? `Downed ${p.downs === 1 ? 'once' : 'twice'}: one more and they die` : 'Downed once: the third time is death';
 }

@@ -6,6 +6,8 @@ Raise a squad over 32 years, with one real fight a year and a boss at the end of
 
 **The grid fight (a separate page): https://crabtoast90-dev.github.io/royal-squad-dynasty/grid.html** Four fighters you control on a board, against three enemy squads. Rules in `src/grid/`, numbers in `src/grid/data.js`, measurements in `BALANCE-GRID.md` (`npm run grid`), its check `npm run check:grid`.
 
+**One era with grid fights: https://crabtoast90-dev.github.io/royal-squad-dynasty/grid-era.html** The live game's year with the grid fight in place of the auto-battle: `src/grid/year/`, its check `npm run check:era`.
+
 The start screen also opens the 20-year version that came before it, with simulated battles.
 
 How it was built and why: `PLAN.md` (what shipped, what is next), `DECISIONS.md` (every call), `BALANCE.md` (the simulation against the targets), `DESIGN.md` (the look), `COSTS.md`, `CREDITS.md`, `LOG.md`.

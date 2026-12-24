@@ -3,14 +3,15 @@
 Read this and the kickoff below after any memory compression, then carry on. Started 2026-12-24 07:12 UTC; 8 hours end 15:12 UTC. Branch `claude/zen-gates-b9u9yy`, merged to main when the check passes.
 
 ## Where it stands
-- [ ] Step one: the grid fight (`grid.html`)
+- [x] Step one: the grid fight (`grid.html`), live and checked on the live link
 - [ ] Step two: one era with grid fights (`grid-era.html`)
 - [ ] Fresh reviewer, one more pass
 - [ ] Report, then Brian's scores
 
 ## Next
 See the newest line at the bottom of this section.
-- Rules and bots first (`src/grid/`), then the page.
+- Step two is built (`src/grid/year/`): check it whole, have a reviewer read the SHARED diff (`src/dynasty/sim.js`), merge, check the live link.
+- Then the fresh player's notes, one more pass, the report. After Brian's answers: KellyNToast1 (`prototypes/2026-12-23-royal-squad-grid`, `BOARD.md`), LOG row, time log last.
 
 ## The kickoff, word for word
 First, tell me which model you are running on.

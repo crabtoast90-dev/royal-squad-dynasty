@@ -131,14 +131,14 @@ export function createSheet({ data, getEra, canOpen, canGive = () => false, onGe
       ? gs.map((g) => {
         const d = C.DOMAINS[g];
         return `<div class="cs-gift" data-gift="${g}" style="--gift:${d.hairColor}"><div class="cs-gift-name">${esc(d.name)}${C.cloaks ? '' : `<span class="gift-hair">${esc(d.hair)}</span>`}</div>
-          ${data.real ? `<div class="cs-ability">${p.gifted ? `<b>${esc(data.combat.abilities[p.gifted[gs.indexOf(g)] ?? p.gifted[0]].name)}</b> is their gift action.` : `At 16 they get one of these: ${giftPool(data, g, 'start').map((k) => esc(data.combat.abilities[k].name)).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`}${p.ranks.gift ? ` <span class="tag">${Math.round(p.ranks.gift * data.real.rankPower * 100)}% stronger</span>` : ''}</div>` : `<div class="cs-ability"><b>${esc(d.ability.name)}</b>${p.ranks.gift ? ` <span class="tag">Rank +${p.ranks.gift}</span>` : ''} ${esc(d.ability.text)}</div>`}
+          ${data.grid ? `<div class="cs-ability">${esc(data.grid.words.gift)}</div>` : data.real ? `<div class="cs-ability">${p.gifted ? `<b>${esc(data.combat.abilities[p.gifted[gs.indexOf(g)] ?? p.gifted[0]].name)}</b> is their gift action.` : `At 16 they get one of these: ${giftPool(data, g, 'start').map((k) => esc(data.combat.abilities[k].name)).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`}${p.ranks.gift ? ` <span class="tag">${Math.round(p.ranks.gift * data.real.rankPower * 100)}% stronger</span>` : ''}</div>` : `<div class="cs-ability"><b>${esc(d.ability.name)}</b>${p.ranks.gift ? ` <span class="tag">Rank +${p.ranks.gift}</span>` : ''} ${esc(d.ability.text)}</div>`}
           ${data.real ? '' : `<div class="gift-id">${esc(d.identity)}</div>`}</div>`;
       }).join('')
       : `<p class="cs-unknown" data-gift="none">? <span>The gift wakes at 8.</span></p>`;
 
     const actions = data.real && disc ? actionsHtml(s, p) : '';
     const classHtml = disc && data.real
-      ? `<div class="cs-class-name">${esc(disc.name)}</div><p class="cs-note">${esc(disc.identity)}. ${esc(C.STAT_NAMES[disc.main])} makes its actions stronger.</p>${p.ranks.discipline ? `<div class="cs-ability"><b>Mentored</b> Class actions hit and heal ${Math.round(p.ranks.discipline * data.real.rankPower * 100)}% harder</div>` : ''}${p.mastery ? `<div class="cs-ability"><b>Mastery: ${esc(C.MASTERIES[p.mastery].name)}</b> ${esc(C.MASTERIES[p.mastery].text)}</div>` : ''}${fightHtml(s, p)}`
+      ? `<div class="cs-class-name">${esc(disc.name)}</div><p class="cs-note">${esc(disc.identity)}. ${esc(C.STAT_NAMES[disc.main])} makes ${data.grid ? 'them hit harder' : 'its actions stronger'}.</p>${p.ranks.discipline ? `<div class="cs-ability"><b>Mentored</b> ${data.grid ? 'Hits' : 'Class actions hit and heal'} ${Math.round(p.ranks.discipline * data.real.rankPower * 100)}% harder</div>` : ''}${p.mastery ? `<div class="cs-ability"><b>Mastery: ${esc(C.MASTERIES[p.mastery].name)}</b> ${esc(C.MASTERIES[p.mastery].text)}</div>` : ''}${fightHtml(s, p)}`
       : disc
       ? `<div class="cs-class-name">${esc(cls)}</div><div class="opt-disc">${esc(disc.name)} · leans on ${esc(disc.leansOn)}</div>
         <div class="cs-ability"><b>${esc(disc.ability.name)}</b>${p.ranks.discipline ? ` <span class="tag">Rank +${p.ranks.discipline}</span>` : ''} ${esc(disc.ability.text)}</div>
@@ -212,6 +212,7 @@ export function createSheet({ data, getEra, canOpen, canGive = () => false, onGe
   }
   // Eight-year era: every action the class has, and the gift's. The ones not learned yet are shown, locked, with when they can be.
   function actionsHtml(s, p) {
+    if (data.grid) return `<section class="reveal cs-sec cs-actions"><div class="reveal-label">Their ability: every third turn</div><ul><li class="cs-act"><b>${esc(data.combat.abilities[p.known[0]].name)}</b>${p.honed?.length ? ' <span class="tag su-honed">Mastered</span>' : ''}<span>${actionHtml(data, p.known[0], fighterStats(data, p, s))}</span></li></ul></section>`;
     const AB = data.combat.abilities, who = p.discipline ? fighterStats(data, p, s) : null, li = (k, on, note = '') => `<li class="cs-act${on ? '' : ' locked'}" data-action="${k}" data-known="${on ? 1 : 0}"><b>${on ? '' : '<span class="cs-lock" aria-hidden="true"></span>'}${esc(AB[k].name)}</b>${note}<span>${actionHtml(data, k, who)}</span></li>`;
     const all = allActions(data, p), nth = (k) => (p.honed?.includes(k) ? ` <span class="tag su-honed">Mastered${isReaction(data, k) ? `: fires ${reactChance(data, p, k)}%` : ''}</span>` : '') + (p.order.includes(k) ? ` <span class="tag">${['1st', '2nd', '3rd'][p.order.indexOf(k)]}</span>` : p.react.includes(k) ? ' <span class="tag">Ready</span>' : '');
     const part = (react) => (react ? reactions : regulars)(data, p).map((k) => li(k, true, `${AB[k].gift ? ' <span class="tag su-gift">Gift</span>' : ''}${nth(k)}`)).join('');
@@ -221,6 +222,7 @@ export function createSheet({ data, getEra, canOpen, canGive = () => false, onGe
   }
   // The numbers the fight will use, from stats, age, traits and class (bonds are added by who stands beside them).
   function fightHtml(s, p) {
+    if (data.grid) return `<div class="cs-fight">${data.grid.numbers(data, p, s).map(([n, v]) => `<span class="stat"><b>${n}</b> ${v}</span>`).join('')}</div>`;
     const f = fighterStats(data, p, s);
     return `<div class="cs-fight">${[['Health', f.health], ['Class power', `${f.power}%`], ['Gift power', `${f.giftPower}%`], ['Agility', f.agility], ['Crit', `${f.crit}%`], ['Dodge', `${f.dodge}%`], ['Armor', f.armor]].map(([n, v]) => `<span class="stat"><b>${n}</b> ${v}</span>`).join('')}</div>`;
   }

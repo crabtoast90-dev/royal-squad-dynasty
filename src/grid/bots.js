@@ -25,7 +25,7 @@ export function value(G, f) {
   let v = 0;
   for (const u of f.units) {
     const w = 0.5 + worth(u) / 30;
-    if (u.side) { if (!u.alive) v += 60 * w + u.max; else v += (u.max - u.hp) * w * 0.9; }
+    if (u.side) { if (!u.alive) v += 60 * w + u.max * w * 0.9; else v += (u.max - u.hp) * w * 0.9; }
     else if (!u.alive) v -= 130; else v -= (u.max - u.hp) * (0.6 + 0.5 * (1 - u.hp / u.max));
   }
   const foes = alive(f, 1), mine = alive(f, 0); // no hurry is still a hurry: closing in counts a little

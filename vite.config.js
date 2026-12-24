@@ -20,5 +20,5 @@ export default defineConfig({
   base: './',
   define: { __BUILD_COMMIT__: JSON.stringify(commit()), __SPRITES__: JSON.stringify(sprites) },
   // The live game's page, and the grid fight's beside it.
-  build: { chunkSizeWarningLimit: 1500, rollupOptions: { input: ['index.html', 'grid.html'] } },
+  build: { chunkSizeWarningLimit: 1500, rollupOptions: { input: ['index.html', 'grid.html', 'grid-era.html'] } },
 });

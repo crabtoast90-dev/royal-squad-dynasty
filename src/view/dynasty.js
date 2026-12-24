@@ -38,7 +38,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   const botCache = new WeakMap(); // pending -> the sensible bot's pick (asked once per decision, as Node does)
   // The character card and family view (A3): laid over any screen, never during a beat (a card
   // could otherwise show a gift before its reveal plays, or a pick that is about to land).
-  const sheet = createSheet({ data, getEra: () => s, canOpen: () => !!s && !beat && settled(), canGive: () => !!s && !s.over && !fighting && !beat, onGear: () => { keep(); if (view() === 'lineup') drawSetup(); else if (view() === 'card') { renderCard(root, { data, s, card: s.pending, onPick }); paintBeat(); } else if (view() === 'eraend') { const y = window.scrollY; drawEraTurn(); window.scrollTo(0, y); } } });
+  const sheet = createSheet({ data, getEra: () => s, canOpen: () => !!s && !beat && ((data.grid && view() === 'lineup') || settled()), canGive: () => !!s && !s.over && !fighting && !beat, onGear: () => { keep(); if (view() === 'lineup') { if (data.grid) battle.refresh(); else drawSetup(); } else if (view() === 'card') { renderCard(root, { data, s, card: s.pending, onPick }); paintBeat(); } else if (view() === 'eraend') { const y = window.scrollY; drawEraTurn(); window.scrollTo(0, y); } } });
   const familyBtn = document.createElement('button');
   familyBtn.id = 'family-open';
   familyBtn.className = 'btn';
@@ -77,10 +77,11 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     const v = view();
     root.dataset.view = v;
     const wedding = v === 'card' && data.real && stage && dur(1) && s.pending.type === 'wedorparted' && s.pending.result === 'wed';
-    yearEl.textContent = `Year ${report ? report.year : s.year} of ${s.years}`; if (data.real) yearEl.insertAdjacentHTML('beforeend', `<i class="yr-era"> · Era ${eraOf(data, report ? report.year : s.year)}</i>`); if (data.real) yearEl.insertAdjacentHTML('beforeend', goldHtml(s.gold));
+    yearEl.textContent = `Year ${report ? report.year : s.year} of ${s.years}`; if (data.real && !data.grid) yearEl.insertAdjacentHTML('beforeend', `<i class="yr-era"> · Era ${eraOf(data, report ? report.year : s.year)}</i>`); if (data.real) yearEl.insertAdjacentHTML('beforeend', goldHtml(s.gold));
     battle?.music('menu'); battle?.air('soft'); // every screen outside the fight (Brian, 2026-12-23: "some screens with no music, lets fix that")
     if (v === 'report' && data.real) battle?.cue('card');
-    if (v === 'report' && data.real) renderAftermath(root, { data, s, rep: report.rep, year: report.year, earned: report.earned, news: report.news, newTraits: report.newTraits, onContinue });
+    if (v === 'lineup' && data.grid) { root.innerHTML = ''; setup = { plan: [], notes: [], sel: null }; battle.place({ data, s, onGo: onFight }); } // the grid era: placing the squad is on the board itself
+    else if (v === 'report' && data.real) (battle?.report ?? renderAftermath)(root, { data, s, rep: report.rep, year: report.year, earned: report.earned, news: report.news, newTraits: report.newTraits, onContinue });
     else if (v === 'over' && data.real) { battle?.cue(s.metrics.boss ? 'won' : 'lost'); renderEraEnd(root, { data, s, onAgain }); }
     else if (v === 'eraend') { battle?.cue(s.pending.win ? 'won' : 'lost'); drawEraTurn(); }
     else if (v === 'lineup' && data.real) { setup = { q: s.pending, ...openSetup(data, s, s.pending) }; battle?.air('menu'); drawSetup(); }
@@ -179,7 +180,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   }
   function farewell(p, o, i) {
     const d = p.deeds, n = (k, one, many) => (k ? `${k} ${k === 1 ? one : many}` : '');
-    const el = stage.rite(data.content, p, { who: `${p.name} steps down`, what: 'Farewell', does: `${[n(d.battles, 'battle', 'battles'), n(d.kills, 'kill', 'kills'), n(d.saves, 'life saved', 'lives saved')].filter(Boolean).join(', ') || 'Never fought'}. ${o.text.includes('leaves') ? 'They leave the roster.' : `A mentor now: a child who takes their class hits and heals ${Math.round(data.real.rankPower * 100)}% harder with its actions.`}` });
+    const el = stage.rite(data.content, p, { who: `${p.name} steps down`, what: 'Farewell', does: `${[n(d.battles, 'battle', 'battles'), n(d.kills, 'kill', 'kills'), n(d.saves, 'life saved', 'lives saved')].filter(Boolean).join(', ') || 'Never fought'}. ${o.text.includes('leaves') ? 'They leave the roster.' : `A mentor now: a child who takes their class hits ${data.grid ? '' : 'and heals '}${Math.round(data.real.rankPower * 100)}% harder${data.grid ? '' : ' with its actions'}.`}` });
     beat = { kind: 'rite', start: now(), i };
     el.addEventListener('click', () => { if (beat?.kind === 'rite' && now() - beat.start > 0.4) beat.start = -1e6; });
     battle?.cue('stepsdown'); return true;
@@ -191,7 +192,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     const kids = s.people.filter((p) => p.parents.includes(a.id) && p.parents.includes(b.id) && p.role !== 'dead').map((p) => p.name).join(', ').replace(/, ([^,]*)$/, ' and $1');
     const V = data.combat.bonds.vow, give = (t, x) => `<div><b>${t}</b><span>${x}</span></div>`;
     const el = stage.wedding(data.content, a, b, { lead: a.house === b.house ? `A wedding in ${H[a.house].name}` : `${H[a.house].name} and ${H[b.house].name}`, line: `Married in year ${s.year}${kids ? `, with ${kids} beside them` : ''}`,
-      gives: both ? give('Side by side', `In the same squad, both hit ${Math.round(data.pairing.marriedTogether * 100)}% harder`) + give(V.name, `${V.text}. It always fires, once a round`) : '' });
+      gives: both ? give('Side by side', `In the same squad, both hit ${Math.round(data.pairing.marriedTogether * 100)}% harder`) + (data.grid ? '' : give(V.name, `${V.text}. It always fires, once a round`)) : '' });
     beat = { kind: 'wed', start: now() }; battle?.cue('wedding');
     el.addEventListener('click', () => { if (beat?.kind === 'wed' && now() - beat.start > 1.2) beat.start = -1e6; });
   }
@@ -238,11 +239,12 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   }
   // Eight-year era: work the fight out, watch it, and only then tell the sim, so nothing on a character card gives the result away.
   function onFight(plan) {
-    if (!settled() || fighting) return;
+    if ((!data.grid && !settled()) || fighting) return;
     fightNow(plan);
     keep();
   }
   function fightNow(plan) {
+    if (data.grid) { fighting = { plan }; battle.fight({ data, s, plan, onOrder: keep, onDone: () => { battle.close(); afterFight(); } }); return; } // played, not watched: every order is added to the plan
     const rep = realBattle(data, s, plan), faces = Object.fromEntries(plan.map((u) => [u.id, `${import.meta.env?.BASE_URL ?? '/'}portraits/${portraitFile(data.content, s.people.find((p) => p.id === u.id))}.webp`]));
     fighting = { plan, rep };
     battle.open(rep, { name: s.foes.name, year: s.year, faceOf: (u) => faces[u.ref] ?? null, stronger: plan.map((u) => u.id).filter((id) => s.people.find((p) => p.id === id).mastery === 'signature'), onDone: afterFight });

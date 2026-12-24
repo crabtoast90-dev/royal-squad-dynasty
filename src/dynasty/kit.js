@@ -46,6 +46,7 @@ export function bondsIn(s, people) {
 // known: what they were dealt (library.js): two Regular Actions and one Reaction, a Prodigy one more. The gift's action takes the
 // first place in the order, unless a third Regular Action is there to fill it.
 export function learnClass(data, p, known) {
+  if (data.grid) { Object.assign(p, { known: [...known], fresh: [], order: [...known], react: [], at: null }); return; }
   p.known = [...known];
   p.fresh = [...p.known, ...giftActions(p)];
   const own = p.known.filter((k) => !isReaction(data, k)), locked = own.find((k) => AB(data)[k].slot), rest = own.filter((k) => k !== locked);
@@ -80,7 +81,8 @@ export function learnForAge(data, s, p, { trait } = {}) {
   dealGift(data, s, p);
   learnClass(data, p, dealKit(data, s, p.discipline, extraAt16(p)));
   const n = data.real.unlockAges.filter((a) => a < p.age || (a === p.age && !p.dueNow)).length;
-  for (let i = 0; i < n - (trait ? 1 : 0); i++) learn(data, p, dealGrowth(data, s, p)[i % 2]); // whoever took a trait has learned one action fewer
+  if (data.grid) data.grid.grown(data, s, p, n - (trait ? 1 : 0));
+  else for (let i = 0; i < n - (trait ? 1 : 0); i++) learn(data, p, dealGrowth(data, s, p)[i % 2]); // whoever took a trait has learned one action fewer
   if (trait && !p.traits.includes(trait)) p.traits.push(trait);
   p.fresh = [];
   delete p.swapped;
@@ -126,7 +128,7 @@ export function fighterStats(data, p, s, allies = []) {
     dodge: Math.max(0, Math.round(c.dodge + K.dodge * over('finesse') + (has('swift') ? 10 : 0) + (has('untouched') ? 15 : 0) + sum('dodge'))),
     armor: c.armor + (has('battlehardened') ? 10 : 0) + Math.round(sum('armor')),
     agility: Math.round(c.agility + K.agility * over('finesse') + sum('agility')),
-    presence: c.presence, ...fromSigns(data, p),
+    presence: c.presence, ...fromSigns(data, p), ...(data.grid ? { ap: data.grid.aid(data, p), mastered: !!p.honed?.length } : {}),
     ...(has('savior') ? { heals: 1 + data.combat.reactions.savior / 100 } : {}), // for the action texts; the fight reads the trait itself
   };
 }
@@ -134,6 +136,7 @@ export function fighterStats(data, p, s, allies = []) {
 // The Rating: how much this fighter is worth in a fight, roughly (the number on the character card, and what the bots go by).
 export function strength(data, p, s) {
   if (!p.discipline) return 0;
+  if (data.grid) return data.grid.strength(data, p, s);
   const f = fighterStats(data, p, null), lasts = f.health / (1 - f.armor / 100) / (1 - f.dodge / 100) / 110 / data.real.healthUp;
   const hits = (f.power / 100) * data.real.rating.offence[p.discipline] * (1 + f.crit * 0.0075) * 0.7 + (f.giftPower / 100) * 0.3;
   // Only what they have ready counts: the three Regular Actions of their order and their three Reactions.
@@ -144,6 +147,7 @@ export function strength(data, p, s) {
 // ---------- the enemy ----------
 const parse = (text) => text.split(', ').map((x) => { const [at, cls] = x.split(' '); return { at, cls }; });
 export function makeFoes(data, s) {
+  if (data.grid) return data.grid.makeFoes(data, s);
   const R = data.real, y = s.year, F = R.foes, final = isBossYear(data, y), era = eraOf(data, y);
   const n = s.sizes[y];
   if (!final) return identityFoes(data, s, s.idents[y], n);
@@ -189,6 +193,7 @@ export function answersIt(data, id, p) {
 // ---------- the squad ----------
 // A plan is what the player hands in: [{ id, at, order }]. Why it is not allowed (a sentence), or null.
 export function planProblem(data, s, q, plan) {
+  if (data.grid) return data.grid.planProblem(data, s, q, plan);
   if (!Array.isArray(plan) || plan.some((u) => !u || typeof u !== 'object')) return 'not a squad';
   if (!plan.length) return 'pick at least one fighter';
   if (plan.length > q.size) return `more than ${q.size} fighters`;
@@ -237,6 +242,7 @@ export function squadUnits(data, s, plan) {
 }
 const people = (data, s, plan, id) => plan.some((x) => x.id !== id && bond(s, x.id, id) >= data.pairing.bondThreshold); // fights beside someone they are bonded to
 export function realBattle(data, s, plan, { log = true } = {}) {
+  if (data.grid) return data.grid.battle(data, s, plan);
   const foes = structuredClone(s.foes);
   const fight = runFight(data.combat, [squadUnits(data, s, plan), foes.units], foes.seed, { log });
   const win = fight.winner === 0;

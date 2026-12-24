@@ -62,13 +62,14 @@ export function library(data, cls) {
 }
 // Gift actions: three a gift is dealt from at 16 (one each), and six more, three of them Reactions, that growth moments offer.
 export const giftPool = (data, g, deal) => Object.entries(data.combat.abilities).filter(([, a]) => a.cls === g && a.deal === deal).map(([k]) => k);
-export const dealGift = (data, s, p) => (p.gifted ??= gifts(p).map((g) => pick(s, giftPool(data, g, 'start'))));
+export const dealGift = (data, s, p) => (p.gifted ??= data.grid ? [] : gifts(p).map((g) => pick(s, giftPool(data, g, 'start'))));
 export const learnable = (data, p) => [...library(data, p.discipline), ...gifts(p).flatMap((g) => giftPool(data, g, 'later'))];
 const type = (data, k) => data.combat.abilities[k].type, generic = (data, k) => data.combat.abilities[k].cls === 'any';
 const harms = (data, k) => !!data.combat.abilities[k].damage || !!data.combat.abilities[k].healing;
 // What someone starts their class with at 16: two Regular Actions and one Reaction. The first Regular Action is the class's own and
 // does harm or heals, so nobody is dealt only stances *(my call)*. extra: one more of either kind (Prodigy).
 export function dealKit(data, s, cls, extra = 0) {
+  if (data.grid) return library(data, cls); // the grid era: one ability a class
   const all = library(data, cls), reg = all.filter((k) => type(data, k) === 'regular'), first = pick(s, reg.filter((k) => !generic(data, k) && harms(data, k)));
   const slot = (k) => data.combat.abilities[k].slot; // never two that must be 3rd, which would leave them short of an order
   const known = [first, pick(s, reg.filter((k) => k !== first && !(slot(first) && slot(k)))), pick(s, all.filter((k) => type(data, k) === 'reaction'))];
@@ -77,6 +78,7 @@ export function dealKit(data, s, cls, extra = 0) {
 }
 // A growth moment: three they do not know, always at least one of each kind while there is one.
 export function dealGrowth(data, s, p, n = 3) {
+  if (data.grid) return [];
   const left = shuffle(s, learnable(data, p).filter((k) => !p.known.includes(k)));
   const a = left.find((k) => type(data, k) === 'regular'), b = left.find((k) => type(data, k) === 'reaction');
   const out = [a, b].filter(Boolean).slice(0, n);

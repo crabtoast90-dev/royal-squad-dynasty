@@ -15,6 +15,13 @@ export const alive = (f, side) => f.units.filter((u) => u.alive && (side === und
 export const byId = (f, id) => f.units.find((u) => u.id === id);
 const clone = (f) => ({ ...f, units: f.units.map((u) => ({ ...u })) });
 export { clone };
+// Play a list of orders on a fight, as a player gave them: { id, to, do, at } for one fighter, { do: 'end' } for ending the turn early. The enemy
+// goes whenever everyone has. Returns every event.
+export function replay(G, f, orders) {
+  const ev = [{ t: 'side', side: 0, turn: 1 }];
+  for (const o of orders) { if (f.over) break; if (o.do === 'end') { ev.push(...enemyTurn(G, f)); continue; } ev.push(...act(G, f, o)); if (!f.over && !alive(f, 0).some((u) => !u.done)) ev.push(...enemyTurn(G, f)); }
+  return ev;
+}
 
 // Reads a board's map: the walls, your starting squares and the enemies.
 export function readBoard(G, b) {

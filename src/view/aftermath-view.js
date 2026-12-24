@@ -167,10 +167,10 @@ export function renderEraEnd(root, { data, s, card = null, onAgain }) {
       <span class="f-line f-soft">${[p.revealed.gift ? `${p.genes.expressed.map((g) => C.DOMAINS[g].name).join(' and ')} gift` : 'Gift still asleep', ...shownStats(data, p).map((k) => `${C.STAT_NAMES[k]} ${statGrade(data, p, k)}`)].map(esc).join(' · ')}</span></span><span class="rep-more" aria-hidden="true">›</span></button></li>`;
   root.innerHTML = `
   <section class="report" data-type="over"${card ? ' data-mid' : ''} data-result="${won ? 'won' : 'lost'}">
-    <div class="rep-top">${astro()}${all[0] ? figure(C, hero ?? all[0]) : ''}<header class="card-title"><h2>${card ? `The ${ERA_WORDS[era]} era ends` : 'The last era ends'}</h2></header>
+    <div class="rep-top">${astro()}${all[0] ? figure(C, hero ?? all[0]) : ''}<header class="card-title"><h2>${card ? `The ${ERA_WORDS[era]} era ends` : data.grid ? 'The era ends' : 'The last era ends'}</h2></header>
     <div class="result ${won ? 'won' : 'lost'}">${won ? `${esc(foe)} is beaten` : `${esc(foe)} stands`}</div>
     <p class="lineup-hint">${hero ? `${esc(hero.name)} landed the killing blow. ` : ''}${card ? `${won ? 'Your family held.' : 'Your squad fell, but the family goes on.'} ${now} of ${per} fights won this era. ${eraCount(data) - era === 1 ? 'One boss is' : `${['', 'One', 'Two', 'Three'][eraCount(data) - era]} bosses are`} still to come.</p>
-    <p class="lineup-hint">Old enemies return stronger. Everyone's falls are forgotten.` : `${wins.length} years and ${beaten} of ${eraCount(data)} bosses beaten. ${wins.filter(Boolean).length} of ${wins.length} fights won.`}</p>
+    <p class="lineup-hint">Old enemies return stronger. Everyone's falls are forgotten.` : `${data.grid ? '' : `${wins.length} years and ${beaten} of ${eraCount(data)} bosses beaten. `}${wins.filter(Boolean).length} of ${wins.length} fights won.`}</p>
     ${card ? row(era - 1) : `<div class="era-all">${Array.from({ length: eraCount(data) }, (_, e) => row(e)).join('')}</div>`}</div>
     <ol class="rep-fighters">${all.map((p) => `<li><button class="rep-fighter${p.role === 'dead' ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body">
       <span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.DISCIPLINES[p.discipline].name)}</span> · ${p.sword ? 'a hired sword' : words[p.role]} ${signChips(data, p)}</span>

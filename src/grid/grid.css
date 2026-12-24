@@ -45,3 +45,8 @@ body.grid-page { margin: 0; overflow: hidden; }
 .g-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); } .g-page a { color: var(--color-blue-soft); }
 @media (max-width: 760px) { .g-page { align-content: start; } .g-boards { grid-template-columns: 1fr; } .g-pick > img { height: 84px; } .g-page h1 { font-size: 36px; } }
 .g-chip em i { font-style: normal; } .g-ab::first-letter { text-transform: uppercase; }
+/* the era: up to eight to choose from while placing */
+.tall .g-team.many { flex-wrap: wrap; } .tall .g-team.many .g-chip { flex: 1 0 23%; } .tall .g-team.many .g-chip em { font-size: 12px; } .grid .btn[data-do=card] { grid-column: 1 / -1; }
+@media (max-height: 480px) and (orientation: landscape) { .g-team.many .g-chip img { display: none; } }
+.grid .g-speed { min-width: 44px; }
+.tall .btn[data-do=card] { grid-column: 1; } .tall .btn[data-do=card] + .btn { grid-column: 2 / -1; }

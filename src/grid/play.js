@@ -17,14 +17,15 @@ export function createGridFight({ root, G, faceOf = () => null }) {
   const face = (u) => faces[u.id] ?? faceOf(u) ?? `cutins/${u.cls}-${u.side ? 'red' : 'blue'}.webp`;
 
   function open(o) {                                        // o: { board, mine, foes, seed, starts, limit, onDone, onLeave, name, place }
-    opts = o; done = o.onDone; sel = to = aim = look = null; mode = 'move'; reach = false; message = ''; stats = { orders: 0, abilities: 0, ready: 0, side: 0, behind: 0, dealt: 0, bonus: 0, playing: 0, deeds: {} };
+    placed = false; opts = o; done = o.onDone; sel = to = aim = look = null; mode = 'move'; reach = false; message = ''; stats = { orders: 0, abilities: 0, ready: 0, side: 0, behind: 0, dealt: 0, bonus: 0, playing: 0, deeds: {} };
     place(''); setField(o.board.field); root.hidden = false; $('.g-name').textContent = o.name ?? o.board.name; $('.g-leave').hidden = !o.onLeave;
     const B = S.readBoard(G, o.board); setup = { starts: B.starts, all: o.mine.map((u, i) => ({ ...u, seat: i, spot: u.spot ?? null })), pick: null, limit: Math.min(G.squad, o.limit ?? G.squad, o.mine.length) };
-    begin(); sound.music('battle'); fit(); render();
+    begin(); sound.music('battle'); if (o.resume) { setup = null; S.replay(G, f, o.resume); board.load(f); if (f.over) { fit(); render(); finish(); return; } } fit(); render();
   }
   function setField(name) { const byField = { night: 'Night Knives', ember: 'Ember Court', hunt: 'The Hunt', boss: 'The Warlord' }; place(byField[name] ?? ''); }
   // the fight as it stands while you are still placing people: rebuilt after every change
   function begin() {
+    if (opts.squad) { const on = setup.all.filter((u) => u.spot).map((u) => u.ref); setup.all = setup.all.map((u) => ({ ...opts.squad(u.ref, on), seat: u.seat, spot: u.spot })); } // the era: who stands together changes their numbers
     const chosen = setup.all.filter((u) => u.spot).sort((a, b) => a.seat - b.seat);
     f = S.newFight(G, { board: opts.board, mine: chosen.map((u) => ({ ...u, x: u.spot[0], y: u.spot[1] })), foes: opts.foes, seed: opts.seed }); board.load(f);
   }
@@ -60,12 +61,12 @@ export function createGridFight({ root, G, faceOf = () => null }) {
   const reachWords = (u) => (u.reach[0] === u.reach[1] ? `${u.reach[0]} square` : `${u.reach[0]} to ${u.reach[1]} squares`);
   function team() {
     const list = setup ? setup.all.map((u) => ({ ...u, id: u.spot ? f.units.find((x) => !x.side && x.x === u.spot[0] && x.y === u.spot[1]).id : null, hp: u.hp ?? u.max })) : f.units.filter((u) => !u.side);
-    $('.g-team').innerHTML = list.map((u, i) => { const cd = setup ? 0 : S.waitFor(f, u), state = setup ? (u.spot ? 'In' : 'Bench') : !u.alive ? 'Down' : u.done ? 'Done' : ''; const on = setup ? setup.pick === i : sel === u.id || look === u.id;
-      return `<button class="g-chip${on ? ' on' : ''}${(setup ? !u.spot : !u.alive || u.done) ? ' off' : ''}" type="button" data-i="${setup ? i : u.id}"><img src="${face({ ...u, side: 0 })}" alt=""><span><b>${esc(u.label ?? u.name)}</b>${bar(u)}<em>${u.hp}/${u.max}${state ? `<i> · ${state}</i>` : ''}</em><em class="g-ab${cd ? '' : ' up'}"><span class="g-long">${esc(G.abilities[u.ability].name)}${setup ? '' : ' '}</span>${setup ? '' : cd ? `in ${cd}` : 'ready'}</em></span></button>`; }).join('');
+    $('.g-team').classList.toggle('many', list.length > 6); $('.g-team').innerHTML = list.map((u, i) => { const cd = setup ? 0 : S.waitFor(f, u), state = setup ? (u.spot ? 'In' : 'Bench') : !u.alive ? 'Down' : u.done ? 'Done' : ''; const on = setup ? setup.pick === i : sel === u.id || look === u.id;
+      return `<button class="g-chip${on ? ' on' : ''}${(setup ? !u.spot : !u.alive || u.done) ? ' off' : ''}" type="button" data-i="${setup ? i : u.id}"><img src="${face({ ...u, side: 0 })}" alt=""><span><b>${esc(u.label ?? u.name)}</b>${bar(u)}<em>${u.hp}/${u.max}${state ? `<i> · ${state}</i>` : ''}</em><em class="g-ab${cd ? '' : ' up'}"><span class="${setup && u.ref ? '' : 'g-long'}">${esc(G.abilities[u.ability].name)}${setup ? '' : ' '}</span>${setup ? '' : cd ? `in ${cd}` : 'ready'}</em></span></button>`; }).join('');
     $('.g-team').querySelectorAll('.g-chip').forEach((b) => { b.onclick = () => { if (busy()) return; if (setup) { setup.pick = setup.pick === +b.dataset.i ? null : +b.dataset.i; look = null; message = ''; sound.cue('tap'); render(); } else tapUnit(b.dataset.i); }; });
   }
   const btn = (id, label, on = true, cls = '') => `<button class="btn ${cls}" type="button" data-do="${id}"${on ? '' : ' disabled'}>${label}</button>`;
-  function head(u, extra = '') { return `<header><img src="${face(u)}" alt=""><div><b>${esc(u.label ?? u.name)}</b><span>${u.hp ?? u.max}/${u.max} health${extra}</span></div></header>`; }
+  function head(u, extra = '') { return `<header><img src="${face(u)}" alt=""><div><b>${esc(u.label ?? u.name)}</b><span>${u.side || !u.ref ? '' : `${esc(G.classes[u.cls].name)} · `}${u.hp ?? u.max}/${u.max} health${extra}</span></div></header>`; }
   function aboutFoe(u) { const k = G.foes[u.kind] ?? u, p = !setup && mine().length ? S.intent(G, f, u.id) : null, b = p?.blow;
     return `${head(u, u.kind ? ` · ${esc(k.type)}` : '')}<p class="g-know">${esc(u.know ?? k.know)}</p><p class="g-answer"><b>Answer</b> ${esc(u.answer ?? k.answer)}</p><p>Moves ${u.move}, ${u.mend ? `mends ${Math.round((u.mend * u.power) / 100)}, or hits` : 'hits'} for ${Math.round((u.hit * u.power) / 100)} at ${reachWords(u)}.</p>${p ? `<p class="g-next"><b>If you ended the turn now</b> ${p.do === 'stunned' ? 'it would lose its turn.' : p.do === 'attack' ? `it would hit ${esc(unit(p.target).label)} for ${b.amount}${UI.sides[b.side] ? `, ${UI.sides[b.side]}` : ''}.` : p.do === 'mend' ? `it would heal ${esc(unit(p.target).label)}.` : `it could reach nobody, and would walk toward ${esc(unit(p.target).label)}.`}</p>` : ''}`; }
   function aboutMine(u) { return `${head(u)}<p>Moves ${u.move}. ${esc(G.classes[u.cls].basic)}: ${Math.round((u.hit * u.power) / 100)} at ${reachWords(u)}.${u.crit ? ` ${u.crit}% critical.` : ''}${u.dodge ? ` Dodges ${u.dodge}%, never from behind.` : ''}${u.armor ? ` Armor ${u.armor}%.` : ''}</p><p class="g-abil"><b>${esc(G.abilities[u.ability].name)}</b> ${esc(abilityText(G, u))}</p>${u.note ? `<p class="g-note">${esc(u.note)}</p>` : ''}`; }
@@ -80,7 +81,7 @@ export function createGridFight({ root, G, faceOf = () => null }) {
     else if (setup) {
       const n = setup.all.filter((u) => u.spot).length, p = setup.pick != null ? setup.all[setup.pick] : null;
       h = look && unit(look)?.side ? aboutFoe(unit(look)) : p ? `${aboutMine({ side: 0, ...p })}` : `<h2>${esc(opts.title ?? 'Place your fighters')}</h2><p>${esc(opts.board.hint)}</p><p class="g-soft">Tap a fighter, then a gold square. Tap an enemy to read it.</p>`;
-      h += `${message ? `<p class="g-msg">${esc(message)}</p>` : ''}<div class="g-acts">${btn('fight', n < setup.limit ? `Choose ${setup.limit - n} more` : 'Start the fight', n === setup.limit, 'primary')}</div>`;
+      h += `${message ? `<p class="g-msg">${esc(message)}</p>` : ''}<div class="g-acts">${p && opts.onCard ? btn('card', `${esc(p.name)}'s card and equipment`) : ''}${btn('fight', canStart() ? 'Start the fight' : `Choose ${setup.limit - n} more`, canStart(), 'primary')}</div>`;
     } else if (sel) {
       const u = unit(sel), moved = to[0] !== u.x || to[1] !== u.y, cd = S.waitFor(f, u), near = S.threat(G, ghost()).get(to.join()) ?? [], a = G.abilities[u.ability];
       h = `${aim ? `${head(u, ` · ${mode === 'ability' ? esc(a.name) : esc(G.classes[u.cls].basic)}`)}${forecast(u)}` : aboutMine(u)}${message ? `<p class="g-msg">${esc(message)}</p>` : ''}<p class="g-soft">${near.length ? `${near.length === 1 ? '1 enemy' : `${near.length} enemies`} could hit this square next turn.` : 'No enemy can hit this square next turn.'}</p>
@@ -90,7 +91,7 @@ export function createGridFight({ root, G, faceOf = () => null }) {
     if (!busy() && !setup && !sel) h += `<div class="g-acts">${btn('end', ready().length ? 'End turn' : 'Next', true, ready().length ? '' : 'primary')}</div>`;
     el.innerHTML = h; el.querySelectorAll('[data-do]').forEach((b) => { b.onclick = () => press(b.dataset.do); });
   }
-  let turnOf = 0;
+  let turnOf = 0, placed = false;
   function render() {
     if (!f) return; $('.g-turn').textContent = setup ? '' : `Turn ${Math.min(f.turn, G.rules.turnLimit)}`; const r = $('.g-reach'); r.setAttribute('aria-pressed', reach); $('.g-speed').textContent = `${board.rate}×`; $('.g-mute').textContent = sound.muted ? 'Muted' : 'Sound';
     root.classList.toggle('busy', busy()); marks(); team(); info();
@@ -103,7 +104,8 @@ export function createGridFight({ root, G, faceOf = () => null }) {
     if (k === 'speed') { board.rate = board.rate === 1 ? 2 : board.rate === 2 ? 3 : 1; sound.cue('tap'); }
     if (k === 'mute') sound.mute(!sound.muted);
     if (k === 'leave') { opts.onLeave?.(); return; }
-    if (k === 'fight' && setup && setup.all.filter((u) => u.spot).length === setup.limit) { opts.onPlaced?.(setup.all.filter((u) => u.spot).map((u) => ({ ref: u.ref, cls: u.cls, spot: u.spot }))); setup = null; look = null; sound.cue('march'); run([{ t: 'side', side: 0, turn: 1 }]); return; }
+    if (k === 'card' && setup) { opts.onCard?.(setup.all[setup.pick].ref); return; }
+    if (k === 'fight' && setup && canStart()) { setup = null; look = null; sound.cue('march'); placed = true; opts.onPlaced?.(f.units.filter((u) => !u.side).map((u) => ({ ref: u.ref, cls: u.cls, spot: [u.x, u.y] }))); run([{ t: 'side', side: 0, turn: 1 }]); return; }
     if (k === 'cancel') drop();
     if (k === 'back') { mode = 'move'; aim = null; }
     if (k === 'ability' && sel) openAbility();
@@ -124,7 +126,7 @@ export function createGridFight({ root, G, faceOf = () => null }) {
   function bestSquare(u, t) { let best = null; for (const c of S.moves(G, f, u).values()) if (S.inReach(u, c, t)) { const v = S.expected(S.blow(G, u, c, t)) * 10 + (u.reach[1] > 1 ? S.dist(c, t) : 0) - c.n * 0.1; if (!best || v > best.v) best = { v, c }; } return best?.c; }
   function tap(x, y) {
     if (busy() || !f) return; const o = S.at(f, x, y); message = '';
-    if (setup) { tapSetup(x, y, o); render(); return; }
+    if (setup) { tapSetup(x, y, o); if (setup) render(); return; }
     if (!sel) { if (o) tapUnit(o.id); else { look = null; render(); } return; }
     const u = unit(sel);
     if (mode === 'ability') {
@@ -146,21 +148,22 @@ export function createGridFight({ root, G, faceOf = () => null }) {
     if (o?.side) { look = look === o.id ? null : o.id; setup.pick = null; return; } look = null;
     const here = setup.all.findIndex((u) => u.spot && u.spot[0] === x && u.spot[1] === y), start = setup.starts.some(([a, b]) => a === x && b === y); if (!start) { setup.pick = null; return; }
     if (setup.pick == null) { if (here >= 0) setup.pick = here; return; }
-    const p = setup.all[setup.pick], n = setup.all.filter((u) => u.spot).length;
+    const p = setup.all[setup.pick], n = setup.all.filter((u) => u.spot).length, no = !p.spot && opts.blocked?.(setup.all.filter((u, i) => u.spot && i !== here).map((u) => u.ref), p.ref); if (no) { message = no; return; }
     if (here === setup.pick) { setup.pick = null; return; }
     if (here >= 0) { setup.all[here].spot = p.spot; p.spot = [x, y]; } else if (p.spot || n < setup.limit) p.spot = [x, y]; else { message = `Only ${setup.limit} fight. Tap one of those on the board to take their place.`; return; }
     setup.pick = null; sound.cue('place'); begin();
   }
   function order(o) {
-    const u = unit(o.id), isReady = S.isReady(f, u), v = board.view(sel); if (v.path) { [v.x, v.y] = to; v.path = null; v.hop = 0; } const ev = S.act(G, f, o).filter((e) => e.t !== 'move'); // they have walked there already
+    const u = unit(o.id), isReady = S.isReady(f, u), v = board.view(sel); if (v.path) { [v.x, v.y] = to; v.path = null; v.hop = 0; } opts.onOrder?.({ id: o.id, to: [...o.to], do: o.do, ...(o.at ? { at: [...o.at] } : {}) }); const ev = S.act(G, f, o).filter((e) => e.t !== 'move'); // they have walked there already
     stats.orders++; if (isReady) stats.ready++; if (o.do === 'ability') stats.abilities++; tally(ev); sel = to = aim = look = null; mode = 'move'; run(ev);
   }
   function tally(ev) { for (const e of ev) if (e.t === 'hit') { const d = (stats.deeds[e.u] ??= { dealt: 0, healed: 0, downs: 0 }); for (const h of e.hits) { d.dealt += h.dealt; if (h.down) { d.downs++; (stats.deeds[h.to] ??= { dealt: 0, healed: 0, downs: 0 }).by = e.u; } if (unit(e.u).side) continue; stats.dealt += h.dealt; if (h.side === 'side' || h.side === 'behind') { stats[h.side]++; stats.bonus += h.dealt * (1 - 1 / G.rules[h.side]); } } for (const h of e.heals ?? []) d.healed += h.amount; } }
-  function endTurn() { drop(); look = null; const ev = S.enemyTurn(G, f); tally(ev); run(ev); }
+  function endTurn() { if (ready().length) opts.onOrder?.({ do: 'end' }); drop(); look = null; const ev = S.enemyTurn(G, f); tally(ev); run(ev); }
   function run(ev) {
     turnOf = ev.some((e) => e.t === 'side' && e.side) ? 1 : 0;
     board.play(ev, () => { board.sync(f); if (f.over) { finish(); return; } if (!ready().length) { endTurn(); return; } render(); }); render();
   }
+  const canStart = () => { const on = setup.all.filter((u) => u.spot); return on.length === setup.limit || (on.length > 0 && !!opts.blocked && setup.all.every((u) => u.spot || opts.blocked(on.map((x) => x.ref), u.ref))); };
   function finish() { sound.sting(f.over === 'won'); render(); done?.({ won: f.over === 'won', fight: f, stats, faces }); }
 
   function fit() {
@@ -172,6 +175,9 @@ export function createGridFight({ root, G, faceOf = () => null }) {
   addEventListener('resize', () => { if (!root.hidden) { fit(); marks(); } });
   function key(e) { if (root.hidden || !f || e.target.closest?.('textarea, input')) return; const k = e.key.toLowerCase(); if (k === 'escape') press('cancel'); else if (k === 'r') press('reach'); else if (k === 'a' && sel) press('ability'); else if (k === 'w' && sel) press('wait'); else if (k === 'enter' && aim) { e.preventDefault(); press('go'); } else if (k === 'tab' && !setup && !busy() && ready().length) { e.preventDefault(); const l = ready(), i = l.findIndex((u) => u.id === sel); select(l[(i + 1) % l.length].id); render(); } }
   addEventListener('keydown', key);
-  return { open, tick: (dt) => { if (!root.hidden && f) board.tick(dt); }, fit, tap, press, close() { root.hidden = true; f = null; }, board, get fight() { return f; }, get busy() { return busy(); },
+  function refresh() { if (setup) { begin(); render(); } } // the era: equipment moved on someone's card
+  // the era takes over a fight that was just placed: from here every order goes to it
+  const attach = (o) => { Object.assign(opts, o); done = o.onDone ?? done; };
+  return { open, refresh, attach, get placed() { return placed; }, tick: (dt) => { if (!root.hidden && f) board.tick(dt); }, fit, tap, press, close() { root.hidden = true; f = null; }, board, get fight() { return f; }, get busy() { return busy(); },
     state: () => f && ({ setup: setup && { pick: setup.pick, spots: setup.all.map((u) => u.spot), starts: setup.starts, limit: setup.limit }, turn: f.turn, over: f.over, busy: busy(), sel, to, mode, aim: aim?.at ?? null, reach, message, digest: S.digest(f), stats }) };
 }

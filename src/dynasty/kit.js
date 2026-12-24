@@ -107,7 +107,7 @@ export function fromCompany(data, p, s, allies) {
   return { bonds, most: all >= P.bondBonusCap, spouse, tactician, all: bonds + spouse + tactician };
 }
 // For the action texts (the fight reads the signature, the piece and the mastered action itself).
-const fromSigns = (data, p) => { const o = {}; for (const f of [...(p.signs ?? []).map((x) => [data.combat.signs[x].fight, 1]), ...(p.gear ?? []).map((g) => [data.combat.gear[g.id].fight, strengthOf(data, g)])]) for (const k of ['critDamage', 'reactDamage', 'price', 'opener', 'bulk']) if (f[0]?.[k]) o[k] = (o[k] ?? 0) + f[0][k] * f[1]; if (p.honed?.length) o.honed = p.honed; return o; };
+const fromSigns = (data, p) => { const o = {}; for (const f of [...(p.signs ?? []).map((x) => [data.combat.signs[x].fight, 1]), ...(p.gear ?? []).map((g) => [data.combat.gear[g.id].fight, strengthOf(data, g)])]) for (const k of ['critDamage', 'reactDamage', 'price', 'opener', 'bulk', 'gives']) if (f[0]?.[k]) o[k] = (o[k] ?? 0) + f[0][k] * f[1]; if (p.honed?.length) o.honed = p.honed; return o; };
 // allies: who else is in the squad (bond bonuses). Every number the fight reads for them, already rounded.
 export function fighterStats(data, p, s, allies = []) {
   const K = data.real.stats, c = data.combat.classes[p.discipline];
@@ -174,7 +174,7 @@ export function identityFoes(data, s, id, n) {
     return {
       cls: U.cls, at, order: [...U.order], reactions: U.reactions.slice(0, knows), ...(U.name ? { name: alike(U.name) > 1 ? `${U.name} ${i + 1}` : U.name } : {}), ...(U.huge ? { huge: true } : {}), ...(U.perk ? { perk: { ...U.perk } } : {}),
       ...(signs.length ? { signs: [...signs] } : {}),
-      stats: { health: Math.round(((data.real.healthUp * c.health * F.health[y]) / 100) * by * U.h * whole * F.healthBy), power: Math.round(((c.power * F.power[y]) / 100) * by * U.p * F.powerBy * (U.huge ? F.hugePower[n] : 1)), ...Object.fromEntries(Object.entries(S).map(([k, v]) => [k, c[k] + v])), ...Object.fromEntries(['crit', 'agility', 'dodge'].filter(more).map((k) => [k, c[k] + (S[k] ?? 0) + more(k)])) },
+      stats: { health: Math.round(((data.real.healthUp * c.health * F.health[y]) / 100) * by * U.h * whole * F.healthBy), power: Math.round(((c.power * F.power[y]) / 100) * by * U.p * F.powerBy * (U.huge ? F.hugePower[n] : 1)), ...Object.fromEntries(Object.entries(S).map(([k, v]) => [k, c[k] + v])), ...Object.fromEntries(['crit', 'agility', 'dodge'].filter(more).map((k) => [k, c[k] + (S[k] ?? 0) + more(k)])), ...fromSigns(data, { signs }) }, // (what the signatures do to the numbers shown)
     };
   });
   return { name: I.name, idea: I.hint, id, signs, units, boss: false, seed: 1 + randInt(s, 999999) };

@@ -72,7 +72,8 @@ R9 is live. Brian's fun score comes first (he gave none for R8), then his calls 
 1. Whether losing to a boss should end the run (now it does not).
 2. The twelve new signatures and the four bosses are drafts, names included.
 3. A full run is over two hours. If that is too long, shorter eras or a way to start later are the levers.
-4. Builds worth more than their parts still need a rule that ties equipment to signatures (his call).
+4. The simple squad (strongest, one in front) is best in 52% of years, 35% before: harder enemies did not fix it, so it needs a design answer (his call).
+5. Builds worth more than their parts still need a rule that ties equipment to signatures (his call).
 Later changes to what an era remembers can break old saves: raise `SHAPE` in `src/save.js` when they do.
 Known and left alone: his class sheet's weak reactions (Vengeance, Lay on Hands, Enrage, Protector, Stealth, Arcane Resonance), cut-ins that cover fighters, stand-in portraits that do not match a person's gift.
 The eight-year era lives in `src/dynasty/era8.js` (numbers and content), `src/dynasty/kit.js` (from people to fighters and back), `src/combat/` (the fight), `src/fight/` (the battle screen), `src/view/setup-view.js` and `aftermath-view.js`, and `src/vesper/` (the look). The 20-year items above (D2, D3, E1) are on hold: the eight-year era replaces that direction unless Brian says otherwise.

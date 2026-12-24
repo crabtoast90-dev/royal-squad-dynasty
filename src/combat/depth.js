@@ -13,7 +13,7 @@ export const SIGNS = {
   sturdy:   { name: 'Sturdy', kind: 'stat', rarity: 'common', text: '+3 Vigor. Single-target attacks deal extra damage equal to 11% of their full Health', flat: { vigor: 3 }, fight: { bulk: 11 }, worth: 0 },
   strong:   { name: 'Strong', kind: 'stat', rarity: 'common', text: '+3 Might. When a single-target action kills, twice the damage left over hits another enemy', flat: { might: 3 }, fight: { overkill: 2 }, worth: 0.02 },
   quick:    { name: 'Quick', kind: 'stat', rarity: 'common', text: '+25 Agility. 1% more damage for every 3 Agility they have over the target', stats: { agility: 25 }, fight: { swift: 0.3333 }, worth: 0.04 },
-  precise:  { name: 'Precise', kind: 'stat', rarity: 'common', text: '+10% crit chance. Each action that crits makes them 15% stronger for the rest of the fight', stats: { crit: 10 }, fight: { onCrit: 15 }, worth: 0 },
+  precise:  { name: 'Precise', kind: 'stat', rarity: 'common', text: '+10% crit chance. Each strike that crits makes them 15% stronger for the rest of the fight', stats: { crit: 10 }, fight: { onCrit: 15 }, worth: 0 },
   deadly:   { name: 'Deadly', kind: 'stat', rarity: 'rare', text: '+5% crit chance, and their crits do 150% more damage, not 75%', stats: { crit: 5 }, fight: { critDamage: 0.75 }, worth: 0.02 },
   gifted:   { name: 'Gifted', kind: 'stat', rarity: 'rare', text: 'Gift up a letter grade, and gift actions are 35% stronger', flat: { gift: 3 }, stats: { gift: 0.35 }, worth: 0 },
   hardy:    { name: 'Hardy', kind: 'stat', rarity: 'rare', text: 'Takes 20% less damage from every attack', fight: { hardy: 20 }, worth: 0.05 },

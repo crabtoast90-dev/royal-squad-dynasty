@@ -3,11 +3,14 @@
 // Brian, 2026-12-23). The same sum the fight does (combat/sim.js), before the target's armor and anything set off mid-fight.
 // who: { power, giftPower, crit } from fighterStats, or an enemy's stats over its class's. Pure.
 export function actionNumbers(data, k, who) {
-  const D = data.combat, A = D.abilities[k], mult = ((A.gift ? who.giftPower ?? 100 : who.power ?? 100)) / 100 * (A.type === 'regular' && who.honed?.includes(k) ? 1 + D.rules.honed / 100 : 1) * (who.slot === 0 ? 1 + (who.opener ?? 0) / 100 : 1), hurts = A.type === 'regular' && A.damage ? 1 + (who.price ?? 0) / 100 : 1, extra = A.hits === 'one' && who.health ? (who.health * (who.bulk ?? 0)) / 100 : 0, sum = (n) => Math.max(1, Math.round((n * mult * hurts + extra) * (A.type === 'reaction' ? 1 + (who.reactDamage ?? 0) / 100 : 1))), crits = D.rules.critDamage + (who.critDamage ?? 0);
+  const D = data.combat, A = D.abilities[k], mult = ((A.gift ? who.giftPower ?? 100 : who.power ?? 100)) / 100 * (A.type === 'regular' && who.honed?.includes(k) ? 1 + D.rules.honed / 100 : 1) * (who.slot === 0 ? 1 + (who.opener ?? 0) / 100 : 1), single = A.type === 'regular' ? A.hits === 'one' : A.type === 'reaction' && !A.sweeps && !(A.hits && A.hits !== 'one');
+  const hurts = A.type === 'regular' ? 1 + (who.price ?? 0) / 100 : A.type === 'reaction' ? 1 + (who.reactDamage ?? 0) / 100 : 1, extra = single && who.health ? (who.health * (who.bulk ?? 0)) / 100 : 0, sum = (n, crit = 1) => Math.max(1, Math.round((n * mult + extra) * crit * hurts)), gives = 1 + (who.gives ?? 0) / 100, crits = D.rules.critDamage + (who.critDamage ?? 0);
   return {
-    damage: A.damage ? sum(D.damage[A.damage]) : null, crit: A.damage ? sum(D.damage[A.damage] * crits) : null, heal: A.healing ? Math.max(1, Math.round(D.healing[A.healing] * mult * (who.heals ?? 1))) : null,
+    damage: A.damage ? sum(D.damage[A.damage]) : null, crit: A.damage ? sum(D.damage[A.damage], crits) : null, heal: A.healing ? Math.max(1, Math.round(D.healing[A.healing] * mult * gives * (who.heals ?? 1))) : null,
     critChance: Math.max(D.rules.highCrit, who.crit ?? 0), burn: A.burns ? (A.hits === 'one' || A.burnsHard ? D.rules.burnDamage : D.rules.areaBurn) : null,
-    finish: A.finish ? sum(D.damage[A.finish]) : null, shield: A.shield && D.shield[A.shield] ? sum(D.shield[A.shield]) : null,
+    finish: A.finish ? sum(D.damage[A.finish]) : null, shield: A.shield && D.shield[A.shield] ? Math.max(1, Math.round(D.shield[A.shield] * mult * gives)) : null,
+    aid: A.mends || A.aids ? Math.max(1, Math.round(D.healing[A.mends ?? A.aids] * mult * gives * (who.heals ?? 1))) : null, // the small heal that comes with a hit
+    own: who.health ? Math.round((who.health * (k === 'breath' ? D.rules.breathHeals * (who.heals ?? 1) : D.rules.brace * (mult / ((A.gift ? who.giftPower ?? 100 : who.power ?? 100) / 100))) * gives) / 100) : null, // a share of full Health
   };
 }
 export function actionText(data, k, who, boss = false) {
@@ -20,8 +23,8 @@ export function actionText(data, k, who, boss = false) {
     if (n.heal) t = t.replace(/\b(high|medium|low|small) healing/i, `${n.heal} healing`).replace(/^Heals the ally with the lowest % health/, `Heals the ally with the lowest % health for ${n.heal}`);
     if (n.finish) t = t.replace(/, or high if/, `, or ${n.finish} damage${A.finish === 'high' ? ' (heavy)' : ''} if`);
     if (n.shield) t = t.replace(/\ba (medium|low) Shield\b/i, `a Shield of ${n.shield}`).replace(/^a/, 'A');
-    if (A.mends || A.aids) t = t.replace(/small healing/, `${Math.max(1, Math.round(D.healing[A.mends ?? A.aids] * (A.gift ? who.giftPower ?? 100 : who.power ?? 100) / 100 * (who.heals ?? 1)))} healing`);
-    if (who.health) t = t.replace(/a quarter of full Health/, `${Math.round(who.health * (k === 'breath' ? D.rules.breathHeals : D.rules.brace) / 100)} Health`).replace(/worth (\d+) Health/, 'of $1');
+    if (A.mends || A.aids) t = t.replace(/small healing/, `${n.aid} healing`);
+    if (who.health) t = t.replace(/a quarter of full Health/, `${n.own} Health`).replace(/worth (\d+) Health/, 'of $1');
     if (A.poisons) t = t.replace(/\bpoison\b/, `poison (${D.rules.poisonDamage} a turn, ${D.rules.poisonTurns} turns)`);
     if (n.burn) t = t.replace(/(a weak |a )?burn\b/, `a burn (${n.burn} a turn, ${D.rules.burnTurns} turns)`);
   }

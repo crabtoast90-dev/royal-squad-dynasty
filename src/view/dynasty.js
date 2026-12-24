@@ -38,7 +38,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   const botCache = new WeakMap(); // pending -> the sensible bot's pick (asked once per decision, as Node does)
   // The character card and family view (A3): laid over any screen, never during a beat (a card
   // could otherwise show a gift before its reveal plays, or a pick that is about to land).
-  const sheet = createSheet({ data, getEra: () => s, canOpen: () => !!s && !beat && settled(), canGive: () => !!s && !s.over && !fighting && !beat, onGear: () => { keep(); if (view() === 'lineup') drawSetup(); else if (view() === 'card') { renderCard(root, { data, s, card: s.pending, onPick }); paintBeat(); } else if (view() === 'eraend') show(); } });
+  const sheet = createSheet({ data, getEra: () => s, canOpen: () => !!s && !beat && settled(), canGive: () => !!s && !s.over && !fighting && !beat, onGear: () => { keep(); if (view() === 'lineup') drawSetup(); else if (view() === 'card') { renderCard(root, { data, s, card: s.pending, onPick }); paintBeat(); } else if (view() === 'eraend') { const y = window.scrollY; drawEraTurn(); window.scrollTo(0, y); } } });
   const familyBtn = document.createElement('button');
   familyBtn.id = 'family-open';
   familyBtn.className = 'btn';
@@ -71,6 +71,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
 
   const view = () => (!s ? 'none' : beat?.kind === 'born' ? 'scene' : beat?.kind === 'wed' ? 'wedding' : fighting ? 'fight' : report ? 'report' : s.over ? 'over' : s.pending?.type === 'lineup' ? 'lineup' : s.pending?.type === 'eraend' ? 'eraend' : 'card');
 
+  const drawEraTurn = () => renderEraEnd(root, { data, s, card: s.pending, onAgain: () => { if (!settled()) return; choose(data, s, 0); show(); } });
   function show() {
     shownAt = now();
     const v = view();
@@ -81,7 +82,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
     if (v === 'report' && data.real) battle?.cue('card');
     if (v === 'report' && data.real) renderAftermath(root, { data, s, rep: report.rep, year: report.year, earned: report.earned, news: report.news, newTraits: report.newTraits, onContinue });
     else if (v === 'over' && data.real) { battle?.cue(s.metrics.boss ? 'won' : 'lost'); renderEraEnd(root, { data, s, onAgain }); }
-    else if (v === 'eraend') { battle?.cue(s.pending.win ? 'won' : 'lost'); renderEraEnd(root, { data, s, card: s.pending, onAgain: () => { if (!settled()) return; choose(data, s, 0); show(); } }); }
+    else if (v === 'eraend') { battle?.cue(s.pending.win ? 'won' : 'lost'); drawEraTurn(); }
     else if (v === 'lineup' && data.real) { setup = { q: s.pending, ...openSetup(data, s, s.pending) }; battle?.air('menu'); drawSetup(); }
     else if (v === 'report') renderReport(root, { data, s, rep: report.rep, earned: report.earned, onContinue });
     else if (v === 'lineup') renderLineup(root, { data, s, q: s.pending, sel, onToggle, onGo });

@@ -44,6 +44,7 @@ export function node8({ failures, summaries }) {
     if (dead.length) failures.push(`[node8] signatures that change nothing in a fight: ${dead}`); else summaries.push(`[node8] all ${Object.values(C.signs).filter((x) => x.fight).length} signatures with a fight rule change how fights go (${Object.keys(C.signs).length} in all)`);
   }
   families({ failures, summaries });
+  shown({ failures, summaries });
   let fights = 0, fired = 0;
   for (let seed = 1; seed <= 20; seed++) for (const bot of ['sensible', 'random']) {
     const s = newEra(ERA8, seed);
@@ -73,6 +74,34 @@ export function node8({ failures, summaries }) {
 }
 
 // The family, the fight's size, the numbers in the action texts and the save, all without a browser.
+// Every number on the setup screen against a staged fight: each signature that touches one, each Regular Action (plain and mastered,
+// with and without crits, first in the order) and each Reaction that hits. Nobody has armor and nothing else is going on.
+function shown({ failures, summaries }) {
+  const C = ERA8.combat, AB = C.abilities, before = failures.length, wrong = new Set(); let n = 0;
+  const foe = (at, o = {}) => ({ cls: 'warrior', at, order: ['focus', 'focus', 'focus'], name: `Foe ${at}`, reactions: [], stats: { health: 9000, power: 1, giftPower: 1, crit: 0, dodge: 0, armor: 0, agility: 1, presence: 100, ...o } });
+  for (const signs of [[], ['eager'], ['bloodprice'], ['sturdy'], ['merciful'], ['steadfast'], ['deadly'], ['eager', 'sturdy'], ['sturdy', 'bloodprice'], ['eager', 'merciful']]) for (const [k, a] of Object.entries(AB)) for (const crit of [0, 100]) for (const honed of a.type === 'regular' ? [0, 1] : [0]) {
+    if (a.add || !['regular', 'reaction'].includes(a.type) || (a.type === 'reaction' && !a.damage)) continue;
+    const extra = {}; for (const id of signs) for (const f of ['critDamage', 'reactDamage', 'price', 'opener', 'bulk', 'gives']) if (C.signs[id].fight?.[f]) extra[f] = C.signs[id].fight[f];
+    const cls = C.classes[a.cls] ? a.cls : 'mage', stats = { health: 200, power: 100, giftPower: 100, crit, dodge: 0, armor: 0, agility: 99, presence: 0.0001 }, regular = a.type === 'regular';
+    const me = { cls, at: 'F2', order: regular ? [k, 'focus', 'focus'] : ['strike', 'strike', 'strike'], name: 'Me', ref: 'me', reactions: regular ? [] : [k], signs, honed: honed ? [k] : [], stats };
+    const mate = { cls: 'warrior', at: 'F1', order: ['strike', 'strike', 'strike'], name: 'Mate', ref: 'mate', reactions: [], stats: { ...stats, health: 2000, agility: 50, presence: 100, crit: 0 } };
+    const who = { ...stats, ...extra, slot: regular ? 0 : undefined, honed: me.honed }, N = actionNumbers(ERA8, k, who), text = actionText(ERA8, k, who);
+    const test = (what, says, did) => { n++; if (says === null || says === undefined || Math.abs(says - did) > 1.01) wrong.add(`${k} with ${signs.join(' and ') || 'no signature'}${honed ? ', mastered' : ''}: ${what} says ${says}, did ${did}`); };
+    for (let seed = 1, seen = 0; seed <= (regular ? 1 : 12) && !seen; seed++) {
+      const E = runFight(C, [[me, mate], [{ ...foe('F1', { agility: 200, power: 900 }), order: ['strike', 'focus', 'focus'] }, foe('F2'), foe('B2')]], seed).events, id = E[0].units.find((u) => u.side === 0 && u.name === 'Me').id;
+      const i = E.findIndex((e) => e.t === (regular ? 'act' : 'hits') && e.k === k && (e.u ?? e.by) === id); if (i < 0) continue; seen = 1;
+      for (const e of E.slice(regular ? i + 1 : i)) {
+        if (['next', 'turnend', 'turn'].includes(e.t)) break;
+        if (e.k !== k) continue;
+        if (e.t === 'hits' && a.damage) for (const h of e.hits) if (h.kind === 'hit' && !(a.finish && h.amount === (h.crit ? 0 : N.finish))) test(h.crit ? 'a crit' : 'damage', h.crit ? N.crit : N.damage, h.amount);
+        if (e.t === 'heal' && !e.from && e.amount && k !== 'layhands') { const max = e.to === id ? 200 : 2000; if (e.left < max) test('healing', +(text.match(/(\d+) healing/)?.[1] ?? N.heal), e.amount); }
+        if (e.t === 'shield' && !a.shields) test('a Shield', +text.match(/(?:Shield|worth|for|gains) (?:of )?(\d+)/)?.[1], e.amount);
+      }
+    }
+  }
+  for (const w of [...wrong].slice(0, 12)) failures.push(`[era8 numbers] ${w}`);
+  if (failures.length === before) summaries.push(`[era8 numbers] ${n} hits, heals and Shields in staged fights came to what the setup screen says, with and without the signatures that change them`);
+}
 function families({ failures, summaries }) {
   const before = failures.length, bad = (t) => failures.push(`[era8 rules] ${t}`), C = ERA8.content, names = new Set(), looks = new Set(), sizes = {}; let hits = 0, most = 0, saves = 0, big = 0;
   for (let seed = 1; seed <= 60; seed++) {
@@ -93,7 +122,7 @@ function families({ failures, summaries }) {
         for (const e of f.events) { // the first turn's hits, before anything is set off: the text's number less the target's armor
           if (['react', 'death', 'stance', 'perk'].includes(e.t) || (e.t === 'turn' && e.n > 1)) break;
           if (e.t === 'hits' && ERA8.combat.abilities[e.k].damage && ERA8.combat.abilities[e.k].text) for (const h of e.hits) if (h.kind === 'hit' && !U[h.to].boss && !h.parts?.length && !h.why && !['champion', 'swarm', 'glass', 'duelists', 'wall', 'casters'].includes(s.foes.id)) { // (an identity that changes damage is said in its hint)
-            const by = U[e.by], N = actionNumbers(ERA8, e.k, { ...by.base, slot: 0, opener: by.side ? (s.foes.signs?.includes('eager') ? ERA8.combat.signs.eager.fight.opener : 0) : by.base.opener }), // (the first turn is the first action, as the setup screen counts it)
+            const by = U[e.by], N = actionNumbers(ERA8, e.k, { ...by.base, slot: 0 }), // (the first turn is the first action, as the setup screen counts it)
               says = h.crit ? N.crit : N.damage; hits++;
             if (Math.abs(h.amount - says * (1 - (ERA8.combat.abilities[e.k].pierce ? 0 : U[h.to].base.armor) / 100)) > 1.01) bad(`seed ${seed} year ${s.year}: ${e.k} says ${says}, did ${h.amount}`);
           }
@@ -108,7 +137,7 @@ function families({ failures, summaries }) {
   }
   if (names.size < 60 || looks.size < 60) bad(`only ${names.size} different families and ${looks.size} different sets of faces in 60 eras`);
   for (const k of Object.keys(ERA8.combat.abilities)) if (ERA8.combat.abilities[k].text && /\b(high|medium|low|minor|small) (damage|healing|Shield)/i.test(actionText(ERA8, k, { power: 100, giftPower: 100, crit: 10, health: 200 }))) bad(`${k}'s text still says low, medium or high`);
-  if (failures.length === before) summaries.push(`[era8 rules] 60 eras: 60 different families with all six classes, no shared names or faces at the start; sides of ${Object.values(sizes).map((x) => [...x].sort().join('/')).join(', ')} by year; ${hits} first hits did what the action's text says; up to ${most} pieces of equipment held, none doubled; ${saves} saves read back the same (up to ${Math.round(big / 1024)} KB)`);
+  if (failures.length === before) summaries.push(`[era8 rules] 60 eras started, 20 of them played through: 60 different families with all six classes, no shared names or faces at the start; sides of ${Object.values(sizes).map((x) => [...x].sort().join('/')).join(', ')} by year; ${hits} first hits did what the action's text says; up to ${most} pieces of equipment held, none doubled; ${saves} saves read back the same (up to ${Math.round(big / 1024)} KB)`);
 }
 
 // Closing the page at the worst moments and coming back (?savetest turns saving on under ?test).

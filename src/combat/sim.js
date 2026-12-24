@@ -378,8 +378,8 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     f.alive = false; f.hp = 0; f.burn = 0; f.marked = false; f.stealth = false; f.immune = 0; f.frozen = 0; f.bless = 0; f.poison = 0; f.rime = 0; f.renew = []; f.exposed = false; f.guard = false; f.focus = false;
     f.tally.fellAt = [S.round, S.turn];
     if (by) by.tally.kills++;
-    if (by && by.side !== f.side) grow(by, 'onKill');
     emit('death', { u: f.id, by: by?.id ?? null });
+    if (by && by.side !== f.side) grow(by, 'onKill');
     if (f.channel) { const lost = S.revives.filter((v) => v.by === f); S.revives = S.revives.filter((v) => v.by !== f); f.channel = null; for (const v of lost) emit('revivelost', { u: f.id, target: v.who.id }); }
     if (!living(f.side).length) end(1 - f.side);
   }
@@ -532,7 +532,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     for (let i = 0; i < (a.shots ?? 1) && !S.over && canAct(u); i++) {
       const f = i ? (a.same ? (targets[0].alive ? targets[0] : null) : pickOne(u, a)) : targets[0];
       if (!f) break;
-      S.shot = i + 1; S.aim = f; if (a.shots) emit('shot', { u: u.id, k, n: i + 1, of: a.shots, target: f.id });
+      S.shot = i + 1; if (!replay) u.aim = f; if (a.shots) emit('shot', { u: u.id, k, n: i + 1, of: a.shots, target: f.id });
       strike(u, k, [f], { regular: true, single: true });
     }
   }
@@ -549,13 +549,13 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     u.spite = u.pk.grudge && AB[k].damage ? u.grudge * u.pk.grudge : 0; if (u.spite) u.grudge = 0;
     if (u.pk.cost && AB[k].damage) { const n = Math.min(u.hp - 1, Math.round((u.max * u.pk.cost) / 100)); if (n > 0) { u.hp -= n; emit('pay', { u: u.id, amount: n, left: u.hp, id: u.src.cost }); } }
     u.boosted = u.focus && !!AB[k].damage; if (u.boosted) u.focus = false; // Focus waits for an action that does damage
-    const did = () => (u.tally.dealt[k] ?? 0) + (u.tally.healed[k] ?? 0), had = did(), open = place === 0 && u.pk.opener ? 1 + u.pk.opener / 100 : 1; S.aim = null;
-    if (open > 1 && (AB[k].damage || AB[k].healing)) emit('opener', { u: u.id, id: u.src.opener, k, n: u.pk.opener });
+    const did = () => (u.tally.dealt[k] ?? 0) + (u.tally.healed[k] ?? 0), had = did(), wards = () => living(u.side).reduce((n, f) => n + f.shield, 0), stood = wards(), open = place === 0 && u.pk.opener ? 1 + u.pk.opener / 100 : 1; u.aim = null; // (set by the action itself, so not when it was cancelled)
+    if (open > 1 && (AB[k].damage || AB[k].healing || AB[k].shield || k === 'brace')) emit('opener', { u: u.id, id: u.src.opener, k, n: u.pk.opener });
     if (u.honed.includes(k) || open > 1) scaled(u, (u.honed.includes(k) ? 1 + R.honed / 100 : 1) * open, () => perform(u, k)); else perform(u, k);
-    if (open > 1) helped(u, u.src.opener, (did() - had) * (1 - 1 / open));
+    if (open > 1) helped(u, u.src.opener, (did() - had + (AB[k].shield || k === 'brace' ? Math.max(0, wards() - stood) : 0)) * (1 - 1 / open));
     u.spite = 0;
-    if (u.pk.whirl && AB[k].hits === 'one' && AB[k].damage && S.aim && !S.over && canAct(u)) { // (no aim: the action was cancelled) Whirlwind: the same action on somebody else
-      const last = S.aim, rest = living(1 - u.side).filter((f) => f !== last && !f.stealth); if (rest.length) { const was = u.tally.damage; emit('perk', { u: u.id, id: u.src.whirl, k }); scaled(u, u.pk.whirl / 100, () => strike(u, k, [rest[Math.floor(rand() * rest.length)]], { single: true })); helped(u, u.src.whirl, u.tally.damage - was); }
+    if (u.pk.whirl && AB[k].hits === 'one' && AB[k].damage && u.aim && !S.over && canAct(u)) { // Whirlwind: the same action on somebody else
+      const last = u.aim, rest = living(1 - u.side).filter((f) => f !== last && !f.stealth); if (rest.length) { const was = u.tally.damage; emit('perk', { u: u.id, id: u.src.whirl, k }); scaled(u, u.pk.whirl / 100, () => strike(u, k, [rest[Math.floor(rand() * rest.length)]], { single: true })); helped(u, u.src.whirl, u.tally.damage - was); }
     }
     u.boosted = false; u.acted = true; if (AB[k].exposes && u.alive) { u.exposed = true; emit('stance', { u: u.id, k }); }
     // Echo and Twinned Blade: the same action again, weaker

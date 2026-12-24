@@ -51,7 +51,7 @@ export const COMBAT = {
     maxDodge: 75,
     slowAgility: 40,         // (era) a Slowed unit's Agility drops by this much, so it acts last
     shieldCap: 0.5,          // (era) Shield never goes above this share of the unit's full health
-    radiantCap: 50,        // (era) the most one overflowing heal can do as Radiant damage
+    radiantCap: 80,        // (era) the most one overflowing heal can do as Radiant damage
     honed: 30, honedReact: 25,         // (era) a mastered action: this % stronger; a mastered Reaction: this many points likelier to fire
     poisonDamage: 10, poisonTurns: 3,   // (era) poison: like a burn, and the two add up
     exposed: 30, guard: 50, focus: 50,  // (era) Reckless Swing, Defend, Focus: %

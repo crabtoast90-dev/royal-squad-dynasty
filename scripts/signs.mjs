@@ -17,6 +17,9 @@ export const BUILDS = {
   winter: { gift: 'frost', order: ['icebreaker', 'blizzard'], react: ['coldsnap'], gear: ['focus', 'crest'] },
   stormeye: { gift: 'storm', order: ['tempest', 'stormspear'], react: ['firstbolt'], gear: ['focus', 'boots'] },
   dawn: { gift: 'light', order: ['sunburst', 'truelight'], react: ['soothing'], gear: ['focus', 'plate'] },
+  bastion: { cls: 'warrior', order: ['slash', 'brace', 'momentous'], react: ['parry', 'retaliate'], gear: ['plate', 'crest'] },
+  whirlwind: { cls: 'hunter', order: ['shoot', 'piercing', 'deadly'], react: ['mark'], gear: ['whetstone', 'twinned'] },
+  ascendant: { cls: 'paladin', order: ['crusader', 'faith', 'judgment'], react: ['retribution'], gear: ['plate', 'vial'] },
   titan: { cls: 'warrior', order: ['slash', 'reckless', 'momentous'], gear: ['plate', 'twinned'] },
 };
 export function measure(id, n, { build = false, gear = false } = {}) {

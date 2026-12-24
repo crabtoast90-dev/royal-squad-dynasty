@@ -13,13 +13,14 @@ export const topRarity = (data, p) => RANK[Math.max(0, ...(p.signs ?? []).map((i
 
 export function freshSign(data, s, gs, not = [], rarity = null) {
   const R = data.real.signs.fresh, r = rarity ?? RANK[weighted(s, RANK.map((k) => R[k]))];
-  const list = pool(data, r, gs).filter((id) => !not.includes(id));
-  return pick(s, list);
+  const all = pool(data, r, gs), list = all.filter((id) => !not.includes(id));
+  return pick(s, list.length ? list : all.filter((id) => id !== not[0]));
 }
 // A founder's or a recruit's: fresh, and sometimes two.
-export function rollSigns(data, s, gs, rarity = null) {
-  const a = freshSign(data, s, gs, [], rarity);
-  return rand(s) < data.real.signs.double ? [a, freshSign(data, s, gs, [a])] : [a];
+// taken: what the family already has. A fresh one is something new while there is something new (Brian, 2026-12-24: "I had a bunch of people with Sturdy").
+export function rollSigns(data, s, gs, rarity = null, taken = []) {
+  const a = freshSign(data, s, gs, taken, rarity);
+  return rand(s) < data.real.signs.double ? [a, freshSign(data, s, gs, [a, ...taken])] : [a];
 }
 // The draw for one signature: each source and its weight. One a child of this gift cannot have is out, and the rest are drawn again.
 function sources(data, ma, pa, gs) {
@@ -31,8 +32,8 @@ function sources(data, ma, pa, gs) {
   }
   return out;
 }
-export function inheritSigns(data, s, ma, pa, gs) {
-  const one = (not = []) => { const src = sources(data, ma, pa, gs).filter((x) => !not.includes(x.id)), got = src[weighted(s, src.map((x) => x.w))]; return got.id ?? freshSign(data, s, gs, not); };
+export function inheritSigns(data, s, ma, pa, gs, taken = []) {
+  const one = (not = []) => { const src = sources(data, ma, pa, gs).filter((x) => !not.includes(x.id)), got = src[weighted(s, src.map((x) => x.w))]; return got.id ?? freshSign(data, s, gs, [...not, ...taken]); };
   if (rand(s) >= data.real.signs.double) return [one()];
   // Two: half the time both parents', half the time one parent's and a different one.
   const of = (p, not = []) => { const l = (p?.signs ?? []).filter((id) => fits(data, id, gs) && !not.includes(id)); return l.length ? pick(s, l) : null; };
@@ -82,4 +83,6 @@ export function dealGrowth(data, s, p, n = 3) {
   for (const k of left) if (out.length < n && !out.includes(k)) out.push(k);
   return out;
 }
-export const freshFor = (data, s, p, rarity) => { p.signs = rollSigns(data, s, gifts(p), rarity); };
+const live = new Set(['child', 'fighter', 'elder']);
+export const familySigns = (s, not) => [...new Set((s.people ?? []).filter((o) => o !== not && live.has(o.role)).flatMap((o) => o.signs ?? []))];
+export const freshFor = (data, s, p, rarity) => { p.signs = rollSigns(data, s, gifts(p), rarity, familySigns(s, p)); };

@@ -64,7 +64,9 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
     return `<b>${esc(T.name)}</b> ${esc(T.text)}${what ? `: ${what}` : ''}`;
   }
   // What a signature did, from the fight's own count (tally.perks): only the ones that did something are named.
-  const DID = { hardy: (n) => `${n} damage shrugged off`, warm: (n) => `${n} healed`, bloodthirsty: (n) => `${n} healed`, dawn: (n) => `${n} healed`, winter: (n) => `Shields of ${n} in all`, livingflame: (n) => `${n} damage and healing`, steadfast: (n) => `made ${n} ${n === 1 ? 'Reaction' : 'Reactions'} fire that would not have`, executioner: (n) => `${n} extra ${n === 1 ? 'action' : 'actions'}`, rimed: (n) => `slowed ${n} ${n === 1 ? 'enemy' : 'enemies'}` };
+  const DID = { hardy: (n) => `${n} damage shrugged off`, warm: (n) => `${n} healed`, bloodthirsty: (n) => `${n} healed`, dawn: (n) => `${n} healed`, winter: (n) => `Shields of ${n} in all`, livingflame: (n) => `${n} damage and healing`, steadfast: (n) => `made ${n} ${n === 1 ? 'Reaction' : 'Reactions'} fire that would not have`, executioner: (n) => `${n} extra ${n === 1 ? 'action' : 'actions'}`, rimed: (n) => `slowed ${n} ${n === 1 ? 'enemy' : 'enemies'}`,
+    eager: (n) => `${n} more from their opening action`, merciful: (n) => `healed ${n} by hitting`, venomous: (n) => `${n} damage from poison`, concussive: (n) => `took ${n} Regular ${n === 1 ? 'point' : 'points'}`, commanding: (n) => `${n} more damage from the others`, bastion: (n) => `${n} damage shrugged off`,
+    ...Object.fromEntries(['precise', 'relentless', 'provoked', 'ascendant'].map((k) => [k, (n) => `grew ${n}% stronger during the fight`])) };
   // The same for equipment. Pieces that only change a number are worked out from the hits.
   const on = (f) => hits.flatMap((e) => (e.by === f.unit ? [] : e.hits)).filter((h) => h.to === f.unit && h.kind === 'hit'), many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const by = (g) => (g.heirloom && !rep.heirlooms.includes(g.n) ? 1 + data.real.economy.heirloom : 1);

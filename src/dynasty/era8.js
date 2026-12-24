@@ -116,7 +116,9 @@ export const ERA8 = {
     },
     healthUp: 1.3, // "Damage is too high/characters are too squishy, lets increase health across the board by about 30% without compensating damage" (Brian, 2026-12-23): both sides
     traits: { tactician: 0.2, gifttouched: 0.3 }, // the two general traits that were too weak to pick (0.1 and 0.15 before)
-    stats: { par: 8, power: 0.03, gift: 0.04, health: 0.03, crit: 0.8, agility: 0.6, dodge: 0.3 },
+    // "In general things are favored a bit too much towards stat scaling and a bit too little towards base values ... about a 30% shift" (Brian,
+    // 2026-12-24): each point is worth 30% less than it was (0.03, 0.04, 0.03, 0.8, 0.6, 0.3), and base is what a C now starts from (it was 1, and 0 crit).
+    stats: { par: 8, base: { power: 1.1, gift: 1.25, health: 1.1, crit: 2 }, power: 0.021, gift: 0.028, health: 0.021, crit: 0.56, agility: 0.42, dodge: 0.21 },
     rankPower: 0.1, // Mentor's class: +10%
 
     // ---- the enemy, year by year. size: units. health and power: % of the class sheet. reactions: how many the squad knows between them, per enemy (a boss's own are extra).
@@ -127,10 +129,10 @@ export const ERA8 = {
     grade: { 1: 84, 2: 90, 3: 93, 4: 96, 5: 98, 6: 101, 7: 104, 8: 108 },
     huge: 1.25, hugePower: { 2: 1.1, 3: 1.35, 4: 1.1, 5: 1.25, 6: 1.4 }, // a Champion: health for as many as they stand for, times this; power by how many you field
       ease: 1, // "Fights are too easy now, we can undo the 15% nerf to enemies" (Brian, 2026-12-23, after 0.85 the same day): health and power, the boss too
-      health: { 1: 236, 2: 280, 3: 339, 4: 370, 5: 434, 6: 463, 7: 500, 8: 287 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23). From year 3: harder since anyone can be retired (R6) *(my call)*
+      health: { 1: 165, 2: 196, 3: 237, 4: 259, 5: 304, 6: 324, 7: 350, 8: 201 }, // years 1 and 2: "Half their HP" (Brian, 2026-12-23). From year 3: harder since anyone can be retired (R6) *(my call)*
       power: { 1: 158, 2: 170, 3: 143, 4: 140, 5: 135, 6: 143, 7: 138, 8: 89 },
       reactions: { 1: 0.67, 2: 0.67, 3: 0.75, 4: 0.75, 5: 0.75, 6: 0.75, 7: 0.75, 8: 0.33 },
-      boss: { health: 1186, power: 121, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
+      boss: { health: 830, power: 121, crit: 15, agility: 60 }, // the boss's own numbers (health is points, not %)
     },
 
     // The boss's guard, by how many a side. Every other year's enemy is in identities.js.

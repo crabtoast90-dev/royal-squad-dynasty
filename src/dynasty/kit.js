@@ -118,10 +118,10 @@ export function fighterStats(data, p, s, allies = []) {
   const main = data.content.DISCIPLINES[p.discipline].main;
   const sg = [...(p.signs ?? []).map((x) => data.combat.signs[x].stats ?? {}), ...gearStats(data, p)], sum = (k) => sg.reduce((a, x) => a + (x[k] ?? 0), 0); // signatures
   return {
-    health: Math.round(data.real.healthUp * (1 + sum('health')) * c.health * Math.max(0.5, 1 + K.health * over('vigor')) * age),
-    power: Math.round(c.power * Math.max(0.5, 1 + K.power * over(main)) * age * (1 + sum('power')) * (1 + p.ranks.discipline * data.real.rankPower) * (1 + together)),
-    giftPower: Math.round(100 * Math.max(0.5, 1 + K.gift * over('gift')) * age * (1 + p.unique) * (1 + sum('gift')) * (has('gifttouched') ? 1 + data.real.traits.gifttouched : 1) * (1 + together)),
-    crit: Math.max(0, Math.round(c.crit + K.crit * over('finesse') + (has('keeneye') ? 10 : 0) + sum('crit'))),
+    health: Math.round(data.real.healthUp * (1 + sum('health')) * c.health * Math.max(0.5, K.base.health + K.health * over('vigor')) * age),
+    power: Math.round(c.power * Math.max(0.5, K.base.power + K.power * over(main)) * age * (1 + sum('power')) * (1 + p.ranks.discipline * data.real.rankPower) * (1 + together)),
+    giftPower: Math.round(100 * Math.max(0.5, K.base.gift + K.gift * over('gift')) * age * (1 + p.unique) * (1 + sum('gift')) * (has('gifttouched') ? 1 + data.real.traits.gifttouched : 1) * (1 + together)),
+    crit: Math.max(0, Math.round(c.crit + K.base.crit + K.crit * over('finesse') + (has('keeneye') ? 10 : 0) + sum('crit'))),
     dodge: Math.max(0, Math.round(c.dodge + K.dodge * over('finesse') + (has('swift') ? 10 : 0) + (has('untouched') ? 15 : 0) + sum('dodge'))),
     armor: c.armor + (has('battlehardened') ? 10 : 0) + Math.round(sum('armor')),
     agility: Math.round(c.agility + K.agility * over('finesse') + sum('agility')),

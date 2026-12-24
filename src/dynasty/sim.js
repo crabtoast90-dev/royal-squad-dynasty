@@ -18,7 +18,7 @@ import {
 } from './people.js';
 import { resolveBattle, power } from './battle.js';
 import { rollFamily, rollSizes, rollIdentities, giveFace } from './family.js';
-import { freshFor, inheritSigns, signOdds, dealKit, dealGrowth, dealGift, RANK, rarityOf } from './library.js';
+import { freshFor, familySigns, inheritSigns, signOdds, dealKit, dealGrowth, dealGift, RANK, rarityOf } from './library.js';
 import { dealPieces, priceOf, newPiece, gearText, dropGear, carried, dealBoons, boonOn, boonSupplies, canLearn, trainAction, canMaster, trainees, give } from './gear.js';
 import { worth, learn, learnClass, learnForAge, extraAt16, isReaction, giftActions, makeFoes, planProblem, realBattle } from './kit.js';
 
@@ -43,7 +43,7 @@ export function newEra(data, seed = 1, opts = {}) {
     } else genes = randomGenes(data, s, e.gift);
     const p = newPerson(data, s, { name: e.name, sex: e.sex, age: e.age, house: e.house, genes, role: e.role, parents: parents.map((x) => x.id) });
     keyToId[e.key] = p.id;
-    if (data.real) { if (parents.length) { const m = parents.find((x) => x.sex === 'f'), f = parents.find((x) => x.sex === 'm'); p.signs = inheritSigns(data, s, m, f, gifts(p)); } else freshFor(data, s, p); }
+    if (data.real) { if (parents.length) { const m = parents.find((x) => x.sex === 'f'), f = parents.find((x) => x.sex === 'm'); p.signs = inheritSigns(data, s, m, f, gifts(p), familySigns(s, p)); } else freshFor(data, s, p); }
     if (e.discipline) { p.discipline = e.discipline; p.startClass = true; } // class (and cards) filled in by backfill, not picked in play
     backfill(data, s, p, e);
     if (data.real) { giveFace(data, s, p); if (e.role === 'elder') p.startElder = true; }
@@ -541,7 +541,7 @@ function birth(data, s, pr, rearer, sitOut) {
   const sex = rand(s) < 0.5 ? 'm' : 'f';
   const child = newPerson(data, s, { name: randomName(data, s, sex), sex, age: 0, house: rearer.house, genes, role: 'child', parents: [a.id, b.id], generation: Math.max(a.generation, b.generation) + 1 });
   if (data.real) child.gear = [];
-  if (data.real) { const m = a.sex === 'f' ? a : b; child.signs = inheritSigns(data, s, m, m === a ? b : a, gifts(child)); giveFace(data, s, child); }
+  if (data.real) { const m = a.sex === 'f' ? a : b; child.signs = inheritSigns(data, s, m, m === a ? b : a, gifts(child), familySigns(s, child)); giveFace(data, s, child); }
   if (sitOut) rearer.sitOutYear = Math.max(rearer.sitOutYear, s.year);
   if (pr.status === 'courting') { pr.status = 'born'; pr.birthYear = s.year; }
   pr.lastChild = s.year;

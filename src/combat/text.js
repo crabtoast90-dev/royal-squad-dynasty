@@ -81,10 +81,11 @@ export function createText(start) {
       case 'death': return `${n(e.u)} is defeated`;
       case 'revive': return `${n(e.u)} is revived with ${e.left} health`;
       case 'revivelost': return `${n(e.u)} died while channeling: the revive of ${n(e.target)} is lost`;
+      case 'pay': return `${named(e.id)}: ${n(e.u)} pays ${e.amount} health`;
       case 'burn': return `${n(e.u)} ${e.poison ? 'suffers poison' : 'burns'} −${e.amount}`;
       case 'poisoned': return `${n(e.u)} is poisoned`;
       case 'cleansed': return `${n(e.u)} is cleansed: no burn, poison or Slow`;
-      case 'perk': return `${named(e.id)}: ${n(e.u)} ${e.id === 'executioner' ? 'acts again after the kill' : e.id === 'relentless' ? 'hits 50% harder next' : e.target ? `chills ${n(e.target)}` : `uses ${AB[e.k]?.name ?? 'it'} a second time`}`;
+      case 'perk': return `${named(e.id)}: ${n(e.u)} ${e.id === 'executioner' ? 'acts again after the kill' : e.id === 'concussive' ? `takes a Regular point from ${n(e.target)}` : e.id === 'whirlwind' ? `strikes another enemy with ${AB[e.k]?.name}` : e.target ? `chills ${n(e.target)}` : `uses ${AB[e.k]?.name ?? 'it'} a second time`}`;
       case 'stance': return `${n(e.u)} ${{ defend: `takes half damage until they act`, focus: `hits ${R.focus}% harder next`, slipstream: `hits ${R.focus}% harder next`, reckless: `takes ${R.exposed}% more damage until they act` }[e.k]}`;
       case 'rise': return `${named(e.id)}: ${n(e.u)} rises again with ${e.left} health`;
       case 'fade': return `${AB[e.k].name} ends on ${n(e.u)}`;

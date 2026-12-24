@@ -87,6 +87,8 @@ export function createText(start) {
       case 'cleansed': return `${n(e.u)} is cleansed: no burn, poison or Slow`;
       case 'perk': return `${named(e.id)}: ${n(e.u)} ${e.id === 'executioner' ? 'acts again after the kill' : e.id === 'concussive' ? `takes a Regular point from ${n(e.target)}` : e.id === 'whirlwind' ? `strikes another enemy with ${AB[e.k]?.name}` : e.target ? `chills ${n(e.target)}` : `uses ${AB[e.k]?.name ?? 'it'} a second time`}`;
       case 'stance': return `${n(e.u)} ${{ defend: `takes half damage until they act`, focus: `hits ${R.focus}% harder next`, slipstream: `hits ${R.focus}% harder next`, reckless: `takes ${R.exposed}% more damage until they act` }[e.k]}`;
+      case 'grow': return `${named(e.id)}: ${n(e.u)} is ${Math.round(e.n)}% stronger, ${Math.round(e.all)}% in all`;
+      case 'opener': return `${named(e.id)}: ${n(e.u)}'s first action is ${e.n}% stronger`;
       case 'rise': return `${named(e.id)}: ${n(e.u)} rises again with ${e.left} health`;
       case 'fade': return `${AB[e.k].name} ends on ${n(e.u)}`;
       case 'end': return e.winner === null ? 'Nobody can win: stopped' : `${team(e.winner)} wins in round ${e.round}, turn ${e.turn}`;

@@ -37,9 +37,9 @@ export function inheritSigns(data, s, ma, pa, gs, taken = []) {
   if (rand(s) >= data.real.signs.double) return [one()];
   // Two: half the time both parents', half the time one parent's and a different one.
   const of = (p, not = []) => { const l = (p?.signs ?? []).filter((id) => fits(data, id, gs) && !not.includes(id)); return l.length ? pick(s, l) : null; };
-  const [x, y] = rand(s) < 0.5 ? [ma, pa] : [pa, ma], first = of(x) ?? of(y) ?? freshSign(data, s, gs);
+  const [x, y] = rand(s) < 0.5 ? [ma, pa] : [pa, ma], first = of(x) ?? of(y) ?? freshSign(data, s, gs, taken);
   const second = rand(s) < 0.5 ? of(y, [first]) ?? of(x, [first]) : null;
-  return [first, second ?? freshSign(data, s, gs, [first])];
+  return [first, second ?? freshSign(data, s, gs, [first, ...taken])];
 }
 // What a pairing card says: the chance of each parent's signature, of a fresh one by rarity, and of two. Over the child's gift odds.
 export function signOdds(data, ma, pa, house) {

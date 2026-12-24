@@ -132,17 +132,18 @@ export const ERA8 = {
       later: { 1: [3, 4, 5], 2: [3, 4, 5, 6] }, // the first years of the second era and after: no more small beginnings *(my call)*
       // "Enemies return in stronger forms later in the campaign" (the pitch): from the second era each enemy squad shares a signature of its own, by rarity *(my call)*
       signs: { 1: [], 2: ['common'], 3: ['rare'], 4: ['rare', 'common'] },
-      signPool: { common: ['eager', 'vengeful', 'quick', 'precise', 'sturdy', 'ruthless', 'merciful'], rare: ['hardy', 'bloodthirsty', 'provoked', 'relentless', 'warded', 'venomous', 'steadfast'] },
+      signPool: { common: ['eager', 'vengeful', 'quick', 'precise', 'nimble', 'ruthless', 'merciful'], rare: ['hardy', 'bloodthirsty', 'provoked', 'relentless', 'warded', 'venomous', 'steadfast'] },
+      signSwap: { champion: { vengeful: 'precise', provoked: 'hardy' }, glass: { quick: 'precise', eager: 'merciful' }, dodgers: { nimble: 'precise' } }, // pairs that decided the fight by themselves get another one
       // the enemy squad's grade each year: the average Rating a squad needs to win half the time (npm run grade; Brian's difficulty rating)
-      grade: { 1: 79, 2: 83, 3: 87, 4: 89, 5: 92, 6: 93, 7: 94, 8: 100, 9: 90, 10: 93, 11: 95, 12: 96, 13: 96, 14: 97, 15: 99, 16: 107, 17: 97, 18: 99, 19: 100, 20: 100, 21: 100, 22: 101, 23: 103, 24: 110, 25: 98, 26: 101, 27: 103, 28: 104, 29: 104, 30: 105, 31: 107, 32: 114 },
+      grade: { 1: 80, 2: 83, 3: 87, 4: 89, 5: 92, 6: 93, 7: 94, 8: 101, 9: 90, 10: 92, 11: 93, 12: 96, 13: 96, 14: 97, 15: 98, 16: 109, 17: 98, 18: 100, 19: 101, 20: 103, 21: 103, 22: 104, 23: 104, 24: 113, 25: 98, 26: 101, 27: 103, 28: 105, 29: 105, 30: 106, 31: 108, 32: 116 },
     huge: 1.25, hugePower: { 2: 1.1, 3: 1.35, 4: 1.1, 5: 1.25, 6: 1.4 }, // a Champion: health for as many as they stand for, times this; power by how many you field
       ease: 1, // "Fights are too easy now, we can undo the 15% nerf to enemies" (Brian, 2026-12-23, after 0.85 the same day): health and power, the boss too
       // by year, 1 to 32. "Enemies have too much HP still, lets reduce it by about 30%" (Brian, 2026-12-24): the first era's health is 0.7 of what it was, and power made up what that made too easy
       health: { 1: 165, 2: 196, 3: 237, 4: 259, 5: 304, 6: 324, 7: 350, 8: 201, 9: 330, 10: 340, 11: 350, 12: 355, 13: 360, 14: 370, 15: 380, 16: 215, 17: 360, 18: 368, 19: 376, 20: 384, 21: 392, 22: 400, 23: 410, 24: 225, 25: 385, 26: 393, 27: 401, 28: 409, 29: 417, 30: 425, 31: 435, 32: 235 },
-      power: { 1: 238, 2: 232, 3: 206, 4: 188, 5: 182, 6: 184, 7: 182, 8: 134, 9: 146, 10: 150, 11: 158, 12: 163, 13: 165, 14: 166, 15: 164, 16: 145, 17: 168, 18: 174, 19: 178, 20: 180, 21: 180, 22: 180, 23: 178, 24: 150, 25: 138, 26: 143, 27: 148, 28: 148, 29: 148, 30: 150, 31: 152, 32: 145 },
+      power: { 1: 243, 2: 237, 3: 210, 4: 192, 5: 186, 6: 188, 7: 186, 8: 137, 9: 153, 10: 158, 11: 166, 12: 171, 13: 173, 14: 174, 15: 172, 16: 152, 17: 176, 18: 183, 19: 187, 20: 189, 21: 189, 22: 189, 23: 187, 24: 158, 25: 150, 26: 156, 27: 161, 28: 161, 29: 161, 30: 164, 31: 166, 32: 158 },
       healthBy: 1, powerBy: 1, // both sides of every enemy at once (the candidate sets below)
       reactions: { 1: 0.67, 2: 0.67, 3: 0.75, 4: 0.75, 5: 0.75, 6: 0.75, 7: 0.75, 8: 0.33 }, // by year of the era
-      boss: { 1: { health: 830, power: 156 }, 2: { health: 930, power: 166 }, 3: { health: 1030, power: 174 }, 4: { health: 1130, power: 174 } }, // each era's boss's own numbers (health is points, not %)
+      boss: { 1: { health: 830, power: 159 }, 2: { health: 930, power: 174 }, 3: { health: 1030, power: 183 }, 4: { health: 1130, power: 190 } }, // each era's boss's own numbers (health is points, not %)
     },
 
     // The bosses' guard, by how many a side. Every other year's enemy is in identities.js.

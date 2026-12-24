@@ -20,8 +20,8 @@ if (part) { // one piece of the work, answered as JSON
     return { n: l.length, same: avg(l, (x) => +x.same), simple: avg(l, (x) => x.simple), best: avg(l, (x) => x.best), gap: avg(l.filter((x) => !x.same), (x) => x.best - x.simple),
       foes: Object.fromEntries(Object.keys(ERA8.real.identities).map((id) => { const g = by(id), b = g.filter((x) => x.bare !== null); return [id, { n: g.length, same: avg(g, (x) => +x.same), answer: answerWorth(g) / 2, bare: bareWins(g), bareN: b.length }]; })) }; };
   const signs = Object.keys(ERA8.combat.signs).filter((id) => ERA8.combat.signs[id].rarity === 'epic'), q = [0, 1, 2, 3].map((i) => signs.filter((_, j) => j % 4 === i).join());
-  const sq = await squads(+process.argv[2] || 4); console.log(`different squads: the simple answer is best in ${Math.round(100 * sq.same)}% of ${sq.n}`);
+  const sq = await squads(+process.argv[2] || 3); console.log(`different squads: the simple answer is best in ${Math.round(100 * sq.same)}% of ${sq.n}`);
   const epic = (await Promise.all(q.map((l) => run(`signs|${l}|2500`)))).flat(); console.log(epic.map((x) => `${x.id} +${(x.alone.sign - x.alone.none).toFixed(1)}`).join(', '));
-  const sets = {}; for (const [name, tune] of Object.entries(ERA8.candidates)) { sets[name] = await squads(3, tune); console.log(`${name}: ${Math.round(100 * sets[name].same)}%`); }
+  const sets = {}; for (const [name, tune] of Object.entries(ERA8.candidates)) { sets[name] = await squads(1, tune); console.log(`${name}: ${Math.round(100 * sets[name].same)}%`); }
   writeFileSync('balance-depth.json', JSON.stringify({ key: fingerprint(), sq, epic, sets }, null, 1));
 }

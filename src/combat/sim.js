@@ -123,7 +123,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     return out;
   }
   // (R9) stronger for the rest of the fight: crits, kills, Reactions, turns. In %, and which signature it came from.
-  function grow(u, key) { const n = u.pk[key]; if (!n || !u.alive || S.over) return; u.grown += n; (u.grew ??= {})[key] = (u.grew[key] ?? 0) + n; helped(u, u.src[key], n); }
+  function grow(u, key) { const n = u.pk[key]; if (!n || !u.alive || S.over) return; u.grown += n; (u.grew ??= {})[key] = (u.grew[key] ?? 0) + n; helped(u, u.src[key], n); emit('grow', { u: u.id, id: u.src[key], n, all: u.grown }); }
   const uplift = (u) => (1 + u.grown / 100) * (u.pk.warded && u.shield > 0 ? 1 + u.pk.warded / 100 : 1) * leaders.reduce((a, o) => (o !== u && o.alive && o.side === u.side ? a * (1 + o.pk.command / 100) : a), 1);
   const leaders = units.filter((u) => u.pk.command);
   const agilityOf = (u) => stat(u, 'agility') - (u.slowed ? R.slowAgility : u.rime), ailing = (f) => f.burn > 0 || f.poison > 0 || f.slowed || f.iced || f.rime > 0 || f.marked;
@@ -271,7 +271,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     for (const h of hits) if (h.kind === 'hit' && h.to.hp > 0) {
       const attack = !quiet && a.type !== 'sign', brand = attack && !a.burns && u.pk.brand;
       if (a.burns || brand) { h.to.burnFor = Math.max(h.to.burn ? h.to.burnFor : 0, (a.hits === 'one' || a.burnsHard) && !brand ? R.burnDamage : Math.round(R.areaBurn * (brand || 1))); h.to.burn = R.burnTurns + (u.pk.burnTurns ?? 0); h.to.burnBy = u; if (u.pk.hot) h.to.burnFor = Math.round(h.to.burnFor * (1 + u.pk.hot / 100)); h.to.hot = u.pk.hot ? u.pk.hot / (100 + u.pk.hot) : 0; h.to.branded = !!brand; emit('burning', { u: h.to.id }); }
-      if (a.poisons || (attack && u.pk.venom)) { h.to.poison = R.poisonTurns; h.to.poisonFor = Math.round(R.poisonDamage * (a.poisons ? 1 : u.pk.venom)); h.to.poisonBy = u; emit('poisoned', { u: h.to.id }); }
+      if (a.poisons || (attack && u.pk.venom)) { const was = h.to.poison > 0 ? h.to.poisonFor : 0; h.to.poison = R.poisonTurns; h.to.poisonFor = Math.max(was, Math.round(R.poisonDamage * (a.poisons ? 1 : u.pk.venom))); h.to.poisonBy = u; emit('poisoned', { u: h.to.id }); }
       if (attack && u.pk.fester && h.to.side !== u.side) { h.to.poisonFor = (h.to.poison > 0 ? h.to.poisonFor : 0) + u.pk.fester; h.to.poison = R.poisonTurns; h.to.poisonBy = u; emit('poisoned', { u: h.to.id }); }
       if (attack && u.pk.stun && h.to.side !== u.side && rand() * 100 < u.pk.stun && h.to.rp > 0) { losePoint(u, h.to, 'regular'); helped(u, u.src.stun, 1); emit('perk', { u: u.id, id: u.src.stun, target: h.to.id }); }
       if (attack && u.pk.rime && !h.to.rime) { h.to.rime = u.pk.rime; helped(u, u.src.rime, 1); emit('perk', { u: u.id, id: u.src.rime, target: h.to.id }); }
@@ -310,7 +310,7 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     const dodged = foes.find((h) => h.kind === 'dodge' && up(h.to))?.to, crit = foes.find((h) => h.crit && h.took && up(h.to))?.to, hurt = foes.find((h) => h.took)?.to;
     const status = dealt.filter((x) => x.alive && (x.burn > 0 || x.poison > 0 || x.slowed || x.rime));
     if (foes.length) window(f.side, { why: 'struck', by: u.id, k, target: f.id, targets: foes.map((h) => h.to.id) }, {
-      purify: (r) => (AB[k].burns || AB[k].poisons || AB[k].chills || AB[k].slows || u.pk.brand || u.pk.venom || u.pk.rime) && r.side === f.side && lowest(status.filter((x) => x !== r && x.alive && (x.burn > 0 || x.poison > 0 || x.slowed || x.rime))),
+      purify: (r) => (AB[k].burns || AB[k].poisons || AB[k].chills || AB[k].slows || u.pk.brand || u.pk.venom || u.pk.fester || u.pk.rime) && r.side === f.side && lowest(status.filter((x) => x !== r && x.alive && (x.burn > 0 || x.poison > 0 || x.slowed || x.rime))),
       covering: (r) => single && r.side === f.side && r !== f && up(u) && u,
       eagleeye: (r) => dodged && r.side === u.side && r !== u && dodged.alive && dodged,
       opportunist: (r) => crit && r.side === u.side && r !== u && crit.alive && crit,
@@ -549,11 +549,12 @@ export function runFight(data, squads, seed = 1, { log = true, off = null } = {}
     u.spite = u.pk.grudge && AB[k].damage ? u.grudge * u.pk.grudge : 0; if (u.spite) u.grudge = 0;
     if (u.pk.cost && AB[k].damage) { const n = Math.min(u.hp - 1, Math.round((u.max * u.pk.cost) / 100)); if (n > 0) { u.hp -= n; emit('pay', { u: u.id, amount: n, left: u.hp, id: u.src.cost }); } }
     u.boosted = u.focus && !!AB[k].damage; if (u.boosted) u.focus = false; // Focus waits for an action that does damage
-    const did = () => (u.tally.dealt[k] ?? 0) + (u.tally.healed[k] ?? 0), had = did(), open = place === 0 && u.pk.opener ? 1 + u.pk.opener / 100 : 1;
+    const did = () => (u.tally.dealt[k] ?? 0) + (u.tally.healed[k] ?? 0), had = did(), open = place === 0 && u.pk.opener ? 1 + u.pk.opener / 100 : 1; S.aim = null;
+    if (open > 1 && (AB[k].damage || AB[k].healing)) emit('opener', { u: u.id, id: u.src.opener, k, n: u.pk.opener });
     if (u.honed.includes(k) || open > 1) scaled(u, (u.honed.includes(k) ? 1 + R.honed / 100 : 1) * open, () => perform(u, k)); else perform(u, k);
     if (open > 1) helped(u, u.src.opener, (did() - had) * (1 - 1 / open));
     u.spite = 0;
-    if (u.pk.whirl && AB[k].hits === 'one' && AB[k].damage && !S.over && canAct(u)) { // Whirlwind: the same action on somebody else
+    if (u.pk.whirl && AB[k].hits === 'one' && AB[k].damage && S.aim && !S.over && canAct(u)) { // (no aim: the action was cancelled) Whirlwind: the same action on somebody else
       const last = S.aim, rest = living(1 - u.side).filter((f) => f !== last && !f.stealth); if (rest.length) { const was = u.tally.damage; emit('perk', { u: u.id, id: u.src.whirl, k }); scaled(u, u.pk.whirl / 100, () => strike(u, k, [rest[Math.floor(rand() * rest.length)]], { single: true })); helped(u, u.src.whirl, u.tally.damage - was); }
     }
     u.boosted = false; u.acted = true; if (AB[k].exposes && u.alive) { u.exposed = true; emit('stance', { u: u.id, k }); }

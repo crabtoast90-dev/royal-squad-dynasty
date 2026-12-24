@@ -19,7 +19,7 @@ export function stat(data, p, k) {
   let v = data.genes.statBase + p.genes.stats[k] * data.genes.statPerGrade + (p.bonus[k] ?? 0);
   for (const t of p.traits) v += content.TRAITS[t]?.flat?.[k] ?? 0;
   for (const x of p.signs ?? []) v += data.combat.signs[x].flat?.[k] ?? 0; // eight-year era: a signature that shapes a stat
-  if (k === 'vigor') v += Math.max(0, p.downs - 1) * 2; // Scarred: +2 Vigor for each further down (first is the trait's own +2)
+  if (k === 'vigor') v += Math.max(0, (data.real ? p.deeds?.downs ?? 0 : p.downs) - 1) * 2; // Scarred: +2 Vigor for each further down (first is the trait's own +2)
   return v;
 }
 // Eight-year era: a letter for a number (data.ui.letters: the lowest number for each letter, best first). The same scale at every

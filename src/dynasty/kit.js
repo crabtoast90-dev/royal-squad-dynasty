@@ -107,7 +107,7 @@ export function fromCompany(data, p, s, allies) {
   return { bonds, most: all >= P.bondBonusCap, spouse, tactician, all: bonds + spouse + tactician };
 }
 // For the action texts (the fight reads the signature, the piece and the mastered action itself).
-const fromSigns = (data, p) => { const o = {}; for (const f of [...(p.signs ?? []).map((x) => [data.combat.signs[x].fight, 1]), ...(p.gear ?? []).map((g) => [data.combat.gear[g.id].fight, strengthOf(data, g)])]) for (const k of ['critDamage', 'reactDamage']) if (f[0]?.[k]) o[k] = (o[k] ?? 0) + f[0][k] * f[1]; if (p.honed?.length) o.honed = p.honed; return o; };
+const fromSigns = (data, p) => { const o = {}; for (const f of [...(p.signs ?? []).map((x) => [data.combat.signs[x].fight, 1]), ...(p.gear ?? []).map((g) => [data.combat.gear[g.id].fight, strengthOf(data, g)])]) for (const k of ['critDamage', 'reactDamage', 'price', 'opener', 'bulk']) if (f[0]?.[k]) o[k] = (o[k] ?? 0) + f[0][k] * f[1]; if (p.honed?.length) o.honed = p.honed; return o; };
 // allies: who else is in the squad (bond bonuses). Every number the fight reads for them, already rounded.
 export function fighterStats(data, p, s, allies = []) {
   const K = data.real.stats, c = data.combat.classes[p.discipline];
@@ -168,7 +168,7 @@ export function makeFoes(data, s) {
 // A normal year's enemy: one of the seven identities (identities.js), at the year's strength.
 export function identityFoes(data, s, id, n) {
   const I = data.real.identities[id], F = data.real.foes, y = s.year, count = I.count?.(n) ?? n;
-  const by = F.ease * I.sizes[n], knows = y <= 2 ? 1 : 9, signs = s.foeSigns?.[y] ?? [], more = (k) => signs.reduce((a, x) => a + (data.combat.signs[x].stats?.[k] ?? 0), 0); // in the first two years each has only its first Reaction *(my call)*
+  const by = F.ease * I.sizes[n], knows = y <= 2 ? 1 : 9, signs = (s.foeSigns?.[y] ?? []).map((x) => F.signSwap[id]?.[x] ?? x), more = (k) => signs.reduce((a, x) => a + (data.combat.signs[x].stats?.[k] ?? 0), 0); // in the first two years each has only its first Reaction *(my call)*
   const list = parse(I.squads[count]), alike = (n) => list.filter((x) => data.real.units[x.cls].name === n).length, units = list.map(({ at, cls: key }, i) => {
     const U = data.real.units[key], c = data.combat.classes[U.cls], S = U.stats ?? {}, whole = U.huge ? (n / count) * F.huge : 1; // a Champion stands for several: health by how many you field
     return {
@@ -263,7 +263,7 @@ export function firstFall(rep) {
   const E = rep.fight.events, mine = new Set(rep.fighters.map((f) => f.unit)), i = E.findIndex((e) => e.t === 'death' && mine.has(e.u));
   if (i < 0) return null;
   const before = E.slice(0, i).reverse(), when = before.find((e) => e.t === 'turn'), hurt = before.find((e) => (e.t === 'burn' && e.u === E[i].u) || (e.t === 'hits' && e.hits.some((h) => h.to === E[i].u && h.kind === 'hit')));
-  return { unit: E[i].u, round: when?.round ?? 1, turn: when?.n ?? 1, by: hurt?.t === 'hits' ? hurt.by : null, k: hurt?.t === 'hits' ? hurt.k : 'burn' };
+  return { unit: E[i].u, round: when?.round ?? 1, turn: when?.n ?? 1, by: hurt?.t === 'hits' ? hurt.by : null, k: hurt?.t === 'hits' ? hurt.k : hurt?.poison ? 'poison' : 'burn' };
 }
 
 // How strong someone is, in either era: the Rating on the character card, and what the bots go by.

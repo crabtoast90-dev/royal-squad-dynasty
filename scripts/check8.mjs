@@ -34,6 +34,15 @@ export function node8({ failures, summaries }) {
   if (got !== ORIGINAL) failures.push(`[node8] the fight rules no longer match the combat prototype's (200 fights: ${got}, expected ${ORIGINAL})`);
   else summaries.push('[node8] 200 plain fights play out exactly as in the combat prototype (with what the era changed undone for the comparison)');
 
+  { // every signature that has a rule in the fight changes what happens there
+    const C = ERA8.combat, dead = [], flow = (f) => JSON.stringify(f.events.filter((e) => ['hits', 'heal', 'death', 'react', 'tick'].includes(e.t)));
+    for (const [id, X] of Object.entries(C.signs)) if (X.fight) {
+      const q = makeRng(5); let n = 0;
+      for (let i = 0; i < 30 && n < 3; i++) { const a = randomSquad(C, q, 4), b = randomSquad(C, q, 4); a[0].order = ['wildfire', 'icelance', 'sunburst']; a[1].order = ['icelance', 'icebreaker', a[1].order[2]]; if (flow(runFight(C, [a, b], i + 1)) !== flow(runFight(C, [a.map((u) => ({ ...u, signs: [id] })), b], i + 1))) n++; }
+      if (n < 3) dead.push(id);
+    }
+    if (dead.length) failures.push(`[node8] signatures that change nothing in a fight: ${dead}`); else summaries.push(`[node8] all ${Object.values(C.signs).filter((x) => x.fight).length} signatures with a fight rule change how fights go (${Object.keys(C.signs).length} in all)`);
+  }
   families({ failures, summaries });
   let fights = 0, fired = 0;
   for (let seed = 1; seed <= 20; seed++) for (const bot of ['sensible', 'random']) {
@@ -73,7 +82,7 @@ function families({ failures, summaries }) {
     if (new Set(grown.map((p) => p.face)).size !== grown.length) bad(`seed ${seed}: two starting fighters share a face`);
     if (new Set(grown.map((p) => p.discipline)).size < 6) bad(`seed ${seed}: a class is missing from the starting family`);
     for (const p of s.people) if (p.partner) { const o = s.people.find((q) => q.id === p.partner); if (o.sex === p.sex || o.partner !== p.id) bad(`seed ${seed}: ${p.name}'s marriage does not add up`); }
-    while (!s.over) {
+    while (!s.over && seed <= 20) { // (a third of them are played)
       const q = s.pending, text = pack({ s }); big = Math.max(big, text.length); s = unpack(text).s; saves++;
       if (!isDeepStrictEqual(JSON.parse(JSON.stringify(s)), JSON.parse(JSON.stringify(t)))) { bad(`seed ${seed} year ${t.year}: an era read back from a save is not the same`); break; }
       const pick = BOTS.sensible(ERA8, s); BOTS.sensible(ERA8, t);

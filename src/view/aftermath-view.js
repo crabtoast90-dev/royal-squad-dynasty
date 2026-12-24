@@ -110,7 +110,7 @@ export function renderAftermath(root, { data, s, rep, year, earned, news, newTra
   // why it was lost, from the fight itself: who fell first and to what, and how the reactions went
   const why = () => {
     const F = firstFall(rep), sum = (o) => Object.values(o ?? {}).reduce((a, n) => a + n, 0); if (!F) return '';
-    const by = rep.fight.units.find((u) => u.id === F.by), first = rep.fighters.find((f) => f.unit === F.unit), what = F.k === 'burn' ? ', burning' : by ? `, to ${by.boss ? 'the boss' : `the enemy ${esc(by.name.replace(/^Red /, ''))}`}'s ${esc(AB[F.k].name)}` : '';
+    const by = rep.fight.units.find((u) => u.id === F.by), first = rep.fighters.find((f) => f.unit === F.unit), what = F.k === 'burn' ? ', burning' : F.k === 'poison' ? ', poisoned' : by ? `, to ${by.boss ? 'the boss' : `the enemy ${esc(by.name.replace(/^Red /, ''))}`}'s ${esc(AB[F.k].name)}` : '';
     const fired = rep.fighters.reduce((a, f) => a + f.reactions.reduce((b, [, n]) => b + n, 0), 0), missed = rep.fighters.reduce((a, f) => a + sum(f.missed) + sum(f.denied), 0);
     return `<b>${esc(first.name)}</b> fell first, on turn ${F.turn}${F.round > 1 ? ` of round ${F.round}` : ''}${what}. ${fired} of your ${fired + missed} chances to react came off.`;
   };
@@ -174,7 +174,7 @@ export function renderEraEnd(root, { data, s, card = null, onAgain }) {
     ${card ? row(era - 1) : `<div class="era-all">${Array.from({ length: eraCount(data) }, (_, e) => row(e)).join('')}</div>`}</div>
     <ol class="rep-fighters">${all.map((p) => `<li><button class="rep-fighter${p.role === 'dead' ? ' downed' : ''}" type="button" data-person="${esc(p.id)}">${chip(C, p)}<span class="f-body">
       <span class="f-line"><b class="f-name">${esc(p.name)}</b> ${p.age} <span class="f-class">${esc(C.DISCIPLINES[p.discipline].name)}</span> · ${p.sword ? 'a hired sword' : words[p.role]} ${signChips(data, p)}</span>
-      <span class="f-line"><span class="rep-n">${p.deeds.kills}</span> ${p.deeds.kills === 1 ? 'kill' : 'kills'}${p.deeds.saves ? ` · ${p.deeds.saves} saved` : ''}${p.bosses ? ` · beat ${p.bosses} ${p.bosses === 1 ? 'boss' : 'bosses'}` : ''}${p.downs ? ` · downed ${times(p.downs)}` : ''} · Rating ${rating(data, s, p).value ?? '?'}</span>
+      <span class="f-line"><span class="rep-n">${p.deeds.kills}</span> ${p.deeds.kills === 1 ? 'kill' : 'kills'}${p.deeds.saves ? ` · ${p.deeds.saves} saved` : ''}${p.bosses ? ` · beat ${p.bosses} ${p.bosses === 1 ? 'boss' : 'bosses'}` : ''}${p.deeds.downs ? ` · downed ${times(p.deeds.downs)}` : ''} · Rating ${rating(data, s, p).value ?? '?'}</span>
       ${p.gear?.length ? `<span class="f-line f-soft">Carries ${p.gear.map((g) => gearChip(data, g)).join(', ')}</span>` : ''}
       ${known(p).length ? `<span class="f-line f-soft">Learned ${known(p).map(esc).join(', ')}</span>` : ''}
       ${p.traits.filter((t) => C.TRAITS[t]?.deed).length ? `<span class="f-line rep-earned">${p.traits.filter((t) => C.TRAITS[t]?.deed).map((t) => `<span class="tag">${esc(C.TRAITS[t].name)}</span>`).join(' ')}</span>` : ''}

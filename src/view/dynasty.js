@@ -38,7 +38,7 @@ export function createDynasty({ data, root, boardRoot, yearEl, now, reducedMotio
   const botCache = new WeakMap(); // pending -> the sensible bot's pick (asked once per decision, as Node does)
   // The character card and family view (A3): laid over any screen, never during a beat (a card
   // could otherwise show a gift before its reveal plays, or a pick that is about to land).
-  const sheet = createSheet({ data, getEra: () => s, canOpen: () => !!s && !beat && settled(), canGive: () => !!s && !s.over && !fighting && !beat, onGear: () => { keep(); if (view() === 'lineup') drawSetup(); else if (view() === 'card') { renderCard(root, { data, s, card: s.pending, onPick }); paintBeat(); } } });
+  const sheet = createSheet({ data, getEra: () => s, canOpen: () => !!s && !beat && settled(), canGive: () => !!s && !s.over && !fighting && !beat, onGear: () => { keep(); if (view() === 'lineup') drawSetup(); else if (view() === 'card') { renderCard(root, { data, s, card: s.pending, onPick }); paintBeat(); } else if (view() === 'eraend') show(); } });
   const familyBtn = document.createElement('button');
   familyBtn.id = 'family-open';
   familyBtn.className = 'btn';

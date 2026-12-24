@@ -41,10 +41,12 @@ export function gearHtml(data, s, p, { locked = false, stores = false } = {}) {
   return `<div class="g-own" data-gear-of="${p.id}"><div class="reveal-label">Equipment: two pieces each</div><div class="g-slots">${Array.from({ length: SLOTS }, (_, i) => place(i)).join('')}</div>${list || (stores ? storesHtml(data, s, p) : '')}</div>`;
 }
 // What is in nobody's hands, right under the open fighter's two places (squad screen): one tap gives them the piece.
+const FEW = 6; let allStores = false; // by year 32 there can be thirty
 function storesHtml(data, s, who) {
   if (!s.stash?.length) return '';
   const free = who.gear.length < SLOTS, now = rating(data, s, who).value;
-  return `<div class="g-stores"><div class="reveal-label">In the stores${free ? `: tap one to give it to ${esc(who.name)}` : ': tap a place above to swap'}</div><div class="g-list">${s.stash.map((g) => { const no = giveProblem(s, g.n, who.id), to = no ? now : after(data, s, who, g, null); return `<button class="g-pick" type="button" data-gstore="${g.n}"${no ? ' disabled' : ''}>${pieceHtml(data, s, g, no ? (free ? `<em>${esc(no.replace(/^they/, who.name).replace('carry', 'carries'))}</em>` : '') : `<em>${to === now ? `Rating stays ${now}` : `Rating ${now} → ${to}`}</em>`)}</button>`; }).join('')}</div></div>`;
+  const order = ['epic', 'rare', 'common'], all = [...s.stash].sort((a, b) => order.indexOf(data.combat.gear[a.id].rarity) - order.indexOf(data.combat.gear[b.id].rarity) || (b.heirloom ? 1 : 0) - (a.heirloom ? 1 : 0)), list = allStores ? all : all.slice(0, FEW);
+  return `<div class="g-stores"><div class="reveal-label">In the stores${free ? `: tap one to give it to ${esc(who.name)}` : ': tap a place above to swap'}</div><div class="g-list">${list.map((g) => { const no = giveProblem(s, g.n, who.id), to = no ? now : after(data, s, who, g, null); return `<button class="g-pick" type="button" data-gstore="${g.n}"${no ? ' disabled' : ''}>${pieceHtml(data, s, g, no ? (free ? `<em>${esc(no.replace(/^they/, who.name).replace('carry', 'carries'))}</em>` : '') : `<em>${to === now ? `Rating stays ${now}` : `Rating ${now} → ${to}`}</em>`)}</button>`; }).join('')}</div>${all.length > FEW ? `<button class="g-more" type="button" data-gmore>${allStores ? 'Show fewer' : `Show all ${all.length} pieces`}</button>` : ''}</div>`;
 }
 // One line at the top of the squad screen: what nobody is using this year.
 export function idleLine(data, s, outs) {
@@ -57,6 +59,7 @@ export function gearTap(b, { s, who, redraw, moved }) {
   if (D.gslot !== undefined) { const slot = +D.gslot; open = open?.who === D.gwho && open.slot === slot ? null : { who: D.gwho, slot }; redraw(); return true; }
   if (D.gpick) { give(s, +D.gpick, open.who, person(s, open.who).gear[open.slot] ? open.slot : null); open = null; moved(); return true; }
   if (D.goff) { give(s, +D.goff, null); open = null; moved(); return true; }
+  if (D.gmore !== undefined) { allStores = !allStores; redraw(); return true; }
   if (D.gstore) { give(s, +D.gstore, who); moved(); return true; }
   return false;
 }

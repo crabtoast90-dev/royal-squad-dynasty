@@ -42,3 +42,17 @@
 {"out": "art/new-light-f2", "note": "new portrait, light woman 2", "usd": 0.048560819, "usage": {"input_tokens": 2414, "output_text_tokens": 541, "output_image_tokens": 1120, "cost": 0.048560819}, "secs": 12}
 {"out": "art/new-light-f3", "note": "new portrait, light woman 3", "usd": 0.052063556, "usage": {"input_tokens": 2404, "output_text_tokens": 940, "output_image_tokens": 1120, "cost": 0.052063556}, "secs": 12}
 {"out": "art/new-light-f4", "note": "new portrait, light woman 4", "usd": 0.047689109, "usage": {"input_tokens": 2410, "output_text_tokens": 443, "output_image_tokens": 1120, "cost": 0.047689109}, "secs": 13}
+{"out": "/tmp/map-1", "note": "war table map, try 1", "usd": 0.047562728, "usage": {"input_tokens": 1293, "output_text_tokens": 652, "output_image_tokens": 1120, "cost": 0.047562728}, "secs": 17}
+{"out": "/tmp/castle-1", "note": "castle home, try 1", "usd": 0.074302773, "usage": {"input_tokens": 1391, "output_text_tokens": 1423, "output_image_tokens": 1680, "cost": 0.074302773}, "secs": 18}
+{"out": "/tmp/barracks-1", "note": "barracks scene, try 1", "usd": 0.047488631, "usage": {"input_tokens": 1266, "output_text_tokens": 649, "output_image_tokens": 1120, "cost": 0.047488631}, "secs": 13}
+{"out": "/tmp/siege-1", "note": "the last night, try 1", "usd": 0.047497493, "usage": {"input_tokens": 1201, "output_text_tokens": 663, "output_image_tokens": 1120, "cost": 0.047497493}, "secs": 13}
+{"out": "/tmp/infirmary-1", "note": "infirmary scene, try 1", "usd": 0.052455983, "usage": {"input_tokens": 1261, "output_text_tokens": 1213, "output_image_tokens": 1120, "cost": 0.052455983}, "secs": 13}
+{"out": "/tmp/hall-1", "note": "hall scene, try 1", "usd": 0.058152107, "usage": {"input_tokens": 1269, "output_text_tokens": 1857, "output_image_tokens": 1120, "cost": 0.058152107}, "secs": 18}
+{"out": "/tmp/smith-1", "note": "smith scene, try 1", "usd": 0.062575961, "usage": {"input_tokens": 1266, "output_text_tokens": 2359, "output_image_tokens": 1120, "cost": 0.062575961}, "secs": 21}
+{"out": "/tmp/table-1", "note": "table scene, try 1", "usd": 0.065588123, "usage": {"input_tokens": 1283, "output_text_tokens": 2697, "output_image_tokens": 1120, "cost": 0.065588123}, "secs": 21}
+{"out": "/tmp/air-castle", "note": "room sound: castle", "units": "20", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/air-table", "note": "room sound: table", "units": "20", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/air-barracks", "note": "room sound: barracks", "units": "20", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/air-smith", "note": "room sound: smith", "units": "20", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/air-infirmary", "note": "room sound: infirmary", "units": "20", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/air-hall", "note": "room sound: hall", "units": "20", "model": "elevenlabs/sound-effects/v3"}

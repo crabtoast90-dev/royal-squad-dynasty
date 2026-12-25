@@ -1,0 +1,7 @@
+/* The castle's own few colors, on top of the Vesper look (src/vesper/theme.css), whose names it uses for everything else. */
+body.castle {
+  --main: #a87430; --deep: #0d0a10; --glow: #ffe0a0; --tint: #6b4a1c;
+  --glass: #14101ae8; --glass-2: #1e1826e0; --plate: #17111ceb; --stone-1: #2a2530; --stone-2: #3a3340;
+  --wed: #ff8f84; --bond: #8fe0a0; --kin: #cfc6dc; --away: #7fb4ff; --hurt: #ff8f84; --training: #ffcf5e; --free: #8fe0a0;
+  --threat: #e0563f; --threat-deep: #4a1610; --map-1: #cbb58a; --map-2: #a88f62; --map-ink: #2b1d10; --shade: #0a070dc7;
+}

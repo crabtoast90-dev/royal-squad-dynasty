@@ -8,6 +8,8 @@ Raise a squad over 32 years, with one real fight a year and a boss at the end of
 
 **One era with grid fights: https://crabtoast90-dev.github.io/royal-squad-dynasty/grid-era.html** The live game's year with a grid fight every second year in place of the auto-battle: `src/grid/year/`, its check `npm run check:era`.
 
+**The castle and the campaign: https://crabtoast90-dev.github.io/royal-squad-dynasty/castle.html** Run a castle for two years on a calendar only you start: send squads on missions, train, forge and heal, then hold the walls. `src/castle/`, measurements in `BALANCE-CASTLE.md` (`npm run castle`), its check `npm run check:castle`.
+
 The start screen also opens the 20-year version that came before it, with simulated battles.
 
 How it was built and why: `PLAN.md` (what shipped, what is next), `DECISIONS.md` (every call), `BALANCE.md` (the simulation against the targets), `DESIGN.md` (the look), `COSTS.md`, `CREDITS.md`, `LOG.md`.

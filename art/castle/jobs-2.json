@@ -1,0 +1,86 @@
+[
+ {
+  "out": "/tmp/table-1",
+  "note": "table scene, try 1",
+  "input": {
+   "prompt": "Using this picture as the style reference and as the same castle (same hand-painted anime background style, brushwork, linework, palette and soft warm light), paint one of its interiors, seen straight on at eye level, wide, deep and calm, with the most interesting things in the upper half and along the left and right edges, and a quiet, darker lower half. No people, no text, no letters, no frame, no interface. The war room at the top of the watchtower: a round stone room with a big heavy oak table in the lower middle with an unrolled map on it, small carved wooden pieces, candles, tall open arched windows behind showing the hills and the winding road at golden hour, banners and shields on the walls, a signal brazier on the balcony.",
+   "image_urls": [
+    "file:/tmp/ref-castle.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "num_images": 1,
+   "output_format": "png"
+  }
+ },
+ {
+  "out": "/tmp/barracks-1",
+  "note": "barracks scene, try 1",
+  "input": {
+   "prompt": "Using this picture as the style reference and as the same castle (same hand-painted anime background style, brushwork, linework, palette and soft warm light), paint one of its interiors, seen straight on at eye level, wide, deep and calm, with the most interesting things in the upper half and along the left and right edges, and a quiet, darker lower half. No people, no text, no letters, no frame, no interface. The barracks and its yard: a long timber hall open on one side to a sandy training yard, straw dummies, archery targets, racks of practice swords, spears and shields, bunks and hanging cloaks on the left, late golden light falling in through the posts.",
+   "image_urls": [
+    "file:/tmp/ref-castle.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "num_images": 1,
+   "output_format": "png"
+  }
+ },
+ {
+  "out": "/tmp/smith-1",
+  "note": "smith scene, try 1",
+  "input": {
+   "prompt": "Using this picture as the style reference and as the same castle (same hand-painted anime background style, brushwork, linework, palette and soft warm light), paint one of its interiors, seen straight on at eye level, wide, deep and calm, with the most interesting things in the upper half and along the left and right edges, and a quiet, darker lower half. No people, no text, no letters, no frame, no interface. The blacksmith's forge at dusk: a glowing brick furnace with sparks, a big anvil, tongs and hammers on the wall, half-finished blades and a breastplate on a stand, a quenching barrel, coal, warm orange light against deep blue-brown shadow.",
+   "image_urls": [
+    "file:/tmp/ref-castle.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "num_images": 1,
+   "output_format": "png"
+  }
+ },
+ {
+  "out": "/tmp/infirmary-1",
+  "note": "infirmary scene, try 1",
+  "input": {
+   "prompt": "Using this picture as the style reference and as the same castle (same hand-painted anime background style, brushwork, linework, palette and soft warm light), paint one of its interiors, seen straight on at eye level, wide, deep and calm, with the most interesting things in the upper half and along the left and right edges, and a quiet, darker lower half. No people, no text, no letters, no frame, no interface. The infirmary: a quiet whitewashed hall with a row of simple beds with clean linen, bunches of herbs drying from the beams, glass bottles and mortars on shelves, tall windows opening onto a green cloister garden, soft pale morning light.",
+   "image_urls": [
+    "file:/tmp/ref-castle.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "num_images": 1,
+   "output_format": "png"
+  }
+ },
+ {
+  "out": "/tmp/hall-1",
+  "note": "hall scene, try 1",
+  "input": {
+   "prompt": "Using this picture as the style reference and as the same castle (same hand-painted anime background style, brushwork, linework, palette and soft warm light), paint one of its interiors, seen straight on at eye level, wide, deep and calm, with the most interesting things in the upper half and along the left and right edges, and a quiet, darker lower half. No people, no text, no letters, no frame, no interface. The great hall: a high timber-roofed hall with tall stained glass windows casting coloured light, long tables, a great stone fireplace burning, five family banners in red, pale grey, blue, gold and violet hanging from the beams, a carved high seat at the far end.",
+   "image_urls": [
+    "file:/tmp/ref-castle.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "num_images": 1,
+   "output_format": "png"
+  }
+ },
+ {
+  "out": "/tmp/siege-1",
+  "note": "the last night, try 1",
+  "input": {
+   "prompt": "Repaint this exact castle, same view, same buildings in the same places, same hand-painted anime style, but on the night of a siege: deep blue night, a red glow on the horizon, the valley and the road on the right filled with hundreds of tiny torches and dark banners of an army, watch fires burning on the walls, storm clouds. No text, no people close up.",
+   "image_urls": [
+    "file:/tmp/ref-castle.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "num_images": 1,
+   "output_format": "png"
+  }
+ }
+]

@@ -77,7 +77,16 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 - [x] **G6. His scores on G5.** Mission 4.1, era 4.0, look 4.2; the carry "Kind of, but not quite".
 - [ ] **G7. The next direction, from the design room.** Open: after the first fight the carry is below the enemy's level; whether falling costs a whole fight; rare second abilities (`docs/GRID_NEXT.md`, the end).
 
+## Lane K: the castle and the campaign (Brian's kickoff, 2026-12-24)
+- [x] **K1. The castle, the five facilities and the clock.** `castle.html`.
+- [x] **K2. Missions, squads, travel and the three kinds of mission.**
+- [x] **K3. Training, forging, healing, the threat and the last day.**
+- [x] **K4. The paintings, the measurements, a fresh reviewer.** `BALANCE-CASTLE.md`.
+- [ ] **K5. Brian's scores.** Then, if one campaign is fun, `docs/CASTLE_GENERATIONS.md`.
+
 ## Next session starts here
+**The castle (2026-12-24):** built and live, waiting on Brian's scores. Read `docs/CASTLE_HANDOFF.md` first, then `BALANCE-CASTLE.md`.
+
 **The grid (2026-12-24):** the longer fights, experience and double strikes are built, live and scored (4.1, 4.0, look 4.2). Wrapped up for now: wait for Brian to come back from the design room. Read `docs/GRID_HANDOFF.md` first, `BALANCE-GRID.md` for the numbers and `DECISIONS.md` for his words. The live game below is unchanged and still paused.
 
 **Paused (Brian, 2026-12-24): "After these changes we can stop here for now."** The fights hold up; the choices between them, dealt one card at a time, do not keep his interest over generations: "I don't think on-rails out of combat flow is quite working, I think it's a fundamental mismatch with auto battler combat ... we'll need to rethink things." His full words are in `DECISIONS.md` (R10). Do not tune or add to this version; wait for a new direction from him. What carries over whatever the direction: the fight and its screen, the equipment, signatures and enemy identities, and the family rules.

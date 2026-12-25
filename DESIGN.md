@@ -97,3 +97,6 @@ Brian, 2026-12-23: "the vesper hall UI yes, for the out of combat aspects". The 
 - **Phone:** the figure stands above the panel, and the name sits at their chest.
 
 **Rarity (R8).** `--rare`, `--epic` and their deep tones mark how rare a signature or a piece of equipment is, everywhere it is named; common wears the soft text color, and epic also gets a star in text. Equipment icons are one-line drawings in `src/view/gear-view.js`, in the rarity's color on its deep tone. Gold is `--color-gilt` with the coin. A mastered action wears a gilt "Mastered" tag.
+
+## The castle
+`castle.html` wears the Vesper look over paintings: one of the whole castle, one for each room and a map, all by the same hand (`art/castle/` has the prompts, with the grid's battlefield as the style reference). Rooms keep the painting visible along the top and the edges; dark panels carry the text. Its few extra colors are in `src/castle/theme.css`. A left edge in green, blue, red or gold says free, away, hurt or training. The same castle painted under siege fades in as the threat rises. The fight keeps the grid fight's look.

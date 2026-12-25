@@ -1,0 +1,100 @@
+// npm run check:castle: the castle campaign's own check (npm run check runs it last). A whole campaign played with real clicks on a laptop, in step with
+// Node all the way; a second one lost; the first weeks on a phone with taps; a closed page picked up again, in the castle and in a fight.
+//   -- --url=<live> checks the deployed page. --only=rules|laptop|phone|lost|save. --days=N stops the laptop's campaign there
+import { build, preview } from 'vite';
+import { chromium } from 'playwright-core';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import * as S from '../src/castle/sim.js';
+import { MISSIONS, boardFor } from '../src/castle/missions.js';
+import { CASTLE } from '../src/castle/data.js';
+import { manage, standFinal, spots, playOn, playCampaign } from '../src/castle/bots.js';
+import { readBoard, act, enemyTurn, alive, byId, aims, digest, newFight, fighter, moves } from '../src/grid/sim.js';
+
+const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3), URL_ARG = arg('url'), ONLY = arg('only'), DAYS = +(arg('days') ?? 9999), OUT = 'check-output/castle';
+rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
+const failures = [], notes = [], bad = (t) => failures.push(t), D = S.campaignData(), run = (k) => !ONLY || ONLY === k;
+
+if (run('rules')) {
+  for (const l of readFileSync('src/castle/castle.css', 'utf8').split('\n')) if (/#[0-9a-f]{3,8}\b|rgba?\(/i.test(l)) bad('src/castle/castle.css holds a color of its own');
+  for (const id of Object.keys(MISSIONS)) for (const side of Object.keys(S.G.sides)) for (const n of id === 'camps' ? [0, 1, 2] : [0, 1]) for (const flip of [false, true]) {
+    const b = boardFor(id, side, n, flip), B = readBoard(S.G, b), tag = `${id} map ${n + 1} against ${side}`; if (b.map.length !== 10 || b.map.some((l) => l.length !== 15)) bad(`${tag}: not 15 by 10`); if (B.starts.length < 6 || B.foes.length < 6) bad(`${tag}: ${B.starts.length} starting squares, ${B.foes.length} enemies`); if (id === 'kills' && B.foes.length < b.quota * 4 + 2) bad(`${tag}: too few enemies for four counts`); if (id === 'rescue' && B.captives.length !== CASTLE.jobs.rescue.people) bad(`${tag}: ${B.captives.length} cages`); if (/[{}]/.test(b.goal)) bad(`${tag}: ${b.goal}`);
+    const f = newFight(S.G, { board: b, mine: [fighter(S.G, 'warrior', { x: B.starts[0][0], y: B.starts[0][1], move: 99 })], foes: [] }), can = moves(S.G, f, f.units[0]); for (const p of [...B.camps, ...B.captives, ...B.arrive, ...B.starts, ...B.foes.map((e) => [e.x, e.y])]) if (!can.has(p.join())) bad(`${tag}: nobody can walk to ${p}`);
+  }
+  for (const seed of [1, 2]) { const a = playCampaign(D, seed), b = playCampaign(D, seed); if (S.digest(a) !== S.digest(b)) bad(`seed ${seed}: the same campaign twice came out differently`); if (S.fighters(a).length > CASTLE.roster.max) bad(`seed ${seed}: ${S.fighters(a).length} on the roster`); notes.push(`[rules] seed ${seed}: the same campaign twice; ${a.count.won} missions won, ${a.count.lost} lost, ${a.count.missed} let go; ${a.over.won ? 'won' : `lost (${a.over.why})`} on day ${a.day}`); }
+  const i = playCampaign(D, 1, 'idle'); if (i.over.won) bad('doing nothing wins the campaign');
+}
+
+let server = null, base = URL_ARG;
+if (!base && ONLY !== 'rules') { await build({ logLevel: 'warn' }); server = await preview({ preview: { port: 4209, strictPort: false }, logLevel: 'warn' }); base = server.resolvedUrls.local[0]; }
+const browser = ONLY === 'rules' ? null : await chromium.launch(existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
+const DEV = { laptop: { viewport: { width: 1366, height: 768 } }, phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } };
+async function open(name, dev, query) {
+  const ctx = await browser.newContext(DEV[dev]), page = await ctx.newPage(), touch = !!DEV[dev].hasTouch; page.setDefaultTimeout(8000);
+  page.on('pageerror', (e) => bad(`[${name}] error: ${e.message}`)); page.on('console', (m) => { if (m.type() === 'error') bad(`[${name}] console: ${m.text()}`); }); page.on('response', (r) => { if (r.status() >= 400) bad(`[${name}] HTTP ${r.status()} ${r.url()}`); });
+  const load = async () => { const t0 = Date.now(); await page.goto(`${base}castle.html?${query}`); await page.waitForFunction(() => window.__castle?.ready); const ms = Date.now() - t0; if (ms > 5000) bad(`[${name}] took ${ms} ms to open`); return ms; }; notes.push(`[${name}] ready to play in ${((await load()) / 1000).toFixed(1)} s`);
+  const P = { name, page, ctx, load, shots: new Set(), press: (q) => (touch ? page.locator(q).first().tap() : page.locator(q).first().click()), advance: (n) => page.evaluate((x) => window.__castle.advance(x), n), digest: () => page.evaluate(() => window.__castle.digest()), get: (k) => page.evaluate((x) => { const u = window.__castle.ui; return u[x]; }, k),
+    async square([x, y]) { const [a, b] = await page.evaluate(([p, q]) => { const g = window.__castle.game; g.reveal?.(p, q); return window.__castle.at(p, q); }, [x, y]); await (touch ? page.touchscreen.tap(a, b) : page.mouse.click(a, b)); },
+    async shot(n, { once = true, wait = 420 } = {}) { if (once && P.shots.has(n)) return; P.shots.add(n); await page.waitForTimeout(wait); await page.screenshot({ path: `${OUT}/${name}-${n}.png`, scale: 'css' }); await P.layout(n); },
+    settle: () => page.evaluate(() => { for (let i = 0; i < 500 && window.__castle.game.busy; i++) window.__castle.advance(192); }),
+    async layout(tag) { const l = await page.evaluate(() => { const o = [], w = innerWidth; if (document.documentElement.scrollWidth > w + 1) o.push(`the page scrolls sideways to ${document.documentElement.scrollWidth}`); const t = document.body.innerText.match(/undefined|NaN|\[object|\{\w+\}/); if (t) o.push(`says "${t[0]}"`);
+      for (const b of document.querySelectorAll('button')) { if (!b.checkVisibility?.({ checkVisibilityCSS: true, checkOpacity: true })) continue; const r = b.getBoundingClientRect(); if (r.width && (r.height < 35.5 || r.width < 35.5)) o.push(`"${b.textContent.trim().slice(0, 24)}" is ${Math.round(r.width)}x${Math.round(r.height)}`); if (r.width && (r.left < -1 || r.right > w + 1)) o.push(`"${b.textContent.trim().slice(0, 24)}" runs off the screen`); } return o; }); for (const x of new Set(l)) bad(`[${name}] ${tag}: ${x}`); } };
+  return P;
+}
+// Every order given the way a person gives it: to the place, then the taps
+const at = async (P, f) => { if ((await P.get('at')) !== f) await P.press(f ? `#rail [data-to=${f}]` : '[data-act=home]'); };
+async function give(P, s, o) {
+  if (o.do === 'send') { await at(P, 'table'); if (await P.get('pick')) await P.press('[data-act=unchoose]'); await P.shot('table'); await P.press(`[data-act=pick][data-m="${o.m}"]`); for (const id of o.ids) await P.press(`.pc[data-id="${id}"]`); await P.shot(s.squads.length ? 'choose-second' : 'choose'); await P.press('[data-act=send]'); }
+  if (o.do === 'train') { await at(P, 'barracks'); if ((await P.get('who')) !== o.id) await P.press(`.pc[data-id="${o.id}"]`); await P.shot('barracks'); await P.press(`[data-act=train][data-id="${o.id}"][data-drill=${o.drill}]`); }
+  if (o.do === 'forge') { await at(P, 'smith'); await P.shot('smith'); await P.press(`[data-act=forge][data-piece=${o.piece}]`); }
+  if (o.do === 'give') { await at(P, 'smith'); await P.press(`.gear[data-act=piece][data-n="${o.n}"]`); await P.shot('smith-give'); await P.press(`.pc[data-id="${o.id}"]`); }
+  if (o.do === 'honour') { await at(P, 'hall'); if ((await P.get('who')) !== o.id) await P.press(`.duel [data-act=who][data-id="${o.id}"]`); await P.shot('hall'); await P.press(`[data-act=honour][data-id="${o.id}"][data-i="${o.i}"]`); }
+  if (o.do === 'build') { await at(P, o.at); await P.press(`[data-act=build][data-at=${o.at}]`); }
+  if (o.do === 'defend') { await P.press('[data-act=walls]'); for (const id of o.gate) await P.press(`#over .pc[data-id="${id}"]`); await P.press('[data-act=wall][data-k=lord]'); for (const id of o.lord) await P.press(`#over .pc[data-id="${id}"]`); await P.shot('walls'); await P.press('[data-act=defend]'); }
+}
+// One fight by hand, its orders worked out in Node. short: end every turn at once (to lose). resume: close the page after so many orders
+async function fight(P, s, { bot = 'greedy', resume = 0 } = {}) {
+  const F = S.fightSetup(D, s), tag = `[${P.name}] day ${s.day}, ${F.title}`; if (!(await P.page.evaluate(() => window.__castle.fighting))) await P.press('[data-act=fight]'); await P.advance(200); if (F.job !== 'boss') await P.shot(`fight-${F.job}`); else await P.shot('fight-boss');
+  const at0 = await P.page.evaluate(() => { const g = window.__castle.game.state(); return g.setup.spots; }), plan = F.ids.map((id, i) => ({ id, spot: at0[i] })), mine = spots(D, s, F.ids, F.board); if (JSON.stringify(plan) !== JSON.stringify(mine)) bad(`${tag}: the page places them elsewhere`);
+  const f = S.begin(D, s, plan), orders = bot ? playOn(S.begin(D, s, plan), bot) : []; await P.press('[data-do=fight]'); let n = 0;
+  if (!bot) { while (!f.over) { await P.settle(); await P.press('[data-do=end]'); orders.push({ do: 'end' }); enemyTurn(S.G, f); } }
+  else for (const o of orders) {
+    await P.settle(); if (resume && n === resume) { await P.load(); await P.press('[data-act=resume]'); await P.press('[data-act=fight]'); await P.settle(); await P.advance(200); notes.push(`[${P.name}] ${F.title}: page closed after ${n} orders and the fight picked up again`); }
+    const z = await P.page.evaluate(() => window.__castle.game.state()); if (z.digest !== digest(f)) { bad(`${tag}, order ${n + 1}: the page and Node disagree`); return null; }
+    const u = byId(f, o.id); await P.square([u.x, u.y]); await P.square(o.to); await P.advance(450);
+    const aim = () => P.page.evaluate(() => window.__castle.game.state()?.aim?.join());
+    if (o.do === 'attack') { await P.square(o.at); if ((await aim()) !== o.at.join()) { bad(`${tag}, order ${n + 1}: could not aim at ${o.at}`); return null; } await P.press('[data-do=go]'); }
+    else if (o.do === 'ability') { await P.press('[data-do=ability]'); const k = aims(S.G, f, u, { x: o.to[0], y: o.to[1] }).find((x) => x.at.join() === o.at.join()); if ((await aim()) !== k.at.join()) await P.square(o.at); if ((await aim()) !== k.at.join()) { bad(`${tag}, order ${n + 1}: could not aim at ${o.at}`); return null; } await P.press('[data-do=go]'); }
+    else await P.press('[data-do=wait]');
+    act(S.G, f, o); if (!f.over && !alive(f, 0).some((x) => !x.done)) enemyTurn(S.G, f); if (++n === 4) { await P.advance(600); await P.shot(`fight-${F.job}-4`, { wait: 50 }); }
+  }
+  await P.settle(); await P.advance(300); await P.page.waitForFunction(() => !window.__castle.fighting); const kind = s.fight.kind, r = S.settle(D, s, plan, orders), won = await P.page.evaluate(() => window.__castle.rep.won);
+  if (won !== r.won) bad(`${tag}: the page says ${won}, Node ${r.won}`); await P.shot(`report-${r.won ? 'won' : 'lost'}`); await P.press('[data-act=closerep]'); return { kind, job: F.job, won: r.won, turns: r.turns, n };
+}
+// A whole campaign: Node decides, the page is clicked, and after every day that stops the two are compared.
+async function campaign(name, dev, seed, { style = 'sensible', query = '', until = 9999, resume = 0, lose = false } = {}) {
+  const P = await open(name, dev, `test&seed=${seed}${query}`), s = S.newCampaign(D, seed), fights = []; let orders = 0, two = 0, days = 0; await P.shot('start'); await P.press('[data-act=new]'); await P.shot('home-first');
+  const same = async (when) => { if ((await P.digest()) === S.digest(s)) return true; bad(`[${name}] ${when}: the page and Node disagree`); await P.shot('disagree', { once: false }); return false; };
+  while (!s.over && s.day < until) {
+    if (s.fight) { const r = await fight(P, s, { bot: lose && s.fight.kind !== 'mission' ? null : 'greedy', resume: resume && !fights.length ? resume : 0 }); if (!r) return; fights.push(r); if (!(await same(`after ${r.job}`))) return; continue; }
+    if (s.final) { const o = standFinal(D, s, style); await give(P, s, o); const no = S.order(D, s, o); if (no) { bad(`[${name}] the last day: ${no}`); return; } orders++; continue; }
+    const todo = []; manage(D, s, style, (o) => { todo.push([o, structuredClone(s)]); const no = S.order(D, s, o); if (no) bad(`[${name}] day ${s.day}: ${o.do}: ${no}`); });
+    for (const [o, was] of todo) { await give(P, was, o); orders++; } if (todo.length && !(await same(`day ${s.day}, after ${todo.map(([o]) => o.do).join(', ')}`))) return;
+    if (s.squads.length > 1) { if (!P.shots.has('two-out')) { await at(P, 'table'); await P.shot('two-out'); await at(P, null); await P.shot('home-two-out'); } two++; }
+    // run the clock a day at a time: it must stop by itself on the same day as Node's
+    if (!(await P.get('play'))) { await P.press('#top [data-act=play][data-x="2"]'); } if ((await P.get('at')) !== null) bad(`[${name}] Play did not go back to the castle`);
+    const ev = S.tick(D, s); await P.page.evaluate(() => { const c = window.__castle, d = c.state().day; for (let i = 0; i < 60 && c.state().day === d; i++) c.advance(16); }); days++; const stop = ev.some((e) => e.stop), play = await P.get('play'); if (stop === !!play) { bad(`[${name}] day ${s.day}: the clock ${play ? 'ran on' : 'stopped'} (${ev.map((e) => e.t).join(', ') || 'nothing happened'})`); return; }
+    if (stop) { if (!(await same(`day ${s.day}`))) return; await P.shot(`stop-${ev.find((e) => e.stop).t}`); }
+    if (S.fighters(s).some((p) => p.hurt > 0 && S.whereIs(D, s, p).at === 'hurt') && !P.shots.has('infirmary')) { await at(P, 'infirmary'); await P.shot('infirmary'); }
+  }
+  if (s.over) { await P.shot('end'); const t = await P.page.evaluate(() => document.querySelector('#over h1')?.textContent); if (!t) bad(`[${name}] no last page`); notes.push(`[${name}] last page: ${t}`); }
+  notes.push(`[${name}] seed ${seed}: ${days} days, ${orders} orders by hand, ${fights.length} fights by hand (${fights.map((r) => `${r.job} ${r.won ? 'won' : 'lost'}`).join(', ')}), ${two} days with two or more squads out; ${s.over ? (s.over.won ? 'campaign won' : `campaign lost (${s.over.why})`) : `stopped on day ${s.day}`}; in step with Node all the way`);
+  if (!lose && until > 700 && !two) bad(`[${name}] never had two squads out`); await P.ctx.close(); return s;
+}
+// letting everything go: the threat fills or the Warlord wins, with nobody sent anywhere
+const jobs = [];
+if (run('laptop')) jobs.push(() => campaign('laptop', 'laptop', 1, { until: DAYS, query: '&savetest', resume: 5 }));
+if (run('lost')) jobs.push(() => campaign('lost', 'laptop', 3, { style: 'idle', lose: true }));
+if (run('phone')) jobs.push(() => campaign('phone', 'phone', 2, { until: 75 }));
+await Promise.all(jobs.map((j) => j().catch((e) => bad(`stopped: ${e.message.split('\n').slice(0, 6).join(' / ')}`))));
+await browser?.close(); await server?.close?.(); server?.httpServer?.close();
+const text = [`# Castle check ${failures.length ? 'FAILED' : 'passed'}${ONLY ? ` (only ${ONLY})` : ''}`, `target: ${base ?? 'rules only'}`, '', ...notes, '', '## failures', ...(failures.length ? [...new Set(failures)] : ['none'])].join('\n'); writeFileSync(`${OUT}/summary.txt`, `${text}\n`); console.log(text); process.exit(failures.length ? 1 : 0);

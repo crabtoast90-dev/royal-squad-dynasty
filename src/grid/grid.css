@@ -82,3 +82,4 @@ body:has(.fight.grid.tall:not([hidden])) .fb-btn { left: auto; right: var(--spac
 .g-pick small { padding: 0 var(--space-3); color: var(--color-blue-soft); } .g-boards.four { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(1180px, 100%); }
 @media (max-width: 1000px) { .g-boards.four { grid-template-columns: 1fr 1fr; } } @media (max-width: 760px) { .g-boards.four { grid-template-columns: 1fr; } }
 .tall .g-team:not(.many) .g-chip:not(.g-who) b { position: relative; padding-right: 20px; text-overflow: clip; } .tall .g-team:not(.many) .g-chip:not(.g-who) .g-lv { position: absolute; right: 0; top: 0; padding: 0 3px; font-size: 13px; }
+.g-count { color: var(--color-accent); }

@@ -379,6 +379,8 @@ Brian's: a new page beside the live game, which stays as it is; classic turns, n
 - **Pacing, larger maps, and a reason to move forward** (his notes 5 and 6): proposed in `docs/GRID_NEXT.md`, ruled on and built the same day, next section.
 
 ## Missions, experience and striking twice (2026-12-24, Brian's ruling on `docs/GRID_NEXT.md`)
+**His scores (2026-12-24).** Mission alone: fun 4.1. Era: fun 4.0. Look: 4.2. Does your carry feel like a carry: "Kind of, but not quite". Anything annoy you: "No". He has not ruled on whether a fallen fighter should miss the next fight. Measured afterwards over 32 eras: the best fighter goes from 1 level above the enemy in year 2 to 2 below in year 8, so nobody gets overleveled *(the enemy levels, `foeLevel`, are my tuning)*. The report for the design room is `DESIGN-SUMMARY.md` in the studio repository's folder for this prototype.
+
 **His words.** "Don't have enemies hold their ground, that can be a rare thing for certain enemy types, but by default they should move towards the player to act." "We should 100% add experience to the game, I should have thought of this sooner. We can keep the out of combat growth moments as additional progression, but of course a huge part of having a carry is they getting lots of kills and getting overleveled. Mimic how Fire Emblem does this, where once you are overleveled your exp gains slow down drastically." "Fire Emblem has double attacks if you have enough of a speed advantage over your opponent, add this. It gives important texture to classes." "Lets build this" (the proposal, with those changes).
 
 Everything below is *(my call)* unless it is in quotation marks. Numbers are in `src/grid/data.js`.

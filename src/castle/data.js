@@ -19,9 +19,9 @@ export const CASTLE = {
   window: [22, 34],                  // days it stays open beyond the journey there
   // the three kinds. gold: what it pays; win: threat taken off; miss: threat added if nobody goes; lost: if they go and are beaten. A rescue pays in people.
   jobs: {
-    rescue: { name: 'Rescue', text: 'Captives, caged across the field. Slow, and they are lost.', gold: 15, people: 2, win: 4, miss: 8, lost: 6 },
-    kills: { name: 'Kill count', text: 'A bounty: each of the squad must beat two, then leaves the field.', gold: 60, win: 4, miss: 7, lost: 5 },
-    camps: { name: 'Reinforcements', text: "The Warlord's camps. They send more, some behind you, until you stand on them.", gold: 20, win: 8, miss: 11, lost: 8 },
+    rescue: { name: 'Rescue', text: 'Free the captives caged across the field before time runs out.', gold: 15, people: 2, win: 4, miss: 8, lost: 6 },
+    kills: { name: 'Kill count', text: 'Each fighter you send must beat two enemies. Whoever has done so leaves the field.', gold: 60, win: 4, miss: 7, lost: 5 },
+    camps: { name: 'Reinforcements', text: 'Stand on every enemy camp to break it. Until then they keep sending more fighters, some behind you.', gold: 20, win: 8, miss: 11, lost: 8 },
   },
   extra: 265,                        // from this day the enemy's spoils can also be one of the castle's own pieces
   spoils: 0.55,                      // the chance that one that is not a rescue also pays a piece of equipment
@@ -36,13 +36,15 @@ export const CASTLE = {
     { id: 'fen', name: 'The Long Fen', x: 24, y: 80, days: 17 }, { id: 'pass', name: 'Winter Pass', x: 38, y: 17, days: 20 }, { id: 'tower', name: 'The Broken Tower', x: 89, y: 52, days: 21 }, { id: 'march', name: 'The Far March', x: 90, y: 20, days: 26 },
   ],
   home: { x: 50.5, y: 51 },
+  // a squad that has won or lost can go straight on to another mission instead of riding home (Kelly, 2026-12-25). It takes nothing but the Health it has left.
+  field: { road: 0.42, least: 2 },   // days for each 1% of the map between two places, and the fewest days
   bondFight: 1,                      // each pair in a squad, for a fight side by side
 
   // ---- the Barracks. days: how long; each time the same person repeats one it takes `again` longer
   training: { places: 3, again: 0.5, drills: {
     strike: { name: 'Weapon drill', stat: 'main', by: 7, days: 95, text: 'Hits harder: +7 {main}' },
     endure: { name: 'Endurance', stat: 'vigor', by: 7, days: 85, text: 'Harder to bring down: +7 Vigor' },
-    spar: { name: 'Sparring', level: 3, days: 65, text: 'Up three levels. For those below the enemy\'s level ({level})' },
+    spar: { name: 'Sparring', level: 3, days: 65, text: 'Gains up to 3 levels, but not past level {level}. That limit rises as the enemy grows stronger' },
     craft: { name: 'Ability practice', rank: 2, days: 100, text: '{ability} is 30% stronger' },
   } },
 

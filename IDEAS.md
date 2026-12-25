@@ -26,7 +26,7 @@ Ideas from building the grid fight and the grid era. None of these are in it.
 Ideas from building the castle and the campaign. None of these are in it.
 - Two people drilling together grow their bond as well.
 - A feast in the Great Hall: everyone's bonds grow, nothing else gets done for a week.
-- Calling a squad back, or sending it on from one mission to the next without coming home.
+- Calling a squad back. (Sending it on from one mission to the next is in: Kelly, 2026-12-25.)
 - Marching on the Warlord early, before he is ready, instead of waiting for the last day.
 - Tiredness, so that somebody just home is weaker for a while.
 - A second castle or outpost that shortens the roads on one side of the map.

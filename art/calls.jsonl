@@ -56,3 +56,12 @@
 {"out": "/tmp/air-smith", "note": "room sound: smith", "units": "20", "model": "elevenlabs/sound-effects/v3"}
 {"out": "/tmp/air-infirmary", "note": "room sound: infirmary", "units": "20", "model": "elevenlabs/sound-effects/v3"}
 {"out": "/tmp/air-hall", "note": "room sound: hall", "units": "20", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/snd/murmur", "note": "castle life: murmur, 20 s", "units": "20", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/snd/sheep1", "note": "castle life: sheep1, 4 s", "units": "4", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/snd/sheep2", "note": "castle life: sheep2, 4 s", "units": "4", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/snd/cart", "note": "castle life: cart, 5 s", "units": "5", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/snd/bell", "note": "castle life: bell, 5 s", "units": "5", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/snd/children", "note": "castle life: children, 4 s", "units": "4", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/snd/hens", "note": "castle life: hens, 4 s", "units": "4", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/snd/dog", "note": "castle life: dog, 3 s", "units": "3", "model": "elevenlabs/sound-effects/v3"}
+{"out": "/tmp/snd/chop", "note": "castle life: chop, 4 s", "units": "4", "model": "elevenlabs/sound-effects/v3"}

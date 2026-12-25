@@ -18,7 +18,7 @@ export function playFight(D, s, bot = 'greedy') { const F = S.fightSetup(D, s), 
 // manage(D, s, how, give): everything one of them would decide today, each passed to give(order). Nothing here is known only to a script: it reads
 // what the page shows. squad: 'spare' (the weakest four who should still win), 'best' (always the four strongest at home), 'same' (always the same four).
 export const STYLES = {
-  sensible: { squad: 'spare', keep: true }, strongest: { squad: 'best', keep: true }, same: { squad: 'same', keep: true }, bare: { squad: 'spare', keep: false }, idle: { squad: null, keep: false },
+  sensible: { squad: 'spare', keep: true }, strongest: { squad: 'best', keep: true }, same: { squad: 'same', keep: true }, bare: { squad: 'spare', keep: false }, field: { squad: 'spare', keep: true, field: true }, idle: { squad: null, keep: false },
 };
 const rank = (D, s, l) => [...l].sort((a, b) => S.rate(D, s, b) - S.rate(D, s, a) || (a.id < b.id ? -1 : 1));
 export function chooseSquad(D, s, m, how) {
@@ -29,7 +29,12 @@ export function chooseSquad(D, s, m, how) {
   for (let k = 0; k < free.length - 4; k++) { const n = free.slice(k + 1, k + 5); if (odds(n) >= 0.86) l = n; else break; } return l.map((p) => p.id);
 }
 export function manage(D, s, style, give) {
-  const H = STYLES[style], K = D.castle; if (H.squad) for (const m of s.missions.filter((x) => x.state === 'open').sort((a, b) => K.hard[b.hard].by - K.hard[a.hard].by)) { const ids = chooseSquad(D, s, m, H.squad); if (ids) give({ do: 'send', m: m.n, ids }); }
+  const H = STYLES[style], K = D.castle;
+  if (H.field) for (const m of s.missions.filter((x) => x.state === 'open')) for (const q of S.inField(D, s, m)) { // straight on, when enough of them are still well
+    const ids = S.able(D, s, q).filter((id) => S.leftOf(D, s, q, id) >= 0.4), l = ids.map((id) => S.byId(s, id)), left = ids.reduce((a, id) => a + S.leftOf(D, s, q, id), 0) / ids.length;
+    if (m.state === 'open' && ids.length > 2 && chance(D, s, l, m.job, m.enemy, S.strengthOf(D, m.opens, m.hard, m.job), left) >= 0.6) give({ do: 'onward', q: q.n, m: m.n, ids });
+  }
+  if (H.squad) for (const m of s.missions.filter((x) => x.state === 'open').sort((a, b) => K.hard[b.hard].by - K.hard[a.hard].by)) { const ids = chooseSquad(D, s, m, H.squad); if (ids) give({ do: 'send', m: m.n, ids }); }
   if (!H.keep) return;
   for (const p of S.fighters(s)) while (p.due > 0 && S.whereIs(D, s, p).at !== 'away') { S.honourOf(D, s, p); give({ do: 'honour', id: p.id, i: 0 }); }
   for (const g of [...s.stash]) { const p = rank(D, s, S.fighters(s)).find((x) => S.whereIs(D, s, x).at !== 'away' && x.gear.length < 2 && !x.gear.some((y) => y.id === g.id)); if (p) give({ do: 'give', n: g.n, id: p.id }); }

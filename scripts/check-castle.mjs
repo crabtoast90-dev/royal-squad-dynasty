@@ -5,6 +5,7 @@ import { build, preview } from 'vite';
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as S from '../src/castle/sim.js';
+import { newPiece } from '../src/dynasty/gear.js';
 import { MISSIONS, boardFor } from '../src/castle/missions.js';
 import { CASTLE } from '../src/castle/data.js';
 import { manage, standFinal, spots, playOn, playCampaign } from '../src/castle/bots.js';
@@ -12,8 +13,14 @@ import { readBoard, act, enemyTurn, alive, byId, aims, digest, newFight, fighter
 
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3), URL_ARG = arg('url'), ONLY = arg('only'), DAYS = +(arg('days') ?? 9999), OUT = 'check-output/castle';
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
+let FIELD = null;
 const failures = [], notes = [], bad = (t) => failures.push(t), D = S.campaignData(), run = (k) => !ONLY || ONLY === k;
 
+// the first campaign in which a squad goes straight on from one mission to the next, stopped as that second fight begins
+function straightOn() {
+  for (let seed = 1; seed < 40; seed++) { let o = null, out = null; playCampaign(D, seed, 'field', { on(x, s) { if (x.do === 'onward' && !o) { const q = s.squads.find((y) => y.n === x.q); o = { ...x, day: s.day, kept: !!(q.gold || q.pattern || q.piece || q.freed) }; } }, before(s) { const q = o && !out && s.fight.kind === 'mission' && s.squads.find((x) => x.m === s.fight.m && x.legs); if (q) { const c = structuredClone(s), F = S.fightSetup(D, c); out = { seed, o, s: c, q: structuredClone(q), F, day: s.day + 3, f: S.begin(D, c, spots(D, c, F.ids, F.board)) }; } } }); if (out) return out; }
+  throw new Error('no squad ever went straight on');
+}
 if (run('rules')) {
   for (const l of readFileSync('src/castle/castle.css', 'utf8').split('\n')) if (/#[0-9a-f]{3,8}\b|rgba?\(/i.test(l)) bad('src/castle/castle.css holds a color of its own');
   for (const id of Object.keys(MISSIONS)) for (const side of Object.keys(S.G.sides)) for (const n of id === 'camps' ? [0, 1, 2] : [0, 1]) for (const flip of [false, true]) {
@@ -40,6 +47,10 @@ if (run('rules')) {
     const learn = (gave) => { const f = newFight(G, { board: { id: 'c', mission: 'camps', map: ['..C.......', '..........', '.........C'] }, seed: 1, mine: [{ ...fighter(G, 'warrior'), x: 1, y: 0 }, { ...fighter(G, 'mage'), x: 0, y: 2 }], foes: [{ ...foe(G, 'guard'), x: 8, y: 1 }] }); f.camps[0].gave = gave; act(G, f, { id: 'p1', to: [2, 0], do: 'wait' }); return f.units.filter((u) => !u.side).map((u) => u.exp); }; if (!(learn(0)[0] > learn(3)[0] && learn(0)[1] === learn(0)[0])) bad(`a camp teaches ${learn(0)}, then ${learn(3)}`);
     notes.push('[rules] all twelve of the castle\'s own pieces do what they say; a camp teaches the whole squad, less for each fighter it has sent');
   }
+  { // straight on to the next mission: the Health they have left, no equipment, and what was won goes home
+    const { seed, q, F, f, s, o } = FIELD ??= straightOn(); if (o.kept) bad('a squad that goes on keeps what it won with it'); for (const u of f.units.filter((x) => !x.side)) if (Math.abs(u.hp - Math.max(1, Math.round(u.max * q.hp[u.ref]))) > 1) bad(`${u.label} went on with ${u.hp} Health`);
+    const g = newPiece(s, 'vial'); s.stash.push(g); if (S.giveNo(D, s, g.n, S.byId(s, F.ids[0])) !== 'Away') bad('a squad in the field can be given equipment'); notes.push(`[rules] seed ${seed}: a squad went straight on with the Health it had left, and what it had won went home`);
+  }
   const i = playCampaign(D, 1, 'idle'); if (i.over.won) bad('doing nothing wins the campaign');
 }
 
@@ -63,6 +74,7 @@ async function open(name, dev, query) {
 const at = async (P, f) => { if ((await P.get('at')) !== f) await P.press(f ? `#rail [data-to=${f}]` : '[data-act=home]'); };
 async function give(P, s, o) {
   if (o.do === 'send') { await at(P, 'table'); if (await P.get('pick')) await P.press('[data-act=unchoose]'); await P.shot('table'); await P.press(`[data-act=pick][data-m="${o.m}"]`); for (const id of o.ids) await P.press(`.pc[data-id="${id}"]`); await P.shot(s.squads.length ? 'choose-second' : 'choose'); await P.press('[data-act=send]'); }
+  if (o.do === 'onward') { await at(P, 'table'); if (await P.get('pick')) await P.press('[data-act=unchoose]'); await P.press(`[data-act=pick][data-m="${o.m}"]`); await P.shot('choose-field'); await P.press(`[data-act=onward][data-q="${o.q}"]`); await P.shot('field'); const want = new Set(o.ids); for (const id of await P.get('squad')) if (!want.has(id)) await P.press(`.pc[data-id="${id}"]`); await P.press('[data-act=goon]'); }
   if (o.do === 'train') { await at(P, 'barracks'); if ((await P.get('who')) !== o.id) await P.press(`.pc[data-id="${o.id}"]`); await P.shot('barracks'); await P.press(`[data-act=train][data-id="${o.id}"][data-drill=${o.drill}]`); }
   if (o.do === 'forge') { await at(P, 'smith'); await P.shot('smith'); await P.press(`[data-act=forge][data-piece=${o.piece}]`); }
   if (o.do === 'give') { await at(P, 'smith'); await P.press(`.gear[data-act=piece][data-n="${o.n}"]`); await P.shot('smith-give'); await P.press(`.pc[data-id="${o.id}"]`); await P.shot('smith-forgood'); await P.press('[data-act=giveto]'); }
@@ -87,7 +99,7 @@ async function fight(P, s, { bot = 'greedy', resume = 0 } = {}) {
     act(S.G, f, o); if (!f.over && !alive(f, 0).some((x) => !x.done)) enemyTurn(S.G, f); if (++n === 4) { await P.advance(600); await P.shot(`fight-${F.job}-4`, { wait: 50 }); }
   }
   await P.settle(); await P.advance(300); await P.page.waitForFunction(() => !window.__castle.fighting); const kind = s.fight.kind, r = S.settle(D, s, plan, orders), won = await P.page.evaluate(() => window.__castle.rep.won);
-  if (won !== r.won) bad(`${tag}: the page says ${won}, Node ${r.won}`); await P.shot(`report-${r.won ? 'won' : 'lost'}`); await P.press('[data-act=closerep]'); return { kind, job: F.job, won: r.won, turns: r.turns, n };
+  if (won !== r.won) bad(`${tag}: the page says ${won}, Node ${r.won}`); await P.shot(`report-${r.won ? 'won' : 'lost'}`); if (await P.page.locator('.further').count()) { await P.shot('further'); await P.press('.further [data-act=onward]'); if (!(await P.get('field')) || !(await P.get('squad')).length) bad(`${tag}: straight on, from the page after the fight, does not open the squad`); await P.press('[data-act=unchoose]'); notes.push(`${tag} the page after a fight led straight on`); } else await P.press('[data-act=closerep]'); return { kind, job: F.job, won: r.won, turns: r.turns, n };
 }
 // A whole campaign: Node decides, the page is clicked, and after every day that stops the two are compared.
 async function campaign(name, dev, seed, { style = 'sensible', query = '', until = 9999, resume = 0, lose = false } = {}) {
@@ -113,11 +125,28 @@ async function campaign(name, dev, seed, { style = 'sensible', query = '', until
 // equipment given on the page where a squad is chosen
 async function arming() {
   const P = await open('arm', 'laptop', 'test&seed=1'); await P.press('[data-act=new]'); await P.press('#top [data-act=play][data-x="2"]'); await P.page.evaluate(() => { const c = window.__castle; for (let i = 0; i < 4000 && !c.state().missions.some((m) => m.state === 'open'); i++) c.advance(64); });
-  await at(P, 'table'); await P.press('[data-act=pick]'); const four = await P.page.evaluate(() => window.__castle.S.fighters(window.__castle.state()).slice(0, 4).map((p) => p.id)); for (const id of four) await P.press(`.pc[data-id="${id}"]`); await P.shot('stores');
+  await at(P, 'table'); await P.press('[data-act=pick]'); const four = await P.page.evaluate(() => window.__castle.S.fighters(window.__castle.state()).slice(0, 4).map((p) => p.id)); for (const id of four) { await P.press(`.pc[data-id="${id}"]`); await P.shot('one'); } await P.shot('stores'); if (await P.page.evaluate(() => { const a = document.querySelector('.lead .slots').getBoundingClientRect(), b = document.querySelector('.lead .pinned').getBoundingClientRect(); return a.bottom > b.top; })) bad('[arm] the squad is hidden behind the buttons');
   await P.press('.arm [data-act=piece]'); await P.shot('who-gets'); await P.press('.arm [data-act=gift]'); await P.shot('for-good'); await P.press('.arm [data-act=giveto]'); await P.shot('armed');
   const [stash, has] = await P.page.evaluate((id) => { const s = window.__castle.state(); return [s.stash.length, s.people.find((p) => p.id === id).gear.length]; }, four[0]); if (stash !== 1 || has !== 1) bad(`[arm] ${stash} left in the stores, ${has} on the fighter`); if ((await P.get('squad')).length !== 4) bad('[arm] the squad was lost while arming it'); notes.push('[arm] a piece given for good on the page where the squad is chosen'); await P.ctx.close();
 }
-const jobs = []; if (run('arm')) jobs.push(arming);
+// what a new player is told: the first steps, a tip in each place, the page before the first fight, and How to play
+async function lessons(dev) {
+  const P = await open(`tips-${dev}`, dev, 'test&tips&seed=1'); await P.press('[data-act=new]'); await P.shot('home'); if ((await P.page.locator('.steps li').count()) !== 6) bad('[tips] no first steps');
+  for (const f of ['barracks', 'smith', 'infirmary', 'hall', 'table']) { await at(P, f); if (!(await P.page.locator('.tip').count())) bad(`[tips] none in ${f}`); await P.shot(f); await P.press('.tip [data-act=seen]'); if (await P.page.locator('.tip').count()) bad(`[tips] the one in ${f} stays`); }
+  await P.press('#top [data-act=play][data-x="2"]'); const run1 = (what) => P.page.evaluate((w) => { const c = window.__castle; for (let i = 0; i < 9000; i++) { const s = c.state(); if (w === 'open' ? s.missions.some((m) => m.state === 'open') : s.fight) break; if (!c.ui.play) { document.querySelector('.note [data-act=play], #over [data-act=closetrained]')?.click(); } c.advance(64); } }, what);
+  await run1('open'); await at(P, 'table'); await P.press('[data-act=pick]'); if (!(await P.page.locator('.tip').count())) bad('[tips] none where the squad is chosen'); const four = await P.page.evaluate(() => window.__castle.S.fighters(window.__castle.state()).slice(0, 4).map((p) => p.id)); for (const id of four) await P.press(`.pc[data-id="${id}"]`); await P.shot('chosen');
+  if ((await P.page.locator('.pc.on .going').count()) !== 4) bad('[tips] four chosen, and the cards do not all say so'); await P.press(`.pc[data-id="${four[0]}"]`); if ((await P.get('squad')).length !== 3) bad('[tips] tapping somebody chosen does not take them out'); await P.press(`.pc[data-id="${four[0]}"]`); await P.press('[data-act=send]'); await at(P, null); await P.press('#top [data-act=play][data-x="2"]'); await run1('fight');
+  await P.press('[data-act=fight]'); await P.shot('lesson'); if (await P.page.evaluate(() => window.__castle.fighting)) bad('[tips] the fight began without its page'); await P.press('[data-act=learned]'); if (!(await P.page.evaluate(() => window.__castle.fighting))) bad('[tips] the fight does not begin'); await P.load(); await P.press('[data-act=new]'); await P.press('[data-act=help]'); await P.shot('help'); await P.press('[data-act=nohelp]'); await P.press('[data-act=notips]'); if (await P.page.locator('.steps').count()) bad('[tips] cannot be hidden'); notes.push(`[tips] ${dev}: first steps, a tip in each place, the page before the first fight, How to play, and all of it can be hidden`); await P.ctx.close();
+}
+// every plate on the castle is wholly on the screen, whatever the window (Kelly's laptop cut the Blacksmith off)
+async function plates() {
+  const P = await open('plates', 'laptop', 'test&seed=1'); await P.press('[data-act=new]'); const sizes = [[1920, 1080], [1920, 860], [1536, 703], [1440, 700], [1366, 600], [1280, 560], [2560, 1100], [1024, 700], [900, 1100]];
+  for (const [w, h] of sizes) { await P.page.setViewportSize({ width: w, height: h }); await P.page.waitForTimeout(60); const out = await P.page.evaluate(() => { const v = document.getElementById('view').getBoundingClientRect(), b = [...document.querySelectorAll('.spot')].map((e) => [e.dataset.to, e.getBoundingClientRect()]); const o = b.filter(([, r]) => r.top < v.top - 1 || r.bottom > v.bottom + 1 || r.left < -1).map(([k]) => `${k} is cut off`); b.forEach(([k, r], i) => b.slice(i + 1).forEach(([j, q]) => { if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) o.push(`${k} covers ${j}`); })); return o; }); for (const x of out) bad(`[plates] ${w}x${h}: ${x}`); await P.shot(`${w}x${h}`); }
+  notes.push(`[plates] all five wholly on screen at ${sizes.length} window sizes`); await P.ctx.close();
+}
+const jobs = []; if (run('arm')) jobs.push(arming); if (run('plates')) jobs.push(plates); if (run('tips')) jobs.push(() => lessons('laptop'), () => lessons('phone'));
+if (run('further')) jobs.push(() => campaign('further', 'laptop', 4, { until: 176 }));
+if (run('field')) FIELD ??= straightOn(); if (run('field')) jobs.push(() => campaign('field', 'laptop', FIELD.seed, { style: 'field', until: FIELD.day }));
 if (run('laptop')) jobs.push(() => campaign('laptop', 'laptop', 1, { until: DAYS, query: '&savetest', resume: 5 }));
 if (run('lost')) jobs.push(() => campaign('lost', 'laptop', 3, { style: 'idle', lose: true }));
 if (run('phone')) jobs.push(() => campaign('phone', 'phone', 2, { until: 75 }));

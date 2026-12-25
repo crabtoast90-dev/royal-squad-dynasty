@@ -30,4 +30,4 @@ New here:
 - 31 portraits for the eight-year era (`public/portraits/` and `public/figures/`, names like `fire-f1`): drawn for this game with **Nano Banana 3 Edit** on fal (2026-12-23), Brian's portraits as the style reference; sources in `art/new-*.webp`.
 - 17 more (`pharos-01` to `pharos-20`): from Brian's own portrait bank, made on his machine and sent by him (2026-12-23); sources in `refs/portraits/pharos/`. Cut out here with **@imgly/background-removal-node** and `tools/figures/bank.py`.
 
-- The castle's paintings (`public/castle/`): **Nano Banana 3 Edit** on fal. Its room sounds (`public/castle/air/`): **ElevenLabs Sound Effects v3** on fal.
+- The castle's paintings (`public/castle/`): **Nano Banana 3 Edit** on fal. Its room sounds and the sounds of castle life (`public/castle/air/`): **ElevenLabs Sound Effects v3** on fal.

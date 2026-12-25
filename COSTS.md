@@ -72,3 +72,12 @@ date | where | what | cost | running total
 2026-12-24 | fal | ElevenLabs Sound Effects v3, 20 s: room sound, Blacksmith | $0.04 (worked out from its price a second) | $0.62
 2026-12-24 | fal | ElevenLabs Sound Effects v3, 20 s: room sound, Infirmary | $0.04 (worked out from its price a second) | $0.66
 2026-12-24 | fal | ElevenLabs Sound Effects v3, 20 s: room sound, Great Hall | $0.04 (worked out from its price a second) | $0.70
+2026-12-25 | fal | ElevenLabs Sound Effects v3, 20 s: castle life, castle murmur | $0.04 (worked out from its price a second) | $0.74
+2026-12-25 | fal | ElevenLabs Sound Effects v3, 4 s: castle life, sheep, 1 | $0.01 or less (worked out from its price a second) | $0.75
+2026-12-25 | fal | ElevenLabs Sound Effects v3, 4 s: castle life, sheep, 2 | $0.01 or less (worked out from its price a second) | $0.76
+2026-12-25 | fal | ElevenLabs Sound Effects v3, 5 s: castle life, horse and cart | $0.01 or less (worked out from its price a second) | $0.77
+2026-12-25 | fal | ElevenLabs Sound Effects v3, 5 s: castle life, chapel bell | $0.01 or less (worked out from its price a second) | $0.78
+2026-12-25 | fal | ElevenLabs Sound Effects v3, 4 s: castle life, children | $0.01 or less (worked out from its price a second) | $0.79
+2026-12-25 | fal | ElevenLabs Sound Effects v3, 4 s: castle life, hens | $0.01 or less (worked out from its price a second) | $0.80
+2026-12-25 | fal | ElevenLabs Sound Effects v3, 3 s: castle life, dog | $0.01 or less (worked out from its price a second) | $0.81
+2026-12-25 | fal | ElevenLabs Sound Effects v3, 4 s: castle life, axe | $0.01 or less (worked out from its price a second) | $0.82

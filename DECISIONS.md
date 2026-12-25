@@ -474,3 +474,30 @@ What was done with them the same evening:
 - Enemies have about as much Health as your own fighters all campaign, where they had two to three times as much. They hit harder than before so that fights still have teeth, but on average no harder than you do *(my call on the numbers, for his 8)*.
 - Twelve new pieces that change how somebody fights. The smith learns one from each enemy the first and second time you beat them, and the War Table shows which, so it is also a reason to pick one mission over another *(my call on how they are unlocked, and on the pieces)*.
 - A campaign saved before this carries on. A fight that was half played starts over.
+
+### Kelly's playtest (2026-12-25, written down by Brian)
+Kelly: fun **4.5**, look **3.0**. The notes:
+
+1. "Likes the first screen and the background art of the castle."
+2. "Neither of us really understand what the tooltip for the Sparring training means."
+3. "The button to interact with the Blacksmith was clipping off the bottom of his screen."
+4. "For Field Vial tooltip, remove "of it" at the end"
+5. "Lets add some background ambiance to make the castle feel alive, murmuring, sheeps baying, etc."
+6. "He was confused by "kill count", a clarification that it's a mission type of some kind would help."
+7. "In general there are no tips or tutorials, lets add that."
+8. "Dawn Blade tooltip could say "more damage to enemies at full health""
+9. "Idea from Kelly: a Squad should be able to stay out in the field and take another mission without going back to base, at the cost of not getting to heal/resupply"
+10. "He tried to select the same character to send to a mission twice, need to have a clear border outline or something to show that he's selected."
+11. "We should add additional indicators showing relationship connections between characters on the squad selection screen for a mission."
+
+What was done with them:
+- Sparring says "Gains up to 3 levels, but not past level 3. That limit rises as the enemy grows stronger", and the button shows the levels before and after. (2)
+- The five plates on the castle stay wholly on screen at any window size; the check tries nine. (3)
+- Field Vial and Dawn Blade reworded as asked. The Field Vial's words change only in the castle, so the other versions stay as they are *(my call)*. (4, 8)
+- A murmuring crowd under the castle's own sound, and now and then sheep, a cart, a bell, children, hens, a dog or an axe, never the same twice running *(my call on which)*. (5)
+- "Mission type: Kill count", under the name of the place, on the War Table, the map, the news and the report. (6)
+- First steps to tick off beside the castle, a tip in each place, a page before the first fight and before each new type of mission, and How to play behind the "?". All of it can be hidden *(my calls on the shape)*. (7)
+- A squad riding home can go straight on to another mission, from the page after a fight or from the War Table. They keep the Health they have left and nobody can be given equipment. Whoever went down, or is left out, rides home with what was won, and so do the freed captives *(my calls on the details)*. The odds on the page count the Health they have left. (9)
+- Somebody chosen has a gold card and "✓ Going". Tapping them again takes them out. (10)
+- Lines over the squad join everybody who is close, each pair says how much harder they hit together, and the cards of anybody close to somebody chosen light up with the same number. The bonus was always there and never shown. (11)
+- Measured: going straight on is possible 2 or 3 times a campaign, and the odds on the page are honest for tired squads (said 8, 49 and 91%, won 11, 44 and 88%, in 85 fights). A scripted player who uses it when the odds are good won 23 campaigns of 32, against 17 without it.

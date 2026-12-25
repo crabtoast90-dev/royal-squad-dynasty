@@ -5,7 +5,7 @@
 export const PIECES = {
   tower: { name: 'Tower Shield', rarity: 'rare', text: 'Weapons do {wall}% less to them from the front', fight: { wall: 40 }, worth: 0.09 },
   riposte: { name: 'Riposte Blade', rarity: 'rare', text: 'When they strike back, they hit {riposte}% harder', fight: { riposte: 75 }, worth: 0.07 },
-  dawn: { name: 'Dawn Blade', rarity: 'rare', text: '{fresh}% more damage to enemies nobody has hurt yet', fight: { fresh: 40 }, worth: 0.08 },
+  dawn: { name: 'Dawn Blade', rarity: 'rare', text: '{fresh}% more damage to enemies at full Health', fight: { fresh: 40 }, worth: 0.08 },
   haft: { name: 'Long Haft', rarity: 'epic', text: 'Their basic attack reaches 1 square further', reach: 1, worth: 0.12 },
   tooth: { name: 'Wolf Tooth', rarity: 'rare', text: 'Each enemy they bring down makes them hit {fury}% harder until the fight ends', fight: { fury: 12 }, worth: 0.08 },
   cloak: { name: 'Nightrunner Cloak', rarity: 'epic', text: 'Once a turn, after bringing an enemy down, they can go again', fight: { again: 1 }, worth: 0.15 },

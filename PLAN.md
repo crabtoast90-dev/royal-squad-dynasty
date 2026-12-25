@@ -84,10 +84,11 @@ Brian, after his first fight: "an instant fail ... I was immediately bored in th
 - [x] **K4. The paintings, the measurements, a fresh reviewer.** `BALANCE-CASTLE.md`.
 - [x] **K5. Brian's scores.** Fun 4.4, look 3.7 (2026-12-24).
 - [x] **K6. His eight notes and new equipment.** Placement, reach, stalling, the training page, equipment for good, enemy Health, twelve pieces. `DECISIONS.md`.
-- [ ] **K7. He plays K6, and further than three missions.** Then, if one campaign is fun, `docs/CASTLE_GENERATIONS.md`.
+- [x] **K7. Kelly's playtest (fun 4.5, look 3.0) and the eleven notes.** Tips, sounds of life, squads that stay in the field, relationships shown. `DECISIONS.md`.
+- [ ] **K8. Brian plays K6 and K7, and further than three missions.** Then, if one campaign is fun, `docs/CASTLE_GENERATIONS.md`.
 
 ## Next session starts here
-**The castle (2026-12-24):** scored fun 4.4 and look 3.7; his notes are built and live, not yet played by him. Open: what makes one mission matter more than another, and a look "far beyond this for actual ship". Read `docs/CASTLE_HANDOFF.md` first, then `BALANCE-CASTLE.md`.
+**The castle (2026-12-24):** scored fun 4.4 and look 3.7 (Brian), fun 4.5 and look 3.0 (Kelly); both sets of notes are built and live, not yet played. Open: what makes one mission matter more than another, and a look "far beyond this for actual ship". Read `docs/CASTLE_HANDOFF.md` first, then `BALANCE-CASTLE.md`.
 
 **The grid (2026-12-24):** the longer fights, experience and double strikes are built, live and scored (4.1, 4.0, look 4.2). Wrapped up for now: wait for Brian to come back from the design room. Read `docs/GRID_HANDOFF.md` first, `BALANCE-GRID.md` for the numbers and `DECISIONS.md` for his words. The live game below is unchanged and still paused.
 

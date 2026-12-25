@@ -7,7 +7,8 @@ Read this and the kickoff below after any memory compression, then carry on. Sta
 - [x] Tuning, `BALANCE-CASTLE.md` (`npm run castle -- --write`), docs
 - [x] Fresh reviewer (fun 3.2, look 4.4 before the fixes; what they found is in DECISIONS.md), one more pass, deploy
 - [x] Brian's scores: fun 4.4, look 3.7 (2026-12-24, after three missions). His notes and what was done with them: `DECISIONS.md`, the castle's last part; records in KellyNToast1
-- [ ] He has not played the version with his fixes, nor past the third mission
+- [x] Kelly's playtest: fun 4.5, look 3.0 (2026-12-25). Notes and what was done: end of `DECISIONS.md`. The words of the tips are in `src/castle/lessons.js`
+- [ ] Brian has not played the version with his fixes or Kelly's, nor past the third mission
 
 ## The design in short (all my calls)
 - Two years, 730 days. The Warlord comes on the last day; the final battle is two fights with two different squads (the gate, then the Warlord). Losing the gate makes the Warlord stronger.

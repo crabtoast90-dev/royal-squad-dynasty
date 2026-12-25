@@ -23,3 +23,5 @@
 - Is the jump a clean cut (18 years pass in one page), or does he want a few short scenes in between: a wedding, a first sword?
 - After a lost final battle, does the next generation start in a poorer castle (a comeback story), or does the run end?
 - Three generations as the full game, or no fixed end?
+
+**Brian's rule on heirlooms (2026-12-24):** a piece stays with whoever was given it "forever". "The only way for equipment to be moved off should be if they retire or die and have a child, then their equipment can be passed down as an heirloom." So what becomes an heirloom is decided by what each parent carried, not picked from the stores.

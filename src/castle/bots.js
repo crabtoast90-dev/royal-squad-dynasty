@@ -35,13 +35,13 @@ export function manage(D, s, style, give) {
   for (const g of [...s.stash]) { const p = rank(D, s, S.fighters(s)).find((x) => S.whereIs(D, s, x).at !== 'away' && x.gear.length < 2 && !x.gear.some((y) => y.id === g.id)); if (p) give({ do: 'give', n: g.n, id: p.id }); }
   if (!s.work) { const f = ['barracks', 'infirmary', 'table'].find((x) => !s.built[x]); if (f && s.gold >= K.works[f].cost) give({ do: 'build', at: f }); }
   const saving = ['barracks', 'infirmary'].some((x) => !s.built[x]) && !s.work;
-  if (!saving && s.forge.length < S.anvils(D, s)) { const k = S.forgeable(D).filter((x) => S.pieceCost(D, x) <= s.gold).sort((a, b) => S.pieceCost(D, b) - S.pieceCost(D, a) || (a < b ? -1 : 1))[s.day % 2]; if (k) give({ do: 'forge', piece: k }); }
+  if (!saving && s.forge.length < S.anvils(D, s)) { const k = S.forgeable(D, s).filter((x) => S.pieceCost(D, x) <= s.gold).sort((a, b) => S.pieceCost(D, b) - S.pieceCost(D, a) || (a < b ? -1 : 1))[s.day % 2]; if (k) give({ do: 'forge', piece: k }); }
   for (const p of rank(D, s, S.fighters(s)).filter((x) => S.whereIs(D, s, x).at === 'home')) { if (s.train.length >= S.places(D, s)) break; const left = K.calendar.days - s.day, k = Object.keys(K.training.drills).filter((d) => !S.drillNo(D, s, p, d) && S.drillDays(D, p, d) < left).sort((a, b) => (a === 'spar' ? -9 : p.done[a] ?? 0) - (b === 'spar' ? -9 : p.done[b] ?? 0))[0]; if (k) give({ do: 'train', id: p.id, drill: k }); }
 }
 export function standFinal(D, s, style = 'sensible') { const l = rank(D, s, S.defenders(D, s)).map((p) => p.id); return style === 'sensible' || style === 'bare' ? { do: 'defend', lord: [0, 1, 2, 5].map((i) => l[i]).filter(Boolean), gate: [3, 4, 6, 7].map((i) => l[i]).filter(Boolean) } : { do: 'defend', lord: l.slice(0, 4), gate: l.slice(4, 8) }; }
 // a whole campaign. watch(s): called every day; on(order), report(rep)
-export function playCampaign(D, seed, style = 'sensible', { fight = 'greedy', watch, on, report, final } = {}) {
+export function playCampaign(D, seed, style = 'sensible', { fight = 'greedy', watch, on, report, final, before } = {}) {
   const s = S.newCampaign(D, seed), give = (o) => { const no = S.order(D, s, o); if (no) throw new Error(`${style}, day ${s.day}: ${o.do}: ${no}`); on?.(o, s); };
-  while (!s.over) { if (s.fight) { const r = playFight(D, s, fight); report?.(r, s); continue; } if (s.final) { final?.(s); const o = standFinal(D, s, style); if (!o.lord.length || !o.gate.length) { s.over = { won: false, why: 'nobody' }; break; } give(o); continue; } manage(D, s, style, give); watch?.(s); S.tick(D, s); }
+  while (!s.over) { if (s.fight) { before?.(s); const r = playFight(D, s, fight); report?.(r, s); continue; } if (s.final) { final?.(s); const o = standFinal(D, s, style); if (!o.lord.length || !o.gate.length) { s.over = { won: false, why: 'nobody' }; break; } give(o); continue; } manage(D, s, style, give); watch?.(s); S.tick(D, s); }
   return s;
 }

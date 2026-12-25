@@ -105,6 +105,10 @@ export const healOf = (u, a, t) => Math.min(t.max - t.hp, Math.round(a.heal * mi
 // What the era's people may carry into a fight besides numbers (u.perks): tough: takes this % less. finish: % more to anyone below half Health.
 // slayer: % more to a boss. critUp: added to what a critical hit multiplies by. fang: a critical hit heals this % of it. twin: the basic attack
 // lands again at this %. vial: the first time they drop below half, heals this %. rise: the first killing blow leaves them at this % instead.
+// The castle's own equipment (src/castle/gear.js): flank: % more from the side or behind. wall: weapons do this % less from the front. fresh: % more to
+// anyone unhurt. fury: % more for each enemy brought down this fight. riposte: % more when striking back. shove: a basic attack drives them back a square.
+// echo: turns sooner the ability is ready. siphon: % of what the ability does comes back as Health. again: once a turn, a kill lets them go again.
+// smoke: the first blow aimed at them each turn misses.
 // What one blow does, before luck: { amount, crit amount, chances, side }. a: null for the basic attack.
 export function blow(G, u, from, t, a = null) {
   const R = G.rules, side = a?.shape === 'leap' ? 'behind' : a?.flat ? 'flat' : sideOf(from, t), magic = a ? !!a.magic : u.magic, area = a && ['arc', 'line', 'blast', 'around'].includes(a.shape);
@@ -114,6 +118,7 @@ export function blow(G, u, from, t, a = null) {
   if (plate) n *= R.plate; if (thick) n *= R.thick;
   if (!magic && !a?.pierce) n *= 1 - t.armor / 100;
   if (P?.finish && t.hp < t.max / 2) n *= 1 + P.finish / 100; if (P?.slayer && t.boss) n *= 1 + P.slayer / 100; if (t.perks?.tough) n *= 1 - t.perks.tough / 100;
+  if (P?.flank && (side === 'side' || side === 'behind')) n *= 1 + P.flank / 100; if (P?.fresh && t.hp === t.max) n *= 1 + P.fresh / 100; if (P?.fury) n *= 1 + (P.fury * (u.felled ?? 0)) / 100; if (t.perks?.wall && side === 'front' && !magic) n *= 1 - t.perks.wall / 100;
   const amount = Math.max(1, Math.round(n));
   return { amount, big: Math.round(n * (R.crit + (P?.critUp ?? 0))), crit: u.crit, dodge: a || side === 'behind' ? 0 : t.dodge, side, plate, thick };
 }
@@ -146,10 +151,11 @@ export const useful = (aim) => aim.hits.length > 0 || aim.heals.some((t) => t.hp
 const sameAt = (a, b) => a[0] === b[0] && a[1] === b[1];
 
 // ---------------------------------------------------------------- doing
+export const veiled = (f, t) => !!t.perks?.smoke && t.smoked !== f.turn;
 function strike(G, f, u, t, a, ev, luck, part = 1) {
-  const b = blow(G, u, u, t, a); if (part !== 1) { b.amount = Math.max(1, Math.round(b.amount * part)); b.big = Math.round(b.big * part); } const dodge = b.dodge > 0 && luck(b.dodge), crit = !dodge && b.crit > 0 && luck(b.crit), amount = dodge ? 0 : crit ? b.big : b.amount, was = t.hp;
+  const b = blow(G, u, u, t, a); if (part !== 1) { b.amount = Math.max(1, Math.round(b.amount * part)); b.big = Math.round(b.big * part); } const veil = !a && veiled(f, t); if (veil) t.smoked = f.turn; const dodge = veil || (b.dodge > 0 && luck(b.dodge)), crit = !dodge && b.crit > 0 && luck(b.crit), amount = dodge ? 0 : crit ? b.big : b.amount, was = t.hp;
   t.hp = Math.max(0, t.hp - amount); let note = null; const P = t.perks;
-  if (!t.hp && P?.rise && !t.risen) { t.risen = true; t.hp = Math.max(1, Math.round((t.max * P.rise) / 100)); note = P.riseBy; } if (!t.hp) t.alive = false;
+  if (!t.hp && P?.rise && !t.risen) { t.risen = true; t.hp = Math.max(1, Math.round((t.max * P.rise) / 100)); note = P.riseBy; } if (!t.hp) { t.alive = false; if (u.perks?.fury) u.felled = (u.felled ?? 0) + 1; }
   if (t.alive && P?.vial && !t.drunk && t.hp < t.max / 2) { t.drunk = true; ev.push({ t: 'aid', u: t.id, n: Math.min(t.max - t.hp, Math.round((t.max * P.vial) / 100)), by: 'Field Vial' }); }
   if (was > t.hp && t.hold) t.woke = true;
   if (crit && u.perks?.fang && u.hp < u.max) ev.push({ t: 'aid', u: u.id, n: Math.min(u.max - u.hp, Math.round(((was - t.hp) * u.perks.fang) / 100)), by: 'Vampiric Fang' }); if (a?.stun && t.alive) t.stun = true;
@@ -205,10 +211,13 @@ export function grow(G, u, up) { const L = G.level, h = Math.round(G.classes[u.c
 function learnt(G, f, u, hits, ev, luck) { if (u.side || !u.alive) return; const by = new Map(); for (const h of hits) { const o = by.get(h.to) ?? { dealt: 0, down: false }; by.set(h.to, { dealt: o.dealt + h.dealt, down: o.down || h.down }); } let n = 0; for (const [id, o] of by) if (o.dealt) n += lesson(G, u, byId(f, id), o.down); gain(G, u, n, ev, luck); }
 
 // ---------------------------------------------------------------- the mission's own squares
+// What a camp teaches everyone of yours still standing when it is broken, where the page's table has a pot for it (the castle's): it starts full and every
+// fighter the camp sends is paid out of it, and teaches nothing. So waiting for more of them can only cost experience.
+export const campWorth = (G, c) => (G.xp.pot ? Math.max(G.xp.pot.least, G.xp.pot.full - G.xp.pot.each * (c.gave ?? 0)) : 0);
 // Someone of yours stands on a camp or beside a captive's post: the camp is broken, the captive free. Both teach something.
 function claim(G, f, u, ev, luck) {
   if (u.side || !u.alive) return; const c = campAt(f, u.x, u.y), p = heldAt(f, u.x, u.y);
-  if (c) { c.up = false; const i = f.camps.indexOf(c); f.due = f.due.filter((d) => d.camp !== i); ev.push({ t: 'camp', u: u.id, i, at: [c.x, c.y], due: f.due.map((d) => [d.x, d.y]) }); gain(G, u, Math.max(1, Math.round(G.xp.camp * worthIt(G, u.lv, f.lv))), ev, luck); }
+  if (c) { const each = campWorth(G, c); c.up = false; const i = f.camps.indexOf(c); f.due = f.due.filter((d) => d.camp !== i); ev.push({ t: 'camp', u: u.id, i, at: [c.x, c.y], due: f.due.map((d) => [d.x, d.y]), ...(each ? { each } : {}) }); if (each) for (const o of alive(f, 0)) gain(G, o, Math.max(1, Math.round(each * worthIt(G, o.lv, f.lv))), ev, luck); else gain(G, u, Math.max(1, Math.round(G.xp.camp * worthIt(G, u.lv, f.lv))), ev, luck); }
   if (p) { p.state = 'free'; ev.push({ t: 'free', u: u.id, i: f.captives.indexOf(p), at: [p.x, p.y] }); gain(G, u, Math.max(1, Math.round(G.xp.freed * worthIt(G, u.lv, f.lv))), ev, luck); }
 }
 // Every few turns each camp still up marks a square; whoever it sends steps out there at the end of that turn, after the enemy's moves. Standing on the mark keeps them out.
@@ -218,7 +227,7 @@ function markArrivals(f, ev) {
   if (f.due.length) ev.push({ t: 'mark', at: f.due.map((d) => [d.x, d.y]) });
 }
 function arrivals(f, ev) {
-  const came = []; for (const d of f.due) { const o = at(f, d.x, d.y); if (o || !f.send.length) continue; const n = f.units.filter((u) => u.side).length, k = f.send[n % f.send.length], u = { ...k, id: `e${n + 1}`, side: 1, hp: k.max, x: d.x, y: d.y, alive: true, done: false, ready: 0, stun: false, f: d.x < f.size.w / 2 ? 0 : 2, sent: true }; u.label = `${u.name} ${f.units.filter((q) => q.side && q.name === u.name).length + 1}`; f.units.push(u); came.push({ ...u }); }
+  const came = []; for (const d of f.due) { const o = at(f, d.x, d.y); if (o || !f.send.length) continue; const n = f.units.filter((u) => u.side).length, k = f.send[n % f.send.length], u = { ...k, id: `e${n + 1}`, side: 1, hp: k.max, x: d.x, y: d.y, alive: true, done: false, ready: 0, stun: false, f: d.x < f.size.w / 2 ? 0 : 2, sent: true }; u.label = `${u.name} ${f.units.filter((q) => q.side && q.name === u.name).length + 1}`; f.units.push(u); came.push({ ...u }); f.camps[d.camp].gave = (f.camps[d.camp].gave ?? 0) + 1; }
   f.due = []; if (came.length) ev.push({ t: 'arrive', units: came });
 }
 // small heals a blow set off, played after it
@@ -227,24 +236,28 @@ function aid(f, ev, late) { for (const e of late) { const t = byId(f, e.u); if (
 export const swept = (f, u, from, t) => { if (!u.sweep) return [t]; const [dx, dy] = DIRS[facing(from, t)]; return [t, ...alive(f, 1 - u.side).filter((o) => o.id !== t.id && [1, -1].some((k) => o.x === t.x + dy * k && o.y === t.y + dx * k))]; };
 // Whoever is hit by a basic attack and still stands hits back with their own, if it reaches that far. An ability is never answered.
 export const strikesBack = (u, t, from) => t.alive && u.alive && !t.stun && t.hit > 0 && inReach(t, t, from);
+// Driven one square straight back, if that square is free. Nobody huge, and never onto a camp or a cage.
+function shove(f, u, t, ev) { if (!t.alive || t.huge) return; const [dx, dy] = DIRS[facing(u, t)], x = t.x + dx, y = t.y + dy; if (!inside(f, x, y) || blocked(f, x, y) || at(f, x, y) || campAt(f, x, y) || heldAt(f, x, y)) return; const from = [t.x, t.y]; t.x = x; t.y = y; ev.push({ t: 'shove', u: t.id, path: [from, [x, y]], f: t.f }); }
 // The exchange, in Fire Emblem's order: you, their answer, then a second blow from whichever of the two is fast enough for one.
 function doAttack(G, f, u, t, ev, luck) {
   u.f = facing(u, t); const mine = [], theirs = [];
-  const go = (from, to, extra, part) => { const late = [], on = from === u ? swept(f, from, from, to) : [to], hits = on.filter((o) => o.alive).map((o) => strike(G, f, from, o, null, late, luck, part)); (from === u ? mine : theirs).push(...hits); ev.push({ t: 'hit', ...extra, u: from.id, look: from.look, f: from.f, hits, ...(on.length > 1 ? { cells: on.map((o) => [o.x, o.y]) } : {}) }); aid(f, ev, late); };
+  const go = (from, to, extra, part = 1) => { if (from.perks?.shove && !inReach(from, from, to)) return; if (extra.back && from.perks?.riposte) part *= 1 + from.perks.riposte / 100; const late = [], on = from === u ? swept(f, from, from, to) : [to], hits = on.filter((o) => o.alive).map((o) => strike(G, f, from, o, null, late, luck, part)); (from === u ? mine : theirs).push(...hits); ev.push({ t: 'hit', ...extra, u: from.id, look: from.look, f: from.f, hits, ...(on.length > 1 ? { cells: on.map((o) => [o.x, o.y]) } : {}) }); aid(f, ev, late); if (from.perks?.shove && !hits[0].dodge) shove(f, from, to, ev); };
   go(u, t, {}); if (u.perks?.twin && t.alive) go(u, t, { note: 'Twinned Blade' }, u.perks.twin / 100);
   if (strikesBack(u, t, u)) { t.f = facing(t, u); go(t, u, { back: true, note: 'strikes back' }); }
   if (twice(G, u, t) && u.alive && t.alive) go(u, t, { again: true, note: 'strikes again' });
   else if (twice(G, t, u) && u.alive && strikesBack(u, t, u)) go(t, u, { back: true, again: true, note: 'strikes back again' });
   learnt(G, f, u, mine, ev, luck); learnt(G, f, t, theirs, ev, luck);
 }
+export const cooldownOf = (G, u) => G.rules.cooldown - (u.perks?.echo ?? 0);
 function doAbility(G, f, u, aim, ev, luck) {
-  const a = abilityOf(G, u); u.ready = f.turn + G.rules.cooldown;
+  const a = abilityOf(G, u); u.ready = f.turn + cooldownOf(G, u);
   if (aim.land) { const from = [u.x, u.y]; [u.x, u.y] = aim.land; ev.push({ t: 'leap', u: u.id, from, to: aim.land }); }
   if (a.shape !== 'around') u.f = facing(u, xy(aim.at));
   const late = [], hits = aim.hits.map((t) => strike(G, f, u, byId(f, t.id), a, late, luck));
   const heals = a.heal ? aim.heals.map((x) => { const t = byId(f, x.id), n = healOf(u, a, t); t.hp += n; return { to: t.id, amount: n, left: t.hp }; }) : [];
   ev.push({ t: 'hit', u: u.id, look: u.ability, k: u.ability, f: u.f, at: aim.at, cells: aim.cells, hits, heals }); aid(f, ev, late);
-  learnt(G, f, u, hits, ev, luck); if (heals.some((h) => h.amount > 0)) gain(G, u, Math.max(1, Math.round(G.xp.heal * worthIt(G, u.lv, f.lv))), ev, luck);
+  if (u.perks?.siphon && u.alive) aid(f, ev, [{ u: u.id, n: Math.min(u.max - u.hp, Math.round((hits.reduce((n, h) => n + h.dealt, 0) * u.perks.siphon) / 100)), by: 'Siphon Ring' }]);
+  learnt(G, f, u, hits, ev, luck); if (heals.some((h) => h.amount > 0) && (u.mended = (u.mended ?? 0) + 1) <= (G.xp.heals ?? Infinity)) gain(G, u, Math.max(1, Math.round(G.xp.heal * worthIt(G, u.lv, f.lv))), ev, luck);
 }
 // What is wrong with an order, in words, or null.
 export function orderProblem(G, f, o) {
@@ -261,7 +274,9 @@ export function act(G, f, o, luck = roll(f)) {
   else if (o.do === 'ability') doAbility(G, f, u, aims(G, f, u, u).find((x) => sameAt(x.at, o.at)), ev, luck);
   else nearestFacing(f, u);
   if (o.do === 'ability' && abilityOf(G, u).shape === 'around') nearestFacing(f, u);
-  if (o.do === 'ability') claim(G, f, u, ev, luck); u.done = true; if (u.alive) ev.push({ t: 'done', u: u.id, f: u.f });
+  if (o.do === 'ability') claim(G, f, u, ev, luck);
+  if (u.perks?.again && u.alive && u.freed !== f.turn && ev.some((e) => e.t === 'hit' && e.u === u.id && e.hits.some((h) => h.down))) { u.freed = f.turn; ev.push({ t: 'again', u: u.id }); return finish(f, ev); }
+  u.done = true; if (u.alive) ev.push({ t: 'done', u: u.id, f: u.f });
   return finish(f, ev);
 }
 
@@ -322,5 +337,5 @@ export function threat(G, f, only = null) {
   return out;
 }
 // Who an enemy would go for if the turn ended now.
-export function intent(G, f, id) { const u = byId(f, id); if (u.stun) return { do: 'stunned' }; const p = plan(G, f, u); if (!p) return null; const t = byId(f, p.target); return { ...p, blow: p.do === 'attack' ? blow(G, u, xy(p.to), t) : null, twice: p.do === 'attack' && twice(G, u, t) }; }
+export function intent(G, f, id) { const u = byId(f, id); if (u.stun) return { do: 'stunned' }; const p = plan(G, f, u); if (!p) return null; const t = byId(f, p.target); return { ...p, blow: p.do === 'attack' ? blow(G, u, xy(p.to), t) : null, twice: p.do === 'attack' && twice(G, u, t), veil: p.do === 'attack' && veiled(f, t) }; }
 export const digest = (f) => JSON.stringify([f.turn, f.over, f.rng, f.units.map((u) => [u.id, u.x, u.y, u.hp, u.f, u.ready, u.done, u.stun, u.lv, u.exp ?? 0]), f.camps.map((c) => c.up), f.captives.map((c) => c.state), f.due]);

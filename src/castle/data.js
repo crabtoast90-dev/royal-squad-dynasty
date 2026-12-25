@@ -23,10 +23,12 @@ export const CASTLE = {
     kills: { name: 'Kill count', text: 'A bounty: each of the squad must beat two, then leaves the field.', gold: 60, win: 4, miss: 7, lost: 5 },
     camps: { name: 'Reinforcements', text: "The Warlord's camps. They send more, some behind you, until you stand on them.", gold: 20, win: 8, miss: 11, lost: 8 },
   },
+  extra: 265,                        // from this day the enemy's spoils can also be one of the castle's own pieces
   spoils: 0.55,                      // the chance that one that is not a rescue also pays a piece of equipment
   hard: { light: { name: 'light', by: 0.85, pay: 0.75 }, even: { name: 'fair', by: 1, pay: 1 }, heavy: { name: 'heavy', by: 1.17, pay: 1.5 } },
   // the enemy on the first day and on the last: their level (what beating them teaches), and % of the grid's Health and hits
-  foe: { level: [3, 11], by: [130, 215], hit: [130, 215] }, kind: { rescue: 1, kills: 0.88, camps: 1 },
+  // by: their Health. Kept near your own fighters' at every stage (Brian, 2026-12-25: 2 to 3 times his "makes my units feel inferior")
+  foe: { level: [3, 11], by: [57, 82], hit: [218, 430] }, kind: { rescue: 1.06, kills: 1.45, camps: 1 }, stout: { kills: 1.18 },
   // where it is: x and y on the painted map (% of it), and the days one way
   places: [
     { id: 'mill', name: 'Millbrook', x: 35, y: 62, days: 6 }, { id: 'ford', name: 'Harrow Ford', x: 62, y: 47, days: 7 }, { id: 'abbey', name: 'Saint Orla Abbey', x: 56, y: 33, days: 9 },
@@ -44,7 +46,8 @@ export const CASTLE = {
     craft: { name: 'Ability practice', rank: 2, days: 100, text: '{ability} is 30% stronger' },
   } },
 
-  // ---- the Blacksmith
+  // ---- the Blacksmith. What they can make at the start is the auto-battler's; the rest is learned from the enemies you beat (gear.js).
+  // A piece given to somebody stays with them for good (Brian, 2026-12-25). It can only pass on when they die or retire and leave a child: nobody does yet.
   smith: { anvils: 1, cost: { common: 20, rare: 35, epic: 60 }, days: { common: 18, rare: 28, epic: 40 } },
 
   // ---- the Infirmary. Days in bed by how much Health they had left; without a bed they heal at `floor` of the speed
@@ -65,7 +68,7 @@ export const CASTLE = {
   letters: [['S+', 240], ['S', 215], ['S-', 193], ['A+', 173], ['A', 157], ['A-', 144], ['B+', 132], ['B', 121], ['B-', 111], ['C+', 102], ['C', 94], ['C-', 86], ['D+', 78], ['D', 70], ['D-', 0]],
 
   // ---- the last day: two fights, two squads. threat: what each point of threat above or below 40 adds to both
-  final: { threat: 0.003, par: 40, gate: { enemy: 'wall', job: 'camps', by: 0.93 }, lord: { enemy: 'pack', job: 'boss', by: 0.93 }, broken: 1.12, // broken: the Warlord if the gate was lost
+  final: { threat: 0.003, par: 40, gate: { enemy: 'wall', job: 'camps', by: 1.12 }, lord: { enemy: 'pack', job: 'boss', by: 1.07 }, hit: 1.08, broken: 1.12, // hit: on top, for their hits only. broken: the Warlord if the gate was lost
     warn: [120, 60, 30] },
 
   // ---- the page. ms for a day at each speed

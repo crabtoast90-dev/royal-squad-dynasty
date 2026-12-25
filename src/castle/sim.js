@@ -11,8 +11,9 @@ import { byId, addBond, bond } from '../dynasty/people.js';
 import { newPiece, give, giveProblem } from '../dynasty/gear.js';
 import { CASTLE, FOES } from './data.js';
 import { muster, recruit, join } from './people.js';
+import { PIECES, PATTERNS, wear } from './gear.js';
 
-export const campaignData = (over = CASTLE) => ({ ...ERA, ui: { ...ERA.ui, letters: { ...ERA.ui.letters, rating: over.letters } }, castle: over });
+export const campaignData = (over = CASTLE) => ({ ...ERA, ui: { ...ERA.ui, letters: { ...ERA.ui.letters, rating: over.letters } }, combat: { ...ERA.combat, gear: { ...ERA.combat.gear, ...PIECES } }, castle: over });
 const between = ([a, b], D, day) => a + ((b - a) * Math.min(day, D.castle.calendar.days)) / D.castle.calendar.days;
 export const levelOn = (D, day) => Math.round(between(D.castle.foe.level, D, day));
 export { G, byId, bond };
@@ -46,7 +47,7 @@ export const pieceDays = (D, id) => D.castle.smith.days[D.combat.gear[id].rarity
 
 // ---------------------------------------------------------------- a new campaign
 export function newCampaign(D, seed = 1) {
-  const s = { shape: 2, seed, rng: (Math.imul(seed, 2654435761) >>> 0) || 1, year: 1, day: 1, people: [], bonds: {}, pairs: [], nextId: 1, gold: D.castle.gold.start, stash: [], threat: D.castle.threat.start,
+  const s = { shape: 3, patterns: [], seed, rng: (Math.imul(seed, 2654435761) >>> 0) || 1, year: 1, day: 1, people: [], bonds: {}, pairs: [], nextId: 1, gold: D.castle.gold.start, stash: [], threat: D.castle.threat.start,
     missions: [], squads: [], train: [], forge: [], beds: [], built: {}, work: null, fight: null, final: null, over: null, log: [], nextN: 1, count: { won: 0, lost: 0, missed: 0 } };
   muster(D, s); plot(D, s); s.stash.push(newPiece(s, 'whetstone'), newPiece(s, 'vial'));
   return s;
@@ -61,16 +62,18 @@ function plot(D, s) {
     if (size === 2 && !hard.includes('heavy')) hard[0] = 'heavy';
     for (let i = 0; i < size; i++) {
       if (!placesLeft.length) placesLeft = shuffle(s, K.places); const near = w ? placesLeft[0] : K.places[0]; placesLeft = placesLeft.filter((x) => x !== near);
-      const job = jobsLeft.shift(), J = K.jobs[job], H = K.hard[hard[i]], piece = !J.people && rand(s) < K.spoils ? pick(s, D_RARE(D, hard[i])) : null;
+      const job = jobsLeft.shift(), J = K.jobs[job], H = K.hard[hard[i]], piece = !J.people && rand(s) < K.spoils ? pick(s, D_RARE(D, hard[i], day >= K.extra)) : null;
       s.missions.push({ n: s.nextN++, job, place: near.id, enemy: foesLeft.pop(), hard: hard[i], opens: day, until: day + near.days + K.window[0] + randInt(s, K.window[1] - K.window[0] + 1), gold: Math.round(((J.gold - (piece ? 20 : 0)) * H.pay) / 5) * 5, piece, held: [], map: randInt(s, 2), flip: rand(s) < 0.5, state: 'hidden', seed: 1 + randInt(s, 999999) });
       day += K.apart[0] + randInt(s, K.apart[1] - K.apart[0] + 1);
     }
   });
 }
-const D_RARE = (D, hard) => Object.keys(D.combat.gear).filter((k) => D.combat.gear[k].rarity === (hard === 'heavy' ? 'epic' : 'rare') && !['glove', 'brand', 'scope', 'venom', 'crown'].includes(k));
-export const forgeable = (D) => Object.keys(D.combat.gear).filter((k) => !['glove', 'brand', 'scope', 'venom', 'crown'].includes(k));
-// How strong the enemy is on a day: { by, hit } in % of the grid's numbers
-export const strengthOf = (D, day, hard = 'even', job = 'camps') => { const F = D.castle.foe, k = D.castle.hard[hard].by * (F[job] ?? D.castle.kind[job] ?? 1); return { by: between(F.by, D, day) * k, hit: between(F.hit, D, day) * k }; };
+const D_RARE = (D, hard, all) => Object.keys(D.combat.gear).filter((k) => (all || !PIECES[k]) && D.combat.gear[k].rarity === (hard === 'heavy' ? 'epic' : 'rare') && !['glove', 'brand', 'scope', 'venom', 'crown'].includes(k));
+export const forgeable = (D, s) => [...Object.keys(D.combat.gear).filter((k) => !PIECES[k] && !['glove', 'brand', 'scope', 'venom', 'crown'].includes(k)), ...(s?.patterns ?? [])];
+// The pattern a win on this mission teaches the smith: the first of this enemy's that nobody knows and no squad is bringing home already. Or null.
+export const patternOf = (s, m) => PATTERNS[m.enemy].find((k) => !s.patterns.includes(k) && !s.squads.some((q) => q.pattern === k)) ?? null;
+// How strong the enemy is on a day: { by, hit } in % of the grid's numbers. A harder one mostly hits harder; its Health moves a third as much
+export const strengthOf = (D, day, hard = 'even', job = 'camps') => { const F = D.castle.foe, k = D.castle.hard[hard].by * (F[job] ?? D.castle.kind[job] ?? 1); return { by: between(F.by, D, day) * (1 + (k - 1) / 3) * (D.castle.stout[job] ?? 1), hit: between(F.hit, D, day) * k }; };
 
 // ---------------------------------------------------------------- a day
 export function tick(D, s) {
@@ -82,7 +85,7 @@ export function tick(D, s) {
   const home = fighters(s).filter((p) => p.hurt > 0 && !s.squads.some((q) => q.ids.includes(p.id)));
   for (const p of home) { p.hurt = Math.max(0, p.hurt - (s.beds.includes(p.id) ? works(D, s, 'infirmary', 'heal', 1) : K.wounds.floor)); if (p.hurt < 0.05) { p.hurt = 0; s.beds = s.beds.filter((x) => x !== p.id); add('healed', `${p.name} is healed and can go again.`, { stop: true, to: 'infirmary', who: p.id }); } }
   fillBeds(D, s);
-  for (const t of [...s.train]) if (--t.left <= 0) { const p = byId(s, t.id); s.train = s.train.filter((x) => x !== t); finishDrill(D, s, p, t.drill); add('trained', `${p.name} has finished ${K.training.drills[t.drill].name.toLowerCase()}${K.training.drills[t.drill].level ? ` and is level ${p.lv}` : `: ${drillText(D, s, p, t.drill)}`}.`, { stop: true, to: 'barracks', who: p.id }); }
+  for (const t of [...s.train]) if (--t.left <= 0) { const p = byId(s, t.id); const was = measure(D, s, p); s.train = s.train.filter((x) => x !== t); finishDrill(D, s, p, t.drill); add('trained', `${p.name} has finished ${K.training.drills[t.drill].name.toLowerCase()}${K.training.drills[t.drill].level ? ` and is level ${p.lv}` : `: ${drillText(D, s, p, t.drill)}`}.`, { stop: true, to: 'barracks', who: p.id, drill: t.drill, was, now: measure(D, s, p) }); }
   for (const f of [...s.forge]) if (--f.left <= 0) { s.forge = s.forge.filter((x) => x !== f); const g = newPiece(s, f.id); s.stash.push(g); add('forged', `The smith has finished: ${D.combat.gear[f.id].name}. Nobody carries it yet.`, { stop: true, to: 'smith', piece: g.n }); }
   if (s.work && --s.work.left <= 0) { const f = s.work.at; s.built[f] = true; s.work = null; add('built', `The builders have finished. ${K.works[f].name}: ${K.works[f].text.replace(/^./, (c) => c.toLowerCase())}.`, { stop: true, to: f }); }
   for (const m of s.missions) {
@@ -94,7 +97,7 @@ export function tick(D, s) {
   for (const q of [...s.squads]) {
     if (q.phase === 'there') continue; if (--q.left > 0) continue; const m = s.missions.find((x) => x.n === q.m), P = placeOf(D, m);
     if (q.phase === 'out') { q.phase = 'there'; add('arrived', `Your squad has reached ${P.name}.`, { stop: true, to: 'fight', m: m.n }); s.fights = [...(s.fights ?? []), m.n]; }
-    else { s.squads = s.squads.filter((x) => x !== q); add('home', homecoming(D, s, q), { stop: true, to: q.ids.some((id) => byId(s, id).hurt > 0) ? 'infirmary' : 'table', m: m.n }); fillBeds(D, s); }
+    else { s.squads = s.squads.filter((x) => x !== q); add('home', homecoming(D, s, q), { stop: true, to: q.piece || q.pattern ? 'smith' : q.ids.some((id) => byId(s, id).hurt > 0) ? 'infirmary' : 'table', m: m.n }); fillBeds(D, s); }
   }
   if (s.fights?.length) s.fight = { kind: 'mission', m: s.fights.shift(), orders: [], plan: null };
   const left = K.calendar.days - s.day; if (K.final.warn.includes(left)) add('march', `The Warlord reaches the castle in ${left} days. The threat stands at ${Math.floor(s.threat)}.`, { stop: true, to: 'table', bad: true });
@@ -106,11 +109,14 @@ const bump = (s, n) => { s.threat = Math.max(0, Math.min(100, s.threat + n)); };
 export function fillBeds(D, s) { const l = fighters(s).filter((p) => p.hurt > 0 && !s.beds.includes(p.id) && !s.squads.some((q) => q.ids.includes(p.id))).sort((a, b) => b.hurt - a.hurt || (a.id < b.id ? -1 : 1)); while (s.beds.length < beds(D, s) && l.length) s.beds.push(l.shift().id); }
 export const mainOf = (D, p) => D.content.DISCIPLINES[p.discipline].main;
 export function drillText(D, s, p, k) { return D.castle.training.drills[k].text.replace('{main}', D.content.STAT_NAMES[mainOf(D, p)]).replace('{ability}', G.abilities[G.classes[p.discipline].ability].name).replace('{level}', levelOn(D, s.day)); }
+// Somebody's numbers, for the page that shows what training did
+export function measure(D, s, p) { const u = squadUnit(D, s, p.id, [p.id]), a = G.abilities[u.ability], k = (u.power / 100) * (u.ap ?? 1); return { rate: rate(D, s, p), lv: p.lv ?? 1, health: u.max, hit: Math.round((u.hit * u.power) / 100), speed: u.speed, crit: u.crit, dodge: u.dodge, ability: Math.round(a.hit * k), heal: a.heal ? Math.round(a.heal * k) : 0 }; }
 function finishDrill(D, s, p, k) { const T = D.castle.training.drills[k]; if (T.level) raise(D, s, p, Math.min(levelOn(D, s.day), p.lv + T.level)); if (T.stat) p.bonus[T.stat === 'main' ? mainOf(D, p) : T.stat] += T.by; if (T.rank) p.ranks.gift = (p.ranks.gift ?? 0) + T.rank; p.done[k] = (p.done[k] ?? 0) + 1; if (p.part) delete p.part[k]; }
 function homecoming(D, s, q) {
   const l = q.ids.map((id) => byId(s, id)), got = [], with_ = []; if (q.gold) { s.gold += q.gold; got.push(`${q.gold} gold`); } if (q.piece) { s.stash.push(newPiece(s, q.piece)); got.push(D.combat.gear[q.piece].name); }
+  const learned = q.pattern && !s.patterns.includes(q.pattern) ? q.pattern : null; if (learned) s.patterns.push(learned);
   for (const id of q.freed ?? []) { const p = byId(s, id); if (fighters(s).length < D.castle.roster.max) { join(s, p); with_.push(`${p.name} the ${D.content.DISCIPLINES[p.discipline].name}`); } else { p.role = 'gone'; s.gold += 40; got.push(`40 gold of thanks from ${p.name} (your roster is full)`); } }
-  return `${names(l)} ${l.length > 1 ? 'are' : 'is'} home${got.length ? ` with ${got.join(', ').replace(/, ([^,]*)$/, ' and $1')}` : ''}.${with_.length ? ` ${with_.join(' and ')} ${with_.length > 1 ? 'join' : 'joins'} you.` : ''}`;
+  return `${names(l)} ${l.length > 1 ? 'are' : 'is'} home${got.length ? ` with ${got.join(', ').replace(/, ([^,]*)$/, ' and $1')}` : ''}.${with_.length ? ` ${with_.join(' and ')} ${with_.length > 1 ? 'join' : 'joins'} you.` : ''}${learned ? ` The smith can now make the ${D.combat.gear[learned].name}.` : ''}`;
 }
 
 // ---------------------------------------------------------------- what the player decides
@@ -128,12 +134,11 @@ export function order(D, s, o) {
     }
     case 'calloff': return s.train.some((t) => t.id === o.id) ? (callOff(D, s, o.id), null) : 'They are not training';
     case 'forge': {
-      if (!forgeable(D).includes(o.piece)) return 'The smith cannot make that'; if (s.forge.length >= anvils(D, s)) return 'The anvil is busy'; const c = pieceCost(D, o.piece); if (s.gold < c) return `That costs ${c} gold`;
+      if (!forgeable(D, s).includes(o.piece)) return 'The smith cannot make that yet'; if (s.forge.length >= anvils(D, s)) return 'The anvil is busy'; const c = pieceCost(D, o.piece); if (s.gold < c) return `That costs ${c} gold`;
       s.gold -= c; const d = pieceDays(D, o.piece); s.forge.push({ id: o.piece, left: d, of: d }); return null;
     }
     case 'give': {
-      const from = s.people.find((x) => x.gear?.some((g) => g.n === o.n)); for (const q of [from, o.id ? p : null]) if (q && whereIs(D, s, q).at === 'away') return `${q.name} is away`;
-      const no = giveProblem(s, o.n, o.id ?? null, o.slot ?? null); if (no) return no; give(s, o.n, o.id ?? null, o.slot ?? null); return null;
+      const no = giveNo(D, s, o.n, p); if (no) return no; give(s, o.n, o.id); return null;
     }
     case 'bed': { if (!(p?.hurt > 0) || whereIs(D, s, p).at === 'away') return 'They are not here, or not hurt'; if (s.beds.includes(p.id)) return 'They have a bed'; if (s.beds.length >= beds(D, s)) { if (!s.beds.includes(o.out)) return 'Choose who gives up a bed'; s.beds = s.beds.filter((x) => x !== o.out); } s.beds.push(p.id); return null; }
     case 'honour': { if (!p || !p.due) return 'No honour is due'; const l = honourOf(D, s, p), h = l[o.i]; if (!h) return 'No such honour'; takeHonour(D, p, h); p.due--; p.offer = null; if (p.due) honourOf(D, s, p); return null; }
@@ -142,6 +147,8 @@ export function order(D, s, o) {
     default: return 'What?';
   }
 }
+// Why a piece cannot go to somebody, or null. What somebody has been given is theirs for good: only the stores give.
+export function giveNo(D, s, n, p) { const g = s.stash.find((x) => x.n === n); if (!g) return 'That piece is somebody\'s for good'; if (!p || p.role !== 'fighter') return 'Give it to one of your fighters'; if (whereIs(D, s, p).at === 'away') return 'Away'; if (p.gear.some((x) => x.id === g.id)) return 'Already has one'; if (p.gear.length >= 2) return 'Carries two'; return giveProblem(s, n, p.id); }
 export function sendProblem(D, s, m, ids) {
   if (!m || m.state !== 'open') return 'That chance has gone'; if (leaveBy(D, s, m) < 0) return 'Too far to reach in time'; if (!ids?.length) return 'Choose at least one fighter'; if (ids.length > D.castle.squad.max || new Set(ids).size !== ids.length) return `Up to ${D.castle.squad.max} fighters`;
   const no = ids.map((id) => byId(s, id)).find((p) => !p || p.role !== 'fighter' || !isFree(D, s, p)); return no === undefined ? null : `${no?.name ?? 'Somebody'} cannot go`;
@@ -153,7 +160,7 @@ export function honourOf(D, s, p) { if (!p.offer) p.offer = D.grid.growth(D, s, 
 function takeHonour(D, p, h) { if (h.kind === 'rank') p.ranks.gift = (p.ranks.gift ?? 0) + 1; else if (h.kind === 'training') p.bonus[h.stat] += D.growth.training; else { p.traits.push(h.trait); p.pendingDeeds = p.pendingDeeds.filter((t) => t !== h.trait); } }
 
 // ---------------------------------------------------------------- the fight
-export const finalStrength = (D, s, stage) => { const F = D.castle.final, S = strengthOf(D, D.castle.calendar.days), k = (1 + (s.threat - F.par) * F.threat) * (stage === 'gate' ? F.gate.by : F.lord.by * (s.final?.gate === 'lost' ? F.broken : 1)); return { by: S.by * k, hit: S.hit * k }; };
+export const finalStrength = (D, s, stage) => { const F = D.castle.final, S = strengthOf(D, D.castle.calendar.days), k = (1 + (s.threat - F.par) * F.threat) * (stage === 'gate' ? F.gate.by : F.lord.by * (s.final?.gate === 'lost' ? F.broken : 1)); return { by: S.by * k, hit: S.hit * k * F.hit }; };
 // What the fight waiting needs: who goes, the board, the enemy and what they send, who is held there
 export function fightSetup(D, s) {
   const f = s.fight; if (!f) return null; const m = f.kind === 'mission' ? s.missions.find((x) => x.n === f.m) : null, F = m ? null : D.castle.final[f.kind];
@@ -161,7 +168,9 @@ export function fightSetup(D, s) {
   E.foes = fielded(board.mission, E.foes, (m ? s.squads.find((x) => x.m === f.m).ids : f.ids).length);
   return { ids: m ? s.squads.find((x) => x.m === f.m).ids : f.ids, enemy: board.side, job: board.mission, by, ...E, captives: (m?.held ?? []).map((id) => { const p = byId(s, id); return { ref: id, name: p.name, cls: p.discipline }; }), seed: m ? m.seed : s.seed * 31 + (f.kind === 'gate' ? 1 : 2), title: m ? placeOf(D, m).name : f.kind === 'gate' ? 'The gate' : 'The Warlord' };
 }
-export const squadUnit = (D, s, id, ids) => unit(D, byId(s, id), s, ids.map((x) => byId(s, x)));
+export const squadUnit = (D, s, id, ids) => { const p = byId(s, id); return wear(D, p, { ...unit(D, p, s, ids.map((x) => byId(s, x))), reach: G.classes[p.discipline].reach }); };
+// A campaign saved by an older version, brought up to this one: what the smith knows, and a fight half played under the old rules starts over.
+export function upgrade(s) { if (s.shape === 2) { s.shape = 3; s.patterns = []; if (s.fight) { s.fight.plan = null; s.fight.orders = []; } } return s; }
 // plan: [{ id, spot }]
 export function begin(D, s, plan) { const F = fightSetup(D, s), ids = plan.map((u) => u.id); return newFight(G, { board: F.board, foes: F.foes, send: F.send, captives: F.captives, lv: F.lv, seed: F.seed, mine: plan.map((u) => ({ ...squadUnit(D, s, u.id, ids), x: u.spot[0], y: u.spot[1] })) }); }
 // Play the fight from the player's orders and live with what it did. Returns the report the page shows.
@@ -182,7 +191,7 @@ export function settle(D, s, plan, orders) {
   const freed = f.captives.filter((c) => c.state === 'free').map((c) => c.ref), rep = { kind, won, job: F.job, enemy: F.enemy, name: F.board.name, freed: won ? freed : [], held: f.captives.length, title: F.title, turns: Math.min(f.turn, G.rules.turnLimit), rows, standing: alive(f, 1).map((u) => ({ name: u.label, hp: u.hp, max: u.max })) }; s.fight = null;
   if (m) {
     const J = K.jobs[m.job], q = s.squads.find((x) => x.m === m.n); m.state = won ? 'won' : 'lost'; s.count[won ? 'won' : 'lost']++; const was = s.threat; bump(s, won ? -J.win : J.lost); rep.threat = [was, s.threat];
-    q.phase = 'back'; q.left = q.trip = journey(D, s, m); if (won) { q.gold = m.gold; q.piece = m.piece; q.freed = freed; rep.gold = m.gold; rep.piece = m.piece; } for (const id of m.held) if (!q.freed?.includes(id)) byId(s, id).role = 'gone'; rep.back = q.left; rep.m = m.n;
+    q.phase = 'back'; q.left = q.trip = journey(D, s, m); if (won) { q.pattern = rep.pattern = patternOf(s, m); q.gold = m.gold; q.piece = m.piece; q.freed = freed; rep.gold = m.gold; rep.piece = m.piece; } for (const id of m.held) if (!q.freed?.includes(id)) byId(s, id).role = 'gone'; rep.back = q.left; rep.m = m.n;
     say(s, won ? 'won' : 'lost', `${won ? 'Won' : 'Lost'} at ${placeOf(D, m).name}. The threat ${won ? `falls by ${Math.round(was - s.threat)}` : `grows by ${J.lost}`}.`, { m: m.n, bad: !won });
     if (s.threat >= 100) { s.over = { won: false, why: 'threat' }; say(s, 'fallen', 'The threat has filled. The realm falls before the Warlord even arrives.', { bad: true }); }
     else if (s.fights?.length) s.fight = { kind: 'mission', m: s.fights.shift(), orders: [], plan: null };
@@ -221,4 +230,4 @@ export function coming(D, s) {
   add(K.calendar.days - s.day, 'warlord', 'The Warlord reaches the castle', 'table', { bad: true });
   return out.sort((a, b) => a.in - b.in);
 }
-export const digest = (s) => JSON.stringify([s.day, s.rng, Math.round(s.threat * 1000), s.gold, s.count, s.over, s.squads.map((q) => [q.m, q.ids, q.phase, q.left]), s.train.map((t) => [t.id, t.drill, t.left]), s.forge.map((f) => [f.id, f.left]), fighters(s).map((p) => [p.id, p.age, Math.round((p.hurt ?? 0) * 100), p.fights, p.bonus, p.ranks.gift ?? 0, p.lv ?? 1, p.exp ?? 0, p.gear.map((g) => g.id)])]);
+export const digest = (s) => JSON.stringify([s.day, s.rng, Math.round(s.threat * 1000), s.gold, s.count, s.over, s.squads.map((q) => [q.m, q.ids, q.phase, q.left]), s.train.map((t) => [t.id, t.drill, t.left]), s.forge.map((f) => [f.id, f.left]), s.patterns, s.stash.map((g) => g.n), fighters(s).map((p) => [p.id, p.age, Math.round((p.hurt ?? 0) * 100), p.fights, p.bonus, p.ranks.gift ?? 0, p.lv ?? 1, p.exp ?? 0, p.gear.map((g) => g.id)])]);

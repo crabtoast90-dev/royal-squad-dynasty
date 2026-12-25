@@ -31,3 +31,4 @@ Ideas from building the castle and the campaign. None of these are in it.
 - Tiredness, so that somebody just home is weaker for a while.
 - A second castle or outpost that shortens the roads on one side of the map.
 - Generations: the note is `docs/CASTLE_GENERATIONS.md`.
+- Missions that plainly matter more or less than others (Brian, 2026-12-24: "definitely having some context around harder/more important and easier/less important missions will be important").

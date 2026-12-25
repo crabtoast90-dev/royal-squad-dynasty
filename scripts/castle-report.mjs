@@ -33,11 +33,21 @@ Campaigns were stopped at ${d.length} moments when a squad was sent and played t
 
 ## Does backing up and waiting lose?
 
-The same squads on the same missions, five ways to play. Share won, turns taken.
+The same squads on the same missions, five ways to play. Share won, turns taken, and the experience the squad came away with when it won.
 
 | | Pushes forward | Pushes, planning ahead | Waits four turns, then pushes | Never leaves its side | Runs in without thinking |
 |---|---|---|---|---|---|
-${['rescue', 'kills', 'camps'].map((j) => `| ${K.jobs[j].name} | ${['greedy', 'planner', 'wait4', 'waits', 'nearest'].map((b) => `${W(P(j, b))}, ${n1(avg(P(j, b).map((x) => x.turns)))}${j === 'rescue' ? ` (${n1(avg(P(j, b).map((x) => x.freed)))} saved)` : ''}`).join(' | ')} |`).join('\n')}
+${['rescue', 'kills', 'camps'].map((j) => `| ${K.jobs[j].name} | ${['greedy', 'planner', 'wait4', 'waits', 'nearest'].map((b) => `${W(P(j, b))}, ${n1(avg(P(j, b).map((x) => x.turns)))}, ${n0(avg(P(j, b).filter((x) => x.won).map((x) => x.xp)))} exp${j === 'rescue' ? ` (${n1(avg(P(j, b).map((x) => x.freed)))} saved)` : ''}`).join(' | ')} |`).join('\n')}
+
+## Is the enemy bigger than you?
+
+An ordinary enemy's Health against your fighters' (the huge ones and captains left out), and what one blow does each way, by mission.
+
+| Mission | Your Health | Theirs | You hit for | They hit for | Level |
+|---|---|---|---|---|---|
+${[...new Set(S.flatMap((c) => c.size_.map((x) => x.k)))].map((k) => { const l = S.flatMap((c) => c.size_).filter((x) => x.k === k), a = (i) => n0(avg(l.map((x) => x.v[i]))); return `| ${k} | ${a(0)} | ${a(1)} | ${a(2)} | ${a(3)} | ${n1(avg(l.map((x) => x.v[4])))} |`; }).join('\n')}
+
+The smith learns ${n1(avg(S.map((c) => c.pat)))} of the 12 new patterns in a campaign, and ${n0(avg(S.map((c) => c.gear)))} pieces are in somebody's hands at the end.
 
 ## The careful player's missions
 

@@ -4,7 +4,7 @@ import { createFx } from '../fight/fx.js';
 import { art, animOf, frameAt, drawFrame } from '../fight/art.js';
 import { MOVES, LEAD } from '../fight/moves.js';
 import { sound } from '../fight/sound.js';
-import { DIRS } from './sim.js';
+import { DIRS, campWorth } from './sim.js';
 
 const Q = 120;                                              // a square is 120 units wide in here, whatever the screen
 const HEAD = 0.95;                                          // room above the top row for heads
@@ -113,7 +113,7 @@ export function createBoard(canvas, G, UI, tell = {}) {
   function pixels(rows, x, y, wide) { const k = wide / 16, at = { c: C.cloth, D: C['cloth-dark'], d: C.ink, i: C.ink, w: C.wood, r: C.accent }; rows.forEach((row, j) => { for (let i = 0; i < 16; i++) { const c = at[row[i]]; if (c) { g.fillStyle = c; g.fillRect(x - wide / 2 + i * k, y - wide + j * k, k + 0.6, k + 0.6); } } }); }
   function drawPosts() {
     for (const [x, y] of posts.due) { const [cx, cy] = mid(x, y), p = (clock / 700) % 1, b = 0.55 + 0.45 * Math.sin(clock / 180); square(x, y, C.danger, 0.22 + 0.16 * b, 7); g.globalAlpha = 1; for (const q of [0, 0.5]) { const z = (p + q) % 1, Y = cy - 34 + z * 40; g.globalAlpha = Math.sin(z * 3.14); g.beginPath(); g.moveTo(cx - 24, Y); g.lineTo(cx, Y + 18); g.lineTo(cx + 24, Y); g.lineWidth = 15; g.strokeStyle = C.ink; g.lineJoin = 'round'; g.stroke(); g.lineWidth = 8; g.strokeStyle = C.danger; g.stroke(); } g.globalAlpha = 1; }
-    for (const c of posts.camps) { const [x, y] = mid(c.x, c.y); if (c.up) square(c.x, c.y, C.accent, 0.2 + 0.06 * Math.sin(clock / 300), 6); g.globalAlpha = c.up ? 1 : 0.7; pixels(c.up ? TENT : FLAT, x, y + Q * 0.42, Q * 0.92); g.globalAlpha = 1; }
+    for (const c of posts.camps) { const [x, y] = mid(c.x, c.y); if (c.up) square(c.x, c.y, C.accent, 0.2 + 0.06 * Math.sin(clock / 300), 6); g.globalAlpha = c.up ? 1 : 0.7; pixels(c.up ? TENT : FLAT, x, y + Q * 0.42, Q * 0.92); g.globalAlpha = 1; if (c.up && G.xp.pot) { const n = `+${campWorth(G, c)} exp`; g.fillStyle = C.ink; g.fillRect(x - 58, y + Q * 0.18, 116, 34); text(n, x, y + Q * 0.18 + 26, 27, C.accent); } }
     for (const c of posts.captives) if (c.state === 'held') square(c.x, c.y, C.good, 0.22 + 0.08 * Math.sin(clock / 300), 6);
   }
   function drawCaptive(c) {                                 // someone behind bars
@@ -171,6 +171,8 @@ export function createBoard(canvas, G, UI, tell = {}) {
     move(e) { const v = V.get(e.u); lit = null; if (e.quick) { tell.focus?.(...e.path.at(-1)); const ms = walk(v, e.path, UI.step); marching = Math.max(marching, time + ms + 60); return UI.march; } tell.focus?.(...e.path.at(-1)); return (v.side ? UI.think : 0) + (at(v.side ? UI.think : 0, () => walk(v, e.path)), (e.path.length - 1) * UI.step) + 60; },
     leap(e) { const v = V.get(e.u); show('smoke', v, { size: 0.9, ms: 50 }); sound.play('smoke', pan(v)); at(130, () => { [v.x, v.y] = e.to; show('smoke', v, { size: 0.7, ms: 45 }); }); return UI.leap; },
     done(e) { const v = V.get(e.u); if (e.quick) { at(Math.max(0, marching - time), () => turnTo(v, e.f)); return 0; } turnTo(v, e.f); lit = null; callout = null; if (!v.side) v.grey = true; return UI.gap; },
+    shove(e) { const v = V.get(e.u); walk(v, e.path, 110); fx.spark(...chest(v), 14, C.text, 120, 0.4, 60); return 160; },
+    again(e) { const v = V.get(e.u); lit = [v.id]; pop(v, 'Goes again', C.accent, 40, 40); sound.play('shimmer', pan(v)); return UI.gap + 200; },
     stunned(e) { const v = V.get(e.u); v.stun = false; lit = [v.id]; pop(v, 'Stunned: no turn', C.accent, 36); fx.spark(...chest(v), 26, C.accent, 150, 0.8, 60); sound.play('palm_strike', pan(v), 0.6); return UI.stunned; },
     over() { lit = null; return 500; },
     leave(e) { const v = V.get(e.u); lit = null; tell.focus?.(v.x, v.y); pop(v, v.side ? 'Got away' : 'Count made', v.side ? C.mark : C.good, 40, 40); show('smoke', v, { size: 0.9, ms: 50 }); sound.play(v.side ? 'smoke' : 'shimmer', pan(v)); at(v.path ? marching - time + 60 : 180, () => { v.alive = false; v.off = true; }); return v.side ? UI.gap : UI.arrive; },
@@ -178,7 +180,7 @@ export function createBoard(canvas, G, UI, tell = {}) {
     level(e) { const v = V.get(e.u); lit = [v.id]; v.lv = e.lv; v.max = e.max; v.hp = e.hp; const [x, y] = chest(v); fx.ring(x, y, 20, 120, C.accent, 0.6, 9); fx.spark(x, y, 60, C.accent, 240, 0.9, -160); sound.play('shimmer', pan(v)); sound.play('bell', pan(v), 0.7); tell.focus?.(v.x, v.y); tell.level?.(e, v); at(long(UI.level, 0.7), () => tell.level?.(null)); return long(UI.level, 0.7); },
     mark(e) { posts.due = e.at; sound.play('taiko', 0, 0.5); return UI.mark; },
     arrive(e) { posts.due = []; for (const u of e.units) { const v = add(u); v.t = 0; turnTo(v, u.f); show('smoke', v, { size: 0.9, ms: 50 }); pop(v, 'Arrives', C.mark, 32); } sound.play('smoke', 0); tell.focus?.(e.units[0].x, e.units[0].y); return UI.arrive; },
-    camp(e) { const c = posts.camps[e.i], v = V.get(e.u); c.up = false; posts.due = e.due; const [x, y] = mid(c.x, c.y); fx.burst(x, y, C.accent, 22, 90); fx.spark(x, y, 70, C.burn, 300, 0.8, 300); pop(v, 'Camp broken', C.accent, 42, 60); sound.play('impact', pan(v)); if (!reduce) shake = 8; return long(UI.arrive + 200, 0.7); },
+    camp(e) { const c = posts.camps[e.i], v = V.get(e.u); c.up = false; posts.due = e.due; const [x, y] = mid(c.x, c.y); fx.burst(x, y, C.accent, 22, 90); fx.spark(x, y, 70, C.burn, 300, 0.8, 300); pop(v, 'Camp broken', C.accent, 42, 60); if (e.each) for (const o of V.values()) if (!o.side && o.alive && !o.off && o !== v) pop(o, `+${e.each} exp`, C.accent, 32, 60); sound.play('impact', pan(v)); if (!reduce) shake = 8; return long(UI.arrive + 200, 0.7); },
     free(e) { const c = posts.captives[e.i], v = V.get(e.u); c.state = 'free'; const [x, y] = mid(c.x, c.y); fx.ring(x, y, 20, 130, C.good, 0.6, 9); fx.spark(x, y, 60, C.good, 240, 0.9, -160); pop(v, `${c.name ?? 'The captive'} is free`, C.good, 40, 60); sound.play('shimmer', pan(v)); return long(UI.arrive + 400, 0.7); },
     lost(e) { const c = posts.captives[e.i], [x, y] = mid(c.x, c.y); c.state = 'lost'; tell.focus?.(c.x, c.y); fx.pop(Math.min(W * Q - 150, Math.max(150, x)), y - 60, `${c.name ?? 'The captive'} is lost`, C.mark, 40); sound.play('knockout', 0, 0.7); return UI.arrive + 300; },
     hit(e) {

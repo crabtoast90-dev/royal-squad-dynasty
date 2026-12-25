@@ -451,3 +451,26 @@ Brian's: one eight-year era with a boss in the eighth year; the same flow betwee
 - 2026-12-24: The castle keeps the menu music he already scored a 4 and adds only a quiet sound for each room, since nobody here can hear a new track *(my call)*.
 - 2026-12-24: The grid fight's rules file gained the kill count and enemies who run. The other pages never turn them on: 32 of their fights come out exactly as before.
 - 2026-12-24: The War Table counts the enemy out in full ("4 Guards, 3 Archers"), after a fresh player picked a squad by a description that did not match the field. In the castle the Coven brings more Casters and the Firing Line more Archers than on the grid's own boards *(my call)*.
+
+### His scores and notes after three missions (2026-12-24, Los Angeles)
+Fun **4.4**, look **3.7** ("It's solid art, but I'd want to go far beyond this for actual ship"). "Overall this was really compelling and I am very bullish on this direction. The combination of base management and longer turn based fights felt right (unsurprisingly as XCOM has proven this formula)"
+1. "Immediately compelling, I like this base management and time structure."
+2. "When I went to the first combat, I immediately had good context about who to send. The game told me the enemy was weak to Paladins and Mages. I found a Paladin and a Mage, and they both had strong relationships, so I brought their partners along and that was my squad and I felt great about it."
+3. "When we go into combat, you can skip the step where I place the starting position for each unit, just place them automatically, with some spacing and general logic (frontline in front)."
+4. "Not a big deal, but for attack ranges lets use the fire Emblem standard (directly adjacent for melee like it is currently, but 2 spaces for ranged instead of the 3 it currently is)."
+5. "There is an optimization issue with the mission type where you capture 3 tents and enemies keep respawning: it's optimal to stall and let as many enemies spawn as possible to farm exp. There are mitigations for this (damage being hard to avoid, healing being scarce), but I don't want to singup for those, so we should think of a structural solve here."
+6. "When someone finishes their task in the Barracks, have a little screen show me what they gained/improved."
+7. "I completely forgot/didn't notice where I'm supposed to set equipment before sending people out, should solve this. Also I want to make it so that if you equip someone with something it stays on them forever so there isn't a ton of constant managing who has what equipment. The only way for equipment to be moved off should be if they retire or die and have a child, then their equipment can be passed down as an heirloom."
+8. "Difficulty/numbers scales too fast for enemies. On the 3rd mission and enemies have 2-3x my HP. This was kind of necessary in the auto battler prototype because I didn't want enemies having as many reactions as we did, here it's not necessary and makes my units feel inferior."
+
+On travel time: "definitely having some context around harder/more important and easier/less important missions will be important." On equipment: "The options in the armory felt pretty boring, partly because I had them in the other prototype as well. Think they are fine to start with, but want to get access to more as the game goes on."
+
+What was done with them the same evening:
+- Fighters are placed by the game: the front line forward, the rest behind, with space between. His (3).
+- Reach in the castle is Fire Emblem's: 1 for blades, 2 for the Hunter, 1 or 2 for the Mage and the Priest, and the same for enemies. His (4). Abilities keep their own reach *(my call)*. The other grid pages keep theirs *(my call)*.
+- Stalling: fighters a camp sends already taught nothing, but healing against them did, and the page did not make it plain. Now each camp holds a pot of experience, shown on the tent, paid to the whole squad when it falls. Every fighter it sends takes some out. Healing teaches three times a fight at most *(my calls, for his 5)*. Squads that pushed came away with more experience than squads that waited, in all three mission types.
+- A page shows what each finished drill did, before and after, and offers the next one. His (6); the next drill is *(my call)*.
+- Equipment is given out on the page where the squad is chosen (and on the last day), and a piece stays with its owner for good. His (7). It asks once before giving *(my call)*. Nobody dies or retires in one campaign, so heirlooms wait for generations.
+- Enemies have about as much Health as your own fighters all campaign, where they had two to three times as much. They hit harder than before so that fights still have teeth, but on average no harder than you do *(my call on the numbers, for his 8)*.
+- Twelve new pieces that change how somebody fights. The smith learns one from each enemy the first and second time you beat them, and the War Table shows which, so it is also a reason to pick one mission over another *(my call on how they are unlocked, and on the pieces)*.
+- A campaign saved before this carries on. A fight that was half played starts over.

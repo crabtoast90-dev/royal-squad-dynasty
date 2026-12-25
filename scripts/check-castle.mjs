@@ -8,7 +8,7 @@ import * as S from '../src/castle/sim.js';
 import { MISSIONS, boardFor } from '../src/castle/missions.js';
 import { CASTLE } from '../src/castle/data.js';
 import { manage, standFinal, spots, playOn, playCampaign } from '../src/castle/bots.js';
-import { readBoard, act, enemyTurn, alive, byId, aims, digest, newFight, fighter, moves } from '../src/grid/sim.js';
+import { readBoard, act, enemyTurn, alive, byId, aims, digest, newFight, fighter, foe, moves, campWorth } from '../src/grid/sim.js';
 
 const arg = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3), URL_ARG = arg('url'), ONLY = arg('only'), DAYS = +(arg('days') ?? 9999), OUT = 'check-output/castle';
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(OUT, { recursive: true });
@@ -21,6 +21,25 @@ if (run('rules')) {
     const f = newFight(S.G, { board: b, mine: [fighter(S.G, 'warrior', { x: B.starts[0][0], y: B.starts[0][1], move: 99 })], foes: [] }), can = moves(S.G, f, f.units[0]); for (const p of [...B.camps, ...B.captives, ...B.arrive, ...B.starts, ...B.foes.map((e) => [e.x, e.y])]) if (!can.has(p.join())) bad(`${tag}: nobody can walk to ${p}`);
   }
   for (const seed of [1, 2]) { const a = playCampaign(D, seed), b = playCampaign(D, seed); if (S.digest(a) !== S.digest(b)) bad(`seed ${seed}: the same campaign twice came out differently`); if (S.fighters(a).length > CASTLE.roster.max) bad(`seed ${seed}: ${S.fighters(a).length} on the roster`); notes.push(`[rules] seed ${seed}: the same campaign twice; ${a.count.won} missions won, ${a.count.lost} lost, ${a.count.missed} let go; ${a.over.won ? 'won' : `lost (${a.over.why})`} on day ${a.day}`); }
+  { // what belongs to somebody stays with them; an older save comes along; a camp is worth less the more it has sent
+    const s = S.newCampaign(D, 1), p = S.fighters(s)[0], q = S.fighters(s)[1], n = s.stash[0].n; if (S.order(D, s, { do: 'give', n, id: p.id })) bad('cannot give a piece from the stores'); if (!S.order(D, s, { do: 'give', n, id: q.id }) || !S.order(D, s, { do: 'give', n, id: null }) || !p.gear.some((g) => g.n === n)) bad('a piece came off somebody');
+    const old = structuredClone(s); delete old.patterns; old.shape = 2; if (S.upgrade(old).shape !== 3 || !S.forgeable(D, old).length) bad('an older save is not brought along');
+    const w = [0, 1, 2, 9].map((gave) => campWorth(S.G, { gave })); if (!(w[0] > w[1] && w[1] > w[2] && w[2] >= w[3] && w[3] > 0)) bad(`camps are worth ${w}`);
+    for (const c of Object.values(S.G.classes)) if (c.reach[1] > 2) bad(`${c.name} reaches ${c.reach[1]}`);
+  }
+  { // every piece of the castle's own does what it says, on a small bare board
+    const board = { id: 'x', map: ['..........', '..........', '..........', '..........', '..........'] }, G = S.G, K = (id) => D.combat.gear[id].fight, mk = (perks, cls = 'warrior', foes = [{}], more = {}) => newFight(G, { board, seed: 3, mine: [{ ...fighter(G, cls, { crit: 0, dodge: 0, armor: 0, power: 100, max: 500, speed: 5, ...more }), x: 3, y: 2, perks }], foes: foes.map((o, i) => ({ ...foe(G, 'guard', { max: 400, speed: 5 }), x: 4 + i, y: 2, ...o })) });
+    const hit = (f, o = { id: 'p1', to: [3, 2], do: 'attack', at: [4, 2] }) => act(G, f, o), dealt = (ev, who) => ev.filter((e) => e.t === 'hit' && e.u === who && e.hits.length).flatMap((e) => e.hits).reduce((n, h) => n + h.dealt, 0), want = (id, ok) => { if (!ok) bad(`the ${D.combat.gear[id].name} does not do what it says`); }, near = (a, b) => Math.abs(a - b) <= 1;
+    const plain = hit(mk()), P = dealt(plain, 'p1'), B = dealt(plain, 'e1');
+    want('tower', near(dealt(hit(mk(K('tower'))), 'e1'), B * 0.6)); want('riposte', (() => { const go = (k) => { const f = mk(k); f.units[1].woke = true; f.units[0].done = true; return dealt(enemyTurn(G, f), 'p1'); }; return near(go(K('riposte')), go() * 1.75); })()); want('dawn', near(dealt(hit(mk(K('dawn'))), 'p1'), P * 1.4));
+    want('tooth', (() => { const f = mk(K('tooth'), 'warrior', [{ max: 1 }, { x: 3, y: 3 }]); hit(f); f.units[0].done = false; return dealt(hit(f, { id: 'p1', to: [3, 2], do: 'attack', at: [3, 3] }), 'p1') > P * 1.1; })()); want('cloak', (() => { const f = mk(K('cloak'), 'warrior', [{ max: 1 }, { x: 3, y: 3, max: 1 }, { x: 8 }]); hit(f); const one = !f.units[0].done; hit(f, { id: 'p1', to: [3, 2], do: 'attack', at: [3, 3] }); return one && f.units[0].done; })());
+    want('ram', (() => { const f = mk(K('ram')), ev = hit(f); return f.units[1].x === 5 && dealt(ev, 'e1') === 0; })()); want('siphon', (() => { const f = mk(K('siphon')); f.units[0].hp = 100; const ev = act(G, f, { id: 'p1', to: [3, 2], do: 'ability', at: [4, 2] }); return near(f.units[0].hp, 100 + dealt(ev, 'p1') * 0.35); })()); want('echo', (() => { const go = (k) => { const f = mk(k); act(G, f, { id: 'p1', to: [3, 2], do: 'ability', at: [4, 2] }); return f.units[0].ready; }; return go(K('echo')) === go() - 1; })());
+    want('knife', (() => { const go = (k) => { const f = mk(k); f.units[1].f = 0; return dealt(hit(f), 'p1'); }; return near(go(K('knife')), go() * 1.3); })()); want('smoke', (() => { const f = mk(K('smoke')); return dealt(hit(f), 'e1') === 0 && f.units[0].hp === 500; })());
+    const s = S.newCampaign(D, 1), p = S.fighters(s)[0], was = S.squadUnit(D, s, p.id, [p.id]); p.gear = [{ n: 90, id: 'haft', past: [] }]; want('haft', S.squadUnit(D, s, p.id, [p.id]).reach[1] === was.reach[1] + 1); p.gear = [{ n: 91, id: 'belt', past: [] }]; const b = S.squadUnit(D, s, p.id, [p.id]); want('belt', near(b.max, was.max * 1.3) && b.move === was.move - 1);
+    // waiting for a camp to send more teaches less, never more
+    const learn = (gave) => { const f = newFight(G, { board: { id: 'c', mission: 'camps', map: ['..C.......', '..........', '.........C'] }, seed: 1, mine: [{ ...fighter(G, 'warrior'), x: 1, y: 0 }, { ...fighter(G, 'mage'), x: 0, y: 2 }], foes: [{ ...foe(G, 'guard'), x: 8, y: 1 }] }); f.camps[0].gave = gave; act(G, f, { id: 'p1', to: [2, 0], do: 'wait' }); return f.units.filter((u) => !u.side).map((u) => u.exp); }; if (!(learn(0)[0] > learn(3)[0] && learn(0)[1] === learn(0)[0])) bad(`a camp teaches ${learn(0)}, then ${learn(3)}`);
+    notes.push('[rules] all twelve of the castle\'s own pieces do what they say; a camp teaches the whole squad, less for each fighter it has sent');
+  }
   const i = playCampaign(D, 1, 'idle'); if (i.over.won) bad('doing nothing wins the campaign');
 }
 
@@ -46,7 +65,7 @@ async function give(P, s, o) {
   if (o.do === 'send') { await at(P, 'table'); if (await P.get('pick')) await P.press('[data-act=unchoose]'); await P.shot('table'); await P.press(`[data-act=pick][data-m="${o.m}"]`); for (const id of o.ids) await P.press(`.pc[data-id="${id}"]`); await P.shot(s.squads.length ? 'choose-second' : 'choose'); await P.press('[data-act=send]'); }
   if (o.do === 'train') { await at(P, 'barracks'); if ((await P.get('who')) !== o.id) await P.press(`.pc[data-id="${o.id}"]`); await P.shot('barracks'); await P.press(`[data-act=train][data-id="${o.id}"][data-drill=${o.drill}]`); }
   if (o.do === 'forge') { await at(P, 'smith'); await P.shot('smith'); await P.press(`[data-act=forge][data-piece=${o.piece}]`); }
-  if (o.do === 'give') { await at(P, 'smith'); await P.press(`.gear[data-act=piece][data-n="${o.n}"]`); await P.shot('smith-give'); await P.press(`.pc[data-id="${o.id}"]`); }
+  if (o.do === 'give') { await at(P, 'smith'); await P.press(`.gear[data-act=piece][data-n="${o.n}"]`); await P.shot('smith-give'); await P.press(`.pc[data-id="${o.id}"]`); await P.shot('smith-forgood'); await P.press('[data-act=giveto]'); }
   if (o.do === 'honour') { await at(P, 'hall'); if ((await P.get('who')) !== o.id) await P.press(`.duel [data-act=who][data-id="${o.id}"]`); await P.shot('hall'); await P.press(`[data-act=honour][data-id="${o.id}"][data-i="${o.i}"]`); }
   if (o.do === 'build') { await at(P, o.at); await P.press(`[data-act=build][data-at=${o.at}]`); }
   if (o.do === 'defend') { await P.press('[data-act=walls]'); for (const id of o.gate) await P.press(`#over .pc[data-id="${id}"]`); await P.press('[data-act=wall][data-k=lord]'); for (const id of o.lord) await P.press(`#over .pc[data-id="${id}"]`); await P.shot('walls'); await P.press('[data-act=defend]'); }
@@ -54,8 +73,8 @@ async function give(P, s, o) {
 // One fight by hand, its orders worked out in Node. short: end every turn at once (to lose). resume: close the page after so many orders
 async function fight(P, s, { bot = 'greedy', resume = 0 } = {}) {
   const F = S.fightSetup(D, s), tag = `[${P.name}] day ${s.day}, ${F.title}`; if (!(await P.page.evaluate(() => window.__castle.fighting))) await P.press('[data-act=fight]'); await P.advance(200); if (F.job !== 'boss') await P.shot(`fight-${F.job}`); else await P.shot('fight-boss');
-  const at0 = await P.page.evaluate(() => { const g = window.__castle.game.state(); return g.setup.spots; }), plan = F.ids.map((id, i) => ({ id, spot: at0[i] })), mine = spots(D, s, F.ids, F.board); if (JSON.stringify(plan) !== JSON.stringify(mine)) bad(`${tag}: the page places them elsewhere`);
-  const f = S.begin(D, s, plan), orders = bot ? playOn(S.begin(D, s, plan), bot) : []; await P.press('[data-do=fight]'); let n = 0;
+  const at0 = await P.page.evaluate(() => window.__castle.state().fight.plan), plan = F.ids.map((id) => at0.find((u) => u.id === id)), mine = spots(D, s, F.ids, F.board); if (JSON.stringify(plan) !== JSON.stringify(mine)) bad(`${tag}: the page places them elsewhere`);
+  const f = S.begin(D, s, plan), orders = bot ? playOn(S.begin(D, s, plan), bot) : []; let n = 0;
   if (!bot) { while (!f.over) { await P.settle(); await P.press('[data-do=end]'); orders.push({ do: 'end' }); enemyTurn(S.G, f); } }
   else for (const o of orders) {
     await P.settle(); if (resume && n === resume) { await P.load(); await P.press('[data-act=resume]'); await P.press('[data-act=fight]'); await P.settle(); await P.advance(200); notes.push(`[${P.name}] ${F.title}: page closed after ${n} orders and the fight picked up again`); }
@@ -83,7 +102,7 @@ async function campaign(name, dev, seed, { style = 'sensible', query = '', until
     // run the clock a day at a time: it must stop by itself on the same day as Node's
     if (!(await P.get('play'))) { await P.press('#top [data-act=play][data-x="2"]'); } if ((await P.get('at')) !== null) bad(`[${name}] Play did not go back to the castle`);
     const ev = S.tick(D, s); await P.page.evaluate(() => { const c = window.__castle, d = c.state().day; for (let i = 0; i < 60 && c.state().day === d; i++) c.advance(16); }); days++; const stop = ev.some((e) => e.stop), play = await P.get('play'); if (stop === !!play) { bad(`[${name}] day ${s.day}: the clock ${play ? 'ran on' : 'stopped'} (${ev.map((e) => e.t).join(', ') || 'nothing happened'})`); return; }
-    if (stop) { if (!(await same(`day ${s.day}`))) return; await P.shot(`stop-${ev.find((e) => e.stop).t}`); }
+    if (stop) { if (!(await same(`day ${s.day}`))) return; await P.shot(`stop-${ev.find((e) => e.stop).t}`); if (ev.some((e) => e.t === 'trained')) { const shown = await P.page.evaluate(() => document.querySelectorAll('#over .gain').length); if (shown !== ev.filter((e) => e.t === 'trained').length) bad(`[${name}] day ${s.day}: ${shown} training pages`); await P.press('#over [data-act=closetrained]'); } }
     if (S.fighters(s).some((p) => p.hurt > 0 && S.whereIs(D, s, p).at === 'hurt') && !P.shots.has('infirmary')) { await at(P, 'infirmary'); await P.shot('infirmary'); }
   }
   if (s.over) { await P.shot('end'); const t = await P.page.evaluate(() => document.querySelector('#over h1')?.textContent); if (!t) bad(`[${name}] no last page`); notes.push(`[${name}] last page: ${t}`); }
@@ -91,7 +110,14 @@ async function campaign(name, dev, seed, { style = 'sensible', query = '', until
   if (!lose && until > 700 && !two) bad(`[${name}] never had two squads out`); await P.ctx.close(); return s;
 }
 // letting everything go: the threat fills or the Warlord wins, with nobody sent anywhere
-const jobs = [];
+// equipment given on the page where a squad is chosen
+async function arming() {
+  const P = await open('arm', 'laptop', 'test&seed=1'); await P.press('[data-act=new]'); await P.press('#top [data-act=play][data-x="2"]'); await P.page.evaluate(() => { const c = window.__castle; for (let i = 0; i < 4000 && !c.state().missions.some((m) => m.state === 'open'); i++) c.advance(64); });
+  await at(P, 'table'); await P.press('[data-act=pick]'); const four = await P.page.evaluate(() => window.__castle.S.fighters(window.__castle.state()).slice(0, 4).map((p) => p.id)); for (const id of four) await P.press(`.pc[data-id="${id}"]`); await P.shot('stores');
+  await P.press('.arm [data-act=piece]'); await P.shot('who-gets'); await P.press('.arm [data-act=gift]'); await P.shot('for-good'); await P.press('.arm [data-act=giveto]'); await P.shot('armed');
+  const [stash, has] = await P.page.evaluate((id) => { const s = window.__castle.state(); return [s.stash.length, s.people.find((p) => p.id === id).gear.length]; }, four[0]); if (stash !== 1 || has !== 1) bad(`[arm] ${stash} left in the stores, ${has} on the fighter`); if ((await P.get('squad')).length !== 4) bad('[arm] the squad was lost while arming it'); notes.push('[arm] a piece given for good on the page where the squad is chosen'); await P.ctx.close();
+}
+const jobs = []; if (run('arm')) jobs.push(arming);
 if (run('laptop')) jobs.push(() => campaign('laptop', 'laptop', 1, { until: DAYS, query: '&savetest', resume: 5 }));
 if (run('lost')) jobs.push(() => campaign('lost', 'laptop', 3, { style: 'idle', lose: true }));
 if (run('phone')) jobs.push(() => campaign('phone', 'phone', 2, { until: 75 }));

@@ -6,14 +6,15 @@ Read this and the kickoff below after any memory compression, then carry on. Sta
 - [x] Deployed the first time (steps 1 to 3 in one, with paintings and room sounds)
 - [x] Tuning, `BALANCE-CASTLE.md` (`npm run castle -- --write`), docs
 - [x] Fresh reviewer (fun 3.2, look 4.4 before the fixes; what they found is in DECISIONS.md), one more pass, deploy
-- [ ] Report, then ask Brian for his scores (list in the kickoff), then the closing steps in KellyNToast1
+- [x] Brian's scores: fun 4.4, look 3.7 (2026-12-24, after three missions). His notes and what was done with them: `DECISIONS.md`, the castle's last part; records in KellyNToast1
+- [ ] He has not played the version with his fixes, nor past the third mission
 
 ## The design in short (all my calls)
 - Two years, 730 days. The Warlord comes on the last day; the final battle is two fights with two different squads (the gate, then the Warlord). Losing the gate makes the Warlord stronger.
 - Time stands still until Play. It stops by itself on every event, and you are back in a paused castle. Pressing Play inside a facility goes home and runs.
 - Eleven missions, mostly in pairs a few weeks apart, so one squad cannot take them all. Each shows the days left to set out.
 - Threat 0 to 100: creeps up daily, jumps when a mission lapses or is lost, drops when one is won. 100 loses the run. It also sets how strong the Warlord is.
-- Facilities: War Table (missions), Barracks (training), Blacksmith (forging, who carries what), Infirmary (beds), Great Hall (families, honours, calendar). Each can be improved once for gold and time.
+- Facilities: War Table (missions), Barracks (training), Blacksmith (forging, patterns learned from beaten enemies; a piece given stays for good), Infirmary (beds), Great Hall (families, honours, calendar). Each can be improved once for gold and time.
 - Rules in `src/castle/sim.js`, every number in `data.js`, maps in `missions.js`, scripted players in `bots.js`, screens in `view.js` and `main.js`. `npm run castle` measures, `npm run check:castle` plays it by hand.
 
 ## The kickoff, word for word (with his two changes of the same evening)

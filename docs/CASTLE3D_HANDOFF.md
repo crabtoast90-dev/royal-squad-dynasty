@@ -8,7 +8,8 @@ Live: https://crabtoast90-dev.github.io/royal-squad-dynasty/castle-3d.html (kick
 | 1. The fight's rules | done |
 | 2. Six classes, eighteen attacks and abilities | done |
 | 3. The castle around it | done |
-| 4. Six figures of our own | done: all six generated; one fix round after a blind look at unlabelled stills |
+| 4. Six figures of our own | done: all six generated; two fix rounds after two blind looks at unlabelled stills |
+| After that | sounds for bow, blades and spells; two fresh players on the first two missions; waiting for Brian's scores |
 
 ## Files
 - Fight: numbers, classes, skills, enemies, boards `src/fight3d/data.js`; rules `rules.js`; scripted players `players.js`; no picture in any of them. Screen, controls and tooltips `play.js`; 3D picture and camera `view.js`; the place `scene.js` (each of the four places is a light and a turn of the window's colors, `PLACES`); effects `fx.js` (a new one must be drawn once in `ready()`); glow and the guard against broken pixels `post.js`; cages and burning gates `props.js`; which figure and moves each class has `bodies.js`, figures in `figure/` (generated ones loaded by `made.js`, their moves `hero-clips.js`; a Lightfast stand-in fights if one does not load); icons `signs.js`; sound `audio.js`; colors `theme.css`.
@@ -17,7 +18,14 @@ Live: https://crabtoast90-dev.github.io/royal-squad-dynasty/castle-3d.html (kick
 - `npm run check:castle3d` (add `-- --no-build --only=rules|mission|save|kinds|last` to run pieces side by side): one mission from the War Table to the squad coming home with real clicks, a fight closed and picked up again, every second ability, the last day.
 - A figure: pictures `tools/fight3d/pics.py`, models `models.py`, paid calls `gen.py` (own ledger `hero/fight3d/calls.jsonl`), which way a part faces `facing.py`, where its joints are `ruler.py` and `joints.py`, the numbers `fit.py`, joined by `assemble.py <class>`, small copies of the sources `archive.py`. Stills of one move: `node scripts/figure-shots.mjs <folder> --who=rogue --do=knives,walk --side`.
 - Pictures of any fight: `node scripts/castle3d-look.mjs <folder> --fight=5 --job=camps`.
+- Playing by hand from screenshots: `node scripts/castle3d-hand.mjs` (says how at its top). The Confirm button with a real mouse: `scripts/castle3d-confirm.mjs`. How long a fight takes to watch: `scripts/castle3d-length.mjs`. The page as a player has it, timed: `scripts/castle3d-real.mjs <folder> [address of the site, without the page]`.
 - Hooks: `?test`, `?seed=N`, `?q=low`, `?noclose` (no close camera), `?debug` (frame rate), `window.__castle3d`.
 
 ## The rules in short
 100 points a turn. End with 50 or more left and the fighter is back at 50, otherwise at 100. Sides 1.25, backs 1.5. Nothing costs Health. Nobody dies. A fight is saved after every order and played again from the start when opened, so a change of rules restarts a half-played fight.
+
+## Known and left
+- Fighters lean into a large enemy at contact; all six are hit the same way; the bowstring breaks up at a distance.
+- The portraits show faces in uniform, the figures are masked and armored: one figure serves everybody of a class.
+- An enemy still strikes back once at a basic attack from the front (the Toller and the Warlord, as in the study). Nothing a fighter does spends their own Health.
+- Four places are one nave in four lights.

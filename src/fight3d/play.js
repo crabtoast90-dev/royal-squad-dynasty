@@ -46,7 +46,7 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
     if (!shown) return; for (const u of shown.units) {
       const g = V.units.get(u.uid); if (!g) continue; const b = bar(u.uid); if (u.hp <= 0 || g.gone || V.close) { b.style.display = 'none'; continue; } b.style.display = ''; const q = V.center(u.uid); q.y = g.tall * (g.side === 'hero' ? 1.33 : g.kind === 'skim' ? 1.43 : 1.0); const [x, y] = V.project(q), M = unit(S, u.uid).max; b.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
       const pv = plan?.fcs?.find((f) => f.to === u.uid), cut = pv ? Math.min(u.hp, pv.sum) : 0; b.children[0].style.width = `${(100 * u.hp) / M}%`; b.children[1].style.width = `${(100 * cut) / M}%`; b.children[1].style.left = `${(100 * (u.hp - cut)) / M}%`; b.children[2].style.width = `${Math.min(100, (100 * (u.shield ?? 0)) / M)}%`;
-      const t = [g.side === 'hero' ? esc(nm(u.uid)) : '', u.fast ? 'standing fast' : '', u.bless ? `blessed x${u.bless}` : '', quarry === u.uid && g.side === 'hero' ? 'hunted' : ''].filter(Boolean).join(' · '); if (b._t !== t) { b._t = t; b.children[3].textContent = t; } b.classList.toggle('hot', hot === u.uid);
+      const t = [g.side === 'hero' ? esc(nm(u.uid)) : '', u.fast ? 'standing fast' : '', u.bless ? `blessed x${u.bless}` : '', quarry === u.uid && g.side === 'hero' ? 'hunted by the Wicks' : ''].filter(Boolean).join(' · '); if (b._t !== t) { b._t = t; b.children[3].textContent = t; } b.classList.toggle('hot', hot === u.uid);
     }
   }
 
@@ -71,8 +71,8 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
   function planFor(h) { // h: { uid, x, y } under the pointer
     const u = cur(); if (!u) return null;
     if (sel && sel !== 'face') {
-      if (!usable(S, u, sel)) return null; const own = OWN.includes(k(sel).shape); if (!own && !h) return null; const v = !own && h.uid ? unit(S, h.uid) : null, x = own ? u.x : v ? v.x : h.x, y = own ? u.y : v ? v.y : h.y, a = aimed(S, u, sel, x, y); if (!a || (!a.tos.length && !a.pals?.length && k(sel).shape !== 'blast')) return null; const c = cost(u, sel);
-      return { type: 'skill', id: sel, aim: a.aim, tiles: a.tiles, tos: a.tos, pals: a.pals ?? [], land: a.land, cost: c, after: S.ap - c, two: own, key: sel + a.aim, fcs: fcsOf(u, sel, a) };
+      if (!usable(S, u, sel)) return null; const own = OWN.includes(k(sel).shape); if (!own && !h) return null; const v = !own && h.uid ? unit(S, h.uid) : null, x = own ? u.x : v ? v.x : h.x, y = own ? u.y : v ? v.y : h.y, a = aimed(S, u, sel, x, y); if (!a || (!a.tos.length && !a.pals?.length && k(sel).shape !== 'blast')) return null; const c = cost(u, sel), fcs = fcsOf(u, sel, a), q = k(sel), f = q.back && a.tos.length && forecast(u, unit(S, a.tos[0]), q, u), back = f && f.dodge <= 0 && Math.round(f.each) * f.n >= unit(S, a.tos[0]).hp + (unit(S, a.tos[0]).shield ?? 0) ? q.back : 0;
+      return { type: 'skill', id: sel, aim: a.aim, tiles: a.tiles, tos: a.tos, pals: a.pals ?? [], land: a.land, cost: c, back, after: S.ap - c + back, two: own, key: sel + a.aim, fcs };
     }
     if (!h) return null; if (sel === 'face') { const dx = h.x - u.x, dy = h.y - u.y; return dx || dy ? { type: 'face', x: h.x, y: h.y, cost: 0, after: S.ap, key: 'face' + Math.round(Math.atan2(dy, dx) * 1.2732) } : null; }
     const v = h.uid && unit(S, h.uid)?.side === 'foe'; if (v) return null; const n = reachNow().get(key(h.x, h.y)); if (!n) return null; return { type: 'move', x: h.x, y: h.y, path: pathTo(n), cost: Math.round(n.c), after: S.ap - n.c, key: `m${h.x},${h.y}` };
@@ -95,7 +95,7 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
   // ---- words beside the pointer ----
   function tip() {
     const e = $('#f3-tip'), u = cur(); let h = '', p = null; if (u && plan) {
-      const line = `<div class="${plan.after < 50 ? 'warn' : 'ok'}">${Math.round(plan.after)} left · back at ${landing(plan.after)}</div>`, more = needTwo(plan) && armed === plan.key ? `<div class="again">${(COARSE ? 'Tap' : 'Click') + ' again to confirm'}${crosses(plan) ? ': this passes the half-way line' : ''}</div>` : '';
+      const line = `<div class="${plan.after < 50 ? 'warn' : 'ok'}">${Math.round(plan.after)} left · back at ${landing(plan.after)}${plan.back ? ` · the kill gives ${plan.back}` : ''}</div>`, more = needTwo(plan) && armed === plan.key ? `<div class="again">${(COARSE ? 'Tap' : 'Click') + ' again to confirm'}${crosses(plan) ? ': this passes the half-way line' : ''}</div>` : '';
       if (plan.type === 'face') { h = '<b>Turn to face here</b><div>Free. Hits from the front do no extra damage.</div>'; p = V.spot(plan.x, plan.y); }
       else if (plan.type === 'move') { const g = shown.gates.find((q) => q.open && q.x === plan.x && q.y === plan.y), c = shown.cages.find((q) => q.state === 'held' && q.x === plan.x && q.y === plan.y), hold = g ? holds(S, g).length : 0; h = `<b>Move, ${plan.cost}</b>${g ? (hold ? `<div class="warn">${pl(hold, 'enemy', 'enemies')} within 2 tiles hold${hold === 1 ? 's' : ''} this gate open. It closes when they are gone.</div>` : '<div class="ok">Closes this gate</div>') : ''}${c ? `<div class="ok">Frees ${esc(c.name) || 'the captive'}</div>` : ''}${line}${more}`; p = V.spot(plan.x, plan.y); }
       else {
@@ -147,7 +147,7 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
   function commit(p) { if (phase !== 'choose' || cmd) return; cmd = p; armed = null; }
   function press(h) { // a click or tap on the board
     const u = cur(); if (!u) return; hover = h; if (COARSE) { const was = armed; armed = null; plan = planFor(h); if (plan && was === plan.key) { commit(plan); return; } } else plan = planFor(h);
-    if (!plan) { const v = h.uid && unit(S, h.uid); if (v?.side === 'foe' && !sel) { const id = u.skills.find((i) => ['one', 'leap', 'chain'].includes(k(i).shape) && usable(S, u, i) && aimed(S, u, i, v.x, v.y)); if (id) { sel = id; armed = null; plan = planFor(h); if (COARSE && plan) armed = plan.key; } else { hot = null; V.look(v.x, v.y, 0.8); } } else if (sel) { sel = null; armed = null; } refresh(); return; }
+    if (!plan) { const v = h.uid && unit(S, h.uid); if (v?.side === 'foe' && !sel) { const id = u.skills.find((i) => ['one', 'leap', 'chain'].includes(k(i).shape) && usable(S, u, i) && aimed(S, u, i, v.x, v.y)); if (id) { sel = id; armed = null; plan = planFor(h); if (COARSE && plan) armed = plan.key; } else { hot = null; V.look(v.x, v.y, 0.32); banner('Out of reach', 'foe', 900); } } else if (sel && v?.side === 'foe') { sfx('pick'); banner(`${k(sel)?.name ?? 'That'} does not reach from here`, 'foe', 1100); } else if (sel) { sel = null; armed = null; } refresh(); return; }
     if (needTwo(plan) && armed !== plan.key) { armed = plan.key; sfx('pick'); refresh(); return; } commit(plan);
   }
 

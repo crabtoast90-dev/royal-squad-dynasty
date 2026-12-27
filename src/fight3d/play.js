@@ -6,6 +6,8 @@ import { FIGHT as G, PLACES } from './data.js';
 import { create, advance, foeTurn, order, replay, unit, alive, reach, pathTo, key, usable, cost, aimed, aims, forecast, foldOf, landing, walk, sight, dist, near, threat, quarryOf, wouldHit, clone, snap, holds, digest, amounts } from './rules.js';
 import { quick, think } from './players.js';
 import { View } from './view.js';
+import { BODY } from './bodies.js';
+import { made, loadMade } from './figure/made.js';
 import { createAudio } from './audio.js';
 import { SIGN } from './signs.js';
 import { sound } from '../fight/sound.js';
@@ -140,7 +142,7 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
     const e = $('#f3-goal'), J = S.job, t = S.marks.find((m) => m.kind === 'limit'), n = alive(S, 'foe').length, open = shown.gates.filter((g) => g.open).length, held = shown.cages.filter((c) => c.state === 'held').length, free = shown.cages.filter((c) => c.state === 'free').length, clockLeft = t ? `<span class="${t.init < 60 ? 'warn' : ''}">${Math.round(t.init)} left on the clock</span>` : '';
     const h = `<b>${{ rescue: 'Rescue', kills: 'Kill count', camps: 'Close the gates', boss: 'Bring down the Warlord' }[J]}</b> ${{ rescue: held ? `${free} of ${shown.cages.length} freed` : `${free} freed. Now beat everyone left`, kills: `${Math.min(S.need, shown.beaten)} of ${S.need} beaten`, camps: `${shown.gates.length - open} of ${shown.gates.length} closed`, boss: open ? `${pl(open, 'gate')} still open` : 'both gates closed' }[J]}${clockLeft ? ' · ' + clockLeft : ''}`; if (e._h !== h) { e._h = h; e.innerHTML = h; } $('#f3-left').textContent = pl(n, 'enemy', 'enemies') + ' here';
   }
-  function refresh() { if (!V || !S || !shown || phase === 'load') return; plan = phase === 'choose' ? (armed && COARSE && plan ? plan : planFor(hover)) : null; if (!plan || plan.key !== armed) armed = null; paint(); drawLine(); panel(); goal(); tip(); info(); $('#f3-reachB').classList.toggle('sel', allReach); root.dataset.who = cur() ? who(cur()) : ''; root.classList.toggle('close', !!V.close); }
+  function refresh() { if (!V || !S || !shown || phase === 'load') return; for (const u of shown.units) { const q = V.units.get(u.uid); if (q) q.A.plant = !!u.fast; } plan = phase === 'choose' ? (armed && COARSE && plan ? plan : planFor(hover)) : null; if (!plan || plan.key !== armed) armed = null; paint(); drawLine(); panel(); goal(); tip(); info(); $('#f3-reachB').classList.toggle('sel', allReach); root.dataset.who = cur() ? who(cur()) : ''; root.classList.toggle('close', !!V.close); }
   function pickSkill(id, byKey) { const u = cur(); if (!u || paused || (id !== 'face' && !usable(S, u, id))) return; const own = id !== 'face' && OWN.includes(k(id).shape); if (sel === id && own && plan) { commit(plan); return; } if (byKey && sel === id) return; sel = sel === id ? null : id; armed = null; if (COARSE) hover = null; sfx('pick'); refresh(); if (sel && own && plan) { armed = plan.key; panel(); tip(); } }
   function commit(p) { if (phase !== 'choose' || cmd) return; cmd = p; armed = null; }
   function press(h) { // a click or tap on the board
@@ -259,10 +261,10 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
       for (const u of S.units) if (u.hp > 0) spawn(u, u); else names[u.uid] = u.name ?? G.foes[u.kind]?.name; for (const m of S.marks) if (m.kind === 'wind') V.hold(m.by); { const h = S.units.filter((u) => u.side === 'hero' && u.hp > 0).map((u) => V.pos(u.x, u.y)); V.home = [h.reduce((a, p) => a + p[0] / h.length, 0), 0, h.reduce((a, p) => a + p[1] / h.length, 0)]; }
       V.fx.ready(); V.frame(0.001); V.warmUp(); A ??= createAudio(TEST); A.mute(sound.muted); A.unlock(); if (!A.asked) { A.asked = true; A.load(); } phase = S.over ? 'over' : 'play'; go = fight(); refresh(); $('#f3-wait').className = ''; api.ready = true;
     };
-    api.ready = false; if (TEST) build(); else requestAnimationFrame(() => setTimeout(build, 30));
+    api.ready = false; const need = [...new Set(S.units.map((u) => BODY[who(u)]?.made).filter((n) => n && !made(n)))]; if (TEST && !need.length) build(); else Promise.all([...need.map(loadMade), new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 30)))]).then(build);
   }
   function close() { run++; go = null; phase = 'none'; api.ready = false; if (V) { V.clear(); V.gone(); V = null; } A?.hush?.(); S = null; shown = null; root.hidden = true; wipe(); }
-  const api = { open, close, tick, draw, ready: false, get busy() { return !!S && phase !== 'choose' && phase !== 'over'; }, get over() { return S?.over ?? null; }, get fight() { return S; }, say: (h) => { if (S) say(esc(h)); }, get view() { return V; }, get sounds() { return A?.log ?? []; },
+  const api = { figures: () => Promise.all(Object.values(BODY).flatMap((b) => (b.made ? [loadMade(b.made)] : []))), open, close, tick, draw, ready: false, get busy() { return !!S && phase !== 'choose' && phase !== 'over'; }, get over() { return S?.over ?? null; }, get fight() { return S; }, say: (h) => { if (S) say(esc(h)); }, get view() { return V; }, get sounds() { return A?.log ?? []; },
     // for the check: where to press for an order, what is on, and the scripted player's idea of this turn
     at: (x, y) => V.spot(x, y), pick: (x, y) => V.pick(x, y), think: (how = 'quick') => { const c = clone(S), l = [], give = (x) => { l.push(x); return order(c, x); }; (how === 'quick' ? quick : think)(c, give); return [...l, ['e']]; }, do: (o) => commit({ o }), state: () => ({ phase, paused, card: cardOn, clock, sel, armed, plan: plan && { type: plan.type, id: plan.id, key: plan.key, after: plan.after }, actor: S?.actor, ap: S?.ap, over: S?.over, think: stats?.think, log: log.slice(-6), calls: V?.R.info.render.calls, tris: V?.R.info.render.triangles }), digest: () => S && digest(S), cam: (yaw, pitch, d) => Object.assign(V.goal, { yaw, pitch, dist: d }) };
   return api;

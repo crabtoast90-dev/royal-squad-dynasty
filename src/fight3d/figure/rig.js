@@ -18,11 +18,11 @@ const near=(a,b,k)=>{let d=b-a;d=Math.atan2(Math.sin(d),Math.cos(d));return a+d*
 function curve(keys,get){const n=keys.length,t=keys.map(k=>k.t),y=keys.map(get),m=new Array(n).fill(0),d=[];for(let i=0;i<n-1;i++)d.push((y[i+1]-y[i])/(t[i+1]-t[i]));
   for(let i=1;i<n-1;i++)if(d[i-1]*d[i]>0){const a=t[i]-t[i-1],b=t[i+1]-t[i],w1=2*b+a,w2=b+2*a;m[i]=(w1+w2)/(w1/d[i-1]+w2/d[i])}
   return x=>{if(x<=t[0])return y[0];if(x>=t[n-1])return y[n-1];let i=0;while(x>t[i+1])i++;const h=t[i+1]-t[i],s=(x-t[i])/h,s2=s*s,s3=s2*s;return(2*s3-3*s2+1)*y[i]+(s3-2*s2+s)*h*m[i]+(-2*s3+3*s2)*y[i+1]+(s3-s2)*h*m[i+1]}}
-export const curves=C=>{const KEYS=C.keys.map(bake),CV={};for(const c of CH)CV[c]=KEYS[0][c].map((_,i)=>curve(KEYS,k=>k[c][i]));CV.w=curve(KEYS,k=>k.w);return CV};CUTS.cv=curves(CUTS);
+export const curves=C=>{const KEYS=C.keys.map(bake),CV={};for(const c of CH)CV[c]=KEYS[0][c].map((_,i)=>curve(KEYS,k=>k[c][i]));CV.w=curve(KEYS,k=>k.w);if(C.keys[0].la)CV.la=[0,1,2].map(i=>curve(C.keys,k=>k.la[i]));return CV};CUTS.cv=curves(CUTS);
 // the body leads and the arms follow: small per-channel time offsets give the overlap
 const LAG={h:-.025,hr:-.03,c:-.008,hd:-.05,lp:0,sc:.012,dc:.022,ec:.022,sr:0,dr:0,er:0};
 function footTrack(F,t){let p=F.s,lift=0,pit=0;for(const[a,b,to,h]of F.m){if(t>=b){p=to;continue}if(t>a){const u=(t-a)/(b-a),e=sm(0,1,u);lift=h*Math.sin(Math.PI*Math.pow(u,.8));pit=.75*Math.sin(Math.PI*Math.min(1,u*1.7))*(u<.6?1:0)-.22*Math.sin(Math.PI*sm(.55,1,u));p=p.map((x,i)=>x+(to[i]-x)*e);break}break}return{p,lift,pit}}
-export function comboPose(t,bt,C=CUTS){const o={},CV=C.cv;for(const c of CH)o[c]=CV[c].map(f=>f(t-LAG[c]));o.w=CV.w(t);o.lg=1;
+export function comboPose(t,bt,C=CUTS){const o={},CV=C.cv;for(const c of CH)o[c]=CV[c].map(f=>f(t-LAG[c]));o.w=CV.w(t);o.lg=1;if(CV.la)o.la=CV.la.map(f=>f(t-.012));
   o.L=footTrack(C.L,t);o.R=footTrack(C.R,t);for(const[a,b,k,S='R']of C.lift)o[S].pit+=k*sm(a,a+(C.im?.14:.28),t)*(1-sm(b-.3,b,t));
   const im=t-(C.im||2.70);if(im>0&&im<.7){const q=Math.exp(-im*7)*Math.sin(im*34);o.h[1]+=q*.012;o.c[0]+=q*.03}
   return breathe(o,bt,1-sm(0,.4,t)+sm(C.len-.6,C.len,t))}
@@ -75,11 +75,11 @@ export class Rig{
     // sword
     const g=(a,M)=>v(...a).applyMatrix4(M),dn=(a,M)=>v(...a).transformDirection(M);let sp=g(o.sc,m.chest).lerp(g(o.sr,base),o.w),sd=dn(o.dc,m.chest).lerp(dn(o.dr,base),o.w).normalize(),se=dn(o.ec,m.chest).lerp(dn(o.er,base),o.w);
     {const r=this.wt.step(sp,sd,kw,dt,root[2],v(0,.2,0).applyMatrix4(m.chest),o.floor??.015);sp=r.p.clone();sd=r.d.clone()}
-    const sho={},grip={};const shBase=S=>v(S=='L'?.212:-.212,.292,-.004).applyMatrix4(m.chest);
+    const sho={},grip={};const sw=this.shw||.212,shBase=S=>v(S=='L'?sw:-sw,.292,-.004).applyMatrix4(m.chest);
     const lpW=v(o.h[0]+o.lp[0],o.lp[1]-d,o.h[2]+o.lp[2]).applyMatrix4(base);
     for(let it=0;it<4;it++){let push=v();for(const S of['L','R']){const g0=sp.clone().addScaledVector(sd,S=='R'?.085:-.085);if(S=='L')g0.lerpVectors(lpW,g0,o.lg);const b=shBase(S),q=g0.clone().sub(b),L=q.length();const reach=U+FA+.055;b.addScaledVector(q.normalize(),Math.min(.075,Math.max(0,L-.50)*.55));b.addScaledVector(up,.03*Math.max(0,(g0.y-b.y)/.6));sho[S]=b;grip[S]=g0;const L2=g0.distanceTo(b);if(L2>reach&&(S=='R'||o.lg>.5))push.add(b.clone().sub(g0).normalize().multiplyScalar(L2-reach))}sp.add(push)}
-    const tip=sp.y+1.37*sd.y;if(o.w<.5&&tip<-.03){sd.y=Math.max(sd.y,(-.03-sp.y)/1.37);const h=Math.hypot(sd.x,sd.z),k=Math.sqrt(1-sd.y*sd.y)/h;sd.x*=k;sd.z*=k}
-    se.addScaledVector(sd,-se.dot(sd)).normalize();const sx=sd.clone().cross(se);set('sword',basis(sx,sd,se,sp));J.sword=P.sword.matrix;J.tip=sp.clone().addScaledVector(sd,1.35);J.mid=sp.clone().addScaledVector(sd,.55);
+    const tl=this.tip||1.37,tip=sp.y+tl*sd.y;if(o.w<.5&&tip<-.03){sd.y=Math.max(sd.y,(-.03-sp.y)/tl);const h=Math.hypot(sd.x,sd.z),k=Math.sqrt(1-sd.y*sd.y)/h;sd.x*=k;sd.z*=k}
+    se.addScaledVector(sd,-se.dot(sd)).normalize();const sx=sd.clone().cross(se);set('sword',basis(sx,sd,se,sp));J.sword=P.sword.matrix;J.tip=sp.clone().addScaledVector(sd,tl-.02);J.mid=sp.clone().addScaledVector(sd,tl*.4);
     for(const S of['L','R']){const s=S=='L'?1:-1,A=sho[S],G=grip[S];const ax=sd.clone();if(S=='L'&&o.lg<1){const f=v(...(o.la||[.15,.25,.95])).normalize().transformDirection(base);ax.lerpVectors(f,ax,o.lg).normalize()}
       const ideal=v(s*.85,-.62,-.42).transformDirection(m.chest);let pole=ideal;if(dt&&this.pol?.[S]){const ax0=G.clone().sub(A).normalize(),fl=u=>u.addScaledVector(ax0,-u.dot(ax0)),a=fl(this.pol[S].clone()).normalize(),b=fl(ideal.clone()),w=Math.min(1,b.length()*1.6);b.normalize();let an=Math.atan2(a.clone().cross(b).dot(ax0),a.dot(b));an*=(1-Math.exp(-dt*26*w));{const pv=(this.pv||={}),m=dt*dt*420,o0=pv[S]||0;an=Math.max(o0-m,Math.min(o0+m,Math.max(-dt*11,Math.min(dt*11,an))));pv[S]=an};pole=a.applyAxisAngle(ax0,an)}let W=G.clone(),r;let z=G.clone().sub(A);for(let it=0;it<4;it++){z.addScaledVector(ax,-z.dot(ax)).normalize();W=G.clone().addScaledVector(z,-.080);r=ik(A,W,U,FA,pole);z=W.clone().sub(r.mid).normalize().lerp(z,.35)}
       {const f=z.clone().addScaledVector(ax,-z.dot(ax)).normalize(),hz=(this.hz||={}),pz=hz[S];if(dt&&pz){f.lerpVectors(pz,f,1-Math.exp(-dt*24));f.addScaledVector(ax,-f.dot(ax)).normalize()}hz[S]=f.clone();z.copy(f);W=G.clone().addScaledVector(f,-.080);r=ik(A,W,U,FA,pole)}
@@ -97,7 +97,7 @@ export class Rig{
     for(const S of['L','R']){const s=S=='L'?1:-1,td=J['td'+S],fwd=Math.atan2(td.z,-td.y),lat=Math.atan2(td.x*s,-td.y);
       const go=(n,pos,yaw,push,acc)=>{const sp=this.tas[n],tg=[Math.max(-.05,push)+Math.max(-.25,Math.min(.35,-acc*.022))];if(!dt)sp.x[0]=tg[0];else sp.step(tg,dt);if(sp.x[0]<push-.05){sp.x[0]=push-.05;sp.v[0]=Math.max(0,sp.v[0])}set(n,m.hips.clone().multiply(new T.Matrix4().compose(pos,E([-sp.x[0]-.10,yaw,0]),v(1,1,1))))};
       go('tas'+S,v(s*.105,-.125,.128),s*.42,fwd*.92,ac.z);go('tasB'+S,v(s*.190,-.120,-.02),s*1.55,lat*.9+Math.abs(fwd)*.12,ac.x*s)}
-    J.chest=m.chest;J.hips=m.hips;
+    J.chest=m.chest;J.hips=m.hips;if(this.aim){J.tip=v(...this.aim).applyMatrix4(P.handL.matrix)}
     if(P.gunR){set('gunR',P.handR.matrix);set('gunL',P.handL.matrix)}
     if(P.shield){const sf=o.sf||[.10,.05,1],z=v(...sf).normalize().transformDirection(base),x=v(0,1,0).cross(z).normalize(),y=z.clone().cross(x);const t=o.st||0;const Y=y.clone().multiplyScalar(Math.cos(t)).addScaledVector(x,Math.sin(t)),X=Y.clone().cross(z);set('shield',basis(X,Y,z,J.wrL.clone().addScaledVector(z,.10)))}
     return J}
@@ -130,7 +130,7 @@ export class Cape{
 
 // a gown: cloth hung round the hips, open at the front from -a to a; it parts for the legs and trails behind them
 export class Gown extends Cape{
-  constructor(mat,o){super(mat,{nx:o.nx??21,ny:o.ny??12,len:o.len,w0:o.w0,w1:o.w1});this.a=o.a;this.rx=o.rx??.196;this.rz=o.rz??.158;this.y=o.y??-.055;this.dip=o.dip??0;const u=this.g.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,u.getX(i)*1);this.fl=o.flare??.35;this.hoop=o.hoop??0}
+  constructor(mat,o){super(mat,{nx:o.nx??21,ny:o.ny??12,len:o.len,w0:o.w0,w1:o.w1});this.a=o.a;this.rx=o.rx??.196;this.rz=o.rz??.158;this.y=o.y??-.055;this.dip=o.dip??0;const u=this.g.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,u.getX(i)*1);this.fl=o.flare??.35;this.hoop=o.hoop??0;this.hang=o.hang??0}
   pin(M,i){const a=this.a+(2*Math.PI-2*this.a)*i/(this.nx-1),s=Math.sin(a),c=Math.cos(a);return v(this.rx*s,this.y-this.dip*c,this.rz*c).applyMatrix4(M)}
   reset(M){for(let j=0;j<this.ny;j++)for(let i=0;i<this.nx;i++){const a=this.pin(M,i),k=(j*this.nx+i)*3,h=v().setFromMatrixPosition(M),dx=a.x-h.x,dz=a.z-h.z,l=Math.hypot(dx,dz)||1,q=j/(this.ny-1);this.p[k]=this.q[k]=a.x+dx/l*q*this.fl;this.p[k+2]=this.q[k+2]=a.z+dz/l*q*this.fl;this.p[k+1]=this.q[k+1]=Math.max(.02,a.y-q*this.len*.95)}}
   step(M,J,dt){this.t+=dt;const p=this.p,q=this.q,nx=this.nx,n=p.length,ny=this.ny,cx=M.elements[12],cz=M.elements[14],t=this.t;
@@ -140,5 +140,6 @@ export class Gown extends Cape{
     for(let it=0;it<6;it++){for(const[a,b,l,s]of this.c){const dx=p[b]-p[a],dy=p[b+1]-p[a+1],dz=p[b+2]-p[a+2],d=Math.hypot(dx,dy,dz)||1e-6,f=(d-l)/d*.5*s,A=a<nx*3,B=b<nx*3;if(A&&B)continue;const fa=A?0:B?2*f:f,fb=B?0:A?2*f:f;p[a]+=dx*fa;p[a+1]+=dy*fa;p[a+2]+=dz*fa;p[b]-=dx*fb;p[b+1]-=dy*fb;p[b+2]-=dz*fb}
       if(it%2)for(let k=nx*3;k<n;k+=3){for(const[a,b,r0,r1]of caps){const ex=b.x-a.x,ey=b.y-a.y,ez=b.z-a.z,L=ex*ex+ey*ey+ez*ez||1e-9;let u=((p[k]-a.x)*ex+(p[k+1]-a.y)*ey+(p[k+2]-a.z)*ez)/L;u=u<0?0:u>1?1:u;const r=r0+(r1-r0)*u,x=p[k]-a.x-ex*u,y=p[k+1]-a.y-ey*u,z=p[k+2]-a.z-ez*u,d=x*x+y*y+z*z;if(d<r*r){const s=(r-Math.sqrt(d))/(Math.sqrt(d)||1e-6);p[k]+=x*s;p[k+1]+=y*s;p[k+2]+=z*s;q[k]+=(p[k]-q[k])*.12;q[k+2]+=(p[k+2]-q[k+2])*.12}}
         if(this.hoop){const i=k/3%nx,j=(k/3/nx)|0,h=(this.rx+.06)*(1-0)+this.fl*this.hoop*j/(ny-1),pi=i*3,ax=p[pi]-cx,az=p[pi+2]-cz,al=Math.hypot(ax,az)||1,dx=p[k]-cx,dz=p[k+2]-cz,g=(dx*ax+dz*az)/al;if(g<h){const s=(h-g)*.5;p[k]+=ax/al*s;p[k+2]+=az/al*s;q[k]+=ax/al*s*.8;q[k+2]+=az/al*s*.8}}
+        if(this.hang){const i=k/3%nx,j=(k/3/nx)|0,m=p[i*3+1]-this.len*this.hang*j/(ny-1);if(p[k+1]>m){p[k+1]+=(m-p[k+1])*.6;q[k+1]=p[k+1]}}
         if(p[k+1]<.016){p[k+1]=.016;q[k]+=(p[k]-q[k])*.4;q[k+2]+=(p[k+2]-q[k+2])*.4}}}}
 }

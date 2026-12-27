@@ -513,3 +513,7 @@ Brian: "It will be a lot of work, but let's build a prototype fusing the castle 
 - Ability strength counts for abilities, Speed makes steps cheaper *(my call)*.
 - One fight teaches at most 2 levels: without that a level 1 fighter was level 4 after one mission *(my call)*.
 - The Warlord hits softer and lasts longer than first built: one blow used to down anybody at full Health *(my call)*.
+- Six generated figures, one a class: a concept picture, pictures of each part from the front, back and side, a 3D model of each part, joined on the skeleton of the 3D fight's own figures and moved by its own short code-made moves. Nobody choreographed limbs from a video *(my call on the method)*.
+- One figure serves men and women, so every face is behind a helmet, hood, hat or mask; the portrait beside the name says who it is *(my call)*.
+- The Knight is bright silver and the Rogue crimson, because the enemies wear black and orange *(my call)*. The family's color is the cape.
+- A fresh viewer named the action in all 30 unlabelled strips at the first look; one round of fixes after it (longer blades with their own trails, own moves for Hammer of Justice and Chain, robes that hang, less pink light).

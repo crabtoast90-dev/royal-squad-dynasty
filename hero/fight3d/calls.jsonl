@@ -1,0 +1,78 @@
+{"out": "hero/fight3d/knight/concept", "ep": "bytedance/seedream/v5/pro/text-to-image", "note": "Knight, concept, 2 pictures", "usd": 0.135, "units": "2.0", "secs": 77, "server": 74.81199979782104}
+{"out": "hero/fight3d/knight/paul", "ep": "bytedance/seedream/v5/pro/edit", "note": "Knight, picture of the paul", "usd": 0.0675, "units": "1.0", "secs": 61, "server": 59.27499985694885}
+{"out": "hero/fight3d/knight/body", "ep": "bytedance/seedream/v5/pro/edit", "note": "Knight, picture of the body", "usd": 0.0675, "units": "1.0", "secs": 61, "server": 59.79100012779236}
+{"out": "hero/fight3d/knight/weapon", "ep": "bytedance/seedream/v5/pro/edit", "note": "Knight, picture of the weapon", "usd": 0.0675, "units": "1.0", "secs": 85, "server": 82.1710000038147}
+{"out": "hero/fight3d/knight/head", "ep": "bytedance/seedream/v5/pro/edit", "note": "Knight, picture of the head", "usd": 0.0675, "units": "1.0", "secs": 129, "server": 128.5199999809265}
+{"out": "hero/fight3d/knight/head-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Knight, picture of the head-left", "usd": 0.0675, "units": "1.0", "secs": 73, "server": 70.89900016784668}
+{"out": "hero/fight3d/knight/raw-weapon", "ep": "tripo3d/h3.5/image-to-3d", "note": "knight, 3D model of the weapon", "usd": 0.4, "units": "40", "secs": 81, "server": 65.61400008201599}
+{"out": "hero/fight3d/knight/body-back", "ep": "bytedance/seedream/v5/pro/edit", "note": "Knight, picture of the body-back", "usd": 0.0675, "units": "1.0", "secs": 85, "server": 82.29199981689453}
+{"out": "hero/fight3d/knight/head-back", "ep": "bytedance/seedream/v5/pro/edit", "note": "Knight, picture of the head-back", "usd": 0.0675, "units": "1.0", "secs": 85, "server": 83.38300013542175}
+{"out": "hero/fight3d/knight/body-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Knight, picture of the body-left", "usd": 0.0675, "units": "1.0", "secs": 89, "server": 85.82000017166138}
+{"out": "hero/fight3d/knight/raw-paul", "ep": "tripo3d/h3.5/image-to-3d", "note": "knight, 3D model of the paul", "usd": 0.4, "units": "40", "secs": 113, "server": 95.26900005340576}
+{"out": "hero/fight3d/knight/raw-body", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "knight, 3D model of the body", "usd": 0.4, "units": "40", "secs": 113, "server": 96.75}
+{"out": "hero/fight3d/knight/raw-head", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "knight, 3D model of the head", "usd": 0.4, "units": "40", "secs": 114, "server": 95.24300003051758}
+{"out": "hero/fight3d/mage/concept", "ep": "bytedance/seedream/v5/pro/text-to-image", "note": "Mage, concept picture", "usd": 0.0675, "units": "1.0", "secs": 32, "server": 28.728000164031982}
+{"out": "hero/fight3d/hunter/concept", "ep": "bytedance/seedream/v5/pro/text-to-image", "note": "Hunter, concept picture", "usd": 0.0675, "units": "1.0", "secs": 36, "server": 35.10800004005432}
+{"out": "hero/fight3d/paladin/concept", "ep": "bytedance/seedream/v5/pro/text-to-image", "note": "Paladin, concept picture", "usd": 0.0675, "units": "1.0", "secs": 49, "server": 44.7279999256134}
+{"out": "hero/fight3d/priest/concept", "ep": "bytedance/seedream/v5/pro/text-to-image", "note": "Priest, concept picture", "usd": 0.0675, "units": "1.0", "secs": 69, "server": 66.27300000190735}
+{"out": "hero/fight3d/rogue/concept", "ep": "bytedance/seedream/v5/pro/text-to-image", "note": "Rogue, concept picture", "usd": 0.0675, "units": "1.0", "secs": 73, "server": 68.85899996757507}
+{"out": "hero/fight3d/paladin/concept", "ep": "bytedance/seedream/v5/pro/text-to-image", "note": "Paladin, concept picture", "usd": 0.0675, "units": "1.0", "secs": 45, "server": 40.65300011634827}
+{"out": "hero/fight3d/rogue/concept", "ep": "bytedance/seedream/v5/pro/text-to-image", "note": "Rogue, concept picture", "usd": 0.0675, "units": "1.0", "secs": 73, "server": 70.46300005912781}
+{"out": "hero/fight3d/mage/concept", "ep": "bytedance/seedream/v5/pro/text-to-image", "note": "Mage, concept picture", "usd": 0.0675, "units": "1.0", "secs": 77, "server": 74.2979998588562}
+{"out": "hero/fight3d/priest/concept", "ep": "bytedance/seedream/v5/pro/text-to-image", "note": "Priest, concept picture", "usd": 0.0675, "units": "1.0", "secs": 81, "server": 78.17499995231628}
+{"out": "hero/fight3d/hunter/concept", "ep": "bytedance/seedream/v5/pro/text-to-image", "note": "Hunter, concept picture", "usd": 0.0675, "units": "1.0", "secs": 89, "server": 86.3659999370575}
+{"out": "hero/fight3d/rogue/weapon", "ep": "bytedance/seedream/v5/pro/edit", "note": "Rogue, picture of the weapon", "usd": 0.0675, "units": "1.0", "secs": 65, "server": 63.43300008773804}
+{"out": "hero/fight3d/paladin/weapon", "ep": "bytedance/seedream/v5/pro/edit", "note": "Paladin, picture of the weapon", "usd": 0.0675, "units": "1.0", "secs": 77, "server": 75.73799991607666}
+{"out": "hero/fight3d/rogue/body", "ep": "bytedance/seedream/v5/pro/edit", "note": "Rogue, picture of the body", "usd": 0.0675, "units": "1.0", "secs": 77, "server": 74.9520001411438}
+{"out": "hero/fight3d/paladin/body", "ep": "bytedance/seedream/v5/pro/edit", "note": "Paladin, picture of the body", "usd": 0.0675, "units": "1.0", "secs": 97, "server": 92.81299996376038}
+{"out": "hero/fight3d/rogue/head", "ep": "bytedance/seedream/v5/pro/edit", "note": "Rogue, picture of the head", "usd": 0.0675, "units": "1.0", "secs": 101, "server": 100.28199982643127}
+{"out": "hero/fight3d/hunter/body", "ep": "bytedance/seedream/v5/pro/edit", "note": "Hunter, picture of the body", "usd": 0.0675, "units": "1.0", "secs": 101, "server": 99.5920000076294}
+{"out": "hero/fight3d/paladin/head", "ep": "bytedance/seedream/v5/pro/edit", "note": "Paladin, picture of the head", "usd": 0.0675, "units": "1.0", "secs": 121, "server": 118.58999991416931}
+{"out": "hero/fight3d/paladin/paul", "ep": "bytedance/seedream/v5/pro/edit", "note": "Paladin, picture of the paul", "usd": 0.0675, "units": "1.0", "secs": 121, "server": 117.80999994277954}
+{"out": "hero/fight3d/hunter/paul", "ep": "bytedance/seedream/v5/pro/edit", "note": "Hunter, picture of the paul", "usd": 0.0675, "units": "1.0", "secs": 48, "server": 48.05399990081787}
+{"out": "hero/fight3d/mage/body", "ep": "bytedance/seedream/v5/pro/edit", "note": "Mage, picture of the body", "usd": 0.0675, "units": "1.0", "secs": 69, "server": 64.90699982643127}
+{"out": "hero/fight3d/hunter/head", "ep": "bytedance/seedream/v5/pro/edit", "note": "Hunter, picture of the head", "usd": 0.0675, "units": "1.0", "secs": 101, "server": 97.26800012588501}
+{"out": "hero/fight3d/hunter/weapon", "ep": "bytedance/seedream/v5/pro/edit", "note": "Hunter, picture of the weapon", "usd": 0.0675, "units": "1.0", "secs": 93, "server": 91.95900011062622}
+{"out": "hero/fight3d/priest/weapon", "ep": "bytedance/seedream/v5/pro/edit", "note": "Priest, picture of the weapon", "usd": 0.0675, "units": "1.0", "secs": 64, "server": 63.836000204086304}
+{"out": "hero/fight3d/priest/body", "ep": "bytedance/seedream/v5/pro/edit", "note": "Priest, picture of the body", "usd": 0.0675, "units": "1.0", "secs": 73, "server": 72.39399981498718}
+{"out": "hero/fight3d/mage/head", "ep": "bytedance/seedream/v5/pro/edit", "note": "Mage, picture of the head", "usd": 0.0675, "units": "1.0", "secs": 117, "server": 113.12199997901917}
+{"out": "hero/fight3d/mage/weapon", "ep": "bytedance/seedream/v5/pro/edit", "note": "Mage, picture of the weapon", "usd": 0.0675, "units": "1.0", "secs": 117, "server": 114.22499990463257}
+{"out": "hero/fight3d/priest/head", "ep": "bytedance/seedream/v5/pro/edit", "note": "Priest, picture of the head", "usd": 0.0675, "units": "1.0", "secs": 137, "server": 132.9799997806549}
+{"out": "hero/fight3d/paladin/head-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Paladin, picture of the head-left", "usd": 0.0675, "units": "1.0", "secs": 49, "server": 47.181999921798706}
+{"out": "hero/fight3d/hunter/head-back", "ep": "bytedance/seedream/v5/pro/edit", "note": "Hunter, picture of the head-back", "usd": 0.0675, "units": "1.0", "secs": 61, "server": 59.13000011444092}
+{"out": "hero/fight3d/hunter/body-back", "ep": "bytedance/seedream/v5/pro/edit", "note": "Hunter, picture of the body-back", "usd": 0.0675, "units": "1.0", "secs": 61, "server": 59.50999999046326}
+{"out": "hero/fight3d/hunter/body-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Hunter, picture of the body-left", "usd": 0.0675, "units": "1.0", "secs": 65, "server": 61.77999997138977}
+{"out": "hero/fight3d/priest/raw-weapon", "ep": "tripo3d/h3.5/image-to-3d", "note": "priest, 3D model of the weapon", "usd": 0.4, "units": "40", "secs": 69, "server": 65.89999985694885}
+{"out": "hero/fight3d/paladin/raw-weapon", "ep": "tripo3d/h3.5/image-to-3d", "note": "paladin, 3D model of the weapon", "usd": 0.4, "units": "40", "secs": 69, "server": 66.99900007247925}
+{"out": "hero/fight3d/rogue/raw-weapon", "ep": "tripo3d/h3.5/image-to-3d", "note": "rogue, 3D model of the weapon", "usd": 0.4, "units": "40", "secs": 69, "server": 66.40199995040894}
+{"out": "hero/fight3d/hunter/raw-weapon", "ep": "tripo3d/h3.5/image-to-3d", "note": "hunter, 3D model of the weapon", "usd": 0.4, "units": "40", "secs": 69, "server": 66.99600005149841}
+{"out": "hero/fight3d/mage/raw-weapon", "ep": "tripo3d/h3.5/image-to-3d", "note": "mage, 3D model of the weapon", "usd": 0.4, "units": "40", "secs": 69, "server": 65.32200002670288}
+{"out": "hero/fight3d/paladin/head-back", "ep": "bytedance/seedream/v5/pro/edit", "note": "Paladin, picture of the head-back", "usd": 0.0675, "units": "1.0", "secs": 77, "server": 76.40299987792969}
+{"out": "hero/fight3d/paladin/body-back", "ep": "bytedance/seedream/v5/pro/edit", "note": "Paladin, picture of the body-back", "usd": 0.0675, "units": "1.0", "secs": 89, "server": 85.41300010681152}
+{"out": "hero/fight3d/paladin/body-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Paladin, picture of the body-left", "usd": 0.0675, "units": "1.0", "secs": 93, "server": 92.54999995231628}
+{"out": "hero/fight3d/paladin/raw-paul", "ep": "tripo3d/h3.5/image-to-3d", "note": "paladin, 3D model of the paul", "usd": 0.4, "units": "40", "secs": 97, "server": 95.23399996757507}
+{"out": "hero/fight3d/hunter/head-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Hunter, picture of the head-left", "usd": 0.0675, "units": "1.0", "secs": 97, "server": 93.85199999809265}
+{"out": "hero/fight3d/hunter/raw-paul", "ep": "tripo3d/h3.5/image-to-3d", "note": "hunter, 3D model of the paul", "usd": 0.4, "units": "40", "secs": 102, "server": 99.08899998664856}
+{"out": "hero/fight3d/mage/body-back", "ep": "bytedance/seedream/v5/pro/edit", "note": "Mage, picture of the body-back", "usd": 0.0675, "units": "1.0", "secs": 80, "server": 77.02800011634827}
+{"out": "hero/fight3d/mage/body-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Mage, picture of the body-left", "usd": 0.0675, "units": "1.0", "secs": 69, "server": 67.68700003623962}
+{"out": "hero/fight3d/priest/body-back", "ep": "bytedance/seedream/v5/pro/edit", "note": "Priest, picture of the body-back", "usd": 0.0675, "units": "1.0", "secs": 61, "server": 56.84599995613098}
+{"out": "hero/fight3d/mage/head-back", "ep": "bytedance/seedream/v5/pro/edit", "note": "Mage, picture of the head-back", "usd": 0.0675, "units": "1.0", "secs": 81, "server": 79.57599997520447}
+{"out": "hero/fight3d/mage/head-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Mage, picture of the head-left", "usd": 0.0675, "units": "1.0", "secs": 81, "server": 78.91799998283386}
+{"out": "hero/fight3d/priest/head-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Priest, picture of the head-left", "usd": 0.0675, "units": "1.0", "secs": 73, "server": 70.86500000953674}
+{"out": "hero/fight3d/rogue/body-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Rogue, picture of the body-left", "usd": 0.0675, "units": "1.0", "secs": 44, "server": 41.853999853134155}
+{"out": "hero/fight3d/priest/body-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Priest, picture of the body-left", "usd": 0.0675, "units": "1.0", "secs": 113, "server": 109.53400015830994}
+{"out": "hero/fight3d/priest/head-back", "ep": "bytedance/seedream/v5/pro/edit", "note": "Priest, picture of the head-back", "usd": 0.0675, "units": "1.0", "secs": 117, "server": 114.5809998512268}
+{"out": "hero/fight3d/rogue/head", "ep": "bytedance/seedream/v5/pro/edit", "note": "Rogue, picture of the hood, second try", "usd": 0.0675, "units": "1.0", "secs": 80, "server": 79.65400004386902}
+{"out": "hero/fight3d/hunter/raw-head", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "hunter, 3D model of the head", "usd": 0.4, "units": "40", "secs": 97, "server": 95.4670000076294}
+{"out": "hero/fight3d/paladin/raw-head", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "paladin, 3D model of the head", "usd": 0.4, "units": "40", "secs": 97, "server": 96.05900001525879}
+{"out": "hero/fight3d/paladin/raw-body", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "paladin, 3D model of the body", "usd": 0.4, "units": "40", "secs": 101, "server": 98.04700016975403}
+{"out": "hero/fight3d/hunter/raw-body", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "hunter, 3D model of the body", "usd": 0.4, "units": "40", "secs": 101, "server": 96.74000000953674}
+{"out": "hero/fight3d/rogue/body-back", "ep": "bytedance/seedream/v5/pro/edit", "note": "Rogue, picture of the body-back", "usd": 0.0675, "units": "1.0", "secs": 125, "server": 120.82399988174438}
+{"out": "hero/fight3d/priest/raw-body", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "priest, 3D model of the body", "usd": 0.4, "units": "40", "secs": 81, "server": 67.74399995803833}
+{"out": "hero/fight3d/rogue/head-back", "ep": "bytedance/seedream/v5/pro/edit", "note": "Rogue, picture of the head-back", "usd": 0.0675, "units": "1.0", "secs": 77, "server": 75.22500014305115}
+{"out": "hero/fight3d/rogue/raw-body", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "rogue, 3D model of the body", "usd": 0.4, "units": "40", "secs": 77, "server": 65.15700006484985}
+{"out": "hero/fight3d/mage/raw-head", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "mage, 3D model of the head", "usd": 0.4, "units": "40", "secs": 113, "server": 96.95500016212463}
+{"out": "hero/fight3d/priest/raw-head", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "priest, 3D model of the head", "usd": 0.4, "units": "40", "secs": 129, "server": 95.38499999046326}
+{"out": "hero/fight3d/mage/raw-body", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "mage, 3D model of the body", "usd": 0.4, "units": "40", "secs": 133, "server": 103.73800015449524}
+{"out": "hero/fight3d/rogue/head-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Rogue, picture of the head-left", "usd": 0.0675, "units": "1.0", "secs": 109, "server": 107.03200006484985}
+{"out": "hero/fight3d/rogue/raw-head", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "rogue, 3D model of the head", "usd": 0.4, "units": "40", "secs": 101, "server": 97.22500014305115}

@@ -9,7 +9,7 @@ Live: https://crabtoast90-dev.github.io/royal-squad-dynasty/castle-3d.html (kick
 | 2. Six classes, eighteen attacks and abilities | done |
 | 3. The castle around it | done |
 | 4. Six figures of our own | done: all six generated; two fix rounds after two blind looks at unlabelled stills |
-| After that | sounds for bow, blades and spells; two fresh players on the first two missions; waiting for Brian's scores |
+| After that | sounds for bow, blades and spells; two fresh players on the first two missions; scored fun 4.4, look 4.2, figures 4.4 (Brian, 2026-12-27, one fight). Next, his ideas: pictures that set an art direction, bigger maps |
 
 ## Files
 - Fight: numbers, classes, skills, enemies, boards `src/fight3d/data.js`; rules `rules.js`; scripted players `players.js`; no picture in any of them. Screen, controls and tooltips `play.js`; 3D picture and camera `view.js`; the place `scene.js` (each of the four places is a light and a turn of the window's colors, `PLACES`); effects `fx.js` (a new one must be drawn once in `ready()`); glow and the guard against broken pixels `post.js`; cages and burning gates `props.js`; which figure and moves each class has `bodies.js`, figures in `figure/` (generated ones loaded by `made.js`, their moves `hero-clips.js`; a Lightfast stand-in fights if one does not load); icons `signs.js`; sound `audio.js`; colors `theme.css`.

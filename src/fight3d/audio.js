@@ -1,0 +1,11 @@
+// The 3D fight's sound, from Lightfast: three takes of each effect and one bed, the empty cathedral ('sea' keeps its old name). Silent in ?test, where it only keeps a log.
+const SETS = { step: 3, cleave: 3, fall: 3, thrust: 3, ram: 3, shot: 3, cock: 3, bell: 3, claw: 3, skitter: 3, stomp: 3, anchor: 3, haul: 3, whoosh: 3, arrive: 3, break: 3, turn: 1, pick: 1, warn: 1, win: 1, lose: 1, sea: 1 };
+export function createAudio(silent) {
+  const buf = {}, last = {}, log = []; let ac, master, muted = false, sea = null;
+  if (!silent) { ac = new (window.AudioContext || window.webkitAudioContext)(); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 10; lim.attack.value = 0.002; lim.release.value = 0.15; master = ac.createGain(); master.gain.value = 0.9; master.connect(lim); lim.connect(ac.destination); }
+  const load = () => silent ? null : Promise.all(Object.entries(SETS).flatMap(([n, k]) => Array.from({ length: k }, async (_, i) => { try { const r = await fetch(`${import.meta.env.BASE_URL}fight3d/sound/${n}-${i + 1}.mp3`); if (r.ok) (buf[n] ??= []).push(await ac.decodeAudioData(await r.arrayBuffer())); } catch { /* one sound missing never stops the fight */ } }))).then(() => { if (ac.state === 'running') bed(); });
+  function bed() { if (silent || sea || !buf.sea) return; sea = ac.createBufferSource(); sea.buffer = buf.sea[0]; sea.loop = true; { const g = ac.createGain(); g.gain.value = 0.45; sea.connect(g); g.connect(master); }; sea.start(); }
+  const hush = () => { sea?.stop(); sea = null; };
+  function play(n, gain = 1, rate = 1) { log.push(n); if (log.length > 400) log.shift(); const l = buf[n]; if (silent || ac.state !== 'running' || !l?.length) return; let i = Math.floor(Math.random() * l.length); if (i === last[n] && l.length > 1) i = (i + 1) % l.length; last[n] = i; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = l[i]; s.playbackRate.value = rate * (l.length > 1 ? 0.96 + Math.random() * 0.08 : 1); g.gain.value = gain; s.connect(g); g.connect(master); s.start(); }
+  return { load, play, log, hush, unlock() { if (!silent) ac.resume().then(bed); }, get muted() { return muted; }, mute(m) { muted = m; if (!silent) master.gain.setTargetAtTime(m ? 0 : 0.9, ac.currentTime, 0.02); } };
+}

@@ -17,7 +17,8 @@
     "grid": "node scripts/grid.mjs",
     "grade": "node scripts/grade.mjs",
     "tune-search": "node scripts/tune-search.mjs",
-    "log-time": "node scripts/log-time.mjs"
+    "log-time": "node scripts/log-time.mjs",
+    "castle3d": "node scripts/castle3d.mjs"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
@@ -25,7 +26,8 @@
     "@fontsource/barlow-semi-condensed": "^5.3.1",
     "@fontsource/cinzel": "5.3.1",
     "@fontsource/cormorant-garamond": "^5.3.1",
-    "@fontsource/eb-garamond": "5.3.1"
+    "@fontsource/eb-garamond": "5.3.1",
+    "three": "0.186.1"
   },
   "devDependencies": {
     "playwright-core": "1.64.0",

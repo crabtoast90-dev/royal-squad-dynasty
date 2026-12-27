@@ -25,3 +25,7 @@
 - Three generations as the full game, or no fixed end?
 
 **Brian's rule on heirlooms (2026-12-24):** a piece stays with whoever was given it "forever". "The only way for equipment to be moved off should be if they retire or die and have a child, then their equipment can be passed down as an heirloom." So what becomes an heirloom is decided by what each parent carried, not picked from the stores.
+
+## A handcrafted cast? (Brian, 2026-12-27; an idea, not decided)
+
+"If it buys us much higher quality art by being able to make more scripted scenes or standalone art, I'm open to changing mechanics around aging and children and moving more towards a handcrafted character model instead of generated. For example, we could say every generation you have a squad of 4 men and 4 women, at the end they all get married, and each couple has 2 kids (one for each of the parents that is determistic, like how Tharjas daughter is always Noire in Fire Emblem."

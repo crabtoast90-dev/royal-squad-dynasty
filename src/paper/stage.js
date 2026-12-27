@@ -3,6 +3,7 @@
 import * as T from 'three';
 import poses from './poses.json';
 import { D } from './data.js';
+import { picture } from '../fight3d/fetch.js';
 
 const BASE = import.meta.env.BASE_URL, V = (...a) => new T.Vector3(...a), lerp = (a, b, k) => a + (b - a) * k, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), C = (h) => new T.Color().setHex(h, T.LinearSRGBColorSpace);
 export const U = { t: { value: 0 }, imp: { value: 0 } }; // the time; imp: an impact frame, everything flat black on bone
@@ -21,7 +22,7 @@ export class Stage {
   size() { this.R.setSize(innerWidth, innerHeight, false); this.cam.aspect = innerWidth / innerHeight; this.cam.updateProjectionMatrix(); this.far = Math.max(1, 1.12 / this.cam.aspect); }
   at(x, y) { return V(x - (this.n - 1) / 2, 0, y - (this.n - 1) / 2); }
   async load() {
-    const L = new T.TextureLoader(), one = async (n) => { const t = await L.loadAsync(`${BASE}paper/${n}.webp`); t.colorSpace = T.NoColorSpace; t.anisotropy = 4; this.tex[n] = t; }; await Promise.all([...Object.keys(poses).filter((n) => n !== 'wall'), 'floor', 'far'].map(one)); for (const n in this.tex) this.R.initTexture(this.tex[n]); this.ground(); this.sky(); this.marks(); this.scraps();
+    const L = new T.TextureLoader(), one = async (n) => { const t = await L.loadAsync(await picture(`${BASE}paper/${n}.webp`)); t.colorSpace = T.NoColorSpace; t.anisotropy = 4; this.tex[n] = t; }; await Promise.all([...Object.keys(poses).filter((n) => n !== 'wall'), 'floor', 'far'].map(one)); for (const n in this.tex) this.R.initTexture(this.tex[n]); this.ground(); this.sky(); this.marks(); this.scraps();
   }
   // the painted slabs, each tile one of the painting's 49; round the board a ring of broken ones sinking into black
   ground() {

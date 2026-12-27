@@ -2,8 +2,9 @@
 import * as T from 'three';
 const READY = {}, WAIT = {}, BASE = import.meta.env.BASE_URL + 'fight3d/figures/', KIND = { u1: Uint8Array, i1: Int8Array, u2: Uint16Array, u4: Uint32Array };
 export const made = (name) => READY[name];
+import { get, picture } from '../fetch.js';
 export function loadMade(name) {
-  return (WAIT[name] ??= Promise.all([fetch(BASE + name + '.json').then((r) => r.json()), fetch(BASE + name + '.bin').then((r) => r.arrayBuffer()), new T.TextureLoader().loadAsync(BASE + name + '.webp')]).then(([I, b, tex]) => {
+  return (WAIT[name] ??= Promise.all([get(BASE + name + '.json').then((r) => r.text()).then(JSON.parse), get(BASE + name + '.bin').then((r) => r.arrayBuffer()), picture(BASE + name + '.webp').then((u) => new T.TextureLoader().loadAsync(u))]).then(([I, b, tex]) => {
     const get = (n) => { const [o, l, t] = I.at[n]; return new KIND[t](b, o, l); }, q = get('pos'), P = new Float32Array(q.length), g = new T.BufferGeometry(); for (let i = 0; i < P.length; i++) P[i] = I.lo[i % 3] + (q[i] / 65535) * I.size[i % 3];
     g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(get('nor'), 3, true)); g.setAttribute('uv', new T.BufferAttribute(get('uv'), 2, true)); g.setAttribute('tint', new T.BufferAttribute(get('col'), 3, true)); g.setAttribute('skinIndex', new T.BufferAttribute(get('si'), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(get('sw'), 4, true)); g.setIndex(new T.BufferAttribute(get('idx'), 1));
     tex.flipY = false; tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; const inv = I.bind.map((m) => new T.Matrix4().fromArray(m));

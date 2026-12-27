@@ -12,6 +12,7 @@ import { made, loadMade } from './figure/made.js';
 import { createAudio } from './audio.js';
 import { SIGN } from './signs.js';
 import { Finale } from './finale.js';
+import { get, words } from './fetch.js';
 import { CutIn } from './cutin.js';
 import { sound } from '../fight/sound.js';
 
@@ -273,13 +274,13 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
   // Start (or pick up) a fight. Throws at once if the kept orders no longer fit the rules; the picture follows a moment later
   let run = 0; function open(o) {
     const s = create(o.setup, false); if (o.resume?.length) replay(s, o.resume); s.rec = true; s.ev.length = 0; if (V) close(); S = s; O = o; const me = ++run; phase = 'load'; shown = snap(S); names = {}; cnt = {}; faces = {}; quarry = S.quarry; log = []; sel = plan = armed = hover = hot = cmd = peek = null; allReach = false; rk = ''; go = null; wake = clock = 0; frames = slow = 0; stats = { think: 0 }; paused = false; root.hidden = false; wipe(); card('');
-    const P = PLACES[o.setup.place] ?? PLACES.rose; $('#f3-wait').innerHTML = `<div><b>${esc(o.title ?? o.setup.name)}</b><p>${esc(P.name)}</p><p class="dim">${esc(o.setup.goal)}</p></div>`; $('#f3-wait').className = 'on'; sound.music('battle');
+    const P = PLACES[o.setup.place] ?? PLACES.rose; $('#f3-wait').innerHTML = `<div><b>${esc(o.title ?? o.setup.name)}</b><p>${esc(P.name)}</p><p class="dim">${esc(o.setup.goal)}</p><p class="dim" id="f3-load"></p></div>`; $('#f3-wait').className = 'on'; sound.music('battle');
     const build = () => {
       if (me !== run) return; const old = $('#f3-c'), cv = document.createElement('canvas'); cv.id = 'f3-c'; cv.setAttribute('aria-label', 'The battlefield'); old.replaceWith(cv); wire(cv); V = new View(cv, { board: S.board, place: P }, { low, test: TEST }); for (const g of S.gates) V.props.gate(g.x, g.y); for (const c of S.cages) V.props.cage(c.x, c.y); V.props.set(S.gates, S.cages);
       for (const u of S.units) if (u.hp > 0) spawn(u, u); else names[u.uid] = u.name ?? G.foes[u.kind]?.name; for (const m of S.marks) if (m.kind === 'wind') V.hold(m.by); { const h = S.units.filter((u) => u.side === 'hero' && u.hp > 0).map((u) => V.pos(u.x, u.y)); V.home = [h.reduce((a, p) => a + p[0] / h.length, 0), 0, h.reduce((a, p) => a + p[1] / h.length, 0)]; }
       V.fx.ready(); V.frame(0.001); V.warmUp(); cut ??= new CutIn($('#f3-cut'), BASE); fin ??= new Finale($('#f3-fin'), BASE, low); for (const u of S.units) if (u.side === 'hero' && u.skills.includes('finish')) { cut.load(faceOf(u)); fin.load(['ground', artOf(u.uid), ...Object.keys(FINALE.tall).filter((x) => x !== 'warlord' || S.units.some((q) => q.kind === x))]).then(() => fin.load([`poster-${artOf(u.uid).slice(-1)}`])); } A ??= createAudio(TEST); A.mute(sound.muted); A.unlock(); if (!A.asked) { A.asked = true; A.load(); } phase = S.over ? 'over' : 'play'; go = fight(); refresh(); $('#f3-wait').className = ''; api.ready = true;
     };
-    api.ready = false; const need = [...new Set(S.units.map((u) => BODY[who(u)]?.made).filter((n) => n && !made(n)))]; if (TEST && !need.length) build(); else Promise.all([...need.map(loadMade), new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 30)))]).then(build);
+    api.ready = false; const need = [...new Set(S.units.map((u) => BODY[who(u)]?.made).filter((n) => n && !made(n)))]; if (TEST && !need.length) build(); else { const say = () => { if (me !== run || api.ready) return; const e = $('#f3-load'), t = words(); if (e && e.textContent !== t) e.textContent = t; setTimeout(say, 250); }; if (need.length || o.first) setTimeout(say, 400); Promise.all([...need.map(loadMade), ...(o.first ?? []).map(get), new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 30)))]).then(build, () => { const e = $('#f3-load'); if (me === run && e) e.innerHTML = 'The connection was lost. <button onclick="location.reload()">Try again</button>'; run++; }); }
   }
   function close() { run++; go = null; phase = 'none'; api.ready = false; movie = null; root.classList.remove('movie'); cut?.end(); fin?.end(); if (V) { V.clear(); V.gone(); V = null; } A?.hush?.(); S = null; shown = null; root.hidden = true; wipe(); }
   const api = { figures: () => Promise.all(Object.values(BODY).flatMap((b) => (b.made ? [loadMade(b.made)] : []))), open, close, tick, draw, ready: false, get busy() { return !!S && phase !== 'choose' && phase !== 'over'; }, get over() { return S?.over ?? null; }, get fight() { return S; }, say: (h) => { if (S) say(esc(h)); }, get view() { return V; }, get sounds() { return A?.log ?? []; },

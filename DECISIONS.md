@@ -544,3 +544,4 @@ Brian: "It will be a lot of work, but let's build a prototype fusing the castle 
 - The Rogue has 12 poses from each side, the Wick and the Toller three from the front and three from the back; the rules on that page are stand-ins, not the castle's *(my call)*.
 - No moving limbs at all: what moves is the figure's place, a little stretch, its cloth and the camera *(my call)*.
 - `castle-3d.html?try=finish`: asked for by Brian, straight into a fight with a level 4 Rogue and five wounded enemies, over and over, a new Rogue each time. It never touches a saved campaign *(my call)*.
+- At an airport the try link stood still on its title for Brian. It now shows how far it is, tries dropped files again, and brings the Rogue alone, a third of the download *(my call)*.

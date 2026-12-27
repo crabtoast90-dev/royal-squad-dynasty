@@ -1,5 +1,6 @@
 // The art direction page (art.html): numbered pictures; a tap opens one large, a second tap closes it.
-import { STYLES, MOMENTS } from './data.js';
+import { STYLES, MOMENTS, SHEETS } from './data.js';
+import './finish.js';
 
 const $ = (id) => document.getElementById(id);
 let n = 0;
@@ -10,6 +11,8 @@ function card([id, name, a, b], first) {
   return `<figure><button data-id="${id}" aria-label="Open ${name}"><img src="./art/${id}-s.webp" width="960" height="540" alt="${name}" ${first ? '' : 'loading="lazy"'}></button><figcaption><h3><b>${n}</b> ${name}</h3>${who}<p>${b ?? a}</p></figcaption></figure>`;
 }
 
+$('sheets').innerHTML = SHEETS.map((s) => card(s)).join('').replace(/<b>\d+<\/b> /g, '');
+n = 0;
 $('styles').innerHTML = STYLES.map((s, i) => card(s, i < 2)).join('');
 $('moments').innerHTML = MOMENTS.map((s) => card(s)).join('');
 

@@ -34,3 +34,4 @@ New here:
 - The six 3D figures of `castle-3d.html` (`public/fight3d/figures/`, sources in `hero/fight3d/`): pictures **Seedream 5.0 Pro**, 3D parts **Tripo H3.5**, both on fal (2026-12-27); joined on this machine with NumPy, SciPy and Pillow (`tools/fight3d/`). 3D pictures drawn with **three.js** 0.186.1 (MIT).
 - Eight kinds of attack sound for `castle-3d.html` (`public/fight3d/sound/` bow, arrow, knife, spell, zap, flame, holy, smite): **ElevenLabs Sound Effects v3** on fal (2026-12-27). The other fight sounds come from the lab's Lightfast page, credited there.
 - The art direction pictures of `art.html` (`public/art/`, large ones in `hero/art/`, words in `tools/art/`): **GPT Image 2.6 Sunburst** (OpenAI) on fal (2026-12-27).
+- The Rogue's painted Finish (`public/fight3d/eyes/`, `public/fight3d/finale/`; words in `tools/art/eyes.py`, `finale.py`): **GPT Image 2.6 Sunburst** (OpenAI) on fal (2026-12-27), Brian's portraits as the reference for the eyes.

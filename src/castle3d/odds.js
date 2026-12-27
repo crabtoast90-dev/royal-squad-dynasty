@@ -1,0 +1,10 @@
+// How a squad stands on a mission: a guess from its average rating and how many go, fitted to thousands of played fights (scripts/castle.mjs --odds). Pure.
+import { rate } from './sim.js';
+export const FIT = {"base":2.278,"rating":0.05,"by":-0.014,"count":{"1":-4.858,"2":-2.76,"3":-1.033,"4":0},"job":{"camps":0,"rescue":-0.392,"kills":-0.679,"boss":-3.539},"side":{"wall":-0.966,"pack":0.776,"brute":-0.913,"line":0.352,"coven":-0.175,"shades":0.984}};
+export const score = (avg, n, job, side, by) => FIT.base + FIT.rating * (avg - 88) + FIT.by * (by.hit - 100) + FIT.count[n] + (FIT.job[job] ?? 0) + (FIT.side[side] ?? 0);
+// left: the share of their Health they still have, on average (a squad that never went home). WORN: what being without it costs
+export const WORN = 4;
+export const chance = (D, s, people, job, side, by, left = 1) => 1 / (1 + Math.exp(-score(people.reduce((a, p) => a + rate(D, s, p), 0) / people.length, people.length, job, side, by) + WORN * (1 - left)));
+export const words = (c) => (c >= 0.9 ? ['easy', 'Your squad should win this'] : c >= 0.72 ? ['good', 'Your squad is favoured'] : c >= 0.45 ? ['even', 'It could go either way'] : c >= 0.2 ? ['hard', 'The enemy is favoured'] : ['bad', 'Your squad would very likely lose']);
+// Which classes suit an enemy: from the grid's own answers to each kind (src/fight3d/data.js)
+export const SUITS = { wall: ['mage', 'priest'], pack: ['warrior', 'mage'], brute: ['hunter', 'rogue'], line: ['warrior', 'rogue'], coven: ['hunter', 'paladin'], shades: ['mage', 'hunter'] };

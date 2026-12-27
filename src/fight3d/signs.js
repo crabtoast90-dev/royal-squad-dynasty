@@ -1,0 +1,11 @@
+// The sign in each attack's window, drawn round 0,0 in a circle of 27.
+const SWORD = '<path d="M22 -20 L-14 16 M-18 8 L-6 20 M-16 18 L-21 23"/>', ARROW = '<path d="M-24 22 L10 -10"/><path class="f" d="M4 -12 L26 -24 L13 -3Z"/>';
+export const SIGN = {
+  sword: SWORD, cleave: SWORD + '<path class="f" d="M-24 -12 A27 27 0 0 1 8 -27 A34 34 0 0 0 -24 -12Z"/>', fast: '<path class="f" d="M-15 -20 H15 V2 Q13 18 0 25 Q-13 18 -15 2Z"/><path d="M-27 -8 L-20 0 L-27 8 M27 -8 L20 0 L27 8"/>',
+  maul: '<path class="f" d="M-18 -22 H18 V-6 H-18Z"/><path d="M0 -6 V26"/>', hammer: '<path class="f" d="M-18 2 H18 V18 H-18Z"/><path d="M0 2 V-24 M-24 -18 L-20 -6 M24 -18 L20 -6"/>', aegis: '<path d="M-18 -22 H18 V2 Q15 20 0 27 Q-15 20 -18 2Z"/><path class="f" d="M-3 -14 H3 V-5 H11 V1 H3 V16 H-3 V1 H-11 V-5 H-3Z"/>',
+  knives: '<path d="M-20 20 L-2 2 M20 20 L2 2"/><path class="f" d="M-4 -2 L16 -25 L8 4Z M4 -2 L-16 -25 L-8 4Z"/>', shadowstep: '<path class="f" d="M6 -24 A25 25 0 1 0 24 8 A19 19 0 0 1 6 -24Z"/><path d="M8 -4 L24 -20"/>', finish: '<path d="M-22 -22 L22 22 M22 -22 L-22 22"/><path class="f" d="M0 -9 L9 0 L0 9 L-9 0Z"/>',
+  bow: '<path d="M-8 -25 Q20 0 -8 25 M-8 -25 L-8 25 M-24 0 H16"/><path class="f" d="M12 -6 L26 0 L12 6Z"/>', piercing: ARROW + '<circle cx="-10" cy="9" r="7"/><circle cx="4" cy="-5" r="7"/>', volley: '<path class="f" d="M24 -20 L-6 -14 L-22 -10 L-6 -9Z M26 0 L-2 3 L-26 3 L-2 -3Z M24 20 L-6 14 L-22 10 L-6 9Z"/>',
+  bolt: '<circle class="f" cx="8" cy="-6" r="10"/><path d="M-2 4 L-22 22 M4 10 L-8 24 M-8 -2 L-24 8"/>', flamestrike: '<path class="f" d="M0 -26 Q18 -6 12 10 Q8 22 0 24 Q-10 22 -13 9 Q-14 0 -6 -6 Q-2 -14 0 -26Z"/>', chain: '<path class="f" d="M6 -27 L-14 2 H-2 L-8 27 L15 -5 H2Z"/>',
+  light: '<circle class="f" r="8"/><path d="M0 -26 V-15 M0 26 V15 M-26 0 H-15 M26 0 H15 M-18 -18 L-11 -11 M18 18 L11 11 M18 -18 L11 -11 M-18 18 L-11 11"/>', nova: '<circle r="24"/><path class="f" d="M-4 -14 H4 V-4 H14 V4 H4 V14 H-4 V4 H-14 V-4 H-4Z"/>', bless: '<path d="M-14 22 V2 L0 -12 L14 2 V22"/><path class="f" d="M0 -28 L4 -20 L0 -14 L-4 -20Z"/><path d="M-22 -8 L-18 -2 M22 -8 L18 -2"/>',
+  turn: '<path d="M-17 10 A20 20 0 1 1 14 14"/><path class="f" d="M22 6 L16 24 L6 9Z"/>', end: '<path d="M-14 -22 H14 M-14 22 H14 M-11 -22 C-11 -6 11 6 11 22 M11 -22 C11 -6 -11 6 -11 22"/><path class="f" d="M-6 20 L0 8 L6 20Z"/>',
+};

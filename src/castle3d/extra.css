@@ -1,0 +1,4 @@
+/* What the castle with 3D fights adds to castle.css. No colors here. */
+body.fighting #app, body.fighting #over { visibility: hidden; }
+#fight { position: fixed; inset: 0; z-index: 30; }
+.mv { font-size: 15px; line-height: 1.3; } .mv i { font-style: normal; white-space: nowrap; }

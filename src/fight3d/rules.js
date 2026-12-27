@@ -127,7 +127,7 @@ function answer(S, v, by) { if (S.over || !v.fast || v.hp <= 0 || by.hp <= 0 || 
 // ---------------------------------------------------------------- one of yours acts
 export const landing = (ap) => (ap >= F.line.half ? F.line.half : F.line.burst);
 export const usable = (S, u, id) => u.skills.includes(id) && S.ap >= cost(u, id) && !(id === 'fast' && u.fast);
-const canHit = (S, u, k, v, pos) => (k.reach + (k.basic ? u.reachUp ?? 0 : 0) <= 1 ? near(pos, v) === 1 : (k.reach === 1 ? near(pos, v) <= 1 + (u.reachUp ?? 0) : dist(pos, v) <= k.reach + (k.basic ? u.reachUp ?? 0 : 0) + 1e-6)) && (k.reach === 1 && !u.reachUp ? true : k.shape === 'leap' || sight(S, pos, v)) && (!k.wounded || v.hp < v.max * k.wounded);
+const canHit = (S, u, k, v, pos) => (k.reach + (k.basic ? u.reachUp ?? 0 : 0) <= 1 ? near(pos, v) === 1 : (k.reach === 1 ? near(pos, v) <= 1 + (u.reachUp ?? 0) : dist(pos, v) <= k.reach + (k.basic ? u.reachUp ?? 0 : 0) + 1e-6)) && (k.reach === 1 && !u.reachUp ? true : k.shape === 'leap' || sight(S, pos, v)) && (!k.wounded || S.soon || v.hp < v.max * k.wounded);
 export const behind = (S, u, v) => { // where a leap lands: right behind, or as near to it as there is room
   const bx = v.x - v.fx, by = v.y - v.fy; return DIRS.map(([dx, dy]) => ({ x: v.x + dx, y: v.y + dy, d: Math.hypot(v.x + dx - bx, v.y + dy - by) + (dx && dy ? 0.1 : 0) })).filter((p) => walk(S, p.x, p.y) && (!at(S, p.x, p.y) || at(S, p.x, p.y) === u)).sort((a, b) => a.d - b.d)[0] ?? null;
 };

@@ -76,3 +76,27 @@
 {"out": "hero/fight3d/mage/raw-body", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "mage, 3D model of the body", "usd": 0.4, "units": "40", "secs": 133, "server": 103.73800015449524}
 {"out": "hero/fight3d/rogue/head-left", "ep": "bytedance/seedream/v5/pro/edit", "note": "Rogue, picture of the head-left", "usd": 0.0675, "units": "1.0", "secs": 109, "server": 107.03200006484985}
 {"out": "hero/fight3d/rogue/raw-head", "ep": "tripo3d/h3.5/multiview-to-3d", "note": "rogue, 3D model of the head", "usd": 0.4, "units": "40", "secs": 101, "server": 97.22500014305115}
+{"out": "hero/fight3d/sound/bow-2", "ep": "elevenlabs/sound-effects/v3", "note": "sound bow, take 2", "usd": 0.002, "units": "1", "secs": 4, "server": 1.4479999542236328}
+{"out": "hero/fight3d/sound/knife-2", "ep": "elevenlabs/sound-effects/v3", "note": "sound knife, take 2", "usd": 0.002, "units": "1", "secs": 4, "server": 1.5999999046325684}
+{"out": "hero/fight3d/sound/arrow-3", "ep": "elevenlabs/sound-effects/v3", "note": "sound arrow, take 3", "usd": 0.004, "units": "2", "secs": 4, "server": 1.7340002059936523}
+{"out": "hero/fight3d/sound/arrow-2", "ep": "elevenlabs/sound-effects/v3", "note": "sound arrow, take 2", "usd": 0.004, "units": "2", "secs": 4, "server": 1.3989999294281006}
+{"out": "hero/fight3d/sound/knife-1", "ep": "elevenlabs/sound-effects/v3", "note": "sound knife, take 1", "usd": 0.002, "units": "1", "secs": 4, "server": 1.434000015258789}
+{"out": "hero/fight3d/sound/bow-1", "ep": "elevenlabs/sound-effects/v3", "note": "sound bow, take 1", "usd": 0.002, "units": "1", "secs": 4, "server": 1.566999912261963}
+{"out": "hero/fight3d/sound/bow-3", "ep": "elevenlabs/sound-effects/v3", "note": "sound bow, take 3", "usd": 0.002, "units": "1", "secs": 4, "server": 1.5970001220703125}
+{"out": "hero/fight3d/sound/arrow-1", "ep": "elevenlabs/sound-effects/v3", "note": "sound arrow, take 1", "usd": 0.004, "units": "2", "secs": 4, "server": 1.4130001068115234}
+{"out": "hero/fight3d/sound/knife-3", "ep": "elevenlabs/sound-effects/v3", "note": "sound knife, take 3", "usd": 0.002, "units": "1", "secs": 4, "server": 1.3919999599456787}
+{"out": "hero/fight3d/sound/spell-1", "ep": "elevenlabs/sound-effects/v3", "note": "sound spell, take 1", "usd": 0.004, "units": "2", "secs": 4, "server": 1.4609999656677246}
+{"out": "hero/fight3d/sound/spell-2", "ep": "elevenlabs/sound-effects/v3", "note": "sound spell, take 2", "usd": 0.004, "units": "2", "secs": 4, "server": 1.6730000972747803}
+{"out": "hero/fight3d/sound/spell-3", "ep": "elevenlabs/sound-effects/v3", "note": "sound spell, take 3", "usd": 0.004, "units": "2", "secs": 4, "server": 1.7239999771118164}
+{"out": "hero/fight3d/sound/zap-2", "ep": "elevenlabs/sound-effects/v3", "note": "sound zap, take 2", "usd": 0.004, "units": "2", "secs": 4, "server": 1.613999843597412}
+{"out": "hero/fight3d/sound/zap-1", "ep": "elevenlabs/sound-effects/v3", "note": "sound zap, take 1", "usd": 0.004, "units": "2", "secs": 4, "server": 1.501000165939331}
+{"out": "hero/fight3d/sound/zap-3", "ep": "elevenlabs/sound-effects/v3", "note": "sound zap, take 3", "usd": 0.004, "units": "2", "secs": 4, "server": 1.4210000038146973}
+{"out": "hero/fight3d/sound/flame-1", "ep": "elevenlabs/sound-effects/v3", "note": "sound flame, take 1", "usd": 0.004, "units": "2", "secs": 4, "server": 1.4760000705718994}
+{"out": "hero/fight3d/sound/flame-2", "ep": "elevenlabs/sound-effects/v3", "note": "sound flame, take 2", "usd": 0.004, "units": "2", "secs": 4, "server": 1.4809999465942383}
+{"out": "hero/fight3d/sound/flame-3", "ep": "elevenlabs/sound-effects/v3", "note": "sound flame, take 3", "usd": 0.004, "units": "2", "secs": 4, "server": 1.4900000095367432}
+{"out": "hero/fight3d/sound/holy-1", "ep": "elevenlabs/sound-effects/v3", "note": "sound holy, take 1", "usd": 0.004, "units": "2", "secs": 4, "server": 1.6510000228881836}
+{"out": "hero/fight3d/sound/holy-2", "ep": "elevenlabs/sound-effects/v3", "note": "sound holy, take 2", "usd": 0.004, "units": "2", "secs": 4, "server": 1.935999870300293}
+{"out": "hero/fight3d/sound/holy-3", "ep": "elevenlabs/sound-effects/v3", "note": "sound holy, take 3", "usd": 0.004, "units": "2", "secs": 4, "server": 2.0260000228881836}
+{"out": "hero/fight3d/sound/smite-1", "ep": "elevenlabs/sound-effects/v3", "note": "sound smite, take 1", "usd": 0.004, "units": "2", "secs": 4, "server": 2.0210001468658447}
+{"out": "hero/fight3d/sound/smite-2", "ep": "elevenlabs/sound-effects/v3", "note": "sound smite, take 2", "usd": 0.004, "units": "2", "secs": 4, "server": 1.621999979019165}
+{"out": "hero/fight3d/sound/smite-3", "ep": "elevenlabs/sound-effects/v3", "note": "sound smite, take 3", "usd": 0.004, "units": "2", "secs": 4, "server": 1.5230000019073486}

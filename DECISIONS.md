@@ -517,3 +517,5 @@ Brian: "It will be a lot of work, but let's build a prototype fusing the castle 
 - One figure serves men and women, so every face is behind a helmet, hood, hat or mask; the portrait beside the name says who it is *(my call)*.
 - The Knight is bright silver and the Rogue crimson, because the enemies wear black and orange *(my call)*. The family's color is the cape.
 - A fresh viewer named the action in all 30 unlabelled strips at the first look; one round of fixes after it (longer blades with their own trails, own moves for Hammer of Justice and Chain, robes that hang, less pink light).
+- Finish works on an enemy below two thirds Health, not half: scripted players used it once in ten turns or less, because a Rogue with points left is seldom beside an enemy that low. Now about 2.6 *(my call)*.
+- A second fresh viewer named all 12 changed moves, and found the weapon trails like slabs of glass and the protecting spells all alike. Trails are now thin and only on the blow; a shield closes in round the body, a blessing comes down onto the weapon, a heal spreads out, and Flamestrike sends a streak from the staff to where it will land *(my call)*.

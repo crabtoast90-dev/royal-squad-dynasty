@@ -32,3 +32,4 @@ New here:
 
 - The castle's paintings (`public/castle/`): **Nano Banana 3 Edit** on fal. Its room sounds and the sounds of castle life (`public/castle/air/`): **ElevenLabs Sound Effects v3** on fal.
 - The six 3D figures of `castle-3d.html` (`public/fight3d/figures/`, sources in `hero/fight3d/`): pictures **Seedream 5.0 Pro**, 3D parts **Tripo H3.5**, both on fal (2026-12-27); joined on this machine with NumPy, SciPy and Pillow (`tools/fight3d/`). 3D pictures drawn with **three.js** 0.186.1 (MIT).
+- Eight kinds of attack sound for `castle-3d.html` (`public/fight3d/sound/` bow, arrow, knife, spell, zap, flame, holy, smite): **ElevenLabs Sound Effects v3** on fal (2026-12-27). The other fight sounds come from the lab's Lightfast page, credited there.

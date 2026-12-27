@@ -1,5 +1,5 @@
 // The 3D fight's sound, from Lightfast: three takes of each effect and one bed, the empty cathedral ('sea' keeps its old name). Silent in ?test, where it only keeps a log.
-const SETS = { step: 3, cleave: 3, fall: 3, thrust: 3, ram: 3, shot: 3, cock: 3, bell: 3, claw: 3, skitter: 3, stomp: 3, anchor: 3, haul: 3, whoosh: 3, arrive: 3, break: 3, turn: 1, pick: 1, warn: 1, win: 1, lose: 1, sea: 1 };
+const SETS = { bow: 3, arrow: 3, knife: 3, spell: 3, zap: 3, flame: 3, holy: 3, smite: 3, step: 3, cleave: 3, fall: 3, thrust: 3, ram: 3, shot: 3, cock: 3, bell: 3, claw: 3, skitter: 3, stomp: 3, anchor: 3, haul: 3, whoosh: 3, arrive: 3, break: 3, turn: 1, pick: 1, warn: 1, win: 1, lose: 1, sea: 1 };
 export function createAudio(silent) {
   const buf = {}, last = {}, log = []; let ac, master, muted = false, sea = null;
   if (!silent) { ac = new (window.AudioContext || window.webkitAudioContext)(); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -6; lim.ratio.value = 10; lim.attack.value = 0.002; lim.release.value = 0.15; master = ac.createGain(); master.gain.value = 0.9; master.connect(lim); lim.connect(ac.destination); }

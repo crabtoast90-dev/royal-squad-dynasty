@@ -13,6 +13,7 @@ def price(ep, i):
     if 'seedream' in ep:
         z = i.get('image_size'); small = isinstance(z, dict) and z['width'] * z['height'] <= 1536 * 1536
         return ((.0675 if small else .135) * i.get('num_images', 1)) + .0045 * max(0, len(i.get('image_urls', [])) - 1)
+    if 'sound-effects' in ep: return .002 * max(1, round(i['duration_seconds'] + .49))
     if 'tripo3d/h3.5' in ep: return {'standard': .4, 'detailed': .5, 'extreme': .6}[i.get('texture_quality', 'standard')] + (.15 if i.get('geometry_quality') == 'detailed' else 0)
 
 

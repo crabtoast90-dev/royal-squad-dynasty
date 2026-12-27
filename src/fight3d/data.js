@@ -36,7 +36,7 @@ export const FIGHT = {
     nova: { name: 'Holy Nova', shape: 'around', ap: 40, reach: 2, always: true, holds: true, magic: true, hit: 48, heal: 36, text: 'Heals every friend and burns every enemy within 2 tiles.' },
     fast: { name: 'Stand Fast', shape: 'self', ap: 25, hit: 105, always: true, guard: 35, text: 'Until his next turn he strikes back at everyone who attacks him, and takes 35% less.' },
     aegis: { name: 'Aegis', shape: 'ally', ap: 25, reach: 5, shield: 80, text: 'A shield on a friend. It lasts until it is broken.' },
-    finish: { name: 'Finish', shape: 'one', ap: 20, reach: 1, always: true, turns: true, wounded: 0.5, back: 25, hit: 130, text: 'Only on an enemy below half Health. If it dies, 25 points come back.' },
+    finish: { name: 'Finish', shape: 'one', ap: 20, reach: 1, always: true, turns: true, wounded: 0.67, back: 25, hit: 130, text: 'Only on an enemy below two thirds Health. If it dies, 25 points come back.' },
     volley: { name: 'Volley', shape: 'all', ap: 45, reach: 5, sight: true, always: true, holds: true, hit: 56, text: 'An arrow at every enemy within 5 tiles.' },
     chain: { name: 'Chain', shape: 'chain', ap: 35, reach: 5, sight: true, always: true, holds: true, magic: true, hit: 78, jumps: 3, gap: 2.9, fade: 0.85, text: 'Lightning that jumps to three more enemies standing close.' },
     bless: { name: 'Bless', shape: 'ally', ap: 20, reach: 5, uses: 3, more: 40, text: 'A friend\'s next three attacks hit much harder.' },

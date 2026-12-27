@@ -75,7 +75,7 @@ function openFight() {
 }
 function closeFight() { fightOn = false; document.body.classList.remove('fighting'); game.close(); sound.music('menu'); air.room(ui.at); render(); }
 function finish() {
-  if (!fightOn || !s.fight?.plan || !game.over) return; const mine = game.over; rep = S.settle(D, s, s.fight.plan, s.fight.orders); if (rep.won !== (mine === 'won')) console.error('the fight came out differently when played again');
+  if (!fightOn || !s.fight?.plan || !game.over) return; const mine = game.over; window.__castle3d.last = { orders: [...s.fight.orders], plan: s.fight.plan, digest: game.digest() }; rep = S.settle(D, s, s.fight.plan, s.fight.orders); if (rep.won !== (mine === 'won')) console.error('the fight came out differently when played again');
   fightOn = false; document.body.classList.remove('fighting'); game.close(); air.room(ui.at); ui.notes = []; tally().dealt++; save(); render();
 }
 

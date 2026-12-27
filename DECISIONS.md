@@ -501,3 +501,15 @@ What was done with them:
 - Somebody chosen has a gold card and "✓ Going". Tapping them again takes them out. (10)
 - Lines over the squad join everybody who is close, each pair says how much harder they hit together, and the cards of anybody close to somebody chosen light up with the same number. The bonus was always there and never shown. (11)
 - Measured: going straight on is possible 2 or 3 times a campaign, and the odds on the page are honest for tired squads (said 8, 49 and 91%, won 11, 44 and 88%, in 85 fights). A scripted player who uses it when the odds are good won 23 campaigns of 32, against 17 without it.
+
+## The castle with 3D fights (2026-12-26)
+Brian: "It will be a lot of work, but let's build a prototype fusing the castle and othercide prototypes. 1. Castle around combat 2. 3d othercide combat 3. Keep othercide feel and combat rules (AP). Cut reactions that cost health. 4. Each class has a basic attack with unique tuning properties (range/damage/AP cost) and a default ability that costs AP, they have a 2nd ability they unlock at level 4. 5. Keep the existing royal squad classes, make 3d models and animations for them"
+
+- A new page, `castle-3d.html`, with its own save. `castle.html` and the grid fights are untouched.
+- The squad takes its places by itself, front line in front, and nobody rearranges it *(my call)*.
+- The camps are burning gates now. An enemy within 2 tiles holds a gate open, or the squad would simply run to them *(my call)*.
+- Kill count is one number for the whole squad, against a clock, where the 2D castle asks two of each fighter: with a timeline nobody should have to wait for their share *(my call)*.
+- Four places, which are one ruined nave in four lights, each with several layouts *(my call)*.
+- Ability strength counts for abilities, Speed makes steps cheaper *(my call)*.
+- One fight teaches at most 2 levels: without that a level 1 fighter was level 4 after one mission *(my call)*.
+- The Warlord hits softer and lasts longer than first built: one blow used to down anybody at full Health *(my call)*.

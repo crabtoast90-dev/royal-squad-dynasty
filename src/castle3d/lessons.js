@@ -29,7 +29,7 @@ export const KINDS = {
   camps: 'The burning gates keep sending enemies. Stand on a gate to close it. An enemy within 2 tiles holds it open, so clear them away first. Close them all to win.',
 };
 export const HELP = [
-  ['The goal', 'The Warlord comes on the last day of the second year. Be ready with two strong squads. Until then keep the threat under 100, or the realm falls early.'],
+  ['The goal', 'The Warlord comes on the last day of the second year. Be ready with two strong squads. Until then keep the threat low: at 100 the realm falls early, and every point above 40 makes the last day harder, every point below it easier.'],
   ['Time', 'Time stands still until you press Play. It stops by itself whenever something happens.'],
   ['Missions', 'There are three types. Rescue: free captives, who then join you. Kill count: beat enough enemies, all of you together, before time runs out. Reinforcements: close the burning gates that keep sending more.'],
   ['Relationships', 'A couple, marked ♥, hit at least 20% harder when they fight in the same squad. Friends, marked +, hit a little harder too. Every fight side by side brings people closer.'],

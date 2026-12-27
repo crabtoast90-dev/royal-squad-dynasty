@@ -43,7 +43,9 @@ export function whereIs(D, s, p) {
 export const healDays = (D, s, p) => Math.ceil(p.hurt / (s.beds.includes(p.id) ? works(D, s, 'infirmary', 'heal', 1) : D.castle.wounds.floor));
 export const isFree = (D, s, p) => ['home', 'training'].includes(whereIs(D, s, p).at);     // someone training can be called off it
 // Why somebody cannot take a drill up at all, or null. Sparring only brings people up to the enemy's level: past it they learn by fighting
-export const drillNo = (D, s, p, k) => (k === 'strike' && mainOf(D, p) === 'vigor' ? `Endurance does both for a ${D.content.DISCIPLINES[p.discipline].name}` : D.castle.training.drills[k].level && (p.lv ?? 1) >= levelOn(D, s.day) ? `Sparring stops at level ${levelOn(D, s.day)} for now, and ${p.name} is level ${p.lv}. Fights can take them further` : null);
+// how far sparring can take somebody: `behind` levels short of the enemy (0 now: tried up to 5, it changed nothing) (3D)
+export const sparTo = (D, s) => Math.max(3, levelOn(D, s.day) - D.castle.training.behind);
+export const drillNo = (D, s, p, k) => (k === 'strike' && mainOf(D, p) === 'vigor' ? `Endurance does both for a ${D.content.DISCIPLINES[p.discipline].name}` : D.castle.training.drills[k].level && (p.lv ?? 1) >= sparTo(D, s) ? `Sparring stops at level ${sparTo(D, s)} for now, and ${p.name} is level ${p.lv}. Fights can take them further` : null);
 export const drillDays = (D, p, k) => { const T = D.castle.training; return Math.round(T.drills[k].days * (1 + (T.drills[k].level ? 0 : T.again) * (p.done[k] ?? 0))) - (p.part?.[k] ?? 0); };
 export const pieceCost = (D, id) => D.castle.smith.cost[D.combat.gear[id].rarity];
 export const pieceDays = (D, id) => D.castle.smith.days[D.combat.gear[id].rarity];
@@ -112,9 +114,9 @@ const bump = (s, n) => { s.threat = Math.max(0, Math.min(100, s.threat + n)); };
 export function fillBeds(D, s) { const l = fighters(s).filter((p) => p.hurt > 0 && !s.beds.includes(p.id) && !s.squads.some((q) => q.ids.includes(p.id))).sort((a, b) => b.hurt - a.hurt || (a.id < b.id ? -1 : 1)); while (s.beds.length < beds(D, s) && l.length) s.beds.push(l.shift().id); }
 export const mainOf = (D, p) => D.content.DISCIPLINES[p.discipline].main;
 export const kit = (p) => { const c = G.classes[p.discipline]; return { basic: G.skills[c.basic], first: G.skills[c.first], second: G.skills[c.second], has: (p.lv ?? 1) >= G.second }; };
-export function drillText(D, s, p, k) { return D.castle.training.drills[k].text.replace('{main}', D.content.STAT_NAMES[mainOf(D, p)]).replace('{ability}', 'Their abilities').replace('{level}', levelOn(D, s.day)); }
+export function drillText(D, s, p, k) { return D.castle.training.drills[k].text.replace('{main}', D.content.STAT_NAMES[mainOf(D, p)]).replace('{ability}', 'Their abilities').replace('{level}', sparTo(D, s)); }
 export function measure(D, s, p) { const u = squadUnit(D, s, p.id, [p.id]), c = G.classes[p.discipline], a = amounts(u, c.first); return { rate: rate(D, s, p), lv: p.lv ?? 1, health: u.max, hit: amounts(u, c.basic).hit, speed: u.speed, crit: u.crit, dodge: u.dodge, ability: a.hit, heal: a.heal, second: (p.lv ?? 1) >= G.second }; }
-function finishDrill(D, s, p, k) { const T = D.castle.training.drills[k]; if (T.level) raise(D, s, p, Math.min(levelOn(D, s.day), p.lv + T.level)); if (T.stat) p.bonus[T.stat === 'main' ? mainOf(D, p) : T.stat] += T.by; if (T.rank) p.ranks.gift = (p.ranks.gift ?? 0) + T.rank; p.done[k] = (p.done[k] ?? 0) + 1; if (p.part) delete p.part[k]; }
+function finishDrill(D, s, p, k) { const T = D.castle.training.drills[k]; if (T.level) raise(D, s, p, Math.min(sparTo(D, s), p.lv + T.level)); if (T.stat) p.bonus[T.stat === 'main' ? mainOf(D, p) : T.stat] += T.by; if (T.rank) p.ranks.gift = (p.ranks.gift ?? 0) + T.rank; p.done[k] = (p.done[k] ?? 0) + 1; if (p.part) delete p.part[k]; }
 function homecoming(D, s, q) {
   const l = q.ids.map((id) => byId(s, id)), got = [], with_ = []; if (q.gold) { s.gold += q.gold; got.push(`${q.gold} gold`); } if (q.piece) { s.stash.push(newPiece(s, q.piece)); got.push(D.combat.gear[q.piece].name); }
   const learned = q.pattern && !s.patterns.includes(q.pattern) ? q.pattern : null; if (learned) s.patterns.push(learned);
@@ -199,7 +201,7 @@ export function spots(D, s, ids, F) { const at = spotsFor(F, ids.map((id) => !!G
 export function begin(D, s, plan, rec = false) { const F = fightSetup(D, s), ids = plan.map((u) => u.id); return create({ ...F, mine: plan.map((u) => ({ ...squadUnit(D, s, u.id, ids), x: u.spot[0], y: u.spot[1] })) }, rec); }
 // What a fight taught somebody: a little for what they did, more for each enemy they brought down, some for being there. Then the levels, rolled like any other
 function teach(D, s, p, u, S, won) {
-  const X = G.xp, k = S.job === 'boss' ? 1 : worthIt(YEAR_BOARD, p.lv ?? 1, S.foe.lv), n = Math.round(k * (Math.min(12, u.landed ?? 0) * X.hit + (u.taught ?? 0) * X.kill + Math.min(X.aids, u.aids ?? 0) * X.aid + (u.shut ?? 0) * X.camp + (u.freed ?? 0) * X.freed + (won ? X.won : X.lost)));
+  const X = G.xp, k = S.job === 'boss' ? 1 : worthIt(YEAR_BOARD, p.lv ?? 1, S.foe.lv), n = Math.min(X.most, Math.round(k * (Math.min(12, u.landed ?? 0) * X.hit + (u.taught ?? 0) * X.kill + Math.min(X.aids, u.aids ?? 0) * X.aid + (u.shut ?? 0) * X.camp + (u.freed ?? 0) * X.freed + (won ? X.won : X.lost))));
   p.lv ??= 1; p.exp = (p.exp ?? 0) + n; const by = odds(D, p), got = { health: 0, power: 0, speed: 0, ap: 0 };
   while (p.exp >= 100 && p.lv < YEAR_BOARD.xp.cap) { p.exp -= 100; p.lv++; const up = Object.fromEntries(Object.keys(by).map((q) => [q, Math.floor(by[q] / 100) + (rand(s) * 100 < by[q] % 100 ? 1 : 0)])); least(up); for (const q in got) got[q] += up[q] ?? 0; } p.got = Object.fromEntries(Object.keys(got).map((q) => [q, (p.got?.[q] ?? 0) + got[q]])); return n;
 }

@@ -43,7 +43,7 @@ export const CASTLE = {
   bondFight: 1,                      // each pair in a squad, for a fight side by side
 
   // ---- the Barracks. days: how long; each time the same person repeats one it takes `again` longer
-  training: { places: 3, again: 0.5, drills: {
+  training: { behind: 0, places: 3, again: 0.5, drills: {
     strike: { name: 'Weapon drill', stat: 'main', by: 7, days: 95, text: 'Hits harder: +7 {main}' },
     endure: { name: 'Endurance', stat: 'vigor', by: 7, days: 85, text: 'Harder to bring down: +7 Vigor' },
     spar: { name: 'Sparring', level: 3, days: 65, text: 'Gains up to 3 levels, but not past level {level}. That limit rises as the enemy grows stronger' },
@@ -55,7 +55,7 @@ export const CASTLE = {
   smith: { anvils: 1, cost: { common: 20, rare: 35, epic: 60 }, days: { common: 18, rare: 28, epic: 40 } },
 
   // ---- the Infirmary. Days in bed by how much Health they had left; without a bed they heal at `floor` of the speed
-  wounds: { beds: 3, floor: 0.4, down: 65, bad: { below: 0.4, days: 40 }, light: { below: 0.75, days: 18 } },
+  wounds: { beds: 3, floor: 0.4, down: 75, bad: { below: 0.4, days: 46 }, light: { below: 0.75, days: 20 } },
 
   // ---- honours: after this many fights a fighter has earned one (given in the Great Hall)
   honours: [1, 3, 6, 10, 15],
@@ -72,7 +72,7 @@ export const CASTLE = {
   letters: [['S+', 240], ['S', 215], ['S-', 193], ['A+', 173], ['A', 157], ['A-', 144], ['B+', 132], ['B', 121], ['B-', 111], ['C+', 102], ['C', 94], ['C-', 86], ['D+', 78], ['D', 70], ['D-', 0]],
 
   // ---- the last day: two fights, two squads. threat: what each point of threat above or below 40 adds to both
-  final: { threat: 0.003, par: 40, gate: { enemy: 'wall', job: 'camps', by: 1.45 }, lord: { enemy: 'pack', job: 'boss', by: 1.07 }, hit: 1.08, broken: 1.3, // hit: on top, for their hits only. broken: the Warlord if the gate was lost
+  final: { threat: 0.01, par: 40, gate: { enemy: 'wall', job: 'camps', by: 1.45 }, lord: { enemy: 'pack', job: 'boss', by: 1 }, hit: 1.08, broken: 1.3, // hit: on top, for their hits only. broken: the Warlord if the gate was lost
     warn: [120, 60, 30] },
 
   // ---- the page. ms for a day at each speed

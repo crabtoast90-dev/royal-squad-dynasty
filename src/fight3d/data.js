@@ -23,20 +23,20 @@ export const FIGHT = {
   // around: everyone within reach of the caster. all: every enemy in reach and in sight. chain: one enemy, then the next nearest. ally: a friend, or themselves. self.
   skills: {
     sword: { name: 'Sword', basic: true, shape: 'one', ap: 30, reach: 1, hit: 118, turns: true, text: 'One strong cut at an enemy beside him.' },
-    maul: { name: 'Hammer', basic: true, shape: 'one', ap: 40, reach: 1, hit: 172, turns: true, text: 'The heaviest and slowest blow there is, at an enemy beside them.' },
+    maul: { name: 'Hammer', basic: true, shape: 'one', ap: 35, reach: 1, hit: 160, turns: true, text: 'The heaviest and slowest blow there is, at an enemy beside them.' },
     knives: { name: 'Knives', basic: true, shape: 'one', ap: 15, reach: 1, hit: 54, turns: true, text: 'A quick, cheap stab: up to six in one turn.' },
     bow: { name: 'Bow', basic: true, shape: 'one', ap: 25, reach: 6, sight: true, holds: true, hit: 72, text: 'An arrow from far away. The enemy does not turn round.' },
     bolt: { name: 'Bolt', basic: true, shape: 'one', ap: 25, reach: 4, sight: true, holds: true, magic: true, hit: 78, text: 'A bolt that ignores armor.' },
     light: { name: 'Light', basic: true, shape: 'one', ap: 20, reach: 3, sight: true, holds: true, magic: true, hit: 50, text: 'A small, cheap flash that ignores armor.' },
     cleave: { name: 'Cleave', shape: 'arc', ap: 40, hit: 104, turns: true, always: true, text: 'One swing through the three tiles in front.' },
-    hammer: { name: 'Hammer of Justice', shape: 'one', ap: 40, reach: 4, sight: true, holds: true, always: true, push: 30, hit: 92, text: 'Hits an enemy up to 4 tiles away and delays its next turn by 30.' },
+    hammer: { name: 'Hammer of Justice', shape: 'one', ap: 45, reach: 4, sight: true, holds: true, always: true, push: 30, hit: 84, text: 'Hits an enemy up to 4 tiles away and delays its next turn by 30.' },
     shadowstep: { name: 'Shadow Step', shape: 'leap', ap: 35, reach: 6, always: true, turns: true, hit: 74, text: 'Appear behind an enemy up to 6 tiles away and stab it in the back.' },
     piercing: { name: 'Piercing Shot', shape: 'line', ap: 40, reach: 7, always: true, holds: true, magic: true, hit: 68, text: 'One arrow through everyone in a line. Ignores armor.' },
     flamestrike: { name: 'Flamestrike', shape: 'blast', ap: 40, reach: 5, after: 20, always: true, holds: true, magic: true, hit: 128, text: 'Marks a 3 by 3 patch. Fire falls on it 20 later. Friends are safe.' },
     nova: { name: 'Holy Nova', shape: 'around', ap: 40, reach: 2, always: true, holds: true, magic: true, hit: 48, heal: 36, text: 'Heals every friend and burns every enemy within 2 tiles.' },
     fast: { name: 'Stand Fast', shape: 'self', ap: 25, hit: 105, always: true, guard: 35, text: 'Until his next turn he strikes back at everyone who attacks him, and takes 35% less.' },
     aegis: { name: 'Aegis', shape: 'ally', ap: 25, reach: 5, shield: 80, text: 'A shield on a friend. It lasts until it is broken.' },
-    finish: { name: 'Finish', shape: 'one', ap: 25, reach: 1, always: true, turns: true, wounded: 0.5, back: 25, hit: 130, text: 'Only on an enemy below half Health. If it dies, the 25 points come back.' },
+    finish: { name: 'Finish', shape: 'one', ap: 20, reach: 1, always: true, turns: true, wounded: 0.5, back: 25, hit: 130, text: 'Only on an enemy below half Health. If it dies, 25 points come back.' },
     volley: { name: 'Volley', shape: 'all', ap: 45, reach: 5, sight: true, always: true, holds: true, hit: 56, text: 'An arrow at every enemy within 5 tiles.' },
     chain: { name: 'Chain', shape: 'chain', ap: 35, reach: 5, sight: true, always: true, holds: true, magic: true, hit: 78, jumps: 3, gap: 2.9, fade: 0.85, text: 'Lightning that jumps to three more enemies standing close.' },
     bless: { name: 'Bless', shape: 'ally', ap: 20, reach: 5, uses: 3, more: 40, text: 'A friend\'s next three attacks hit much harder.' },
@@ -46,7 +46,7 @@ export const FIGHT = {
   foes: {
     wick: { name: 'Wick', hp: 118, armor: 0, dodge: 5, crit: 5, move: 6, back: 40, ai: 'pack', hit: { n: 2, base: 20 }, know: 'Small and fast. The pack picks the furthest fighter and goes for their back.' },
     toller: { name: 'Toller', hp: 300, armor: 15, dodge: 0, crit: 5, move: 4, back: 55, ai: 'near', big: true, hit: { n: 1, base: 74 }, wind: { base: 88, after: 25, push: 20 }, counter: { base: 30 }, know: 'Slow and heavy. Goes for the nearest fighter.' },
-    warlord: { name: 'The Warlord', hp: 1500, armor: 20, dodge: 0, crit: 10, move: 5, back: 38, ai: 'near', big: true, boss: true, half: true, hit: { n: 1, base: 88 }, wind: { base: 112, after: 22, push: 20 }, counter: { base: 40 }, know: 'A Toller grown huge, and faster. The fight ends when they fall.' },
+    warlord: { name: 'The Warlord', hp: 1800, armor: 20, dodge: 0, crit: 10, move: 5, back: 38, ai: 'near', big: true, boss: true, half: true, hit: { n: 1, base: 55 }, wind: { base: 75, after: 22, push: 20 }, counter: { base: 40 }, know: 'A Toller grown huge, and faster. The fight ends when they fall.' },
   },
   // Who the enemy is. cast: who stands on the board's numbered tiles, in order. send: who arrives, in turn. The rest changes both kinds
   sides: {
@@ -58,7 +58,7 @@ export const FIGHT = {
     shades: { name: 'The Shades', cast: 'wwtwww--', send: 'ww', dodge: 45, scale: 96, place: 'rose', hint: 'They dodge many basic attacks, except from behind. Abilities never miss.' },
   },
   // experience: a little for using what you have, more for whoever brings an enemy down, and some for everyone when you win
-  xp: { hit: 6, kill: 40, boss: 3, aid: 12, aids: 5, camp: 20, freed: 30, won: 45, lost: 15 },
+  xp: { hit: 6, kill: 40, boss: 3, aid: 12, aids: 5, camp: 20, freed: 30, won: 45, lost: 15, most: 200 },
   // the three kinds of mission and the last day. every: how often an open camp sends. waves: when more arrive. limit: when time is up
   jobs: {
     rescue: { limit: 260, waves: [110, 200], size: 2, goal: 'Stand on a cage to free the captive in it, before the clock runs out. Then beat everyone who is left.' },

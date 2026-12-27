@@ -1,0 +1,21 @@
+body.art { display: block; position: static; height: auto; min-height: 100%; margin: 0; overflow: auto; background: var(--color-bg); color: var(--color-text); font: var(--size-body)/1.45 var(--font-ui); touch-action: auto; user-select: auto; }
+html:has(body.art) { height: auto; overflow: auto; }
+.art main { max-width: 1240px; margin: 0 auto; padding: 24px 14px 60px; }
+.art h1, .art h2, .art h3 { font-family: var(--font-title); color: var(--color-accent); margin: 0; line-height: 1.2; }
+.art h1 { font-size: var(--size-name); }
+.art h2 { font-size: var(--size-heading); margin: 44px 0 4px; }
+.art h3 { font-size: 19px; }
+.art h3 b { color: var(--color-text); margin-right: 4px; }
+.art p { margin: 4px 0 0; max-width: 68ch; }
+.art .who { color: var(--color-text-soft); font-style: italic; }
+.art .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 26px 20px; margin-top: 18px; }
+.art figure { margin: 0; }
+.art figure button { all: unset; display: block; width: 100%; cursor: zoom-in; }
+.art figure button:focus-visible { outline: 3px solid var(--color-accent); }
+.art img { display: block; width: 100%; height: auto; }
+.art figcaption { padding-top: 8px; }
+#big { border: 0; padding: 0; margin: auto; background: var(--color-bg); max-width: 100vw; max-height: 100dvh; overflow: auto; cursor: zoom-out; }
+#big::backdrop { background: var(--color-shadow-deep); }
+#big img { width: auto; max-width: 100vw; max-height: 100dvh; }
+/* Upright phone: tall enough to look at, swipe sideways to see the rest. */
+@media (orientation: portrait) and (max-width: 700px) { #big img { max-width: none; height: 78dvh; } }

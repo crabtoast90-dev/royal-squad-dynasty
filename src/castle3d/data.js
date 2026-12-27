@@ -30,7 +30,7 @@ export const CASTLE = {
   hard: { light: { name: 'light', by: 0.85, pay: 0.75 }, even: { name: 'fair', by: 1, pay: 1 }, heavy: { name: 'heavy', by: 1.17, pay: 1.5 } },
   // the enemy on the first day and on the last: their level (what beating them teaches), and % of the grid's Health and hits
   // by: their Health. Kept near your own fighters' at every stage (Brian, 2026-12-25: 2 to 3 times his "makes my units feel inferior")
-  foe: { level: [3, 11], by: [100, 175], hit: [120, 320] }, kind: { rescue: 1.06, kills: 1, camps: 1.1 }, stout: {}, // 3D
+  foe: { level: [3, 11], by: [100, 175], hit: [165, 335] }, kind: { rescue: 1.06, kills: 1, camps: 1.1 }, stout: {}, // 3D
   // where it is: x and y on the painted map (% of it), and the days one way
   places: [
     { id: 'mill', name: 'Millbrook', x: 35, y: 62, days: 6 }, { id: 'ford', name: 'Harrow Ford', x: 62, y: 47, days: 7 }, { id: 'abbey', name: 'Saint Orla Abbey', x: 56, y: 33, days: 9 },

@@ -164,7 +164,7 @@ export const shieldOf = (u) => Math.round((F.skills.aegis.shield * u.power * u.g
 export function move(S, x, y) {
   const u = unit(S, S.actor), n = reach(S, u, S.ap).get(key(x, y)); if (!n) return false; const p = pathTo(n), q = p.at(-2); S.ap -= n.c; if (S.ap < 1e-6) S.ap = 0; u.x = x; u.y = y; turnTo(u, x + (x - q[0]), y + (y - q[1])); note(S, 'move', { uid: u.uid, path: p, cost: n.c });
   shut(S);
-  const c = S.cages.find((q2) => q2.state === 'held' && q2.x === x && q2.y === y); if (c) { c.state = 'free'; u.freed = (u.freed ?? 0) + 1; if (S.cages.every((q2) => q2.state !== 'held')) S.marks = S.marks.filter((m) => m.kind !== 'limit'); note(S, 'free', { uid: u.uid, i: c.i }); check(S); }
+  const c = S.cages.find((q2) => q2.state === 'held' && q2.x === x && q2.y === y); if (c) { c.state = 'free'; u.freed = (u.freed ?? 0) + 1; if (S.cages.every((q2) => q2.state !== 'held')) S.marks = S.marks.filter((m) => m.kind !== 'limit' && m.kind !== 'tide'); note(S, 'free', { uid: u.uid, i: c.i }); check(S); }
   return true;
 }
 // a burning gate closes under one of yours, unless an enemy within `guard` tiles still holds it open

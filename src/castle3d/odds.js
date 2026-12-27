@@ -1,6 +1,6 @@
 // How a squad stands on a mission: a guess from its average rating and how many go, fitted to thousands of played fights (scripts/castle.mjs --odds). Pure.
 import { rate } from './sim.js';
-export const FIT = {"base":2.278,"rating":0.05,"by":-0.014,"count":{"1":-4.858,"2":-2.76,"3":-1.033,"4":0},"job":{"camps":0,"rescue":-0.392,"kills":-0.679,"boss":-3.539},"side":{"wall":-0.966,"pack":0.776,"brute":-0.913,"line":0.352,"coven":-0.175,"shades":0.984}};
+export const FIT = {"base":2.386,"rating":0.052,"by":-0.012,"count":{"1":-5.859,"2":-3.084,"3":-1.412,"4":0},"job":{"camps":0,"rescue":0.546,"kills":-0.81,"boss":-3.462},"side":{"wall":-0.769,"pack":0.611,"brute":-0.909,"line":0.622,"coven":-0.252,"shades":0.757}};
 export const score = (avg, n, job, side, by) => FIT.base + FIT.rating * (avg - 88) + FIT.by * (by.hit - 100) + FIT.count[n] + (FIT.job[job] ?? 0) + (FIT.side[side] ?? 0);
 // left: the share of their Health they still have, on average (a squad that never went home). WORN: what being without it costs
 export const WORN = 4;

@@ -22,3 +22,5 @@ How it was built and why: `PLAN.md` (what shipped, what is next), `DECISIONS.md`
 - Balance: `npm run sim` rewrites `BALANCE.md`; `npm run sim -- --old` rewrites `BALANCE-20-YEARS.md`.
 - Numbers: `src/dynasty/era8.js` (the eight-year era), `src/combat/data.js` (the fight), `src/dynasty/data.js` (the 20-year version).
 - Address options: `?seed=N` picks an era, `?mode=era` or `?mode=dynasty` skips the start screen, `?year=N` lets the simple player play up to year N, `?tune=name:value` tries a number, `?debug` shows FPS.
+
+**What it could look like: https://crabtoast90-dev.github.io/royal-squad-dynasty/art.html** Concept pictures: one fight in nine styles, and thirteen big moments. Check: `node scripts/check-art.mjs <folder>`.

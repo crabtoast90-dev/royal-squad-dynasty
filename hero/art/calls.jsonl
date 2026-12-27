@@ -1,0 +1,28 @@
+{"out": "hero/art/cast", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "the six, cast sheet", "usd": 0.1121, "units": "0.1121", "secs": 65, "server": 61.81399989128113}
+{"out": "hero/art/ink", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "style, ink", "usd": 0.1123, "units": "0.1123", "secs": 69, "server": 68.42599987983704}
+{"out": "hero/art/cel", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "style, cel", "usd": 0.1123, "units": "0.1123", "secs": 69, "server": 68.4760000705719}
+{"out": "hero/art/film", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "style, film", "usd": 0.1123, "units": "0.1123", "secs": 69, "server": 64.84100008010864}
+{"out": "hero/art/emblem", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "style, emblem", "usd": 0.1125, "units": "0.1125", "secs": 73, "server": 68.89999985694885}
+{"out": "hero/art/gloss", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "style, gloss", "usd": 0.1123, "units": "0.1123", "secs": 73, "server": 69.03900003433228}
+{"out": "hero/art/dark", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "style, dark", "usd": 0.1123, "units": "0.1123", "secs": 73, "server": 71.80800008773804}
+{"out": "hero/art/storybook", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "style, storybook", "usd": 0.1244, "units": "0.1244", "secs": 74, "server": 72.3420000076294}
+{"out": "hero/art/manuscript", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "style, manuscript", "usd": 0.1124, "units": "0.1124", "secs": 74, "server": 68.85000014305115}
+{"out": "hero/art/cutin", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, cutin", "usd": 0.1122, "units": "0.1122", "secs": 61, "server": 57.76100015640259}
+{"out": "hero/art/finish", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, finish", "usd": 0.1122, "units": "0.1122", "secs": 61, "server": 56.603999853134155}
+{"out": "hero/art/blend", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "style, blend", "usd": 0.1245, "units": "0.1245", "secs": 65, "server": 63.32599997520447}
+{"out": "hero/art/cleave", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, cleave", "usd": 0.112, "units": "0.112", "secs": 65, "server": 63.75200009346008}
+{"out": "hero/art/stag", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, stag", "usd": 0.1121, "units": "0.1121", "secs": 69, "server": 68.10699987411499}
+{"out": "hero/art/ancestors", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, ancestors", "usd": 0.1121, "units": "0.1121", "secs": 73, "server": 69.13800001144409}
+{"out": "hero/art/hammer", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, hammer", "usd": 0.1121, "units": "0.1121", "secs": 73, "server": 69.00299978256226}
+{"out": "hero/art/chain", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, chain", "usd": 0.1121, "units": "0.1121", "secs": 61, "server": 58.164000034332275}
+{"out": "hero/art/flamestrike", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, flamestrike", "usd": 0.1122, "units": "0.1122", "secs": 69, "server": 67.06599998474121}
+{"out": "hero/art/nova", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, nova", "usd": 0.1121, "units": "0.1121", "secs": 65, "server": 62.69099998474121}
+{"out": "hero/art/squad", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, squad", "usd": 0.1122, "units": "0.1122", "secs": 65, "server": 63.479000091552734}
+{"out": "hero/art/duel", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, duel", "usd": 0.1121, "units": "0.1121", "secs": 65, "server": 63.23200011253357}
+{"out": "hero/art/warlord", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, warlord", "usd": 0.1122, "units": "0.1122", "secs": 69, "server": 64.91600012779236}
+{"out": "hero/art/aegis", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "moment, aegis", "usd": 0.1121, "units": "0.1121", "secs": 145, "server": 141.4269998073578}
+{"out": "hero/art/storybook-2", "ep": "openai/gpt-image-2.6/sunburst/text-to-image", "note": "style, storybook, second try without the cast sheet", "usd": 0.0996, "units": "0.0996", "secs": 61, "server": 58.240999937057495}
+{"out": "hero/art/cel-2", "ep": "openai/gpt-image-2.6/sunburst/text-to-image", "note": "style, cel, second try without the cast sheet", "usd": 0.0996, "units": "0.0996", "secs": 61, "server": 56.56099987030029}
+{"out": "hero/art/gloss-2", "ep": "openai/gpt-image-2.6/sunburst/text-to-image", "note": "style, gloss, second try without the cast sheet", "usd": 0.0997, "units": "0.0997", "secs": 61, "server": 59.180999994277954}
+{"out": "hero/art/manuscript-2", "ep": "openai/gpt-image-2.6/sunburst/text-to-image", "note": "style, manuscript, second try without the cast sheet", "usd": 0.0997, "units": "0.0997", "secs": 69, "server": 65.7350001335144}
+{"out": "hero/art/emblem-2", "ep": "openai/gpt-image-2.6/sunburst/text-to-image", "note": "style, emblem, second try without the cast sheet", "usd": 0.0997, "units": "0.0997", "secs": 93, "server": 90.39400005340576}

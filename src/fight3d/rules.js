@@ -208,6 +208,7 @@ function wayTo(S, u, v, budget) { // the closest it can get to a tile beside v; 
 }
 export function quarryOf(S, u) {
   const hs = alive(S, 'hero'); if (!hs.length) return null;
+  const call = hs.filter((v) => v.fast && dist(u, v) <= F.skills.fast.call + 1e-6).sort((a, b) => dist(u, a) - dist(u, b))[0]; if (call) return call; // whoever stands fast draws them in
   if (F.foes[u.kind].ai === 'pack') { let q = unit(S, S.quarry); if (!q || q.hp <= 0) { q = hs.reduce((a, b) => (dist(u, b) > dist(u, a) + 1e-9 ? b : a)); S.quarry = q.uid; note(S, 'quarry', { uid: u.uid, to: q.uid }); } return q; }
   const all = reach(S, { ...u, side: 'hero' }, 99, 1, 1.5), far = (v) => (near(u, v) === 1 ? 0 : Math.min(...D4.map(([dx, dy]) => all.get(key(v.x + dx, v.y + dy))?.c ?? 60 + dist(u, v)))); return hs.map((v) => [far(v), v.hp, v]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][2];
 }

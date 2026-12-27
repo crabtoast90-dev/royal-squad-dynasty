@@ -58,3 +58,12 @@
 {"out": "hero/art/paper/toller", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: toller", "usd": 0.1246, "units": "0.1246", "secs": 53, "server": 51.455000162124634}
 {"out": "hero/art/paper/wick", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: wick", "usd": 0.1244, "units": "0.1244", "secs": 57, "server": 55.004000186920166}
 {"out": "hero/art/paper/floor", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: floor", "usd": 0.1382, "units": "0.1382", "secs": 69, "server": 66.23600006103516}
+{"out": "hero/art/paper/rogue-mid-front", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: rogue-mid-front", "usd": 0.1245, "units": "0.1245", "secs": 49, "server": 45.73699998855591}
+{"out": "hero/art/paper/rogue-mid-back", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: rogue-mid-back", "usd": 0.1246, "units": "0.1246", "secs": 53, "server": 49.819000005722046}
+{"out": "hero/art/paper/mage-back", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: mage-back", "usd": 0.1179, "units": "0.1179", "secs": 53, "server": 50.580000162124634}
+{"out": "hero/art/paper/hunter-front", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: hunter-front", "usd": 0.1179, "units": "0.1179", "secs": 53, "server": 49.98399996757507}
+{"out": "hero/art/paper/mage-front", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: mage-front", "usd": 0.1179, "units": "0.1179", "secs": 53, "server": 50.93600010871887}
+{"out": "hero/art/paper/foes-mid", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: foes-mid", "usd": 0.112, "units": "0.112", "secs": 53, "server": 50.895999908447266}
+{"out": "hero/art/paper/hunter-back", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: hunter-back", "usd": 0.118, "units": "0.118", "secs": 57, "server": 52.920000076293945}
+{"out": "hero/art/paper/fx-shots", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: fx-shots", "usd": 0.1123, "units": "0.1123", "secs": 61, "server": 58.931999921798706}
+{"out": "hero/art/paper/fx-fire", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: fx-fire", "usd": 0.1119, "units": "0.1119", "secs": 49, "server": 47.65700006484985}

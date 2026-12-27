@@ -99,7 +99,7 @@ export const PLACES = {
 // In the painting's own size of 1920 by 1080: how tall each enemy stands, how far apart, and where the line runs. lone: how far they stand aside when there is only one enemy.
 // most: how many of this turn's enemies stand in it
 export const FINALE = {
-  cut: 0.95, full: 2.1, short: 1.2, poster: 2.6, line: 0.18, draw: 0.12, flash: 0.075, hold: 0.70,
-  most: 5, petals: 90, tall: { wick: 700, toller: 880, warlord: 1010 }, apart: 440, feet: 900, height: 345, tilt: -0.09, hero: 1090, lone: 270,
+  cut: 0.72, full: 2.1, short: 1.2, poster: 2.6, line: 0.18, draw: 0.12, flash: 0.075, hold: 0.70,
+  from: 3, most: 5, petals: 90, tall: { wick: 700, toller: 880, warlord: 1010 }, apart: 440, feet: 900, height: 345, tilt: -0.09, hero: 1090, lone: 270,
   words: ['No one left standing', 'Say goodnight', 'That was all of you?', 'Lights out'],
 };

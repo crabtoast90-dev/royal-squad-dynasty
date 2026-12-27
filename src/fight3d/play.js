@@ -29,7 +29,7 @@ const KEYS = COARSE ? 'Tap to aim, tap again to confirm. Drag to turn the view, 
 
 export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1f2b', sexOf = () => 'f', test: TEST = false, low = false, close: allowClose = true, debug = false }) {
   const $ = (q) => root.querySelector(q), opt = { close: store.get('close', true), fast: store.get('fast', false), big: store.get('big', true) }; let A = null;
-  let V = null, S = null, O = null, shown = null, phase = 'none', sel = null, hover = null, plan = null, armed = null, allReach = false, names = {}, cnt = {}, quarry = 0, faces = {}, paused = false, hot = null, frames = 0, log = [], clock = 0, bannerOff = 0, go = null, wake = 0, cmd = null, foeing = false, peek = null, mouse = null, hk = '', cardOn = '', stats = null, slow = 0, fps = 60, fin = null, cut = null, movie = null, felled = [], bigs = 0;
+  let V = null, S = null, O = null, shown = null, phase = 'none', sel = null, hover = null, plan = null, armed = null, allReach = false, names = {}, cnt = {}, quarry = 0, faces = {}, paused = false, hot = null, frames = 0, log = [], clock = 0, bannerOff = 0, go = null, wake = 0, cmd = null, foeing = false, peek = null, mouse = null, hk = '', cardOn = '', stats = null, slow = 0, fps = 60, fin = null, cut = null, movie = null, felled = [], bigs = 0, inked = 0;
   const K = (u) => (u.side === 'hero' ? G.classes[u.cls] : G.foes[u.kind]), who = (u) => u.cls ?? u.kind, k = (id) => G.skills[id];
   const say = (h) => { log.push(h); const l = $('#f3-log'); l.insertAdjacentHTML('beforeend', `<p>${h}</p>`); while (l.children.length > 4) l.firstChild.remove(); };
   const nm = (uid) => names[uid] ?? '?', tag = (uid) => { const u = unit(S, uid); return `<b class="${u?.side ?? 'foe'} ${u ? who(u) : ''}">${nm(uid)}</b>`; };
@@ -174,7 +174,7 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
     else if (e.t === 'cast') { apply(e); V.play(e.uid, e.skill, () => {}); sfx('haul'); say(`${tag(e.uid)} calls down fire. It lands ${G.skills.flamestrike.after} from now.`); yield 340; V.called(e.uid, e.tiles, g.H); sfx('whoosh', 0.7); yield 420; }
     else if (e.t === 'windup') { V.hold(e.uid); say(`${tag(e.uid)} heaves back the bells: three tiles, soon.`); sfx('haul'); apply(e); yield 550; }
     else if (e.t === 'act') yield* act(e, next);
-    else if (e.t === 'down') { if (e.by === S.actor && unit(S, e.uid).side === 'foe') felled.push(unit(S, e.uid).kind); if (g.A.mode === 'hold') g.A.mode = 'idle'; V.die(e.uid, e.by); yield 240; sfx('break'); say(`${tag(e.uid)} ${unit(S, e.uid).side === 'hero' ? 'goes down' : 'falls'}.`); if (hot === e.uid) hot = null; apply(e); const mine = unit(S, e.uid).side === 'hero'; if (mine) banner(`${tag(e.uid)} is down`, 'foe big', 2000); if (next?.t === 'down') { yield 120; return; } yield mine ? 1500 : 750; V.back(); }
+    else if (e.t === 'down') { if (e.by === S.actor && unit(S, e.uid).side === 'foe') felled.push(unit(S, e.uid).kind); if (g.A.mode === 'hold') g.A.mode = 'idle'; V.die(e.uid, e.by); if (inked === e.uid) { inked = 0; stroke(e.uid); } yield 240; sfx('break'); say(`${tag(e.uid)} ${unit(S, e.uid).side === 'hero' ? 'goes down' : 'falls'}.`); if (hot === e.uid) hot = null; apply(e); const mine = unit(S, e.uid).side === 'hero'; if (mine) banner(`${tag(e.uid)} is down`, 'foe big', 2000); if (next?.t === 'down') { yield 120; return; } yield mine ? 1500 : 750; V.back(); }
     else if (e.t === 'gain') { apply(e); float(e.uid, `+${e.n} points`, 'heal'); say(`${tag(e.uid)} gets ${e.n} points back.`); yield 350; }
     else if (e.t === 'push') { apply(e); float(e.uid, `+${Math.round(e.to - e.from)} on the timeline`, 'push'); chipE.get('u' + e.uid)?.animate([{ filter: 'brightness(3)' }, { filter: 'none' }], 700); yield 420; }
     else if (e.t === 'warn') { sfx('warn', 0.7); banner(`${pl(e.foes.length, 'more is', 'more are')} coming`, 'tide', 1900); apply(e); yield 650; }
@@ -183,21 +183,24 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
     else if (e.t === 'free') { const c = e.snap.cages[e.i]; V.look(c.x, c.y, 0.7); V.props.free(e.i); sfx('break'); sfx('bell', 0.8); banner(`${esc(c.name) || 'A captive'} is free`, 'hero big', 1700); say(`${tag(e.uid)} frees ${esc(c.name) || 'a captive'}.`); apply(e); yield 1000; }
     else if (e.t === 'caged') { V.props.lose(e.i); banner(`${esc(e.snap.cages[e.i].name) || 'A captive'} is taken away`, 'foe big', 1900); say(`${esc(e.snap.cages[e.i].name) || 'A captive'} is taken away.`); apply(e); yield 1000; }
     else if (e.t === 'limit') { banner('Time is up', 'foe big', 1900); sfx('warn'); apply(e); yield 900; }
-    else if (e.t === 'end') { if (unit(S, e.uid).side === 'hero') say(`${tag(e.uid)} ends with ${e.left} left: back at ${e.to}.`); apply(e); yield 110; }
-    else if (e.t === 'over') apply(e);
+    else if (e.t === 'end') { if (owed(e.uid)) yield* ending(e.uid, felled); if (unit(S, e.uid).side === 'hero') say(`${tag(e.uid)} ends with ${e.left} left: back at ${e.to}.`); apply(e); yield 110; }
+    else if (e.t === 'over') { if (S.actor && owed(S.actor)) yield* ending(S.actor, felled); apply(e); }
   }
-  // the big ending: the eyes, then the ink. The board stands still under it, and a click or a key goes past it
+  // Finish builds up over one turn: the first kill is a stroke of ink on the board, the second shows their eyes, and from the third on everybody
+  // they brought down stands in the painted scene, once, when no further Finish can be done. If that won the fight, the poster follows
   const artOf = (uid) => `rogue-${sexOf(unit(S, uid)) === 'm' ? 'm' : 'f'}`;
-  function* ending(e, g) {
-    const full = !bigs++, kinds = [...felled, unit(S, e.tos[0].to).kind], u = unit(S, e.uid); movie = { t: 0, part: full ? 'cut' : 'ink' }; root.classList.add('movie');
-    if (full) { cut.start(faceOf(u)); sfx('whoosh', 0.9, 0.7); sfx('knife', 0.8, 0.75); while (movie.t < FINALE.cut && !movie.skip) yield 16; cut.end(); }
-    if (!movie.skip && fin.start(artOf(e.uid), kinds.filter((x) => fin.has(x)), { full })) {
-      movie.part = 'ink'; movie.t = 0; let a = 0; const at = FINALE.line, fall = at + (full ? FINALE.hold : FINALE.hold * 0.45);
-      while (movie.t < fin.long && !movie.skip) { if (!a && movie.t >= at) { a = 1; sfx('knife', 1, 0.8); sfx('cleave', 0.8, 1.15); } if (a === 1 && movie.t >= fall) { a = 2; sfx('break', 0.9, 0.8); sfx('fall', 0.6); } yield 16; }
-    }
-    if (S.ev.some((x) => x.t === 'over' && x.over === 'won') && fin.poster(artOf(e.uid), nm(e.uid))) { movie.skip = false; movie.part = 'poster'; movie.t = 0; sfx('bell', 0.8, 0.8); while (movie.t < fin.long && !movie.skip) yield 16; }
+  function* eyes(u) { movie = { t: 0, part: 'cut' }; root.classList.add('movie'); cut.start(faceOf(u)); sfx('whoosh', 0.9, 0.7); sfx('knife', 0.8, 0.75); while (movie.t < FINALE.cut && !movie.skip) yield 16; cut.end(); movie = null; root.classList.remove('movie'); }
+  function* ending(uid, kinds) {
+    bigs = 2; movie = { t: 0, part: 'ink' }; root.classList.add('movie');
+    if (fin.start(artOf(uid), kinds.filter((x) => fin.has(x)), { full: true })) { let a = 0; const at = FINALE.line, fall = at + FINALE.hold; while (movie.t < fin.long && !movie.skip) { if (!a && movie.t >= at) { a = 1; sfx('knife', 1, 0.8); sfx('cleave', 0.8, 1.15); } if (a === 1 && movie.t >= fall) { a = 2; sfx('break', 0.9, 0.8); sfx('fall', 0.6); } yield 16; } }
+    if (S.over === 'won' && fin.poster(artOf(uid), nm(uid))) { movie.skip = false; movie.part = 'poster'; movie.t = 0; sfx('bell', 0.8, 0.8); while (movie.t < fin.long && !movie.skip) yield 16; }
     fin.end(); movie = null; root.classList.remove('movie');
   }
+  // could they do one more Finish this turn, with the points and the steps they have left?
+  function again(uid) { const u = unit(S, uid), k = G.skills.finish; if (S.over || !usable(S, u, 'finish')) return false; const can = reach(S, u, S.ap - cost(u, 'finish')); return S.units.some((v) => v.side === 'foe' && v.hp > 0 && v.hp < v.max * k.wounded && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => can.has(key(v.x + a, v.y + b)))); }
+  const owed = (uid) => bigs === 1 && opt.big && felled.length >= FINALE.from && fin.has('ground', artOf(uid)); // promised, and put off for a kill that never came
+  // a stroke of ink over whoever falls, on the board itself
+  function stroke(uid) { const p = unit(S, uid), [x, y] = V.spot(p.x, p.y), e = document.createElement('div'); e.className = 'f3-ink'; e.style.cssText = `left:${x}px;top:${y - 34}px;--a:${(Math.random() * 40 - 38).toFixed(0)}deg`; e.innerHTML = '<i></i><i></i>'; root.append(e); setTimeout(() => e.remove(), 520); }
   const pass = (e) => { if (!movie || paused) return; e.stopPropagation(); e.preventDefault(); if (movie.t > 0.2) movie.skip = true; };
   root.addEventListener('pointerdown', pass, true); addEventListener('keydown', (e) => { if (/^( |Enter|Escape)$/.test(e.key)) pass(e); }, true);
   function* act(e, next) {
@@ -211,7 +214,10 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
       const a = e.aid?.[0], to = a?.to ?? e.uid; V.look(at0(to).x, at0(to).y, 0.4); V.play(e.uid, id, () => {}); sfx(id === 'fast' ? 'anchor' : 'holy', 0.7); yield 300; if (id === 'bless') V.grace(to, H); else V.ward(to, H); if (a?.shield) { float(to, `Shield ${a.shield}`, 'heal'); say(`${tag(e.uid)} shields ${tag(to)}: it absorbs ${a.shield}.`); } else if (a?.bless) { float(to, `+${a.bless}% damage`, 'heal'); say(`${tag(e.uid)} blesses ${tag(to)}: the next three attacks do ${a.bless}% more.`); } else { float(to, 'Standing fast', 'heal'); say(`${tag(e.uid)} stands fast.`); } apply(e); yield 600; return; }
     if (id === 'nova') { V.look(at0(e.uid).x, at0(e.uid).y, 0.5); V.play(e.uid, id, () => {}); sfx('haul', 0.7); yield 340; V.nova(e.uid, q.reach, H); sfx('holy', 0.8); sfx('fall', 0.4); hitAll(); for (const a of e.aid ?? []) if (a.heal > 0) { V.boon(a.to, H, 0.7); float(a.to, `+${a.heal}`, 'heal'); } yield* done(600); return; }
     if (e.from) { const p = at0(e.uid); sfx('whoosh'); V.leap(e.uid, p.x, p.y, p.fx, p.fy); faces[e.uid] = `${p.fx},${p.fy}`; const s = shown.units.find((x) => x.uid === e.uid); if (s) { s.x = p.x; s.y = p.y; } yield 260; }
-    if (id === 'finish' && g.side === 'hero' && e.tos[0].dead && opt.big && fin.has('ground', artOf(e.uid), unit(S, e.tos[0].to).kind)) { yield* ending(e, g); hitAll(); yield* done(260); return; }
+    if (id === 'finish' && g.side === 'hero' && e.tos[0].dead && opt.big) {
+      const n = felled.length + 1, v = e.tos[0].to; if (n >= FINALE.from && bigs < 2 && fin.has('ground', artOf(e.uid), unit(S, v).kind)) { if (again(e.uid)) bigs = 1; else { yield* ending(e.uid, [...felled, unit(S, v).kind]); hitAll(); yield* done(260); return; } }
+      if (n === 2) yield* eyes(unit(S, e.uid)); inked = v;
+    }
     const one = e.tos.length === 1, tiny = one && V.units.get(e.tos[0].to).kind === 'skim', hero = g.side === 'hero', zoom = isClose() && one && (g.kind !== 'skim' || e.tos[0].dead) && !(q?.basic && e.twin); if (zoom) { V.strike(e.uid, e.tos[0].to); yield 220; } else { if (e.tos.length > 1) { const p = e.tos.map((t) => at0(t.to)); V.look(p.reduce((a, b) => a + b.x, 0) / p.length, p.reduce((a, b) => a + b.y, 0) / p.length, 0.45); } yield 100; }
     if (id === 'chain') { V.play(e.uid, id, () => {}); yield 320; let from = e.uid; for (const t of e.tos) { V.arcTo(from, t.to, H); if (t === e.tos[0]) sfx('zap', 0.7); else sfx('spell', 0.4, 1.3); for (const h of t.hits) hitFx(e.uid, t, h, id, false); after(e, t); from = t.to; yield 130; } yield* done(480); return; }
     if (id === 'cleave' || id === 'sword' || id === 'maul' || g.kind === 'diver') sfx('whoosh', 0.7); let n = 0, fired = false; const L = one ? e.tos[0].hits : null, land = () => { if (one) { const h = L[n++]; if (h) { hitFx(e.uid, e.tos[0], h, id, big); if (n === L.length) after(e, e.tos[0]); } } else if (!fired) hitAll(); fired = true; };

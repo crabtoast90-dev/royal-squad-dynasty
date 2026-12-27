@@ -2,7 +2,7 @@
 
 The user never edits this file. Claude writes one row per session (fresh fun and look scores, and the answer to "Anything annoy you this session?" in the notes); `npm run log-time` fills the three time columns and the totals line.
 
-<!-- time-totals: written by npm run log-time -->All sessions: **1395 min** in total (Claude 1195 min, you 200 min). Time when several sessions ran at once is counted once.
+<!-- time-totals: written by npm run log-time -->All sessions: **1414 min** in total (Claude 1212 min, you 202 min). Time when several sessions ran at once is counted once.
 
 date | session | start time | end time | Claude min | you min | total min | shipped/killed | usage cap hit | fun 1-5 | look 1-5 | notes
 --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---
@@ -22,3 +22,4 @@ date | session | start time | end time | Claude min | you min | total min | ship
 2026-12-27 | Castle with 3D fights | - | - | 119 | 0 | 119 | shipped: `castle-3d.html`, the castle campaign with every fight in 3D on Othercide's rules; six classes with a basic, a first and a level 4 ability; six generated 3D figures with short code-made moves; own attack sounds; $12.40 of fal; two fresh players on the first two missions (fun 3.6, then 3.9 after fixes) | no | 4.4 | 4.2 | Brian, after one fight: figures 4.4, "held back by animations (expected)"; better than 2D fights: "I think so"; "we'll need bigger maps". Annoyed by anything: "No"
 2026-12-27 | Painted Finish | - | - | 38 | 32 | 70 | shipped: the Rogue's eyes, the ink scene and a victory poster inside the 3D fight and playable on `art.html`; class sheets for Rogue and Hunter; $2.52 of fal | no | - | - | 
 2026-12-27 | Drawn battlefield | - | - | 26 | 23 | 49 | shipped: `drawn.html`, a playable small fight made only of flat drawings in a real space (42 drawings, $1.11 of fal); `castle-3d.html?try=finish`, straight into a fight with a level 4 Rogue | no | - | - | 
+2026-12-27 | Drawn effects | - | - | 17 | 2 | 19 | shipped: `drawn.html` with a Hunter and a Mage, painted projectiles, lightning and fire, light that reacts, in-between drawings ($1.06 of fal); the castle's Finish now builds up over a turn | no | - | - | Brian on the first round: "pretty striking"

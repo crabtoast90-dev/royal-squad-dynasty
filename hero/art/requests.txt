@@ -58,3 +58,12 @@ hero/art/paper/rogue-front-b https://queue.fal.run/openai/gpt-image-2.6/requests
 hero/art/paper/toller https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b979-62a2-7492-95e3-fa127e2def41
 hero/art/paper/far https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b979-62c1-7961-a664-0b718ec71a23
 hero/art/paper/wick https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b979-62e7-7492-9292-650ae058b77a
+hero/art/paper/fx-shots https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b9cb-8663-7e83-8802-efd4e91cbf84
+hero/art/paper/hunter-back https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b9cb-8666-7752-94f4-312dfaeb1654
+hero/art/paper/mage-back https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b9cb-8681-7d61-b802-1728448c3ccb
+hero/art/paper/hunter-front https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b9cb-869c-7113-88ea-1cb7f23a15e2
+hero/art/paper/foes-mid https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b9cb-86ba-7e90-9a6e-dab7775b3ba1
+hero/art/paper/mage-front https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b9cb-86c0-7801-ac2d-585aeab1fcff
+hero/art/paper/rogue-mid-front https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b9cb-86ef-75f1-882f-b64b597bb12e
+hero/art/paper/rogue-mid-back https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b9cb-8710-7a90-9659-d68e1a36031f
+hero/art/paper/fx-fire https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b9cc-4604-7f40-b705-ebc94a84c2f2

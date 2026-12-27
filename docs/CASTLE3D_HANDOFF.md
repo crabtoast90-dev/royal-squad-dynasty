@@ -22,6 +22,8 @@ Live: https://crabtoast90-dev.github.io/royal-squad-dynasty/castle-3d.html (kick
 - Hooks: `?test`, `?seed=N`, `?q=low`, `?noclose` (no close camera), `?debug` (frame rate), `window.__castle3d`.
 
 ## The Rogue's painted Finish
+Builds up over one turn (`FINALE.from`): first kill `stroke()`, second `eyes()`, from the third on `ending()`, which waits while `again()` says one more Finish is possible and otherwise comes at the end of the turn. What follows describes the parts.
+
 Plays in `ending()` of `src/fight3d/play.js` when a Rogue's Finish kills: the eyes (`cutin.js`), the painted scene and the victory poster (`finale.js`, a plain 2D canvas), times and sizes in `FINALE` (`data.js`), look in `finale.css`. Pictures: `public/fight3d/eyes/<portrait>.webp` for every portrait (a new portrait without one shows the portrait itself), `public/fight3d/finale/` for the cut-outs, made by `tools/art/eyes.py` and `finale.py`. A new enemy needs a cut-out and its height in `FINALE.tall`, or its kills play the ordinary blow. The art page plays the same pieces through `src/art/finish.js`. Pictures along it: `node scripts/castle3d-finish.mjs <folder>`; check: `--only=finish`.
 
 Try it at once: `castle-3d.html?try=finish` (`src/castle3d/try.js`; `&n=3` starts at the fourth Rogue). Checked by `--only=finish`.
@@ -29,7 +31,7 @@ Try it at once: `castle-3d.html?try=finish` (`src/castle3d/try.js`; `&n=3` start
 Loading over a weak line: `src/fight3d/fetch.js` (a few files at a time, a percentage, tries again); checked by `node scripts/check-dropped.mjs`.
 
 ## The drawn battlefield (a test, `drawn.html`)
-Could the whole fight be drawings? `src/paper/`: numbers `data.js`, the space, drawings and camera `stage.js`, the small stand-in fight `main.js`. Everything is drawn from the back to the front without depth, so drawings never cut into each other. Sheets: words `tools/art/paper.py` (its output goes to `gen.py`), cut apart by `paper_pack.py` into `public/paper/` and `poses.json`; where the feet stand is corrected by hand in `paper-feet.json`. Check and pictures: `node scripts/drawn-look.mjs <folder> phone|laptop [site]`. Not connected to the castle or its rules.
+Could the whole fight be drawings? `src/paper/`: numbers `data.js`, the space, drawings and camera `stage.js`, the small stand-in fight `main.js`. Everything is drawn from the back to the front without depth, so drawings never cut into each other. Sheets: words `tools/art/paper.py` (its output goes to `gen.py`), cut apart by `paper_pack.py` into `public/paper/` and `poses.json`; where the feet stand is corrected by hand in `paper-feet.json`. Check and pictures: `node scripts/drawn-look.mjs <folder> phone|laptop [site]`. Not connected to the castle or its rules. Three heroes, each with their attacks (`arts` in `data.js`); effects are drawings too (`fx-` in `poses.json`): `fx`, `aim`, `pop`, `flat`, `fire` in `stage.js`; lights are entries in `stage.lights`, worked out per figure in `shine()`. A pose nobody drew falls back through `instead`.
 
 ## The rules in short
 100 points a turn. End with 50 or more left and the fighter is back at 50, otherwise at 100. Sides 1.25, backs 1.5. Nothing costs Health. Nobody dies. A fight is saved after every order and played again from the start when opened, so a change of rules restarts a half-played fight.

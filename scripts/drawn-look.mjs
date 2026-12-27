@@ -2,7 +2,7 @@
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { mkdirSync } from 'node:fs';
-const [out, dev = 'laptop', url] = process.argv.slice(2); mkdirSync(out, { recursive: true }); const server = url ? null : await preview({ preview: { port: dev === 'phone' ? 4521 : 4520 } }), base = url ?? server.resolvedUrls.local[0], b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const [out, dev = 'laptop', url] = process.argv.slice(2); mkdirSync(out, { recursive: true }); const server = url ? null : await preview({ appType: 'mpa', preview: { port: dev === 'phone' ? 4521 : 4520 } }), base = url ?? server.resolvedUrls.local[0], b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const [w, h] = dev === 'phone' ? [390, 844] : [1366, 768], p = await b.newPage({ viewport: { width: w, height: h } }); let bad = 0; const fail = (t) => { bad++; console.log('BAD', t); }; p.on('pageerror', (e) => fail(e.stack.slice(0, 500))); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text())) fail(m.text().slice(0, 900)); }); p.on('response', (r) => { if (r.status() >= 400) fail(r.url()); });
 await p.goto(`${base}drawn.html?test`); await p.waitForFunction(() => window.__drawn?.ready, null, { timeout: 60000 }); await p.waitForTimeout(800); let n = 0; const shot = (k) => p.screenshot({ path: `${out}/${String(n++).padStart(2, '0')}-${k}.png`, timeout: 60000 });
 // draw: only the last frame of a stretch is drawn, so that it is quick without a graphics card

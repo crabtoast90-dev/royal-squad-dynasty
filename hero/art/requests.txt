@@ -49,3 +49,12 @@ hero/art/eyes/warlord https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b9
 hero/art/eyes/toller https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b956-4949-7e70-a7e0-82bd27daf804
 hero/art/eyes/poster-f https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b956-4944-71b1-a810-00c1628b9edc
 hero/art/eyes/wick https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b956-4942-7143-8bbf-c07290d26c67
+hero/art/paper/rogue-back-a https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b978-4ce8-7741-8566-07d55f7491f8
+hero/art/paper/rogue-front-a https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b978-4d53-7301-b091-5f89d9f31761
+hero/art/paper/rogue-back-b https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b979-61e3-7113-be71-d5719eb78638
+hero/art/paper/props https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b979-6228-7b93-b2a4-ebe8718c5449
+hero/art/paper/floor https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b979-6294-7c53-b923-9d41b2255f83
+hero/art/paper/rogue-front-b https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b979-6295-7442-9685-7b41d6ed722d
+hero/art/paper/toller https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b979-62a2-7492-95e3-fa127e2def41
+hero/art/paper/far https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b979-62c1-7961-a664-0b718ec71a23
+hero/art/paper/wick https://queue.fal.run/openai/gpt-image-2.6/requests/01a2b979-62e7-7492-9292-650ae058b77a

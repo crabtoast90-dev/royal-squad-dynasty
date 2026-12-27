@@ -49,3 +49,12 @@
 {"out": "hero/art/eyes/poster-f", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "ink finish: poster-f", "usd": 0.1117, "units": "0.1117", "secs": 57, "server": 55.111000061035156}
 {"out": "hero/art/eyes/poster-m", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "ink finish: poster-m", "usd": 0.1117, "units": "0.1117", "secs": 61, "server": 56.64400005340576}
 {"out": "hero/art/eyes/wick", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "ink finish: wick", "usd": 0.1471, "units": "0.1471", "secs": 65, "server": 62.40499997138977}
+{"out": "hero/art/paper/rogue-back-a", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: rogue-back-a", "usd": 0.1244, "units": "0.1244", "secs": 61, "server": 58.81599998474121}
+{"out": "hero/art/paper/rogue-front-a", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: rogue-front-a", "usd": 0.1243, "units": "0.1243", "secs": 61, "server": 58.72000002861023}
+{"out": "hero/art/paper/rogue-back-b", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: rogue-back-b", "usd": 0.1243, "units": "0.1243", "secs": 53, "server": 51.66600012779236}
+{"out": "hero/art/paper/props", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: props", "usd": 0.1116, "units": "0.1116", "secs": 53, "server": 51.6010000705719}
+{"out": "hero/art/paper/far", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: far", "usd": 0.1111, "units": "0.1111", "secs": 53, "server": 51.45299983024597}
+{"out": "hero/art/paper/rogue-front-b", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: rogue-front-b", "usd": 0.1242, "units": "0.1242", "secs": 53, "server": 52.41200017929077}
+{"out": "hero/art/paper/toller", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: toller", "usd": 0.1246, "units": "0.1246", "secs": 53, "server": 51.455000162124634}
+{"out": "hero/art/paper/wick", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: wick", "usd": 0.1244, "units": "0.1244", "secs": 57, "server": 55.004000186920166}
+{"out": "hero/art/paper/floor", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "drawn battlefield test: floor", "usd": 0.1382, "units": "0.1382", "secs": 69, "server": 66.23600006103516}

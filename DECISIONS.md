@@ -530,5 +530,6 @@ Brian: "It will be a lot of work, but let's build a prototype fusing the castle 
 - The cast sheet as a reference pulled every style to its own look, so five styles were made again from words alone *(my call)*.
 - Brian on the art direction page, 2026-12-27: "These are really fantastic and gives me such high hopes."
   - "I think the 3 Anime, Dark Film, and Fire Emblem all look fantastic, I wouldn't want to go the other directions."
+  - "One amendment: The grounded medieval style looked good too" (number 8)
   - "The big moment/ability drawings are also awesome, especially the first two: the cut-in and the Rogue 5 man finish. The Rogue finish is what I had in mind when saying I'd be willing to sacrifice some gameplay mechanics for the coolest version of the art if it wants bespoke characters, though this type of thing should be doable with a standard animation and subbing in the model for the user."
   - "The character designs are great, with the Rogue and Hunter being standouts. Keep in mind we will want a standard look/direction per class, but with each individual character looking a bit different in it (gender, hair color etc.), Fire Emblem does this, though I thought the class visual design was uninspired in Fortunes Weave"

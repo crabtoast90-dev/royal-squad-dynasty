@@ -19,16 +19,20 @@ for (const [name, w, h] of [['phone', 390, 844], ['laptop', 1366, 768]]) {
   await p.screenshot({ path: `${out}/${name}-top.png` });
   for (const i of await p.$$('figure img')) await i.scrollIntoViewIfNeeded();
   await p.waitForFunction(() => [...document.images].every((i) => i.complete), null, { timeout: 20000 });
-  const r = await p.evaluate(() => ({ n: document.querySelectorAll('figure img').length, ok: [...document.images].filter((i) => i.naturalWidth).length, wide: document.documentElement.scrollWidth - innerWidth }));
+  const r = await p.evaluate(() => ({ n: document.querySelectorAll('figure img').length, all: document.querySelectorAll('img[src]').length, ok: [...document.images].filter((i) => i.naturalWidth).length, wide: document.documentElement.scrollWidth - innerWidth }));
   await p.click('button[data-id=ancestors]');
   await p.waitForFunction(() => document.querySelector('#big img')?.naturalWidth === 1920);
   await p.screenshot({ path: `${out}/${name}-big.png` });
   await p.click('#big');
   const closed = await p.evaluate(() => !document.getElementById('big').open);
+  // the playable Finish: the eyes, the painted scene and the poster all show, and a tap leaves
+  await p.click('[data-play=won]'); const seen = [];
+  for (const [q, n] of [['#f3-cut.on', 'eyes'], ['#f3-fin.on', 'ink'], ['#f3-fin .won.in', 'poster']]) { await p.waitForSelector(q, { timeout: 15000 }); await p.waitForTimeout(n === 'ink' ? 500 : 250); await p.screenshot({ path: `${out}/${name}-${n}.png` }); seen.push(n); }
+  await p.mouse.click(w / 2, h / 2); await p.waitForSelector('#f3-fin.on', { state: 'detached', timeout: 3000 }).catch(() => fail('a tap does not leave the poster'));
   await p.locator('#moments').evaluate((e) => e.scrollIntoView());
   await p.waitForTimeout(300);
   await p.screenshot({ path: `${out}/${name}-moments.png` });
-  if (r.n !== 23 || r.ok !== r.n || r.wide > 0 || !closed || ms > 5000) bad += 1;
+  if (r.n !== 25 || r.ok !== r.all || r.wide > 0 || !closed || ms > 5000) bad += 1;
   console.log(name, JSON.stringify({ ...r, closed, ms }));
 }
 await b.close();

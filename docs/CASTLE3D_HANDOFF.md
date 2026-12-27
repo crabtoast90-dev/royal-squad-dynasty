@@ -21,6 +21,9 @@ Live: https://crabtoast90-dev.github.io/royal-squad-dynasty/castle-3d.html (kick
 - Playing by hand from screenshots: `node scripts/castle3d-hand.mjs` (says how at its top). The Confirm button with a real mouse: `scripts/castle3d-confirm.mjs`. How long a fight takes to watch: `scripts/castle3d-length.mjs`. The page as a player has it, timed: `scripts/castle3d-real.mjs <folder> [address of the site, without the page]`.
 - Hooks: `?test`, `?seed=N`, `?q=low`, `?noclose` (no close camera), `?debug` (frame rate), `window.__castle3d`.
 
+## The Rogue's painted Finish
+Plays in `ending()` of `src/fight3d/play.js` when a Rogue's Finish kills: the eyes (`cutin.js`), the painted scene and the victory poster (`finale.js`, a plain 2D canvas), times and sizes in `FINALE` (`data.js`), look in `finale.css`. Pictures: `public/fight3d/eyes/<portrait>.webp` for every portrait (a new portrait without one shows the portrait itself), `public/fight3d/finale/` for the cut-outs, made by `tools/art/eyes.py` and `finale.py`. A new enemy needs a cut-out and its height in `FINALE.tall`, or its kills play the ordinary blow. The art page plays the same pieces through `src/art/finish.js`. Pictures along it: `node scripts/castle3d-finish.mjs <folder>`; check: `--only=finish`.
+
 ## The rules in short
 100 points a turn. End with 50 or more left and the fighter is back at 50, otherwise at 100. Sides 1.25, backs 1.5. Nothing costs Health. Nobody dies. A fight is saved after every order and played again from the start when opened, so a change of rules restarts a half-played fight.
 

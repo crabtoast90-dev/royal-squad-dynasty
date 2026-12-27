@@ -66,7 +66,7 @@ function step(ms) {
 }
 
 // ---------------------------------------------------------------- the fight
-const game = createFight3d({ root: $('fight'), test: TEST, low: params.get('q') === 'low' || (matchMedia('(pointer: coarse)').matches && innerWidth < 1000), close: !params.has('noclose'), debug: params.has('debug'), houseOf: (u) => D.content.HOUSES[S.byId(s, u.ref)?.house]?.color ?? '#8a7a5a', faceOf: (u) => (u.ref && S.byId(s, u.ref) ? `${BASE}portraits/${portraitFile(D.content, S.byId(s, u.ref))}.webp` : null) });
+const game = createFight3d({ root: $('fight'), test: TEST, low: params.get('q') === 'low' || (matchMedia('(pointer: coarse)').matches && innerWidth < 1000), close: !params.has('noclose'), debug: params.has('debug'), houseOf: (u) => D.content.HOUSES[S.byId(s, u.ref)?.house]?.color ?? '#8a7a5a', sexOf: (u) => S.byId(s, u.ref)?.sex, faceOf: (u) => (u.ref && S.byId(s, u.ref) ? `${BASE}portraits/${portraitFile(D.content, S.byId(s, u.ref))}.webp` : null) });
 function openFight() {
   const F = S.fightSetup(D, s), f = s.fight; if (!F) return; fightOn = true; document.body.classList.add('fighting'); air.room('fight');
   if (!f.plan) { f.plan = S.spots(D, s, F.ids, F); f.orders = []; save(); } // everybody has a place already, the front line in front

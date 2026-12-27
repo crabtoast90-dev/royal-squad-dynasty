@@ -25,3 +25,9 @@ export const MOMENTS = [
   ['warlord', 'The Warlord arrives', 'Boss entrance', 'The gate bursts and he wears the banners of every house he has beaten. Lose a campaign and yours could be on his cloak next time.'],
   ['duel', 'The duel', 'New idea: the camera dives in', 'The Fire Emblem trick: on a killing blow, drop from the board to eye level for a second and a half.'],
 ];
+export const SHEETS = [
+  ['rogues', 'Rogues', 'All four share the ragged crimson half-cloak, dark leathers and two curved daggers.'],
+  ['hunters', 'Hunters', 'All four share the golden antler circlet, the split green cloak and the tall golden bow.'],
+];
+// The Rogues the playable Finish offers: their portrait, and which of the two painted figures stands in for them
+export const ROGUES = [['storm-f1', 'f'], ['frost-m2', 'm'], ['fire-f1', 'f'], ['storm-m4', 'm'], ['light-f2', 'f'], ['frost-m4', 'm']];

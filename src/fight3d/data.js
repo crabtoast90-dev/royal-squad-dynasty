@@ -94,3 +94,12 @@ export const PLACES = {
   dawn: { name: 'The Dawn Chapel', light: { key: '#ffd08a', fill: '#8f7ad8', rim: '#ff9a5c', hemi: '#6a5a9a', fog: '#140c1c', hue: 0.08 } },
   siege: { name: 'The Burning Gate', light: { key: '#ff9a6a', fill: '#8a2f3a', rim: '#ff4a1c', hemi: '#5a1c1c', fog: '#170604', hue: 0.92 } },
 };
+// The Rogue's killing Finish. In seconds: cut, the eyes; full, the painted scene the first time in a turn; short, the times after it (without the eyes);
+// line, when the slash crosses; draw, how long it takes; hold, the silence before they fall; poster, after a Finish that wins the fight.
+// In the painting's own size of 1920 by 1080: how tall each enemy stands, how far apart, and where the line runs. lone: how far they stand aside when there is only one enemy.
+// most: how many of this turn's enemies stand in it
+export const FINALE = {
+  cut: 0.95, full: 2.1, short: 1.2, poster: 2.6, line: 0.18, draw: 0.12, flash: 0.075, hold: 0.70,
+  most: 5, petals: 90, tall: { wick: 700, toller: 880, warlord: 1010 }, apart: 440, feet: 900, height: 345, tilt: -0.09, hero: 1090, lone: 270,
+  words: ['No one left standing', 'Say goodnight', 'That was all of you?', 'Lights out'],
+};

@@ -2,7 +2,8 @@
 // abilities, gates and cages. The rules decide first and leave a list of what happened; this plays that list back in order.
 //   const f = createFight3d({ root, faceOf, houseOf, test, low })   f.open({ setup, resume, title, onOrder, onDone, onLeave })   f.tick(ms)   f.close()
 import './theme.css';
-import { FIGHT as G, PLACES } from './data.js';
+import './finale.css';
+import { FIGHT as G, PLACES, FINALE } from './data.js';
 import { create, advance, foeTurn, order, replay, unit, alive, reach, pathTo, key, usable, cost, aimed, aims, forecast, foldOf, landing, walk, sight, dist, near, threat, quarryOf, wouldHit, clone, snap, holds, digest, amounts } from './rules.js';
 import { quick, think } from './players.js';
 import { View } from './view.js';
@@ -10,6 +11,8 @@ import { BODY } from './bodies.js';
 import { made, loadMade } from './figure/made.js';
 import { createAudio } from './audio.js';
 import { SIGN } from './signs.js';
+import { Finale } from './finale.js';
+import { CutIn } from './cutin.js';
 import { sound } from '../fight/sound.js';
 
 const clamp = (a, b, x) => Math.max(a, Math.min(b, x)), esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), COARSE = matchMedia('(pointer: coarse)').matches, BASE = import.meta.env.BASE_URL;
@@ -17,15 +20,15 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rs3d.'
 const HTML = `<canvas id="f3-c"></canvas><div id="f3-over"></div>
 <div id="f3-line" aria-label="Timeline"><div id="f3-rail"><i class="half"></i><b style="left:0">0 acts</b><b style="left:50%">50</b><b style="left:100%">100</b></div><div id="f3-chips"></div></div>
 <div id="f3-tools"><button id="f3-reachB" title="Show where every enemy can hit (R)">Enemy reach</button><button id="f3-menuB">Menu</button><div id="f3-left"></div></div>
-<div id="f3-goal"></div><div id="f3-banner"></div><div id="f3-log"></div><div id="f3-info"></div><div id="f3-hint"></div><div id="f3-tip"></div><div id="f3-panel"></div><div id="f3-card"></div><div id="f3-wait"></div>`;
+<div id="f3-goal"></div><div id="f3-banner"></div><div id="f3-log"></div><div id="f3-info"></div><div id="f3-hint"></div><div id="f3-tip"></div><div id="f3-panel"></div><div id="f3-fin"></div><div id="f3-cut"></div><div id="f3-card"></div><div id="f3-wait"></div>`;
 const arcWord = { front: 'from the front', side: 'from the side, x1.25', back: 'from behind, x1.5' }, pl = (n, a, b = a + 's') => `${n} ${n === 1 ? a : b}`;
 const lancet = (id) => { const P = [[6, 122], [6, 86], [6, 54], [22, 26], [50, 5], [78, 26], [94, 54], [94, 86], [94, 122], [50, 122]], c = [50, 68]; return `<svg viewBox="0 0 100 126" aria-hidden="true"><g class="gl">${P.map((p, i) => { const q = P[(i + 1) % P.length]; return `<path style="--k:${[0.35, 0.8, 0.5, 1, 0.65, 0.9, 0.45, 0.75, 0.3, 0.6][i]}" d="M${c} L${p} L${q}Z"/>`; }).join('')}</g><path class="ed" d="M6 122 V54 Q10 30 50 5 Q90 30 94 54 V122Z"/><circle class="ey" cx="50" cy="68" r="33"/><g class="ic" transform="translate(50 68)">${SIGN[id] ?? SIGN.sword}</g></svg>`; };
 const HOW = `<ul><li><b>The timeline</b> runs along the top. Whoever reaches 0 acts next.</li><li><b>100 action points</b> a turn, on steps and attacks in any order. Stop with <b class="ok">50 or more</b> and they are back at 50. Spend past half-way and they are back at <b class="warn">100</b>.</li><li><b>Hit from the side</b> for x1.25, <b>from behind</b> for x1.5. Enemies turn to face a blade, not an arrow or a spell.</li><li><b>Your backs matter too.</b> Before ending, Turn for free so the front faces the danger.</li><li><b>Nobody dies here.</b> Whoever goes down wakes up in the Infirmary.</li></ul>`;
 const KEYS = COARSE ? 'Tap to aim, tap again to confirm. Drag to turn the view, pinch to zoom.' : 'Click to act. Drag to turn the view, wheel to zoom, arrow keys to slide. 1, 2 and 3 pick an attack, F turns, Enter ends the turn, R shows enemy reach, Esc cancels.';
 
-export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1f2b', test: TEST = false, low = false, close: allowClose = true, debug = false }) {
-  const $ = (q) => root.querySelector(q), opt = { close: store.get('close', true), fast: store.get('fast', false) }; let A = null;
-  let V = null, S = null, O = null, shown = null, phase = 'none', sel = null, hover = null, plan = null, armed = null, allReach = false, names = {}, cnt = {}, quarry = 0, faces = {}, paused = false, hot = null, frames = 0, log = [], clock = 0, bannerOff = 0, go = null, wake = 0, cmd = null, foeing = false, peek = null, mouse = null, hk = '', cardOn = '', stats = null, slow = 0, fps = 60;
+export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1f2b', sexOf = () => 'f', test: TEST = false, low = false, close: allowClose = true, debug = false }) {
+  const $ = (q) => root.querySelector(q), opt = { close: store.get('close', true), fast: store.get('fast', false), big: store.get('big', true) }; let A = null;
+  let V = null, S = null, O = null, shown = null, phase = 'none', sel = null, hover = null, plan = null, armed = null, allReach = false, names = {}, cnt = {}, quarry = 0, faces = {}, paused = false, hot = null, frames = 0, log = [], clock = 0, bannerOff = 0, go = null, wake = 0, cmd = null, foeing = false, peek = null, mouse = null, hk = '', cardOn = '', stats = null, slow = 0, fps = 60, fin = null, cut = null, movie = null, felled = [], bigs = 0;
   const K = (u) => (u.side === 'hero' ? G.classes[u.cls] : G.foes[u.kind]), who = (u) => u.cls ?? u.kind, k = (id) => G.skills[id];
   const say = (h) => { log.push(h); const l = $('#f3-log'); l.insertAdjacentHTML('beforeend', `<p>${h}</p>`); while (l.children.length > 4) l.firstChild.remove(); };
   const nm = (uid) => names[uid] ?? '?', tag = (uid) => { const u = unit(S, uid); return `<b class="${u?.side ?? 'foe'} ${u ? who(u) : ''}">${nm(uid)}</b>`; };
@@ -163,14 +166,14 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
   const told = (e) => { const q = k(e.skill)?.name, hit = e.tos.filter((t) => t.hits.some((h) => !h.miss)); if (!e.tos.length) return; say(!hit.length ? `${names2(e.tos)} dodge${e.tos.length === 1 ? 's' : ''} ${tag(e.uid)}.` : e.tos.length === 1 ? `${tag(e.uid)} hits ${tag(e.tos[0].to)}${{ front: '', side: ' from the side', back: ' from behind' }[e.tos[0].arc]} for <b>${e.tos[0].sum}</b>${q && !k(e.skill).basic ? ` (${q})` : ''}.` : `${tag(e.uid)}: ${q ?? 'a swing'} hits ${names2(hit)}.`); };
   function* show(e) {
     const next = S.ev[0], g = e.uid && V.units.get(e.uid);
-    if (e.t === 'turn') { V.back(); apply(e); for (const f of floats) f.t = Math.min(f.t, clock - 1100); const q = unit(S, e.uid); foeing = q.side === 'foe'; const p = e.snap.units.find((x) => x.uid === e.uid); V.look(p.x, p.y, q.side === 'hero' ? 0.32 : 0.28); if (q.side === 'hero') { sfx('turn'); banner(`${tag(e.uid)}'s turn`, 'hero'); yield 360; } else { banner(`${tag(e.uid)} acts`, 'foe', 900); yield 260; } }
+    if (e.t === 'turn') { felled = []; bigs = 0; V.back(); apply(e); for (const f of floats) f.t = Math.min(f.t, clock - 1100); const q = unit(S, e.uid); foeing = q.side === 'foe'; const p = e.snap.units.find((x) => x.uid === e.uid); V.look(p.x, p.y, q.side === 'hero' ? 0.32 : 0.28); if (q.side === 'hero') { sfx('turn'); banner(`${tag(e.uid)}'s turn`, 'hero'); yield 360; } else { banner(`${tag(e.uid)} acts`, 'foe', 900); yield 260; } }
     else if (e.t === 'quarry') { quarry = e.to; say(`The pack is hunting ${tag(e.to)}.`); refresh(); }
     else if (e.t === 'move') { const b = g.kind, ms = V.walk(e.uid, e.path, g.side === 'hero' ? 5.2 : b === 'skim' ? 5.6 : 3.2) * 1000, a = e.path.at(-1), c = e.path.at(-2); if (g.side === 'hero') V.look(a[0], a[1], 0.32); faces[e.uid] = `${Math.sign(a[0] - c[0])},${Math.sign(a[1] - c[1])}`; shown = e.snap; refresh(); const every = { skim: 420, diver: 560 }[b] ?? 300, snd = { skim: 'skitter', diver: 'stomp' }[b] ?? 'step'; for (let t = 0; t < ms; t += every) { if (t < ms - 200) sfx(snd, 0.8); yield Math.min(every, ms - t); } apply(e); }
     else if (e.t === 'face') { apply(e); yield 60; }
     else if (e.t === 'cast') { apply(e); V.play(e.uid, e.skill, () => {}); sfx('haul'); say(`${tag(e.uid)} calls down fire. It lands ${G.skills.flamestrike.after} from now.`); yield 340; V.called(e.uid, e.tiles, g.H); sfx('whoosh', 0.7); yield 420; }
     else if (e.t === 'windup') { V.hold(e.uid); say(`${tag(e.uid)} heaves back the bells: three tiles, soon.`); sfx('haul'); apply(e); yield 550; }
     else if (e.t === 'act') yield* act(e, next);
-    else if (e.t === 'down') { if (g.A.mode === 'hold') g.A.mode = 'idle'; V.die(e.uid, e.by); yield 240; sfx('break'); say(`${tag(e.uid)} ${unit(S, e.uid).side === 'hero' ? 'goes down' : 'falls'}.`); if (hot === e.uid) hot = null; apply(e); const mine = unit(S, e.uid).side === 'hero'; if (mine) banner(`${tag(e.uid)} is down`, 'foe big', 2000); if (next?.t === 'down') { yield 120; return; } yield mine ? 1500 : 750; V.back(); }
+    else if (e.t === 'down') { if (e.by === S.actor && unit(S, e.uid).side === 'foe') felled.push(unit(S, e.uid).kind); if (g.A.mode === 'hold') g.A.mode = 'idle'; V.die(e.uid, e.by); yield 240; sfx('break'); say(`${tag(e.uid)} ${unit(S, e.uid).side === 'hero' ? 'goes down' : 'falls'}.`); if (hot === e.uid) hot = null; apply(e); const mine = unit(S, e.uid).side === 'hero'; if (mine) banner(`${tag(e.uid)} is down`, 'foe big', 2000); if (next?.t === 'down') { yield 120; return; } yield mine ? 1500 : 750; V.back(); }
     else if (e.t === 'gain') { apply(e); float(e.uid, `+${e.n} points`, 'heal'); say(`${tag(e.uid)} gets ${e.n} points back.`); yield 350; }
     else if (e.t === 'push') { apply(e); float(e.uid, `+${Math.round(e.to - e.from)} on the timeline`, 'push'); chipE.get('u' + e.uid)?.animate([{ filter: 'brightness(3)' }, { filter: 'none' }], 700); yield 420; }
     else if (e.t === 'warn') { sfx('warn', 0.7); banner(`${pl(e.foes.length, 'more is', 'more are')} coming`, 'tide', 1900); apply(e); yield 650; }
@@ -182,6 +185,20 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
     else if (e.t === 'end') { if (unit(S, e.uid).side === 'hero') say(`${tag(e.uid)} ends with ${e.left} left: back at ${e.to}.`); apply(e); yield 110; }
     else if (e.t === 'over') apply(e);
   }
+  // the big ending: the eyes, then the ink. The board stands still under it, and a click or a key goes past it
+  const artOf = (uid) => `rogue-${sexOf(unit(S, uid)) === 'm' ? 'm' : 'f'}`;
+  function* ending(e, g) {
+    const full = !bigs++, kinds = [...felled, unit(S, e.tos[0].to).kind], u = unit(S, e.uid); movie = { t: 0, part: full ? 'cut' : 'ink' }; root.classList.add('movie');
+    if (full) { cut.start(faceOf(u)); sfx('whoosh', 0.9, 0.7); sfx('knife', 0.8, 0.75); while (movie.t < FINALE.cut && !movie.skip) yield 16; cut.end(); }
+    if (!movie.skip && fin.start(artOf(e.uid), kinds.filter((x) => fin.has(x)), { full })) {
+      movie.part = 'ink'; movie.t = 0; let a = 0; const at = FINALE.line, fall = at + (full ? FINALE.hold : FINALE.hold * 0.45);
+      while (movie.t < fin.long && !movie.skip) { if (!a && movie.t >= at) { a = 1; sfx('knife', 1, 0.8); sfx('cleave', 0.8, 1.15); } if (a === 1 && movie.t >= fall) { a = 2; sfx('break', 0.9, 0.8); sfx('fall', 0.6); } yield 16; }
+    }
+    if (S.ev.some((x) => x.t === 'over' && x.over === 'won') && fin.poster(artOf(e.uid), nm(e.uid))) { movie.skip = false; movie.part = 'poster'; movie.t = 0; sfx('bell', 0.8, 0.8); while (movie.t < fin.long && !movie.skip) yield 16; }
+    fin.end(); movie = null; root.classList.remove('movie');
+  }
+  const pass = (e) => { if (!movie || paused) return; e.stopPropagation(); e.preventDefault(); if (movie.t > 0.2) movie.skip = true; };
+  root.addEventListener('pointerdown', pass, true); addEventListener('keydown', (e) => { if (/^( |Enter|Escape)$/.test(e.key)) pass(e); }, true);
   function* act(e, next) {
     const g = V.units.get(e.uid), id = e.skill, q = k(id), H = g.H, max = Math.max(0, ...e.tos.flatMap((t) => t.hits.map((h) => h.v))), big = max >= 0.6 * Math.max(...S.units.filter((u) => u.side === 'foe' && u.kind !== 'warlord').map((u) => u.max), 200), at0 = (uid) => e.snap.units.find((x) => x.uid === uid), more = next && ((next.t === 'act' && !next.landed) || next.t === 'down' || next.t === 'push' || next.t === 'gain');
     const hitAll = () => { for (const t of e.tos) { for (const h of t.hits) hitFx(e.uid, t, h, id, big && e.tos.length === 1); after(e, t); } }, done = function* (ms = 420) { apply(e); told(e); yield ms; if (!more) V.back(); };
@@ -193,6 +210,7 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
       const a = e.aid?.[0], to = a?.to ?? e.uid; V.look(at0(to).x, at0(to).y, 0.4); V.play(e.uid, id, () => {}); sfx(id === 'fast' ? 'anchor' : 'holy', 0.7); yield 300; if (id === 'bless') V.grace(to, H); else V.ward(to, H); if (a?.shield) { float(to, `Shield ${a.shield}`, 'heal'); say(`${tag(e.uid)} shields ${tag(to)}: it absorbs ${a.shield}.`); } else if (a?.bless) { float(to, `+${a.bless}% damage`, 'heal'); say(`${tag(e.uid)} blesses ${tag(to)}: the next three attacks do ${a.bless}% more.`); } else { float(to, 'Standing fast', 'heal'); say(`${tag(e.uid)} stands fast.`); } apply(e); yield 600; return; }
     if (id === 'nova') { V.look(at0(e.uid).x, at0(e.uid).y, 0.5); V.play(e.uid, id, () => {}); sfx('haul', 0.7); yield 340; V.nova(e.uid, q.reach, H); sfx('holy', 0.8); sfx('fall', 0.4); hitAll(); for (const a of e.aid ?? []) if (a.heal > 0) { V.boon(a.to, H, 0.7); float(a.to, `+${a.heal}`, 'heal'); } yield* done(600); return; }
     if (e.from) { const p = at0(e.uid); sfx('whoosh'); V.leap(e.uid, p.x, p.y, p.fx, p.fy); faces[e.uid] = `${p.fx},${p.fy}`; const s = shown.units.find((x) => x.uid === e.uid); if (s) { s.x = p.x; s.y = p.y; } yield 260; }
+    if (id === 'finish' && g.side === 'hero' && e.tos[0].dead && opt.big && fin.has('ground', artOf(e.uid), unit(S, e.tos[0].to).kind)) { yield* ending(e, g); hitAll(); yield* done(260); return; }
     const one = e.tos.length === 1, tiny = one && V.units.get(e.tos[0].to).kind === 'skim', hero = g.side === 'hero', zoom = isClose() && one && (g.kind !== 'skim' || e.tos[0].dead) && !(q?.basic && e.twin); if (zoom) { V.strike(e.uid, e.tos[0].to); yield 220; } else { if (e.tos.length > 1) { const p = e.tos.map((t) => at0(t.to)); V.look(p.reduce((a, b) => a + b.x, 0) / p.length, p.reduce((a, b) => a + b.y, 0) / p.length, 0.45); } yield 100; }
     if (id === 'chain') { V.play(e.uid, id, () => {}); yield 320; let from = e.uid; for (const t of e.tos) { V.arcTo(from, t.to, H); if (t === e.tos[0]) sfx('zap', 0.7); else sfx('spell', 0.4, 1.3); for (const h of t.hits) hitFx(e.uid, t, h, id, false); after(e, t); from = t.to; yield 130; } yield* done(480); return; }
     if (id === 'cleave' || id === 'sword' || id === 'maul' || g.kind === 'diver') sfx('whoosh', 0.7); let n = 0, fired = false; const L = one ? e.tos[0].hits : null, land = () => { if (one) { const h = L[n++]; if (h) { hitFx(e.uid, e.tos[0], h, id, big); if (n === L.length) after(e, e.tos[0]); } } else if (!fired) hitAll(); fired = true; };
@@ -216,7 +234,7 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
   // ---- cards ----
   const sw = (q, l) => `<button data-o="${q}" class="${opt[q] ? 'sel' : ''}">${l}: ${opt[q] ? 'on' : 'off'}</button>`;
   function card(kind, h) { cardOn = kind; const c = $('#f3-card'); c.className = kind ? 'on ' + kind : ''; c.innerHTML = h ? `<div class="f3box">${h}</div>` : ''; paused = !!kind; }
-  const menu = () => card('menu', `<h2>${esc(O.title ?? '')}</h2><p>${esc(O.setup.title)}: ${esc(O.setup.goal)}</p><p>${esc(O.setup.name)}. ${esc(O.setup.hint)}</p>${HOW}<p class="dim">${KEYS}</p><div class="sw">${sw('close', 'Close camera on blows')}${sw('fast', 'Faster enemy turns')}<button data-o="mute">Mute: ${sound.muted ? 'on' : 'off'}</button></div><div class="row"><button class="f3m" data-go="back">Back to the fight</button>${O.onLeave ? '<button data-go="leave">To the castle (the fight waits)</button>' : ''}</div>`);
+  const menu = () => card('menu', `<h2>${esc(O.title ?? '')}</h2><p>${esc(O.setup.title)}: ${esc(O.setup.goal)}</p><p>${esc(O.setup.name)}. ${esc(O.setup.hint)}</p>${HOW}<p class="dim">${KEYS}</p><div class="sw">${sw('close', 'Close camera on blows')}${sw('big', 'Big finishes')}${sw('fast', 'Faster enemy turns')}<button data-o="mute">Mute: ${sound.muted ? 'on' : 'off'}</button></div><div class="row"><button class="f3m" data-go="back">Back to the fight</button>${O.onLeave ? '<button data-go="leave">To the castle (the fight waits)</button>' : ''}</div>`);
 
   // ---- controls ----
   root.classList.add('f3'); root.innerHTML = HTML; const pts = new Map(); let drag = null, pinch = 0;
@@ -245,11 +263,11 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
 
   // ---- time ----
   function tick(ms) { // game time, in milliseconds, in steps small enough for the cloth
-    if (!V || phase === 'load') return; const T = Math.min(60, ms), n = Math.max(1, Math.ceil(T / 17)); for (let i = 0; i < n; i++) { let dt = T / n / 1000; dt *= opt.fast && foeing && phase !== 'choose' ? 1.8 : 1; if (!paused) { clock += dt * 1000; for (let q = 0; go && clock >= wake && q < 50; q++) { const r = go.next(); if (!V) return; if (r.done) { go = null; break; } wake = Math.max(wake, clock - 40) + r.value; if (!r.value) break; } } V.sim(dt); V.frame(dt); } if (bannerOff && clock > bannerOff) { $('#f3-banner').classList.remove('on'); bannerOff = 0; }
+    if (!V || phase === 'load') return; const T = Math.min(60, ms), n = Math.max(1, Math.ceil(T / 17)); for (let i = 0; i < n; i++) { let dt = T / n / 1000; dt *= opt.fast && foeing && phase !== 'choose' ? 1.8 : 1; if (!paused) { clock += dt * 1000; for (let q = 0; go && clock >= wake && q < 50; q++) { const r = go.next(); if (!V) return; if (r.done) { go = null; break; } wake = Math.max(wake, clock - 40) + r.value; if (!r.value) break; } } if (movie) { if (!paused) { movie.t += dt; if (movie.part === 'cut') cut.step(movie.t); else fin.step(dt); } } else { V.sim(dt); V.frame(dt); } } if (bannerOff && clock > bannerOff) { $('#f3-banner').classList.remove('on'); bannerOff = 0; }
     if (TEST) return; frames++; fps += (1000 / Math.max(1, ms) - fps) * 0.05; if (frames % 4 === 0) aim(); draw(); if (debug) { const d = $('#f3-left'); d.textContent = `${fps.toFixed(0)} fps · ${V.R.info.render.calls} draws · ${(V.R.info.render.triangles / 1000).toFixed(0)}k tris · x${V.pr.toFixed(2)}`; }
     if (document.hidden || frames < 40) return; if (ms > 22) slow++; else slow = Math.max(0, slow - 1.5); if (slow > 45 && V.pr > 0.7) { slow = 0; V.pr = Math.max(0.7, V.pr * 0.82); V.size(); } else if (slow > 90 && V.W.F.uRef.value) { slow = 0; V.W.F.uRef.value = 0; }
   }
-  function draw() { if (!V || phase === 'load') return; V.render(); overlay(); if (plan) tip(); }
+  function draw() { if (!V || phase === 'load') return; if (fin?.on) { fin.draw(); return; } V.render(); overlay(); if (plan) tip(); }
   function wipe() { for (const b of bars.values()) b.remove(); bars.clear(); for (const f of floats) f.e.remove(); floats.length = 0; for (const e of chipE.values()) e.remove(); chipE.clear(); $('#f3-log').innerHTML = ''; $('#f3-banner').className = ''; for (const q of ['tip', 'info', 'panel', 'goal']) { const e = $(`#f3-${q}`); e._h = null; e.innerHTML = ''; } $('#f3-hint').className = ''; root.classList.remove('close', 'arr', 'cine', 'tipped'); }
 
   // Start (or pick up) a fight. Throws at once if the kept orders no longer fit the rules; the picture follows a moment later
@@ -259,13 +277,13 @@ export function createFight3d({ root, faceOf = () => null, houseOf = () => '#8e1
     const build = () => {
       if (me !== run) return; const old = $('#f3-c'), cv = document.createElement('canvas'); cv.id = 'f3-c'; cv.setAttribute('aria-label', 'The battlefield'); old.replaceWith(cv); wire(cv); V = new View(cv, { board: S.board, place: P }, { low, test: TEST }); for (const g of S.gates) V.props.gate(g.x, g.y); for (const c of S.cages) V.props.cage(c.x, c.y); V.props.set(S.gates, S.cages);
       for (const u of S.units) if (u.hp > 0) spawn(u, u); else names[u.uid] = u.name ?? G.foes[u.kind]?.name; for (const m of S.marks) if (m.kind === 'wind') V.hold(m.by); { const h = S.units.filter((u) => u.side === 'hero' && u.hp > 0).map((u) => V.pos(u.x, u.y)); V.home = [h.reduce((a, p) => a + p[0] / h.length, 0), 0, h.reduce((a, p) => a + p[1] / h.length, 0)]; }
-      V.fx.ready(); V.frame(0.001); V.warmUp(); A ??= createAudio(TEST); A.mute(sound.muted); A.unlock(); if (!A.asked) { A.asked = true; A.load(); } phase = S.over ? 'over' : 'play'; go = fight(); refresh(); $('#f3-wait').className = ''; api.ready = true;
+      V.fx.ready(); V.frame(0.001); V.warmUp(); cut ??= new CutIn($('#f3-cut'), BASE); fin ??= new Finale($('#f3-fin'), BASE, low); for (const u of S.units) if (u.side === 'hero' && u.skills.includes('finish')) { cut.load(faceOf(u)); fin.load(['ground', artOf(u.uid), ...Object.keys(FINALE.tall).filter((x) => x !== 'warlord' || S.units.some((q) => q.kind === x))]).then(() => fin.load([`poster-${artOf(u.uid).slice(-1)}`])); } A ??= createAudio(TEST); A.mute(sound.muted); A.unlock(); if (!A.asked) { A.asked = true; A.load(); } phase = S.over ? 'over' : 'play'; go = fight(); refresh(); $('#f3-wait').className = ''; api.ready = true;
     };
     api.ready = false; const need = [...new Set(S.units.map((u) => BODY[who(u)]?.made).filter((n) => n && !made(n)))]; if (TEST && !need.length) build(); else Promise.all([...need.map(loadMade), new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 30)))]).then(build);
   }
-  function close() { run++; go = null; phase = 'none'; api.ready = false; if (V) { V.clear(); V.gone(); V = null; } A?.hush?.(); S = null; shown = null; root.hidden = true; wipe(); }
+  function close() { run++; go = null; phase = 'none'; api.ready = false; movie = null; root.classList.remove('movie'); cut?.end(); fin?.end(); if (V) { V.clear(); V.gone(); V = null; } A?.hush?.(); S = null; shown = null; root.hidden = true; wipe(); }
   const api = { figures: () => Promise.all(Object.values(BODY).flatMap((b) => (b.made ? [loadMade(b.made)] : []))), open, close, tick, draw, ready: false, get busy() { return !!S && phase !== 'choose' && phase !== 'over'; }, get over() { return S?.over ?? null; }, get fight() { return S; }, say: (h) => { if (S) say(esc(h)); }, get view() { return V; }, get sounds() { return A?.log ?? []; },
     // for the check: where to press for an order, what is on, and the scripted player's idea of this turn
-    at: (x, y) => V.spot(x, y), pick: (x, y) => V.pick(x, y), think: (how = 'quick') => { const c = clone(S), l = [], give = (x) => { l.push(x); return order(c, x); }; (how === 'quick' ? quick : think)(c, give); return [...l, ['e']]; }, do: (o) => commit({ o }), state: () => ({ phase, paused, card: cardOn, clock, sel, armed, plan: plan && { type: plan.type, id: plan.id, key: plan.key, after: plan.after }, actor: S?.actor, ap: S?.ap, over: S?.over, think: stats?.think, log: log.slice(-6), calls: V?.R.info.render.calls, tris: V?.R.info.render.triangles }), digest: () => S && digest(S), cam: (yaw, pitch, d) => Object.assign(V.goal, { yaw, pitch, dist: d }) };
+    at: (x, y) => V.spot(x, y), pick: (x, y) => V.pick(x, y), think: (how = 'quick') => { const c = clone(S), l = [], give = (x) => { l.push(x); return order(c, x); }; (how === 'quick' ? quick : think)(c, give); return [...l, ['e']]; }, do: (o) => commit({ o }), state: () => ({ phase, paused, card: cardOn, clock, sel, armed, plan: plan && { type: plan.type, id: plan.id, key: plan.key, after: plan.after }, actor: S?.actor, ap: S?.ap, over: S?.over, think: stats?.think, log: log.slice(-6), calls: V?.R.info.render.calls, tris: V?.R.info.render.triangles }), digest: () => S && digest(S), get movie() { return movie && { ...movie }; }, get finale() { return fin; }, get cutin() { return cut; }, async preview(kinds, face, who = 'rogue-f') { await fin.load(['ground', who, `poster-${who.slice(-1)}`, ...new Set(kinds)]); root.classList.add('movie'); movie = { t: 0, part: 'cut' }; cut.end(); if (face === 'poster') { movie.part = 'poster'; fin.poster(who, 'Bryn'); } else if (face) cut.start(face); else { movie.part = 'ink'; fin.start(who, kinds, { full: true }); } }, endPreview() { movie = null; root.classList.remove('movie'); cut.end(); fin.end(); }, cam: (yaw, pitch, d) => Object.assign(V.goal, { yaw, pitch, dist: d }) };
   return api;
 }

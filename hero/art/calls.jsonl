@@ -26,3 +26,26 @@
 {"out": "hero/art/gloss-2", "ep": "openai/gpt-image-2.6/sunburst/text-to-image", "note": "style, gloss, second try without the cast sheet", "usd": 0.0997, "units": "0.0997", "secs": 61, "server": 59.180999994277954}
 {"out": "hero/art/manuscript-2", "ep": "openai/gpt-image-2.6/sunburst/text-to-image", "note": "style, manuscript, second try without the cast sheet", "usd": 0.0997, "units": "0.0997", "secs": 69, "server": 65.7350001335144}
 {"out": "hero/art/emblem-2", "ep": "openai/gpt-image-2.6/sunburst/text-to-image", "note": "style, emblem, second try without the cast sheet", "usd": 0.0997, "units": "0.0997", "secs": 93, "server": 90.39400005340576}
+{"out": "hero/art/rogues", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "class sheet, rogues", "usd": 0.1122, "units": "0.1122", "secs": 49, "server": 46.60899996757507}
+{"out": "hero/art/hunters", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "class sheet, hunters", "usd": 0.1121, "units": "0.1121", "secs": 49, "server": 46.60000014305115}
+{"out": "hero/art/eyes/stage", "ep": "openai/gpt-image-2.6/sunburst/text-to-image", "note": "the ground of the ink finish", "usd": 0.099, "units": "0.099", "secs": 45, "server": 40.348000049591064}
+{"out": "hero/art/eyes/sheet-1", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 1", "usd": 0.1116, "units": "0.1116", "secs": 53, "server": 49.375}
+{"out": "hero/art/eyes/sheet-9", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 9", "usd": 0.1116, "units": "0.1116", "secs": 45, "server": 43.88700008392334}
+{"out": "hero/art/eyes/sheet-2", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 2", "usd": 0.1116, "units": "0.1116", "secs": 49, "server": 47.359999895095825}
+{"out": "hero/art/eyes/sheet-6", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 6", "usd": 0.1116, "units": "0.1116", "secs": 49, "server": 45.515000104904175}
+{"out": "hero/art/eyes/sheet-4", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 4", "usd": 0.1116, "units": "0.1116", "secs": 49, "server": 47.33399987220764}
+{"out": "hero/art/eyes/sheet-8", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 8", "usd": 0.1116, "units": "0.1116", "secs": 49, "server": 45.700000047683716}
+{"out": "hero/art/eyes/sheet-3", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 3", "usd": 0.1116, "units": "0.1116", "secs": 49, "server": 47.34500002861023}
+{"out": "hero/art/eyes/sheet-7", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 7", "usd": 0.1116, "units": "0.1116", "secs": 49, "server": 45.72200012207031}
+{"out": "hero/art/eyes/sheet-5", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 5", "usd": 0.1116, "units": "0.1116", "secs": 49, "server": 47.35899996757507}
+{"out": "hero/art/eyes/sheet-12", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 12", "usd": 0.1116, "units": "0.1116", "secs": 48, "server": 46.90399980545044}
+{"out": "hero/art/eyes/sheet-13", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 13", "usd": 0.1116, "units": "0.1116", "secs": 48, "server": 46.80800008773804}
+{"out": "hero/art/eyes/sheet-11", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 11", "usd": 0.1116, "units": "0.1116", "secs": 49, "server": 46.74900007247925}
+{"out": "hero/art/eyes/sheet-10", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "cut-in eyes, sheet 10", "usd": 0.1116, "units": "0.1116", "secs": 52, "server": 48.3510000705719}
+{"out": "hero/art/eyes/rogue-f", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "ink finish: rogue-f", "usd": 0.0841, "units": "0.0841", "secs": 49, "server": 47.00600004196167}
+{"out": "hero/art/eyes/rogue-m", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "ink finish: rogue-m", "usd": 0.0841, "units": "0.0841", "secs": 53, "server": 48.30200004577637}
+{"out": "hero/art/eyes/warlord", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "ink finish: warlord", "usd": 0.1042, "units": "0.1042", "secs": 57, "server": 54.92400002479553}
+{"out": "hero/art/eyes/toller", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "ink finish: toller", "usd": 0.1042, "units": "0.1042", "secs": 57, "server": 53.28200006484985}
+{"out": "hero/art/eyes/poster-f", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "ink finish: poster-f", "usd": 0.1117, "units": "0.1117", "secs": 57, "server": 55.111000061035156}
+{"out": "hero/art/eyes/poster-m", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "ink finish: poster-m", "usd": 0.1117, "units": "0.1117", "secs": 61, "server": 56.64400005340576}
+{"out": "hero/art/eyes/wick", "ep": "openai/gpt-image-2.6/sunburst/edit", "note": "ink finish: wick", "usd": 0.1471, "units": "0.1471", "secs": 65, "server": 62.40499997138977}

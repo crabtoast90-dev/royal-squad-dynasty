@@ -26,6 +26,8 @@ Plays in `ending()` of `src/fight3d/play.js` when a Rogue's Finish kills: the ey
 
 Try it at once: `castle-3d.html?try=finish` (`src/castle3d/try.js`; `&n=3` starts at the fourth Rogue). Checked by `--only=finish`.
 
+Loading over a weak line: `src/fight3d/fetch.js` (a few files at a time, a percentage, tries again); checked by `node scripts/check-dropped.mjs`.
+
 ## The drawn battlefield (a test, `drawn.html`)
 Could the whole fight be drawings? `src/paper/`: numbers `data.js`, the space, drawings and camera `stage.js`, the small stand-in fight `main.js`. Everything is drawn from the back to the front without depth, so drawings never cut into each other. Sheets: words `tools/art/paper.py` (its output goes to `gen.py`), cut apart by `paper_pack.py` into `public/paper/` and `poses.json`; where the feet stand is corrected by hand in `paper-feet.json`. Check and pictures: `node scripts/drawn-look.mjs <folder> phone|laptop [site]`. Not connected to the castle or its rules.
 

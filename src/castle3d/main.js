@@ -20,11 +20,12 @@ import { portraitFile } from '../view/portrait.js';
 import { createFight3d } from '../fight3d/play.js';
 import { CASTLE } from './data.js';
 import * as S from './sim.js';
+import { tryFinish } from './try.js';
 import { createView, SPOTS } from './view.js';
 import { morph } from '../castle/morph.js';
 import { art, air, heard } from '../castle/scene.js';
 
-const params = new URLSearchParams(location.search), TEST = params.has('test'), SAVES = params.has('savetest') || (!TEST && !params.has('seed') && !params.has('tune')), KEY = 'royal-squad-castle-3d', $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search), TEST = params.has('test'), TRY = params.get('try') === 'finish', SAVES = !TRY && (params.has('savetest') || (!TEST && !params.has('seed') && !params.has('tune'))), KEY = 'royal-squad-castle-3d', $ = (id) => document.getElementById(id);
 const D = S.campaignData(applyTune(CASTLE, params.get('tune'))), app = $('app'), over = $('over'), BASE = import.meta.env.BASE_URL, calm = matchMedia('(prefers-reduced-motion: reduce)');
 let s = null, saved = null, seed = Number(params.get('seed')) || (TEST ? 1 : 1 + Math.floor(Math.random() * 99999)), rep = null, held = 0, blocked = false, fightOn = false;
 const ui = { at: null, m: null, pick: false, squad: [], who: null, piece: null, gift: null, bed: null, notes: [], trained: [], field: null, help: false, lesson: false, tips: { off: true, seen: {} }, play: 0, speed: 1, gate: [], lord: [], wall: 'gate', walls: false, sure: false, saved: null, get muted() { return sound.muted; }, art };
@@ -108,11 +109,13 @@ addEventListener('keydown', (e) => {
 });
 function begin(c) { s = c; rep = null; held = 0; Object.assign(ui, { at: null, m: null, pick: false, squad: [], who: null, piece: null, gift: null, bed: null, notes: [], trained: [], field: null, help: false, lesson: false, play: 0, gate: [], lord: [], wall: 'gate', walls: false }); tally(); save(); air.room(null); }
 addEventListener('pagehide', save);
+// castle-3d.html?try=finish: straight into a fight with a level 4 Rogue, again and again, each time as somebody else. Nothing is saved, and a campaign in progress is not touched
+let tries = Number(params.get('n')) || 0; function openTry() { const t = tryFinish(D, tries++); s = t.s; fightOn = true; document.body.classList.add('fighting'); air.room('fight'); const again = () => setTimeout(() => { fightOn = false; game.close(); openTry(); }, 60); game.open({ setup: t.setup, title: 'Try the Finish', onOrder() {}, onLeave() { location.href = location.pathname; }, onDone: again }); t.ready(game.fight); render(); }
 // pointing at somebody lights up everyone they are close to
 document.addEventListener('pointerover', (e) => { if (e.pointerType === 'touch') return; const c = e.target.closest?.('.pc[data-ties]'), l = c ? c.dataset.ties.split(' ') : []; for (const x of document.querySelectorAll('.pc')) x.classList.toggle('glow', l.includes(x.dataset.id)); });
 
 createFeedback({ canvas: null, params, commit: __BUILD_COMMIT__, game: document.title, enabled: !TEST || params.has('feedbacktest'), getFeedbackState: () => ({ gameTime: s ? `day ${s.day} of ${D.castle.calendar.days}` : '-', summary: s ? `${fightOn ? 'in a fight' : ui.at ?? 'castle'}; threat ${Math.floor(s.threat)}, gold ${s.gold}, won ${s.count.won}, lost ${s.count.lost}, missed ${s.count.missed}; seed ${s.seed}` : 'the start screen' }), pause: () => { blocked = true; return () => { blocked = false; }; }, beforeCapture: () => {} });
 window.__castle3d = { D, S, ui, heard, state: () => s, game, get rep() { return rep; }, get fighting() { return fightOn; }, digest: () => s && S.digest(s), advance(ms) { for (let i = 0; i < ms; i += 16) step(16); }, render, ready: false };
 ui.saved = saved = load(); render(); air.start(sound.muted); sound.music('menu');
-await Promise.all([loadArt(), document.fonts.load('800 40px "Barlow Condensed"'), document.fonts.load('400 16px Barlow')]); if (new URLSearchParams(location.search).has('test')) await game.figures(); else setTimeout(() => game.figures(), 1500); window.__castle3d.ready = true;
+await Promise.all([loadArt(), document.fonts.load('800 40px "Barlow Condensed"'), document.fonts.load('400 16px Barlow')]); if (new URLSearchParams(location.search).has('test')) await game.figures(); else setTimeout(() => game.figures(), 1500); if (TRY) openTry(); window.__castle3d.ready = true;
 if (!TEST) { let last = performance.now(); const loop = (t) => { const dt = Math.min(60, t - last); last = t; if (!document.hidden) step(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }

@@ -23,5 +23,5 @@ export default defineConfig({
   base: './',
   define: { __BUILD_COMMIT__: JSON.stringify(commit()), __SPRITES__: JSON.stringify(sprites), __CASTLE_ART__: JSON.stringify(painted) },
   // The live game's page, the grid fights and the two castles beside it.
-  build: { chunkSizeWarningLimit: 1500, rollupOptions: { input: ['index.html', 'grid.html', 'grid-era.html', 'castle.html', 'castle-3d.html', 'art.html']} },
+  build: { chunkSizeWarningLimit: 1500, rollupOptions: { input: ['index.html', 'grid.html', 'grid-era.html', 'castle.html', 'castle-3d.html', 'art.html', 'drawn.html']} },
 });

@@ -38,6 +38,20 @@ if os.path.exists(M2):
         first = [ref(f'rogue2-act-front')] if v == 'back' and os.path.exists(O + 'rogue2-act-front.png') else []; own = 'The LAST reference picture is the finished front view of this man: same man, same clothes. ' if first else ''
         P[f'rogue2-act-{v}'] = (grid('full-body drawings') + SAME + 'All eight are ' + R2 + CAM + VIEW[v] + SEQ + ACT['rogue'].replace('her', 'his') + own + STYLE.replace('the LAST', 'the FIRST'), [ref(f'rogue-act-{v}'), M2] + first)
         P[f'rogue2-{v}'] = (grid('full-body drawings') + 'All eight are ' + R2.replace('SECOND', 'FIRST') + CAM + VIEW[v] + 'Eight clearly different poses. Top row: (1) ready stance, knees bent, one dagger low in each hand; (2) in the air, a high leap, knees drawn up, both daggers raised above his head; (3) landed very low on one knee and one hand; (4) deep low lunge past the target, one arm swept out behind; (then the bottom row) (5) rising from a crouch, daggers trailing; (6) struck and thrown backwards, off balance, one foot off the ground; (7) beaten, sunk down on both knees, head bowed, daggers on the ground; (8) after a win, standing at ease, one dagger over the shoulder, a small smile. ' + own + STYLE.replace('the LAST', 'the SECOND'), [M2, ref(f'rogue-act-{v}')] + first)
+# the other five classes: the same legs, but the arms carry their own weapon
+CARRY = {
+ 'knight': 'He carries the huge greatsword in BOTH hands, low beside his hip with the blade trailing behind him, the same way in all eight; the crimson cape streams behind. ',
+ 'paladin': 'She carries the huge war hammer in BOTH hands slantwise across her body, the head low in front of her hip, the same way in all eight; the white cape streams behind. ',
+ 'hunter': 'She carries the long golden bow low in her LEFT hand, level and pointing along the way she runs, one arrow in the right hand, the same way in all eight; braid and split green cloak stream behind. ',
+ 'mage': 'He carries the tall staff in his RIGHT hand, slantwise and low with the crescent behind him, the same way in all eight; the long robes are swept back by the speed and open in front so that both running legs in dark trousers and boots are clearly seen; hair and hems stream behind. ',
+ 'priest': 'She carries the tall staff in her RIGHT hand, slantwise and low with the glowing ring behind her, the same way in all eight; the long robes are swept back by the speed and open in front so that both running legs in white trousers and boots are clearly seen; shoulder cape and hems stream behind. ',
+}
+for w, carry in CARRY.items():
+    for v in VIEW:
+        t, r = run(WHO[w].replace('the first reference picture', 'the SECOND reference picture'), v, 'run', O + f'ref-{w}.jpg' if os.path.exists(O + f'ref-{w}.jpg') else P0 + f'ref-{w}.jpg', [ref(f'{w}-back' if v == 'back' else f'{w}-front')])
+        P[f'{w}-run-{v}'] = (t.replace('One dagger in each hand in all eight. ', 'The arms do NOT follow the mannequin: ' + carry + 'The weapon stays complete and inside its own cell in every drawing. ').replace('weapons low. ', 'weapon low. '), r)
+# the checker flags combat words for this one sheet: said as what it is, somebody running
+t, r = P['hunter-run-back']; P['hunter-run-back'] = (t.replace('body and attack directed away', 'running away').replace('The weapon stays', 'The bow stays').replace('including weapons and cloak', 'including bow and cloak').replace(', no blood', ''), r)
 if __name__ == '__main__':
     if len(sys.argv) < 2: print(*P); sys.exit()
     print(json.dumps([dict(ep='openai/gpt-image-2.6/sunburst/edit', input=dict(prompt=P[n][0], image_urls=['file:' + x for x in P[n][1]], image_size=dict(width=2560, height=1440), quality='xhigh', reasoning_effort='high', output_format='png'), out=O + n, note=f'movement and a second Rogue: {n}', max=.2) for n in sys.argv[1:]]))

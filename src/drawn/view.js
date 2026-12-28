@@ -31,7 +31,7 @@ const LOOK = {}; // who in this fight wears a face of their own: the number of t
 const tex = {}, sheetsOf = (w) => [...new Set(Object.entries(P).filter(([n]) => n.startsWith(w + '-')).map(([, p]) => p[0]))];
 const EFFECTS = { warrior: ['fx-steel'], paladin: ['fx-steel', 'fx-holy', 'fx-shots2'], rogue: ['fx-steel', 'fx-dark'], rogue2: ['fx-steel', 'fx-dark'], hunter: ['fx-shots2', 'fx-wind'], mage: ['fx-shots2', 'fx-arcane', 'fx-fire', 'fx-shots'], priest: ['fx-shots2', 'fx-nova'] };
 export async function loadDrawn(units, sends = [], low = false) { // a small screen gets the sheets at 6 tenths of their size: a phone has little room for pictures
-  for (const u of units) if (u.look) LOOK[u.uid] = u.look; else delete LOOK[u.uid]; const who = new Set([...units.map((u) => (u.look && N.who[u.look] ? u.look : u.cls ?? u.kind)), ...sends]), l = new Set(['floor', 'far', 'props', 'props2', 'fx-steel', 'fx-dark', 'fx-shots', ...[...who].flatMap((w) => [...sheetsOf(N.who[w]), ...(EFFECTS[w] ?? [])])]), L = new T.TextureLoader();
+  for (const u of units) if (u.look) LOOK[u.uid] = N.who[u.look] ?? u.look; else delete LOOK[u.uid]; const who = new Set([...units.map((u) => (u.look && N.who[u.look] ? u.look : u.cls ?? u.kind)), ...sends]), l = new Set(['floor', 'far', 'props', 'props2', 'fx-steel', 'fx-dark', 'fx-shots', ...[...who].flatMap((w) => [...sheetsOf(N.who[w]), ...(EFFECTS[w] ?? [])])]), L = new T.TextureLoader();
   await Promise.all([...l].filter((n) => !tex[n]).map(async (n) => { const big = n === 'floor' || n === 'far', t = await L.loadAsync(await picture(`${BASE}drawn/${low && !big ? 'small/' : ''}${n}.avif`)); t.colorSpace = T.NoColorSpace; t.flipY = big; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; tex[n] = t; }));
 }
 
@@ -98,7 +98,7 @@ void main(){vec2 p=u*B,c=floor(p),f=p-c;vec4 s=at(c),l=at(c-vec2(1,0)),r=at(c+ve
   drop(f) { this.S.remove(f.s.a, f.s.b); f.s.a.material.dispose(); f.s.b.material.dispose(); }
   // which drawing: from the front, from the side or from behind, whichever fits the camera and exists; and whether it is mirrored
   choose(u) {
-    const w = u.draw, fb = u.fb ? 'f' : 'b', l = u.view === 's' ? [['s', [u.pose, ...(u.pose === 'go' ? ['r6'] : [])], u.vk], [fb, 0, u.fbk], ['f', 0, u.fbk]] : [[u.view, 0, u.vk], ['f', 0, u.vk]];
+    const w = u.draw, fb = u.fb ? 'f' : 'b', l = u.view === 's' ? [['s', u.pose === 'ready' && N.upright.includes(w) ? [] : [u.pose, ...(u.pose === 'go' ? ['r6'] : [])], u.vk], [fb, 0, u.fbk], ['f', 0, u.fbk]] : [[u.view, 0, u.vk], ['f', 0, u.vk]];
     for (const [v, own, k] of l) for (const q of own || [u.pose, ...(INSTEAD[u.pose] ?? []), 'ready']) { const n = `${w}-${v}-${q}`; if (P[n]) { u.flip = k; u.front = v === 'f'; return n; } } return `${w}-f-ready`;
   }
   add(uid, who, side, x, y, fx, fy) {

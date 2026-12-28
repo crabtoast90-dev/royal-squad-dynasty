@@ -39,3 +39,4 @@ New here:
 - The Hunter, the Mage, the in-between drawings and the painted effects of `drawn.html`: **GPT Image 2.6 Sunburst** (OpenAI) on fal (2026-12-27).
 - The castle fight as drawings, `castle-3d.html?try=drawn` (`public/drawn/`, large sheets in `hero/art/drawn/`, words in `tools/art/drawn.py`): **GPT Image 2.6 Sunburst** (OpenAI) on fal (2026-12-28); cut apart on this machine with NumPy, SciPy and Pillow. Sounds are those of the 3D fight.
 - The runs, side views, the second Rogue and the Priest from behind (`tools/art/move.py`): **GPT Image 2.6 Sunburst** (OpenAI) on fal (2026-12-28), poses from mannequins made on this machine (`tools/art/guide.py`), Brian's portrait as the reference for the second Rogue.
+- The same runs and side views for the Knight, Paladin, Hunter, Mage and Priest: **GPT Image 2.6 Sunburst** (OpenAI) on fal (2026-12-28).

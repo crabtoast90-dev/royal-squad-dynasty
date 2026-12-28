@@ -2,7 +2,7 @@
 import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageEnhance
 from scipy import ndimage as nd
 O, P0, K, PAD = 'hero/art/drawn/', 'hero/art/paper/', .72, 8
 BASE = 'ready run1 run2 run3 run4 hurt down won'.split()
@@ -23,13 +23,15 @@ for side in ('front', 'back'): S[f'rogue2-{side}'] = (O, [f'rogue2-{side[0]}-{x}
 for f in ('arcane', 'wind', 'steel', 'holy', 'nova', 'dark'): S['fx-' + f] = (O, [f'fx-{f}{i}' for i in range(1, 9)])
 S['fx-shots2'] = (O, 'fx-comet fx-arrow fx-hawk fx-light fx-zap1 fx-zap2 fx-sun fx-moon'.split()); S['fx-fire'] = (P0, [f'fx-fire{i}' for i in range(1, 7)]); S['fx-shots'] = (P0, '- - - - - - fx-circle fx-scorch'.split())
 S['props'] = (P0, 'stump pillar - candles statue banner'.split()); S['props2'] = (O, 'gate shut cage freed arch spears'.split())
-HAND = json.load(open('tools/art/drawn-feet.json')) # by hand: "name": [x, y] as a share of the drawing; "sheet": how much larger it was drawn than the others of the same figure; "flip": drawn the wrong way round
+HAND = json.load(open('tools/art/drawn-feet.json')) # by hand: "name": [x, y] as a share of the drawing; "sheet": how much larger it was drawn than the others of the same figure; "flip": drawn the wrong way round; "color": how much stronger and brighter a paler sheet is made, so that nobody changes colour between two drawings
 src = lambda d, n: Image.open(next(p for p in (f'{d}{n}.png', f'{d}{n}.webp') if os.path.exists(p))).convert('RGBA')
 S = {s: v for s, v in S.items() if any(os.path.exists(f'{v[0]}{s}{e}') for e in ('.png', '.webp'))} # the Priest's two back sheets are not drawn yet
 os.makedirs('public/drawn/small', exist_ok=True); os.makedirs('src/drawn', exist_ok=True); want = sys.argv[2:]
 def cut(job):
     s, (d, names) = job
-    im = src(d, s); A = np.asarray(im)[..., 3]; h, w = A.shape; N = 4 if len(names) == 8 else 3; lab, k = nd.label(nd.binary_dilation(A > 24, iterations=3)); c = nd.center_of_mass(A > 24, lab, range(1, k + 1)); cell = np.zeros(k + 1, int) - 1
+    im = src(d, s); c = HAND['color'].get(s)
+    if c: al = im.getchannel('A'); im = ImageEnhance.Brightness(ImageEnhance.Color(im.convert('RGB')).enhance(c[0])).enhance(c[1]).convert('RGBA'); im.putalpha(al)
+    A = np.asarray(im)[..., 3]; h, w = A.shape; N = 4 if len(names) == 8 else 3; lab, k = nd.label(nd.binary_dilation(A > 24, iterations=3)); c = nd.center_of_mass(A > 24, lab, range(1, k + 1)); cell = np.zeros(k + 1, int) - 1
     for i, (y, x) in enumerate(c): cell[i + 1] = int(y // (h / 2)) * N + int(x // (w / N))
     own = cell[lab]; Y, X = np.mgrid[:h, :w]; mine = (Y // (h // 2)) * N + np.minimum(X * N // w, N - 1)
     for j, o in enumerate(nd.find_objects(lab)): # two drawings that touch: cut between their cells

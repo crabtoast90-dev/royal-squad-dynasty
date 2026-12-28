@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance
 from scipy import ndimage as nd
 O, P0, K, PAD = 'hero/art/drawn/', 'hero/art/paper/', .72, 8
-BASE = 'ready run1 run2 run3 run4 hurt down won'.split()
+BASE = 'ready - - - - hurt down won'.split() # the four in between were the first, simpler run
 ACT = {'knight': 'coil high smear hit through spin spun stand', 'paladin': 'coil high smear hit through call bring bless', 'rogue': 'stab1 stab2 stab3 stab4 cross1 cross2 cross3 cross4', 'hunter': 'nock half full loose after great recoil sky', 'mage': 'spark whirl hurl after call slam gather sweep', 'priest': 'spark whirl hurl after gather open bless land'}
 S = {}
 for w in ACT:
@@ -16,16 +16,16 @@ for side in ('front', 'back'):
     S[f'rogue-{side}-a'] = (P0, [f'rogue-{side[0]}-{x}' for x in ('ready', '-', '-', '-', 'leap', 'hurt')]); S[f'rogue-{side}-b'] = (P0, [f'rogue-{side[0]}-{x}' for x in ('fade', 'land', '-', 'down', '-', 'won')]); S[f'rogue-mid-{side}'] = (P0, [f'rogue-{side[0]}-{x}' for x in ('-', '-', '-', '-', 'through', 'rise')])
     for w in ('toller', 'wick', 'warlord'): S[f'{w}-{side}'] = (O, [f'{w}-{side[0]}-{x}' for x in ('ready', 'run1', 'run3', 'hold', 'high', 'smear', 'hit', 'hurt')])
 RUN, SIDE = 'go r1 r2 r3 r4 r5 r6 stop', {'rogue': 'stab1 stab2 stab3 stab4 leap land hurt guard', 'toller': 'hold high smear hit lift hurt down stand'}
-for w in ('rogue', 'rogue2', 'toller'):
+for w in ('knight', 'paladin', 'rogue', 'rogue2', 'hunter', 'mage', 'priest', 'toller'):
     for v in ('front', 'back', 'side'): S[f'{w}-run-{v}'] = (O, [f'{w}-{v[0]}-{x}' for x in (RUN if v != 'side' else RUN.replace('go', 'ready')).split()])
     if w in SIDE: S[f'{w}-act-side'] = (O, [f'{w}-s-{x}' for x in SIDE[w].split()])
 for side in ('front', 'back'): S[f'rogue2-{side}'] = (O, [f'rogue2-{side[0]}-{x}' for x in 'ready leap land through rise hurt down won'.split()]); S[f'rogue2-act-{side}'] = (O, [f'rogue2-{side[0]}-{x}' for x in ACT['rogue'].split()])
 for f in ('arcane', 'wind', 'steel', 'holy', 'nova', 'dark'): S['fx-' + f] = (O, [f'fx-{f}{i}' for i in range(1, 9)])
 S['fx-shots2'] = (O, 'fx-comet fx-arrow fx-hawk fx-light fx-zap1 fx-zap2 fx-sun fx-moon'.split()); S['fx-fire'] = (P0, [f'fx-fire{i}' for i in range(1, 7)]); S['fx-shots'] = (P0, '- - - - - - fx-circle fx-scorch'.split())
 S['props'] = (P0, 'stump pillar - candles statue banner'.split()); S['props2'] = (O, 'gate shut cage freed arch spears'.split())
-HAND = json.load(open('tools/art/drawn-feet.json')) # by hand: "name": [x, y] as a share of the drawing; "sheet": how much larger it was drawn than the others of the same figure; "flip": drawn the wrong way round; "color": how much stronger and brighter a paler sheet is made, so that nobody changes colour between two drawings
+HAND = json.load(open('tools/art/drawn-feet.json')) # by hand: "name": [x, y] as a share of the drawing; "sheet": how much larger it was drawn than the others of the same figure; "flip": drawn the wrong way round; "color": how much stronger and brighter a paler sheet is made, so that nobody changes colour between two drawings; "same": a drawing that came out wrong, and the one shown in its place
 src = lambda d, n: Image.open(next(p for p in (f'{d}{n}.png', f'{d}{n}.webp') if os.path.exists(p))).convert('RGBA')
-S = {s: v for s, v in S.items() if any(os.path.exists(f'{v[0]}{s}{e}') for e in ('.png', '.webp'))} # the Priest's two back sheets are not drawn yet
+S = {s: v for s, v in S.items() if any(os.path.exists(f'{v[0]}{s}{e}') for e in ('.png', '.webp'))}
 os.makedirs('public/drawn/small', exist_ok=True); os.makedirs('src/drawn', exist_ok=True); want = sys.argv[2:]
 def cut(job):
     s, (d, names) = job
@@ -59,6 +59,7 @@ def cut(job):
     return out, shown
 with ProcessPoolExecutor(4) as pool: R = list(pool.map(cut, list(S.items())))
 out = {k: v for o, _ in R for k, v in o.items()}; shown = [x for _, l in R for x in l]
+for a, b in HAND['same'].items(): out[a] = out[b]
 json.dump(out, open('src/drawn/poses.json', 'w')); [Image.open(f'{P0}{n}.webp').convert('RGB').resize(z, Image.LANCZOS).save(f'public/drawn/{n}.avif', quality=66) for n, z in (('floor', (1400, 1400)), ('far', (1920, 1080)))]; print(len(out), 'drawings', len(S), 'sheets', sum(os.path.getsize('public/drawn/' + f) for f in os.listdir('public/drawn') if f.endswith('.avif')) // 1000, 'kB')
 if len(sys.argv) > 1:
     shown = [x for x in shown if not want or x[0].startswith(tuple(want))]; C = 230; W = Image.new('RGB', (8 * C, -(-len(shown) // 8) * C), (205, 195, 180)); d = ImageDraw.Draw(W)

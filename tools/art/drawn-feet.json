@@ -7,7 +7,8 @@
 "rogue-mid-front": 1.12,
 "rogue-mid-back": 1.12
 },
-"color": {"rogue-run-back": [1.5, 0.95], "rogue-run-front": [1.16, 1.0], "rogue-run-side": [1.15, 1.03], "rogue-act-side": [1.12, 1.0], "rogue-act-back": [1.14, 0.96], "rogue-act-front": [1.08, 0.97], "rogue2-run-front": [1.05, 1.0], "rogue2-run-back": [1.05, 0.98], "toller-run-front": [1.05, 1.08], "toller-run-back": [1.0, 1.1], "toller-run-side": [1.03, 1.08]},
+"color": {"mage-run-front": [1.07, 1.07], "mage-run-side": [1.05, 1.12], "mage-run-back": [1.25, 1.0], "hunter-run-front": [1.13, 0.98], "hunter-run-side": [1.2, 1.06], "hunter-run-back": [1.24, 1.06], "paladin-run-side": [1.14, 0.98], "paladin-run-back": [1.1, 0.92], "rogue-run-back": [1.5, 0.95], "rogue-run-front": [1.16, 1.0], "rogue-run-side": [1.15, 1.03], "rogue-act-side": [1.12, 1.0], "rogue-act-back": [1.14, 0.96], "rogue-act-front": [1.08, 0.97], "rogue2-run-front": [1.05, 1.0], "rogue2-run-back": [1.05, 0.98], "toller-run-front": [1.05, 1.08], "toller-run-back": [1.0, 1.1], "toller-run-side": [1.03, 1.08]},
+"same": {"knight-b-r6": "knight-b-r2", "paladin-b-r6": "paladin-b-r2", "paladin-f-r6": "paladin-f-r2"},
 "flip": [
 "wick-b-smear",
 "wick-b-hit",

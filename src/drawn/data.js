@@ -6,7 +6,8 @@ export const N = {
   glow: { warrior: [1.0, 0.45, 0.16], paladin: [1.0, 0.78, 0.30], rogue: [1.0, 0.16, 0.26], hunter: [0.62, 0.95, 0.30], mage: [0.62, 0.34, 1.0], priest: [0.50, 0.76, 1.0], wick: [1.0, 0.45, 0.14], toller: [1.0, 0.42, 0.12], warlord: [1.0, 0.36, 0.10] },
   fire: [1.0, 0.46, 0.14], candle: [1.0, 0.52, 0.20],
   // Walking: metres a whole cycle of drawings covers (so that the feet stay where they step), seconds to set off and to brake, how long the braking drawing stays, how fast a figure turns (radians a second)
-  stride: { rogue: 3.3, rogue2: 3.3, toller: 3.5, wick: 3.6, warlord: 3.0, any: 2.5 }, start: 0.13, brake: 0.20, settle: 0.13, turn: 17, corner: 0.34,
+  stride: { rogue: 3.3, rogue2: 3.3, knight: 3.2, paladin: 3.2, hunter: 3.3, mage: 3.1, priest: 3.1, toller: 3.5, wick: 3.6, warlord: 3.0, any: 2.5 }, start: 0.13, brake: 0.20, settle: 0.13, turn: 17, corner: 0.34, upright: ['mage', 'priest'], // these two stand straight and are drawn from the side only in motion
+ 
   volume: 0.55, key: [-0.55, 0.62, 0.35], // how strongly a figure is shaded as a body, and from where the light of the place falls
   // One attack, drawing by drawing: "pose ms forward up !event". forward in tiles towards the target, up in metres. Events: hit (once per blow), go (something flies off and hits when it arrives),
   // sky (arrows up, then down), smite (the hammer of light), and light, sound or shake names the picture itself answers

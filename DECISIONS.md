@@ -562,3 +562,5 @@ Brian: "It will be a lot of work, but let's build a prototype fusing the castle 
 - For everybody: strides are tied to the distance covered, corners are run round, a figure turns through its views instead of folding like paper, and is shaded as a body on the side the light comes from *(my call)*.
 - The second Rogue is a man, made from one of Brian's portraits (`pharos-13`) and as different from the first as possible, to see whether one person stays the same over 48 drawings. All 48 came out on the first try *(my call)*.
 - The Priest's two back sheets are drawn now.
+- Brian, 2026-12-28, on the new runs and side views: "Yes, give the other five classes the same treatment". On money: "You can exceed the $30 cap if needed". It was not needed: $29.63.
+- The three drawings that came out squatting (Knight and Paladin) are replaced by another of the same run instead of being paid for again; the Mage and the Priest, who stand upright, are shown from the side only in motion *(my call)*.

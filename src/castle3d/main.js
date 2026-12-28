@@ -25,7 +25,7 @@ import { createView, SPOTS } from './view.js';
 import { morph } from '../castle/morph.js';
 import { art, air, heard } from '../castle/scene.js';
 
-const params = new URLSearchParams(location.search), TEST = params.has('test'), TRY = params.get('try') === 'finish', SAVES = !TRY && (params.has('savetest') || (!TEST && !params.has('seed') && !params.has('tune'))), KEY = 'royal-squad-castle-3d', $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search), TEST = params.has('test'), TRY = ['finish', 'drawn'].includes(params.get('try')), DRAWN = params.get('try') === 'drawn' ? { ...(await import('../drawn/art.js')), ...(await import('../drawn/setup.js')), ...(await import('../drawn/start.js')) } : null, SAVES = !TRY && (params.has('savetest') || (!TEST && !params.has('seed') && !params.has('tune'))), KEY = 'royal-squad-castle-3d', $ = (id) => document.getElementById(id);
 const D = S.campaignData(applyTune(CASTLE, params.get('tune'))), app = $('app'), over = $('over'), BASE = import.meta.env.BASE_URL, calm = matchMedia('(prefers-reduced-motion: reduce)');
 let s = null, saved = null, seed = Number(params.get('seed')) || (TEST ? 1 : 1 + Math.floor(Math.random() * 99999)), rep = null, held = 0, blocked = false, fightOn = false;
 const ui = { at: null, m: null, pick: false, squad: [], who: null, piece: null, gift: null, bed: null, notes: [], trained: [], field: null, help: false, lesson: false, tips: { off: true, seen: {} }, play: 0, speed: 1, gate: [], lord: [], wall: 'gate', walls: false, sure: false, saved: null, get muted() { return sound.muted; }, art };
@@ -67,7 +67,7 @@ function step(ms) {
 }
 
 // ---------------------------------------------------------------- the fight
-const game = createFight3d({ root: $('fight'), test: TEST, low: params.get('q') === 'low' || (matchMedia('(pointer: coarse)').matches && innerWidth < 1000), close: !params.has('noclose'), debug: params.has('debug'), houseOf: (u) => D.content.HOUSES[S.byId(s, u.ref)?.house]?.color ?? '#8a7a5a', sexOf: (u) => S.byId(s, u.ref)?.sex, faceOf: (u) => (u.ref && S.byId(s, u.ref) ? `${BASE}portraits/${portraitFile(D.content, S.byId(s, u.ref))}.webp` : null) });
+const game = createFight3d({ root: $('fight'), test: TEST, low: params.get('q') === 'low' || (matchMedia('(pointer: coarse)').matches && innerWidth < 1000), close: !params.has('noclose'), debug: params.has('debug'), art: DRAWN?.ART, houseOf: (u) => D.content.HOUSES[S.byId(s, u.ref)?.house]?.color ?? '#8a7a5a', sexOf: (u) => S.byId(s, u.ref)?.sex, faceOf: (u) => (u.ref && S.byId(s, u.ref) ? `${BASE}portraits/${portraitFile(D.content, S.byId(s, u.ref))}.webp` : null) });
 function openFight() {
   const F = S.fightSetup(D, s), f = s.fight; if (!F) return; fightOn = true; document.body.classList.add('fighting'); air.room('fight');
   if (!f.plan) { f.plan = S.spots(D, s, F.ids, F); f.orders = []; save(); } // everybody has a place already, the front line in front
@@ -111,11 +111,17 @@ function begin(c) { s = c; rep = null; held = 0; Object.assign(ui, { at: null, m
 addEventListener('pagehide', save);
 // castle-3d.html?try=finish: straight into a fight with a level 4 Rogue, again and again, each time as somebody else. Nothing is saved, and a campaign in progress is not touched
 let tries = Number(params.get('n')) || 0; function openTry() { const t = tryFinish(D, tries++); s = t.s; fightOn = true; document.body.classList.add('fighting'); air.room('fight'); const again = () => setTimeout(() => { fightOn = false; game.close(); openTry(); }, 60); const F = `${BASE}fight3d/`; game.open({ setup: t.setup, title: 'Try the Finish', first: [`${F}eyes/${t.face}.webp`, ...['ground', `rogue-${t.sex}`, 'wick', 'toller', `poster-${t.sex}`].map((n) => `${F}finale/${n}.webp`)], onOrder() {}, onLeave() { location.href = location.pathname; }, onDone: again }); t.ready(game.fight); }
+// castle-3d.html?try=drawn: the same fight as drawings (src/drawn/). &fight=lord&cast=rogue,mage,priest,hunter starts at once, &n=1 the board the other way round
+function openDrawn(last, said) {
+  const go = (w) => { const t = DRAWN.setup(D, w.which, w.cast, tries++); s = t.s; fightOn = true; document.body.classList.add('fighting'); $('fight').classList.add('inked'); air.room('fight'); const F = `${BASE}fight3d/`, out = (h) => { game.close(); fightOn = false; document.body.classList.remove('fighting'); openDrawn(w, h); };
+    game.open({ setup: t.setup, title: DRAWN.FIGHTS[w.which].name, first: w.cast.includes('rogue') ? [`${F}eyes/storm-f1.webp`, ...['ground', 'rogue-f', 'wick', 'toller', 'poster-f'].map((n) => `${F}finale/${n}.webp`)] : [], onOrder() {}, leaveWord: 'Back to the choice', onLeave: () => out(''), onDone: () => { const won = game.over === 'won'; if (!TEST) setTimeout(() => out(won ? 'You won. Pick another four, or the other fight.' : 'You lost this one. Try again, or pick another four.'), 900); } }); };
+  const c = (params.get('cast') ?? '').split(',').filter((x) => DRAWN.CAST.includes(x)); if (!last && (c.length === 4 || params.has('fight'))) go({ which: DRAWN.FIGHTS[params.get('fight')] ? params.get('fight') : 'host', cast: c.length === 4 ? c : DRAWN.FIRST }); else DRAWN.choose(D, { go, last, said });
+}
 // pointing at somebody lights up everyone they are close to
 document.addEventListener('pointerover', (e) => { if (e.pointerType === 'touch') return; const c = e.target.closest?.('.pc[data-ties]'), l = c ? c.dataset.ties.split(' ') : []; for (const x of document.querySelectorAll('.pc')) x.classList.toggle('glow', l.includes(x.dataset.id)); });
 
 createFeedback({ canvas: null, params, commit: __BUILD_COMMIT__, game: document.title, enabled: !TEST || params.has('feedbacktest'), getFeedbackState: () => ({ gameTime: s ? `day ${s.day} of ${D.castle.calendar.days}` : '-', summary: s ? `${fightOn ? 'in a fight' : ui.at ?? 'castle'}; threat ${Math.floor(s.threat)}, gold ${s.gold}, won ${s.count.won}, lost ${s.count.lost}, missed ${s.count.missed}; seed ${s.seed}` : 'the start screen' }), pause: () => { blocked = true; return () => { blocked = false; }; }, beforeCapture: () => {} });
 window.__castle3d = { D, S, ui, heard, state: () => s, game, get rep() { return rep; }, get fighting() { return fightOn; }, digest: () => s && S.digest(s), advance(ms) { for (let i = 0; i < ms; i += 16) step(16); }, render, ready: false };
 ui.saved = saved = load(); if (!TRY) render(); air.start(sound.muted); sound.music('menu');
-await Promise.all([TRY ? 0 : loadArt(), document.fonts.load('800 40px "Barlow Condensed"'), document.fonts.load('400 16px Barlow')]); if (new URLSearchParams(location.search).has('test')) { if (!TRY) await game.figures(); } else if (!TRY) setTimeout(() => game.figures(), 1500); if (TRY) openTry(); window.__castle3d.ready = true;
+await Promise.all([TRY ? 0 : loadArt(), document.fonts.load('800 40px "Barlow Condensed"'), document.fonts.load('400 16px Barlow')]); if (new URLSearchParams(location.search).has('test')) { if (!TRY) await game.figures(); } else if (!TRY) setTimeout(() => game.figures(), 1500); if (TRY) (DRAWN ? openDrawn : openTry)(); window.__castle3d.ready = true;
 if (!TEST) { let last = performance.now(); const loop = (t) => { const dt = Math.min(60, t - last); last = t; if (!document.hidden) step(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }

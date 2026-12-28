@@ -37,3 +37,4 @@ New here:
 - The Rogue's painted Finish (`public/fight3d/eyes/`, `public/fight3d/finale/`; words in `tools/art/eyes.py`, `finale.py`): **GPT Image 2.6 Sunburst** (OpenAI) on fal (2026-12-27), Brian's portraits as the reference for the eyes.
 - The drawn battlefield of `drawn.html` (`public/paper/`, large sheets in `hero/art/paper/`, words in `tools/art/paper.py`): **GPT Image 2.6 Sunburst** (OpenAI) on fal (2026-12-27), Brian's portrait as the reference for the Rogue; cut apart on this machine with NumPy, SciPy and Pillow.
 - The Hunter, the Mage, the in-between drawings and the painted effects of `drawn.html`: **GPT Image 2.6 Sunburst** (OpenAI) on fal (2026-12-27).
+- The castle fight as drawings, `castle-3d.html?try=drawn` (`public/drawn/`, large sheets in `hero/art/drawn/`, words in `tools/art/drawn.py`): **GPT Image 2.6 Sunburst** (OpenAI) on fal (2026-12-28); cut apart on this machine with NumPy, SciPy and Pillow. Sounds are those of the 3D fight.

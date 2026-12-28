@@ -1,9 +1,9 @@
 // The page before the drawn fight: which fight, and which four.
-import { CAST, FIRST, FIGHTS } from './setup.js';
+import { CAST, FIRST, FIGHTS, title } from './setup.js';
 import { figure } from './art.js';
 import './start.css';
 export function choose(D, { go, last = null, said = '' }) {
-  const e = document.createElement('div'); e.id = 'pick'; document.body.append(e); let cast = [...(last?.cast ?? FIRST)], which = last?.which ?? 'host'; const name = (c) => D.content.DISCIPLINES[c].name;
+  const e = document.createElement('div'); e.id = 'pick'; document.body.append(e); let cast = [...(last?.cast ?? FIRST)], which = last?.which ?? 'host'; const name = (c) => title(D, c);
   const show = () => {
     e.innerHTML = `<div class="in"><h1>The castle fight, drawn</h1><p class="say">${said || 'The real fight and its real rules, with every figure, blow and spell a drawing. Pick a fight and four fighters.'}</p>
 <div class="fights">${Object.entries(FIGHTS).map(([k, f]) => `<button data-f="${k}" class="${k === which ? 'on' : ''}" aria-pressed="${k === which}"><b>${f.name}</b><span>${f.text}</span></button>`).join('')}</div>

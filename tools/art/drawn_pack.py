@@ -13,8 +13,13 @@ for w in ACT:
         if w != 'rogue': S[f'{w}-{side}'] = (O, [f'{w}-{side[0]}-{x}' for x in BASE])
         S[f'{w}-act-{side}'] = (O, [f'{w}-{side[0]}-{x}' for x in ACT[w].split()])
 for side in ('front', 'back'):
-    S[f'rogue-{side}-a'] = (P0, [f'rogue-{side[0]}-{x}' for x in ('ready', 'run4', 'coil', 'hit', 'leap', 'hurt')]); S[f'rogue-{side}-b'] = (P0, [f'rogue-{side[0]}-{x}' for x in ('fade', 'land', 'guard', 'down', '-', 'won')]); S[f'rogue-mid-{side}'] = (P0, [f'rogue-{side[0]}-{x}' for x in ('run1', 'run2', 'run3', 'smear', 'through', 'rise')])
+    S[f'rogue-{side}-a'] = (P0, [f'rogue-{side[0]}-{x}' for x in ('ready', '-', '-', '-', 'leap', 'hurt')]); S[f'rogue-{side}-b'] = (P0, [f'rogue-{side[0]}-{x}' for x in ('fade', 'land', '-', 'down', '-', 'won')]); S[f'rogue-mid-{side}'] = (P0, [f'rogue-{side[0]}-{x}' for x in ('-', '-', '-', '-', 'through', 'rise')])
     for w in ('toller', 'wick', 'warlord'): S[f'{w}-{side}'] = (O, [f'{w}-{side[0]}-{x}' for x in ('ready', 'run1', 'run3', 'hold', 'high', 'smear', 'hit', 'hurt')])
+RUN, SIDE = 'go r1 r2 r3 r4 r5 r6 stop', {'rogue': 'stab1 stab2 stab3 stab4 leap land hurt guard', 'toller': 'hold high smear hit lift hurt down stand'}
+for w in ('rogue', 'rogue2', 'toller'):
+    for v in ('front', 'back', 'side'): S[f'{w}-run-{v}'] = (O, [f'{w}-{v[0]}-{x}' for x in (RUN if v != 'side' else RUN.replace('go', 'ready')).split()])
+    if w in SIDE: S[f'{w}-act-side'] = (O, [f'{w}-s-{x}' for x in SIDE[w].split()])
+for side in ('front', 'back'): S[f'rogue2-{side}'] = (O, [f'rogue2-{side[0]}-{x}' for x in 'ready leap land through rise hurt down won'.split()]); S[f'rogue2-act-{side}'] = (O, [f'rogue2-{side[0]}-{x}' for x in ACT['rogue'].split()])
 for f in ('arcane', 'wind', 'steel', 'holy', 'nova', 'dark'): S['fx-' + f] = (O, [f'fx-{f}{i}' for i in range(1, 9)])
 S['fx-shots2'] = (O, 'fx-comet fx-arrow fx-hawk fx-light fx-zap1 fx-zap2 fx-sun fx-moon'.split()); S['fx-fire'] = (P0, [f'fx-fire{i}' for i in range(1, 7)]); S['fx-shots'] = (P0, '- - - - - - fx-circle fx-scorch'.split())
 S['props'] = (P0, 'stump pillar - candles statue banner'.split()); S['props2'] = (O, 'gate shut cage freed arch spears'.split())

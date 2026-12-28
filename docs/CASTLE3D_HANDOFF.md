@@ -41,3 +41,10 @@ Could the whole fight be drawings? `src/paper/`: numbers `data.js`, the space, d
 - The portraits show faces in uniform, the figures are masked and armored: one figure serves everybody of a class.
 - An enemy still strikes back once at a basic attack from the front (the Toller and the Warlord, as in the study). Nothing a fighter does spends their own Health.
 - Four places are one nave in four lights.
+
+## The castle's real fight, drawn (`castle-3d.html?try=drawn`, a test)
+Only the picture is swapped (Brian: "I also want you only swapping in the art"). Rules, timeline and controls are `src/fight3d/`; `play.js` takes an `art` option (`src/drawn/art.js`: view, portraits, what to load) and, where the view asks for it, waits a little longer before a big blow lands (`pace`). Without `art` nothing changes.
+- Numbers, and every attack drawing by drawing: `src/drawn/data.js` (`moves`: pose, milliseconds, forward, up, event). The view, which answers the same calls as `src/fight3d/view.js`: `view.js`. Bloom, waves, speed lines: `lens.js`. Sparks and scraps: `bits.js`. Start page: `start.js`. The two fights and their strength: `setup.js`. Nothing is saved.
+- Drawings: words `tools/art/drawn.py`, cut and packed by `drawn_pack.py` (about 3 minutes; `public/drawn/`, and `small/` for phones) with corrections by hand in `drawn-feet.json`; portraits `drawn_faces.py` after it. Large sheets in `hero/art/drawn/`.
+- **Missing: the Priest seen from behind** (`priest-back`, `priest-act-back`, about 26 cents): the fal balance ran out. She shows her front until then; `drawn.py priest-back priest-act-back`, `gen.py`, `drawn_pack.py` put her in without a change to the code.
+- Pictures: `node scripts/drawn3d-look.mjs <folder> <class|foes|lord|start|win> [phone]`. As a phone gets it, with taps: `node scripts/drawn3d-real.mjs <folder> [address]`. Straight in: `&fight=host|lord&cast=rogue,mage,priest,hunter`.

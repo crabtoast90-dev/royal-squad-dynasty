@@ -1,0 +1,16 @@
+#pick{position:fixed;inset:0;z-index:20;overflow:auto;background:radial-gradient(ellipse at 50% 30%,#3a0a12,#0b0407 70%);color:#f2e2c8;font:500 16px/1.4 Barlow,system-ui,sans-serif}
+#pick .in{max-width:1120px;min-height:100%;margin:0 auto;padding:22px 18px 18px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:14px}
+#pick h1{margin:0;font:400 clamp(28px,4.4vw,46px)/1.1 var(--font-title,serif);color:#f8ecd6}
+#pick p{margin:0;max-width:62ch}
+#pick button{font:inherit;color:inherit;text-align:left;cursor:pointer;background:#16080bcc;border:2px solid #6d4a3a;border-radius:3px;padding:10px 14px;touch-action:manipulation}
+#pick button.on{border-color:#e9a24a;background:#4a101acc}#pick button:focus-visible{outline:3px solid #fff}
+#pick .fights{display:grid;grid-template-columns:1fr 1fr;gap:12px}#pick .fights b{display:block;font:700 22px/1.2 'Barlow Condensed',sans-serif}#pick .fights span{font-size:15px;color:#dcc8b0}
+#pick .cast{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}#pick .cast button{padding:6px 6px 8px;text-align:center;background:#1b0c10}#pick .cast button.on{background:linear-gradient(#7a1526,#2a0a10)}
+#pick .cast img{display:block;width:100%;height:min(30vh,250px);object-fit:contain;opacity:.42;filter:saturate(.35);pointer-events:none}#pick .cast .on img{opacity:1;filter:none}#pick .cast b{font:700 18px/1.2 'Barlow Condensed',sans-serif}
+#pick .row{display:flex;justify-content:flex-end}#pick .go{min-width:200px;text-align:center;font:700 22px/1.4 'Barlow Condensed',sans-serif;background:#a81228;border-color:#e9a24a;color:#fff}#pick .go:disabled{opacity:.6;cursor:default;background:#3a1a20}
+@media (max-width:700px){#pick .in{justify-content:flex-start;padding:16px 12px}#pick .cast{grid-template-columns:repeat(3,1fr)}#pick .cast img{height:128px}#pick .fights{gap:8px}#pick .fights b{font-size:20px}#pick .fights span{font-size:14px}#pick .go{width:100%}}
+@media (max-height:480px){#pick .in{gap:8px;padding:10px 14px}#pick h1{font-size:24px}#pick .cast img{height:27vh}#pick p{font-size:14px}}
+/* the fight's own panels, in the colors of the drawings */
+#fight.f3.inked{--ink:#0b0407;--glass:rgba(16,6,9,.86);--edge:rgba(214,150,92,.45);--txt:#f5e9d6;--dim:#c0a999;--gold:#e9a24a;--foe:#ff5a3a}
+#fight.f3.inked button{background:rgba(44,14,20,.9)}#fight.f3.inked button:hover:not(:disabled){background:#5a1822}#fight.f3.inked button.sel{background:#8a1a2a}#fight.f3.inked #f3-yes{background:#a81228}
+#fight.f3.inked #f3-line{background:linear-gradient(rgba(11,4,7,.94),rgba(11,4,7,.74) 72%,transparent)}#fight.f3.inked #f3-tip{background:rgba(16,6,9,.94)}#fight.f3.inked .ch img{object-position:50% 50%}

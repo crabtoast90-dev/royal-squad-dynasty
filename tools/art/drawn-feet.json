@@ -1,0 +1,53 @@
+{
+"sheet": {
+"rogue-front-a": 1.12,
+"rogue-back-a": 1.12,
+"rogue-front-b": 1.12,
+"rogue-back-b": 1.12,
+"rogue-mid-front": 1.12,
+"rogue-mid-back": 1.12
+},
+"flip": [
+"wick-b-smear",
+"wick-b-hit",
+"warlord-b-smear",
+"hunter-f-nock",
+"hunter-f-half",
+"hunter-f-full",
+"hunter-f-loose",
+"hunter-f-after",
+"hunter-f-recoil",
+"hunter-f-sky"
+],
+"fade": [
+"fx-fire3",
+"fx-fire4",
+"fx-holy2",
+"fx-holy3",
+"fx-holy4",
+"fx-holy5",
+"fx-holy6"
+],
+"feet": {
+"stump": [
+0.5,
+0.82
+],
+"pillar": [
+0.5,
+0.94
+],
+"candles": [
+0.5,
+0.96
+],
+"statue": [
+0.5,
+0.78
+],
+"banner": [
+0.2,
+0.95
+]
+}
+}

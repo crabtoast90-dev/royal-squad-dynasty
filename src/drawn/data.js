@@ -6,7 +6,7 @@ export const N = {
   glow: { warrior: [1.0, 0.45, 0.16], paladin: [1.0, 0.78, 0.30], rogue: [1.0, 0.16, 0.26], hunter: [0.62, 0.95, 0.30], mage: [0.62, 0.34, 1.0], priest: [0.50, 0.76, 1.0], wick: [1.0, 0.45, 0.14], toller: [1.0, 0.42, 0.12], warlord: [1.0, 0.36, 0.10] },
   fire: [1.0, 0.46, 0.14], candle: [1.0, 0.52, 0.20],
   // Walking: metres a whole cycle of drawings covers (so that the feet stay where they step), seconds to set off and to brake, how long the braking drawing stays, how fast a figure turns (radians a second)
-  stride: { rogue: 3.3, rogue2: 3.3, knight: 3.2, paladin: 3.2, hunter: 3.3, mage: 3.1, priest: 3.1, toller: 3.5, wick: 3.6, warlord: 3.0, any: 2.5 }, start: 0.13, brake: 0.20, settle: 0.13, turn: 17, corner: 0.34, upright: ['mage', 'priest'], // these two stand straight and are drawn from the side only in motion
+  stride: { rogue: 3.3, rogue2: 3.3, knight: 3.2, paladin: 3.2, hunter: 3.3, mage: 3.1, priest: 3.1, toller: 3.5, wick: 2.4, warlord: 4.2, any: 2.5 }, start: 0.13, brake: 0.20, settle: 0.13, turn: 17, corner: 0.34, upright: ['mage', 'priest'], // these two stand straight and are drawn from the side only in motion
  
   // The film test (film.js). ppm: pixels of a clip for one metre of the puppet; metre: how large the puppet's metre stands on the board. knives, two blows in turn: "first frame, last frame, ms, forward from, to (in tiles) !event"
   film: { ppm: 354, metre: 1.55, go: { n: 7, fps: 38 }, stop: { fps: 34 }, boil: 0.35, wave: 0.25, trail: ['k9', 'k17'], knives: ['1 5 140 0 -.10|6 9 60 -.10 .14|10 13 190 .16 .18 !hit|14 28 290 .16 0', '4 8 100 0 .04|14 17 70 .04 .16|18 22 190 .17 .18 !hit|23 28 200 .14 0'] },

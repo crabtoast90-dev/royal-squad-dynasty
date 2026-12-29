@@ -51,3 +51,12 @@ Only the picture is swapped (Brian: "I also want you only swapping in the art").
 - `drawn-feet.json`: `color` evens out a paler sheet, `same` shows another drawing in place of a bad one. The Wick and the Warlord still have the simple walk.
 - Drawings are named `<figure>-<f|s|b>-<pose>`; the run is `r1` to `r6`, `go` and `stop`. A figure without them runs on `run1` to `run4`. Side drawings are used wherever they exist (`side()` and `choose()` in `view.js`). A person of their own is a `look` on the unit (`setup.js`), which the rules carry along and never read.
 - Pictures: `node scripts/drawn3d-look.mjs <folder> <class|rogue2|foes|lord|start|win> [phone]`, walking alone `walk --as=rogue|toller|...`. As a phone gets it, with taps: `node scripts/drawn3d-real.mjs <folder> [address]`. Straight in: `&fight=host|lord&cast=rogue,mage,priest,hunter`.
+
+## The film test (`castle-3d.html?try=drawn&film`, 2026-12-29)
+Does the drawn fight look more 3D with many frames of one body instead of a few drawings? The Rogue only: stance, run, stopping and Knives, 68 frames from each of five sides, mirrored to eight. In the first team the new and the old Rogue stand together. Without `&film` nothing changes.
+- The moves: `tools/art/puppet/puppet.js`, a 3D dummy with poses by hand (`KNIVES`: time in frames and a pose; `run()`: one cycle), cape and hair that hang. `node tools/art/puppet/film.mjs <folder> 0,45,90,135,180` films it in about 20 seconds. 0 comes towards us, 90 faces left, 180 goes away.
+- The painting: `tools/art/film.py <folder> turn` (one picture, five sides, the look every clip copies), then `clip:sf:<side>:<try>`; the output goes to `gen.py`. $1.25 a side at most, five seconds, both moves in it.
+- The frames: `film_pack.py <folder> [contact.jpg]` keys out the green, finds the frame for each moment of the dummy, evens the colour (`film-pick.json`: kept clips, tone). The dummy's camera is known, so where she stands is known: nothing is placed by hand.
+- In the fight: `src/drawn/film.js` (a `DrawnView` with other drawings for the unit whose look is `film`), numbers `N.film` in `data.js`.
+- Measured: 340 frames, 4.9 MB (phones 2.3 MB), 213 MB of graphics memory unpacked (phones 77 MB). Memory is the limit, not storage: a whole team like this needs compressed textures and frames loaded by need.
+- Look: `node scripts/drawn3d-film.mjs <folder>` (both Rogues run, stab, and the camera goes round, as pictures and video), `drawn3d-look.mjs <folder> rogue --film`, `drawn3d-real.mjs <folder> [address] --film`.

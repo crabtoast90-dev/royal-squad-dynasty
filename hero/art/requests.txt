@@ -137,3 +137,13 @@ hero/art/drawn/mage-run-side https://queue.fal.run/openai/gpt-image-2.6/requests
 hero/art/drawn/priest-run-front https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bac8-1b28-79a3-aed6-e85aaa1cedfd
 hero/art/drawn/priest-run-back https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bac8-21c1-73b3-a57f-e859de25eef1
 hero/art/drawn/hunter-run-back https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bac9-839a-76d1-b363-3b7ac43e02c0
+hero/art/film/turn https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf29-3b92-79d3-a1c4-3d35d11e3ca4
+hero/art/film/o3-45-1 https://queue.fal.run/fal-ai/kling-video/requests/01a2bf2a-4a15-7393-9cf4-2c195582d0f1
+hero/art/film/mc-45-1 https://queue.fal.run/fal-ai/kling-video/requests/01a2bf2a-4a1e-7443-8e15-6c12b83e4388
+hero/art/film/k4-45-1 https://queue.fal.run/kling/v4/requests/01a2bf2a-4a1f-7310-b58d-67ae28aac4b0
+hero/art/film/sf-45-1 https://queue.fal.run/bytedance/seedance-2.6/requests/01a2bf2a-4a2b-7f22-a45f-343ef916b28a
+hero/art/film/sf-0-2 https://queue.fal.run/bytedance/seedance-2.6/requests/01a2bf2e-35d1-7dc0-9625-906c33bb5204
+hero/art/film/sf-180-2 https://queue.fal.run/bytedance/seedance-2.6/requests/01a2bf2e-35d8-7e40-9d1e-40280a98728b
+hero/art/film/sf-90-2 https://queue.fal.run/bytedance/seedance-2.6/requests/01a2bf2e-35d0-7171-a1cd-8a63ace58561
+hero/art/film/sf-45-2 https://queue.fal.run/bytedance/seedance-2.6/requests/01a2bf2e-35e1-7eb3-bbb0-f531c9444a74
+hero/art/film/sf-135-2 https://queue.fal.run/bytedance/seedance-2.6/requests/01a2bf2e-35fe-78d1-9448-decacf8dac30

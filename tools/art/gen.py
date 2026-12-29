@@ -1,8 +1,8 @@
-# Paid fal calls for the art direction pictures (art.html). The same purse as castle-3d.html: its cap ($30, raised by Brian on 2026-12-27) counts both ledgers.   python3 -I tools/art/gen.py jobs.json
+# Paid fal calls for the art direction pictures (art.html). The same purse as castle-3d.html: its cap ($30, raised by Brian on 2026-12-27) counted both ledgers; $20 more for the film test, by Brian on 2026-12-29).   python3 -I tools/art/gen.py jobs.json
 # A job: {"ep": "...", "input": {...}, "out": "hero/fight3d/x", "note": "what it is", "max": 0.2}   "file:<path>" in the input is sent inline. "max" is the most the call can cost.
 import base64, json, mimetypes, os, sys, threading, time, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
-LEDGER, STOP, BEFORE = 'hero/art/calls.jsonl', 30.0 - 12.40, 13.22
+LEDGER, STOP, BEFORE = 'hero/art/calls.jsonl', 16.41 + 20, 13.22
 lock = threading.Lock(); held = [0.0]
 PER_SEC = {'minimax/h3-max-turbo/image-to-video': {'480P': .025, '768P': .04, '1080P': .08}, 'minimax/h3-max/image-to-video': {'768P': .08, '1080P': .16}, 'meta/muse-video-2/image-to-video': {'720p': .08}, 'kling/v4.5-preview/image-to-video': {'480p': .066, '1080p': .246}}
 FLAT = {}

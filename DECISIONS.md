@@ -571,3 +571,4 @@ Brian: "It will be a lot of work, but let's build a prototype fusing the castle 
 - Brian, 2026-12-29, on side-view attacks for the other five classes and the second Rogue, and real walks for the Wick and the Warlord: "Sure do that". 13 sheets, $1.71 (the estimate was $1.60: the Wick from behind had to be drawn twice, it had grown a shell).
 - The attacks from the side are drawn without mannequins, from each person's own front drawings and pushed further, because the film test showed that posed dummies cost style. Only the Wick's six legs got a guide *(my call)*.
 - The Warlord drags his bell behind him. The Wick has no side view: it is round, and in profile it lost one of its blades *(my call)*.
+- Brian, 2026-12-29, after playing it, on whether the Knight and the Paladin now flow as well as the Rogue, and whether walking is still the weakest part: "They flow pretty well, walking looks a bit better".

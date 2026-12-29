@@ -53,6 +53,8 @@ Only the picture is swapped (Brian: "I also want you only swapping in the art").
 - Pictures: `node scripts/drawn3d-look.mjs <folder> <class|rogue2|foes|lord|start|win> [phone]`, walking alone `walk --as=rogue|toller|...`. As a phone gets it, with taps: `node scripts/drawn3d-real.mjs <folder> [address]`. Straight in: `&fight=host|lord&cast=rogue,mage,priest,hunter`.
 
 ## The film test (`castle-3d.html?try=drawn&film`, 2026-12-29)
+**Shelved by Brian on 2026-12-29; the drawn version (`?try=drawn`) is the leading candidate.** More 3D, but the poses are more generic than the drawings, it still shows as flat when the camera turns, and it costs much more. Do not extend it unless he asks.
+
 Does the drawn fight look more 3D with many frames of one body instead of a few drawings? The Rogue only: stance, run, stopping and Knives, 68 frames from each of five sides, mirrored to eight. In the first team the new and the old Rogue stand together. Without `&film` nothing changes.
 - The moves: `tools/art/puppet/puppet.js`, a 3D dummy with poses by hand (`KNIVES`: time in frames and a pose; `run()`: one cycle), cape and hair that hang. `node tools/art/puppet/film.mjs <folder> 0,45,90,135,180` films it in about 20 seconds. 0 comes towards us, 90 faces left, 180 goes away.
 - The painting: `tools/art/film.py <folder> turn` (one picture, five sides, the look every clip copies), then `clip:sf:<side>:<try>`; the output goes to `gen.py`. $1.25 a side at most, five seconds, both moves in it.

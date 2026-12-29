@@ -43,6 +43,8 @@ Could the whole fight be drawings? `src/paper/`: numbers `data.js`, the space, d
 - Four places are one nave in four lights.
 
 ## The castle's real fight, drawn (`castle-3d.html?try=drawn`, a test)
+**Where it stands (2026-12-29, session closed by Brian).** The leading candidate for the art; 3D stays open and depends on Kelly's work. His last word: "They flow pretty well, walking looks a bit better". Offered and not decided, so do not start unasked: the first Rogue's run redrawn without a mannequin, bolder, three sheets, $0.80 at most, then the others for about $2.40.
+
 Only the picture is swapped (Brian: "I also want you only swapping in the art"). Rules, timeline and controls are `src/fight3d/`; `play.js` takes an `art` option (`src/drawn/art.js`: view, portraits, what to load) and, where the view asks for it, waits a little longer before a big blow lands (`pace`). Without `art` nothing changes.
 - Numbers, and every attack drawing by drawing: `src/drawn/data.js` (`moves`: pose, milliseconds, forward, up, event). The view, which answers the same calls as `src/fight3d/view.js`: `view.js`. Bloom, waves, speed lines: `lens.js`. Sparks and scraps: `bits.js`. Start page: `start.js`. The two fights and their strength: `setup.js`. Nothing is saved.
 - Drawings: words `tools/art/drawn.py`, cut and packed by `drawn_pack.py` (about 3 minutes; `public/drawn/`, and `small/` for phones) with corrections by hand in `drawn-feet.json`; portraits `drawn_faces.py` after it. Large sheets in `hero/art/drawn/`.

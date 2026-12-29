@@ -147,3 +147,16 @@ hero/art/film/sf-180-2 https://queue.fal.run/bytedance/seedance-2.6/requests/01a
 hero/art/film/sf-90-2 https://queue.fal.run/bytedance/seedance-2.6/requests/01a2bf2e-35d0-7171-a1cd-8a63ace58561
 hero/art/film/sf-45-2 https://queue.fal.run/bytedance/seedance-2.6/requests/01a2bf2e-35e1-7eb3-bbb0-f531c9444a74
 hero/art/film/sf-135-2 https://queue.fal.run/bytedance/seedance-2.6/requests/01a2bf2e-35fe-78d1-9448-decacf8dac30
+hero/art/drawn/hunter-act-side https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf57-c00e-7d12-ae28-bfc2bf464751
+hero/art/drawn/rogue2-act-side https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf57-c011-7ed2-ac1c-fc45fb60c975
+hero/art/drawn/mage-act-side https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf57-c00f-7a52-b558-5a601977387b
+hero/art/drawn/priest-act-side https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf57-c024-7541-a8af-c0750ee76bc1
+hero/art/drawn/knight-act-side https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf57-c026-7463-92e4-aee34ef6fb09
+hero/art/drawn/paladin-act-side https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf57-c025-74e2-bff5-0a00eded6c0e
+hero/art/drawn/warlord-run-front https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf57-c057-7a23-8d4e-127fd29a9b9c
+hero/art/drawn/warlord-run-side https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf57-c059-7d92-82b2-e70901bb38cf
+hero/art/drawn/warlord-run-back https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf58-9d97-7ec3-b068-72eef7d90af8
+hero/art/drawn/wick-run-front https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf59-beb7-7963-ae56-9575afc1b01a
+hero/art/drawn/wick-run-side https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf59-bee7-7250-9130-72b54b07df23
+hero/art/drawn/wick-run-back https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf59-befc-7d73-9aeb-2f9ab822229d
+hero/art/drawn/wick-run-back https://queue.fal.run/openai/gpt-image-2.6/requests/01a2bf5b-3cab-7491-acf3-a85affcb9c48
